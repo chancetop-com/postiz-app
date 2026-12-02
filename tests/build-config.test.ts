@@ -12,9 +12,11 @@ const loadFrontendConfig = async (env: {
   phase?: string;
   SENTRY_AUTH_TOKEN?: string;
   TURBOPACK?: string;
+  SENTRY_BUILD_SOURCEMAPS?: string;
 }) => {
   vi.stubEnv('SENTRY_AUTH_TOKEN', env.SENTRY_AUTH_TOKEN);
   vi.stubEnv('TURBOPACK', env.TURBOPACK);
+  vi.stubEnv('SENTRY_BUILD_SOURCEMAPS', env.SENTRY_BUILD_SOURCEMAPS);
   vi.resetModules();
   importCounter += 1;
   const url = `${pathToFileURL(nextConfigPath).href}?v=${importCounter}`;
@@ -47,6 +49,12 @@ describe('frontend build configuration (apps/frontend/next.config.js)', () => {
       expect(config).not.toHaveProperty('compiler.runAfterProductionCompile');
     }
   );
+
+  it('generates maps and debug IDs for a classic build without upload credentials', async () => {
+    const config = await loadFrontendConfig({ SENTRY_BUILD_SOURCEMAPS: '1', TURBOPACK: '1' });
+    expect(config.productionBrowserSourceMaps).toBe(true);
+    expect((config.turbopack as { debugIds?: boolean }).debugIds).toBe(true);
+  });
 
   it('preserves Next development sourcemaps without upload credentials', async () => {
     const config = await loadFrontendConfig({

@@ -169,7 +169,7 @@ if CALLS_FILE="$CALLS" node -e '
     [builds[0]?.includes("--target base") && builds[0]?.includes("--no-cache"), "layer 1 (base) passes --no-cache under --rebuild-cache"],
     [builds[1]?.includes("--target deps") && builds[1]?.includes("--no-cache"), "layer 2 (deps) passes --no-cache under --rebuild-cache"],
     [builds[2]?.includes("--target runtime-deps") && builds[2]?.includes("--no-cache"), "layer 3 (runtime-deps) passes --no-cache under --rebuild-cache"],
-    [builds[3]?.includes("k8s/Dockerfile ") && !builds[3]?.includes("--no-cache"), "layer 4 (app) omits --no-cache"],
+    [builds[3]?.includes("/Dockerfile.app ") && !builds[3]?.includes("--no-cache"), "layer 4 (app) omits --no-cache"],
   ];
   let fail = 0;
   for (const [okFlag, msg] of checks) {
@@ -452,6 +452,8 @@ STUB_CALLS="$CALLS" STUB_ACR_IMAGES="$ACR_IMAGES" \
   BUILD_ACR=TestAcr BUILD_ACR_HOST=example.invalid PATH="$STUB:$PATH" \
   "$FIXTURE_K8S/publish-and-deploy.sh" >"$WORK/wrapper-publish.log" 2>&1
 assert_eq "wrapper without --deploy exits 0" "$?" "0"
+assert_contains "wrapper displays the remote log" "$WORK/wrapper-publish.log" "streamed build output"
+assert_not_regex "a completed task is never canceled" "$CALLS" '^az acr task cancel-run '
 assert_regex "wrapper publishes via ACR task" "$CALLS" '^az acr run '
 assert_not_regex "wrapper without --deploy never invokes kubectl" "$CALLS" '^kubectl '
 
@@ -550,6 +552,19 @@ assert_not_regex "promoted dirty candidate never updates latest" "$CALLS" '--tag
 assert_eq "dirty candidate cannot be explicitly tagged latest" "$?" 2
 assert_not_regex "rejected candidate never reaches ACR" "$CALLS" '^az '
 
+for status in Running Succeeded Failed; do
+  : > "$CALLS"
+  # Put the publisher in its own process group, as in an interactive terminal.
+  (set -m; STUB_INTERRUPT_STATUS="$status" "$FIXTURE_K8S/publish-and-deploy.sh" --deploy) >"$WORK/interrupt.log" 2>&1
+  assert_eq "interrupt during $status exits the publisher" "$?" 130
+  if [ "$status" = Running ]; then
+    assert_regex "interrupt cancels only this run" "$CALLS" '^az acr task cancel-run --registry [^ ]+ --run-id test42 '
+  else
+    assert_not_regex "interrupt skips a $status run" "$CALLS" '^az acr task cancel-run '
+  fi
+  assert_not_regex "interrupt stops before rollout" "$CALLS" '^kubectl '
+done
+
 for failure in STUB_TASK_FAIL=1 STUB_TASK_DIGEST=invalid; do
   : > "$CALLS"
   env "$failure" "$FIXTURE_K8S/publish-and-deploy.sh" --deploy >/dev/null 2>&1
@@ -565,7 +580,15 @@ SENTRY_AUTH_TOKEN=test-only-sentry "$FIXTURE_K8S/build-local.sh" >/dev/null 2>&1
 assert_eq "local build recovers interrupted refresh" "$?" 0
 assert_regex "local retry builds runtime dependencies" "$CALLS" '^docker build .*--target runtime-deps'
 assert_contains "local compiler receives its source revision" "$CALLS" "SENTRY_RELEASE=$(git -C "$FIXTURE_PHYS" rev-parse HEAD)"
-assert_contains "local build mounts the token by environment name" "$CALLS" "--secret id=sentry_token,env=SENTRY_AUTH_TOKEN"
+assert_contains "classic compiler retains maps" "$CALLS" "--build-arg SENTRY_BUILD_SOURCEMAPS=1"
+assert_contains "only the uploader receives the token by name" "$CALLS" "-e SENTRY_AUTH_TOKEN"
+compiler_ref="$(awk '/^docker build / && /--target builder / { for (i=1;i<NF;i++) if ($i=="--tag") print $(i+1) }' "$CALLS")"
+assert_contains "final app consumes the uploaded compilation" "$CALLS" "--build-arg COMPILED_IMAGE=$compiler_ref"
+assert_not_contains "classic build has no secret mount" "$CALLS" "--secret"
+: > "$CALLS"
+SENTRY_AUTH_TOKEN=test-only-sentry STUB_UPLOADER_CONTAINER_FAIL=1 "$FIXTURE_K8S/build-local.sh" >"$WORK/upload-failed.log" 2>&1
+assert_eq "failure to start the upload container fails the local build" "$?" 1
+assert_not_contains "no candidate is built when the compiler container cannot start" "$CALLS" "--build-arg COMPILED_IMAGE="
 assert_not_contains "local Docker argv excludes token value" "$CALLS" "test-only-sentry"
 
 : > "$CALLS"

@@ -47,9 +47,12 @@ the checkout's Git directory, dependency installs or Git file-monitor socket.
 ## Cloud build and local cache
 
 `build-postiz.sh` submits one `az acr run`. The task in `k8s/build-app.yaml`
-builds `k8s/Dockerfile` from the frozen repository root and pushes the final
+uses the classic Docker builder, as does `build-local.sh`. It builds
+`k8s/Dockerfile` from the frozen repository root and pushes the final
 `app/postiz:<tag>` image. Clean publishes also tag the same image as `latest`.
 The release digest comes from the task's output images.
+The publisher streams the build log. Press Ctrl+C to cancel this run while it
+is queued or running. You can reopen its log with `az acr task logs -r FBRDevAcr --run-id <id>`.
 
 The `deps` stage installs frozen workspace dependencies and generates Prisma.
 Both the compiler and the production dependency prune use that install. The
@@ -92,8 +95,9 @@ repository-root inputs and enforces a clean Git working tree:
   matching local provenance record. Both the image and checkout must be clean
   to publish the `latest` alias. The wrapper deploys the published tag and its
   manifest digest so replacing an existing tag also triggers a rollout.
-- **`--rebuild-cache`** passes `--no-cache --pull` to the ACR application
-  build. Locally it rebuilds the three cached targets, refreshing the two
+- **`--rebuild-cache`** passes `--no-cache --pull` to the first ACR build. With
+  Sentry enabled, the packaging step reuses that freshly built compiler image.
+  Locally it rebuilds the three cached targets, refreshing the two
   public Node bases.
 
 Root `.dockerignore` keeps the uploaded build context minimal and safe by
@@ -115,15 +119,14 @@ leaves analytics disabled for that start and allows the application to run.
 
 - **Frontend**: uses plain Next.js output (no `output: 'standalone'`), started
   with `next start -p 4200` from `/app/apps/frontend` via the hoisted binary
-  `/app/node_modules/next/dist/bin/next`. Production browser sourcemaps and the
-  `@sentry/nextjs` build wrapper are disabled automatically when
-  `SENTRY_AUTH_TOKEN` is unset or empty, and reactivate automatically when
-  `SENTRY_AUTH_TOKEN` is provided. Set `SENTRY_ORG` and `SENTRY_PROJECT` for
-  the upload destination. Local builds use a BuildKit secret mount. The cloud
-  application stage uses `az acr run` and a secret volume in `k8s/build-app.yaml`
-  to provide the token only for compilation. Both compilers receive the captured
-  source commit as `SENTRY_RELEASE`. Development retains the Next.js
-  default sourcemaps.
+  `/app/node_modules/next/dist/bin/next`. Set `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` for a build
+  with Sentry sourcemap uploads. Classic Docker compiles the frontend once
+  with sourcemaps. A separate container uploads the matching files for the
+  source commit, then classic packages those compiled bundles and removes the
+  private maps from the runtime image. Only the upload container receives the
+  token. A Sentry service error logs a warning and the image build continues.
+  Without a token, the standard build skips production browser
+  sourcemaps. Development retains the Next.js default sourcemaps.
 - **Backend & Orchestrator**: `tsconfig.build.json` disables unused `.d.ts`
   declaration emission while retaining `.js.map` sourcemaps for runtime stack
   traces. Workspace builds remain serial (`--workspace-concurrency=1`) to stay

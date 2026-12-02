@@ -4,7 +4,7 @@ Status: 云端构建部分已于 2026-12-02 更新，本地继续复用缓存镜
 
 ## 2026-12-02 更新
 
-云端发布改为一次 ACR Task，从一份多阶段 Dockerfile 安装依赖、编译、裁剪并推送最终应用镜像。分层发布在临时 agent 上需要拉取两份大型父镜像，连续两次在应用镜像导出阶段失败。具体退出原因尚未确认。本地构建通过同一 Dockerfile 的命名阶段复用依赖。当前入口和标签规则见 [k8s/README.md](../../k8s/README.md)。
+云端发布改为一次 ACR Task，从一份多阶段 Dockerfile 安装依赖、编译、裁剪并推送最终应用镜像。分层发布在临时 agent 上需要拉取两份大型父镜像，连续两次在应用镜像导出阶段失败。具体退出原因尚未确认。单任务 BuildKit 构建仍在最终镜像导出时失败后，本地和 ACR 统一使用 classic builder。本地构建通过同一 Dockerfile 的命名阶段复用依赖。当前入口和标签规则见 [k8s/README.md](../../k8s/README.md)。
 
 ## Decision
 
@@ -24,6 +24,6 @@ Status: 云端构建部分已于 2026-12-02 更新，本地继续复用缓存镜
 - 在 `node-linker=hoisted` 配置下，`Dockerfile.runtime-deps` 使用 `CI=true npm_config_offline=true pnpm prune --prod --ignore-scripts` 避免非 TTY 交互提示和离线可选包阻塞，并在裁剪前后显式保存并恢复 `/app/node_modules/.prisma` 与 `@prisma/engines` 二进制。因有意不改动上游 `package.json` 的 `dependencies` 分类，裁剪可稳定移除纯 `devDependencies`（如 `eslint`、`@nestjs/testing`、`@testing-library/react`、`@temporalio/testing`、`tsup` 等约 1,132 个包），而 `typescript`（经 `@nestjs/cli`）与 `vitest`（经 `@copilotkit/runtime` -> `@copilotkit/channels-core`）仍因上游生产依赖传递引用而保留。
 - `tests/startup-sync.test.ts` 与 `k8s/tests/` 需同步迁移为校验拆分后的 Dockerfile 链路与根构建上下文契约，不再依赖 `k8s/` 源码副本和已移除的 `k8s/Dockerfile.runtime`。
 
-运行时依赖标签包含实际父镜像的摘要。本地使用 Docker image ID，ACR 使用 manifest digest。父层强制刷新后即使中断，下次构建也会选择匹配新父层的运行时镜像。应用层使用 BuildKit secret mount 向编译进程提供可选的 Sentry token，ACR 通过仓库中的任务定义执行该步骤。
+运行时依赖标签包含实际父镜像的摘要。本地使用 Docker image ID，ACR 使用 manifest digest。父层强制刷新后即使中断，下次构建也会选择匹配新父层的运行时镜像。启用 Sentry 时，classic 编译生成 sourcemap，独立上传容器接收 token 并上传同一编译产物。最终镜像使用这份产物，并移除前端 sourcemap。
 
 每次构建固定一份保持仓库根目录布局的源码快照，所有阶段从同一份内容读取 Dockerfile 和缓存输入。干净工作区直接导出提交对象，显式允许脏构建时使用临时 Git 索引捕获工作区文件。本地候选先通过独立临时标签上传，再用注册表摘要设置发布标签。

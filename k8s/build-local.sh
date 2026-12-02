@@ -84,10 +84,10 @@ SOURCE_COMMIT="$(git -C "$REPO_ROOT" rev-parse HEAD)"
 SOURCE_REF="$(git -C "$REPO_ROOT" rev-parse --abbrev-ref HEAD)"
 WORKTREE_STATE="$(build_cache_check_worktree "$REPO_ROOT" "$ALLOW_DIRTY")"
 BUILD_TMP="$(mktemp -d)"
-BASE_REF="" DEPS_REF="" RUNTIME_REF=""
+BASE_REF="" DEPS_REF="" RUNTIME_REF="" COMPILED_REF=""
 cleanup_local_build() {
   local ref
-  for ref in "$BASE_REF" "$DEPS_REF" "$RUNTIME_REF"; do
+  for ref in "$BASE_REF" "$DEPS_REF" "$RUNTIME_REF" "$COMPILED_REF"; do
     if [ -n "$ref" ]; then docker image rm "$ref" >/dev/null 2>&1 || true; fi
   done
   if [ -n "${provenance_tmp:-}" ]; then rm -f "$provenance_tmp"; fi
@@ -166,13 +166,16 @@ build_local_layer() {
   if [ "$step" -le 2 ]; then
     cmd+=(--build-arg "NODE_VERSION=$NODE_VERSION" --build-arg "PNPM_PACKAGE=pnpm@$PNPM_VERSION")
   fi
-  cmd+=(--file "$CONTEXT/k8s/Dockerfile" --target "$target")
+  local first_stage="$target" recipe="$BUILD_TMP/Dockerfile.$target"
+  if [ "$target" = runtime-deps ]; then first_stage=deps-prune; fi
+  build_cache_local_recipe "$CONTEXT/k8s/Dockerfile" "$first_stage" > "$recipe"
+  cmd+=(--file "$recipe" --target "$target")
   if [ $# -gt 0 ]; then
     cmd+=("$@")
   fi
   cmd+=(--tag "$image" "$CONTEXT")
 
-  DOCKER_BUILDKIT=1 "${cmd[@]}"
+  DOCKER_BUILDKIT=0 "${cmd[@]}"
 }
 
 echo "============================================"
@@ -212,19 +215,23 @@ RUNTIME_REF="$(pin_local_image "$BUILD_CACHE_LOCAL_RUNTIME_DEPS_REPO" "$RUNTIME_
 
 # Layer 4: application image
 echo "[4/4] Building application image: $TAG"
-sentry_args=()
+app_recipe="$BUILD_TMP/Dockerfile.app"
+build_cache_local_recipe "$CONTEXT/k8s/Dockerfile" builder > "$app_recipe"
+app_args=(--build-arg "DEPS_IMAGE=$DEPS_REF" --build-arg "RUNTIME_DEPS_IMAGE=$RUNTIME_REF"
+  --build-arg NODE_ENV=production)
 if [[ "${SENTRY_AUTH_TOKEN:-}" =~ [^[:space:]] ]]; then
-  sentry_args=(--secret id=sentry_token,env=SENTRY_AUTH_TOKEN --build-arg SENTRY_UPLOAD=1
-    --build-arg SENTRY_ORG --build-arg SENTRY_PROJECT --build-arg "SENTRY_RELEASE=$SOURCE_COMMIT")
+  COMPILED_REF="postiz-compiler:$pin_suffix"
+  DOCKER_BUILDKIT=0 docker build --platform "$PLATFORM" --file "$app_recipe" --target builder \
+    "${app_args[@]}" --build-arg SENTRY_BUILD_SOURCEMAPS=1 --build-arg "SENTRY_RELEASE=$SOURCE_COMMIT" \
+    --tag "$COMPILED_REF" "$CONTEXT"
+  docker run --rm --platform "$PLATFORM" -e SENTRY_AUTH_TOKEN -e SENTRY_ORG -e SENTRY_PROJECT \
+    -e "SENTRY_RELEASE=$SOURCE_COMMIT" "$COMPILED_REF" sh /app/var/docker/upload-sourcemaps.sh
+  build_cache_local_recipe "$CONTEXT/k8s/Dockerfile" release-files > "$app_recipe"
+  app_args+=(--build-arg "COMPILED_IMAGE=$COMPILED_REF")
 fi
-DOCKER_BUILDKIT=1 docker build --platform "$PLATFORM" \
-  --file "$CONTEXT/k8s/Dockerfile" \
-  --build-arg "DEPS_IMAGE=$DEPS_REF" \
-  --build-arg "RUNTIME_DEPS_IMAGE=$RUNTIME_REF" \
-  --build-arg "NODE_ENV=production" \
+DOCKER_BUILDKIT=0 docker build --platform "$PLATFORM" --file "$app_recipe" "${app_args[@]}" \
   --label "org.opencontainers.image.revision=$SOURCE_COMMIT" \
   --label "io.postiz.worktree=$WORKTREE_STATE" \
-  ${sentry_args[@]+"${sentry_args[@]}"} \
   --iidfile "$image_id_file" --tag "$TAG" "$CONTEXT"
 
 IMAGE_ID="$(cat "$image_id_file")"

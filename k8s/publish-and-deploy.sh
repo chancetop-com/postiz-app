@@ -138,7 +138,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     build_cache_pnpm_version "$REPO_ROOT" >/dev/null
     if [ -z "$GIT_TAG" ]; then GIT_TAG="$(build_cache_default_tag "$REPO_ROOT" "$ALLOW_DIRTY")"; fi
     build_cache_validate_publish_tag "$GIT_TAG" "$WORKTREE_STATE"
-    echo " build        : one ACR task (k8s/Dockerfile)"
+    echo " build        : one ACR task (k8s/Dockerfile), classic Docker builder"
   fi
   IMAGE_REF="$ACR_HOST/$IMAGE_NAME:$GIT_TAG"
   echo " publish      : $IMAGE_REF"
@@ -149,7 +149,11 @@ if [ "$DRY_RUN" -eq 1 ]; then
   exit 0
 fi
 
-IMAGE_REF="$(POSTIZ_PRINT_PUBLISHED_IMAGE=1 "${PUBLISH_CMD[@]}")"
+# Keep the publisher in the foreground so it can finish handling terminal signals.
+published_ref_file="$(mktemp)"
+trap 'rm -f "$published_ref_file"' EXIT
+POSTIZ_PRINT_PUBLISHED_IMAGE=1 "${PUBLISH_CMD[@]}" > "$published_ref_file"
+IFS= read -r IMAGE_REF < "$published_ref_file"
 if [ "$DO_DEPLOY" -eq 1 ]; then
   "$SCRIPT_DIR/deploy-postiz.sh" --image "$IMAGE_REF" --namespace "$NAMESPACE"
 else

@@ -30,6 +30,7 @@ TEST_FIXTURE_BASE_FILES=(
   apps/sdk/package.json
   libraries/nestjs-libraries/src/database/prisma/schema.prisma
   var/docker/entrypoint.sh
+  var/docker/upload-sourcemaps.sh
   var/docker/nginx.conf
   var/docker/ecosystem.config.cjs
 )
@@ -82,6 +83,7 @@ PKGEOF
       cp "$k8s_src/$(basename -- "$rel")" "$dest/$rel"
     done
     cp "$k8s_src/lib/build-cache.sh" "$dest/k8s/lib/build-cache.sh"
+    cp "$k8s_src/lib/acr-run.sh" "$dest/k8s/lib/"
     cp "$k8s_src/lib/candidate-source.cjs" "$dest/k8s/lib/"
     cp "$k8s_src/lib/json.sh" "$dest/k8s/lib/json.sh"
     cp "$k8s_src/build-local.sh" "$dest/k8s/build-local.sh"

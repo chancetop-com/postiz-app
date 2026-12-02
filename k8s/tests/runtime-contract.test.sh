@@ -97,6 +97,7 @@ assert_eq "client modules do not read NEXT_PUBLIC_* from process.env" "$client_r
 # ------------------------------------------------------------
 echo "next output"
 assert_contains "Dockerfile keeps the complete .next output" "$DOCKERFILE" "./apps/frontend/.next"
+assert_contains "release strips private maps from the whole Next output" "$DOCKERFILE" "find /app/apps/frontend/.next -type f -name '*.map' -delete"
 assert_contains "Dockerfile keeps the frontend public directory" "$DOCKERFILE" "./apps/frontend/public"
 assert_contains "Dockerfile keeps the frontend package.json" "$DOCKERFILE" "./apps/frontend/package.json"
 assert_contains "Dockerfile keeps the frontend next.config.js" "$DOCKERFILE" "./apps/frontend/next.config.js"

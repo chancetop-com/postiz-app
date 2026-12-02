@@ -2,6 +2,7 @@
 import { PHASE_PRODUCTION_BUILD } from 'next/constants.js';
 import { withSentryConfig } from '@sentry/nextjs';
 
+const deferredSentryUpload = process.env.SENTRY_BUILD_SOURCEMAPS === '1';
 const hasSentryAuthToken = Boolean(process.env.SENTRY_AUTH_TOKEN?.trim());
 
 /** @type {import('next').NextConfig} */
@@ -75,7 +76,8 @@ const sentryOptions = {
       '**/*.test.js',
       '**/*.spec.js',
     ],
-    deleteSourcemapsAfterUpload: true,
+    // Keep map references until the external uploader has matched hashed bundles.
+    deleteSourcemapsAfterUpload: !deferredSentryUpload,
   },
 
   // Release configuration
@@ -138,6 +140,8 @@ const defaultNextConfig = {
 // Only generate production sourcemaps and wrap with Sentry when uploading to Sentry
 /** @param {string} phase */
 export default function nextConfig(phase) {
-  if (hasSentryAuthToken) return withSentryConfig(sentryNextConfig, sentryOptions);
+  if (hasSentryAuthToken || (deferredSentryUpload && phase === PHASE_PRODUCTION_BUILD)) {
+    return withSentryConfig(sentryNextConfig, sentryOptions);
+  }
   return phase === PHASE_PRODUCTION_BUILD ? defaultNextConfig : baseNextConfig;
 }

@@ -38,18 +38,38 @@ if (cli === 'az') {
     delete state[opt('--image')];
     save();
   } else if (args[1] === 'run') {
-    if (process.env.STUB_AZ_AUTH_FAIL || process.env.STUB_TASK_FAIL) fail('task failed');
+    if (process.env.STUB_AZ_AUTH_FAIL) fail('task failed');
     if (!fs.existsSync(path.join(args.at(-1), opt('--file')))) fail('missing ACR task definition');
     if (process.env.SENTRY_AUTH_TOKEN?.trim()) {
       if (opt('--set-secret') !== 'sentryToken=@-' ||
           fs.readFileSync(0, 'utf8') !== process.env.SENTRY_AUTH_TOKEN) fail('incorrect secret input');
     } else if (args.includes('--set-secret')) fail('unexpected secret');
-    console.log(process.env.STUB_TASK_DIGEST || newId());
+    if (!args.includes('--no-wait') || args.includes('--no-logs')) fail('expected asynchronous submission');
+    console.error('WARNING: Queued a run with ID: test42');
+  } else if (args[1] === 'task' && opt('--run-id') === 'test42') {
+    if (args[2] === 'logs') {
+      console.log('streamed build output');
+      if (process.env.STUB_INTERRUPT_STATUS) process.kill(0, 'SIGINT');
+    } else if (args[2] === 'cancel-run') {
+      if (process.env.STUB_INTERRUPT_STATUS !== 'Running') fail('unexpected cancellation');
+    } else if (args[2] === 'show-run' && opt('--query').startsWith('status')) {
+      console.log(process.env.STUB_INTERRUPT_STATUS || (process.env.STUB_TASK_FAIL ? 'Failed' : 'Succeeded'));
+    } else if (args[2] === 'show-run' && opt('--query').includes('outputImages')) {
+      console.log(process.env.STUB_TASK_DIGEST || newId());
+    } else fail('unexpected task command: ' + command);
   } else fail('unexpected command: ' + command);
 } else if (cli === 'docker') {
   const ref = args.at(-1);
   if (args[0] === 'version') console.log('linux/arm64');
-  else if (args[0] === 'build') {
+  else if (args[0] === 'run') {
+    const compiler = args[args.indexOf('sh') - 1];
+    if (!state[compiler] || !args.includes('SENTRY_AUTH_TOKEN') ||
+        !args.includes('/app/var/docker/upload-sourcemaps.sh')) fail('invalid compiler upload');
+    if (process.env.STUB_UPLOADER_CONTAINER_FAIL) fail('cannot start upload container');
+  } else if (args[0] === 'build') {
+    if (process.env.DOCKER_BUILDKIT !== '0' || args.includes('--secret')) fail('expected classic build');
+    const recipe = fs.readFileSync(opt('--file'), 'utf8');
+    if (/^RUN\s+--mount=/mi.test(recipe)) fail('unsupported classic instruction');
     if (process.env.STUB_DOCKER_FAIL || (process.env.STUB_FAIL_LAYER && opt('--target') === process.env.STUB_FAIL_LAYER)) fail('build failed');
     const id = newId();
     const labels = {};

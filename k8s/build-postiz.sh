@@ -180,12 +180,11 @@ else
   if [[ ! "$sentry_token" =~ [^[:space:]] ]]; then sentry_token=""; fi
   latest=skip
   if [ "$PUSH_LATEST" -eq 1 ]; then latest=publish; fi
-  app_task=(az acr run --registry "$ACR_NAME" --file k8s/build-app.yaml --timeout 3600
+  app_task=(bash "$SCRIPT_DIR/lib/acr-run.sh" "$ACR_NAME" "$IMAGE_NAME" "$GIT_TAG" --file k8s/build-app.yaml --timeout 3600
     --set "nodeVersion=$node_version" --set "pnpmVersion=$pnpm_version"
-    --set "image=$ACR_IMAGE" --set "pushLatest=$latest" --set "latestImage=$ACR_HOST/$IMAGE_NAME:latest"
-    --no-logs --query "(outputImages || properties.outputImages)[?repository=='$IMAGE_NAME' && tag=='$GIT_TAG'].digest | [0]" --output tsv)
+    --set "image=$ACR_IMAGE" --set "pushLatest=$latest" --set "latestImage=$ACR_HOST/$IMAGE_NAME:latest")
   if [ "$REBUILD_CACHE" -eq 1 ]; then app_task+=(--set refresh=force); fi
-  echo "Building $ACR_IMAGE"
+  echo "Building $ACR_IMAGE with the classic Docker builder"
   if [ -n "$sentry_token" ]; then
     for slug in "${SENTRY_ORG:-}" "${SENTRY_PROJECT:-}"; do
       if [[ ! "$slug" =~ ^[a-zA-Z0-9_.-]*$ ]]; then
@@ -195,12 +194,13 @@ else
     done
     # Azure CLI reads the secret task value from stdin.
     # The token is absent from process arguments and the uploaded context.
-    PUBLISHED_DIGEST="$(printf '%s' "$sentry_token" | "${app_task[@]}" \
+    "${app_task[@]}" \
       --set "sentryRelease=$SOURCE_COMMIT" --set "sentryOrg=${SENTRY_ORG:-}" --set "sentryProject=${SENTRY_PROJECT:-}" \
-      --set-secret sentryToken=@- "$CONTEXT")"
+      --set-secret sentryToken=@- "$CONTEXT" < <(printf '%s' "$sentry_token") > "$BUILD_TMP/acr.digest"
   else
-    PUBLISHED_DIGEST="$("${app_task[@]}" "$CONTEXT")"
+    "${app_task[@]}" "$CONTEXT" > "$BUILD_TMP/acr.digest"
   fi
+  PUBLISHED_DIGEST="$(cat "$BUILD_TMP/acr.digest")"
 fi
 
 if [[ ! "$PUBLISHED_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then

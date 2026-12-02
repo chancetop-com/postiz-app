@@ -4,6 +4,7 @@ ARG NODE_VERSION=22.23.4
 ARG BASE_IMAGE=base
 ARG DEPS_IMAGE=deps
 ARG RUNTIME_DEPS_IMAGE=runtime-deps
+ARG COMPILED_IMAGE=builder
 
 FROM node:${NODE_VERSION}-bookworm-slim AS base
 
@@ -120,22 +121,27 @@ COPY libraries ./libraries
 # ids, Sentry DSN, version) is read at runtime by the server components and
 # delivered to client code through VariableContext.
 
-ARG SENTRY_ORG
-ARG SENTRY_PROJECT
+# The optional uploader reads the maps from this exact compiler image.
+COPY var/docker/upload-sourcemaps.sh /app/var/docker/upload-sourcemaps.sh
+ARG COMPILED_IMAGE
+ARG SENTRY_BUILD_SOURCEMAPS=0
 ARG SENTRY_RELEASE
-ARG SENTRY_UPLOAD=0
 ARG NODE_ENV=production
 ENV NODE_ENV=$NODE_ENV
 
-# Builds frontend (plain `next build`), backend, and orchestrator with the
-# real Nest output layout. The Next build cache is not needed by `next start`.
-RUN --mount=type=secret,id=sentry_token \
-    if [ "$SENTRY_UPLOAD" = 1 ]; then \
-      SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_token)" && test -n "$SENTRY_AUTH_TOKEN" || exit 1; \
-      export SENTRY_AUTH_TOKEN; \
+RUN if [ "$COMPILED_IMAGE" = builder ]; then \
+      NODE_OPTIONS="--max-old-space-size=4096" pnpm run build && rm -rf apps/frontend/.next/cache; \
+    fi
+
+FROM ${COMPILED_IMAGE} AS release-files
+ARG COMPILED_IMAGE
+# The compiler keeps Turbopack's hashed map URLs for sentry-cli. Strip the
+# trailing browser hints after upload unless the build uses subresource integrity.
+RUN if [ "$COMPILED_IMAGE" != builder ] && [ ! -f /app/apps/frontend/.next/server/subresource-integrity-manifest.json ]; then \
+      find /app/apps/frontend/.next/static -type f \( -name '*.js' -o -name '*.css' \) \
+        -exec sed -i -e '$s|^//[#@] sourceMappingURL=.*$||' -e '$s|/\*[#@] sourceMappingURL=[^*]*\*/$||' {} +; \
     fi \
- && NODE_OPTIONS="--max-old-space-size=4096" pnpm run build \
- && rm -rf apps/frontend/.next/cache
+ && find /app/apps/frontend/.next -type f -name '*.map' -delete
 
 FROM ${RUNTIME_DEPS_IMAGE} AS runtime
 
@@ -144,14 +150,14 @@ WORKDIR /app
 # Build artifacts: real Nest output paths + the complete non-standalone Next
 # output, its static assets, public directory, and the config/package files
 # that `next start` loads from apps/frontend.
-COPY --from=builder /app/apps/backend/dist ./apps/backend/dist
-COPY --from=builder /app/apps/orchestrator/dist ./apps/orchestrator/dist
-COPY --from=builder /app/apps/frontend/.next ./apps/frontend/.next
-COPY --from=builder /app/apps/frontend/public ./apps/frontend/public
+COPY --from=release-files /app/apps/backend/dist ./apps/backend/dist
+COPY --from=release-files /app/apps/orchestrator/dist ./apps/orchestrator/dist
+COPY --from=release-files /app/apps/frontend/.next ./apps/frontend/.next
+COPY --from=release-files /app/apps/frontend/public ./apps/frontend/public
 COPY apps/frontend/scripts/fetch-gtm.mjs ./apps/frontend/scripts/fetch-gtm.mjs
-COPY --from=builder /app/apps/frontend/package.json ./apps/frontend/package.json
-COPY --from=builder /app/apps/frontend/next.config.js ./apps/frontend/next.config.js
-COPY --from=builder /app/package.json ./
+COPY --from=release-files /app/apps/frontend/package.json ./apps/frontend/package.json
+COPY --from=release-files /app/apps/frontend/next.config.js ./apps/frontend/next.config.js
+COPY --from=release-files /app/package.json ./
 
 # The container syncs the database schema before it starts the app, so the
 # runtime needs the schema, the root scripts, and the startup entrypoint.

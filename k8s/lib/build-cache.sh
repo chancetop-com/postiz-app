@@ -60,6 +60,7 @@ BUILD_CACHE_REQUIRED_INPUTS=(
   apps/sdk/package.json
   libraries/nestjs-libraries/src/database/prisma/schema.prisma
   var/docker/entrypoint.sh
+  var/docker/upload-sourcemaps.sh
   var/docker/nginx.conf
   var/docker/ecosystem.config.cjs
   k8s/Dockerfile
@@ -244,6 +245,20 @@ _build_cache_stage_headers() {
       else print first, "-", $NF
     }
   ' "$1"
+}
+
+# The classic builder executes every stage before its target. When earlier
+# stages already have pinned local images, keep the global ARGs and start at
+# the first stage this build needs.
+build_cache_local_recipe() {
+  local file="$1" stage="$2" bounds first start
+  bounds="$(_build_cache_stage_headers "$file" | awk -v stage="$stage" '
+    NR == 1 { first = $1 }
+    $2 == stage { start = $1; matches++ }
+    END { if (matches != 1) exit 1; print first, start }
+  ')" || { echo "build-cache: cannot locate stage $stage in $file" >&2; return 1; }
+  read -r first start <<< "$bounds"
+  awk -v first="$first" -v start="$start" 'NR < first || NR >= start' "$file"
 }
 
 # Cache targets precede their consumers. Hash through the line before the
