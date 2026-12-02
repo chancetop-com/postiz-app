@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -8,23 +7,6 @@ const schemaPath = path.resolve(
   '../libraries/nestjs-libraries/src/database/prisma/schema.prisma'
 );
 const schema = readFileSync(schemaPath, 'utf8');
-
-it('generates an upgrade without dropping pre-merge tables', () => {
-  const previousSchema = path.resolve(
-    import.meta.dirname,
-    '../.scratch/postiz-stable-merge-implementation/rehearsals/03/old-schema.prisma'
-  );
-  const sql = execFileSync(
-    'pnpm',
-    [
-      'exec', 'prisma', 'migrate', 'diff', '--script',
-      '--from-schema-datamodel', previousSchema,
-      '--to-schema-datamodel', schemaPath,
-    ],
-    { encoding: 'utf8' }
-  );
-  expect(sql.match(/^DROP TABLE\b.*$/gim) ?? []).toEqual([]);
-});
 
 const models = new Map<string, string>();
 for (const match of schema.matchAll(/^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm)) {

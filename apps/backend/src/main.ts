@@ -18,6 +18,8 @@ import cookieParser from 'cookie-parser';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import { startBrowserPublishingCallback } from './api/browser-publishing-callback';
+import { BrowserPublishingService } from '@gitroom/nestjs-libraries/database/prisma/browser-publishing/browser-publishing.service';
 
 import { SubscriptionExceptionFilter } from '@gitroom/backend/services/auth/permissions/subscription.exception';
 import { PostValidationExceptionFilter } from '@gitroom/backend/api/routes/posts.validation.exception';
@@ -55,6 +57,9 @@ async function start() {
   const port = process.env.PORT || 3000;
 
   try {
+    if (process.env.SAU_GATEWAY_URL && !process.env.MCP_ONLY) {
+      await startBrowserPublishingCallback(app.get(BrowserPublishingService));
+    }
     await app.listen(port);
 
     // Keep idle connections open longer than the load balancer does (AWS ALB

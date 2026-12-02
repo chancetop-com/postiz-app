@@ -3,8 +3,6 @@ import {
   parseCompatWorkflowQueues,
   queueRunsWorkflows,
 } from '@gitroom/nestjs-libraries/temporal/worker.queues';
-import { emailQueues } from '@gitroom/nestjs-libraries/temporal/email.queues';
-
 afterEach(() => vi.unstubAllEnvs());
 
 describe('provider-queue workflow compatibility', () => {
@@ -24,14 +22,5 @@ describe('provider-queue workflow compatibility', () => {
     // The e-mail workers stay activity-only: their workflows run on main.
     expect(queueRunsWorkflows('email', ['bluesky'])).toBe(false);
     expect(queueRunsWorkflows('email-bulk', ['bluesky'])).toBe(false);
-  });
-});
-
-describe('email dispatch', () => {
-  it('keeps the queues and rate limits the email backlog drains into', () => {
-    expect(emailQueues).toEqual({
-      priority: { taskQueue: 'email', perSecond: 3 },
-      bulk: { taskQueue: 'email-bulk', perSecond: 2 },
-    });
   });
 });

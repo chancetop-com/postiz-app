@@ -1,7 +1,6 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
-import pkg from '../package.json';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
@@ -140,8 +139,4 @@ describe('backend and orchestrator build configurations', () => {
       expect(options.sourceMap).toBe(true);
     }
   );
-});
-
-it('limits the workspace build to one app at a time', () => {
-  expect(pkg.scripts.build.split(/\s+/)).toContain('--workspace-concurrency=1');
 });

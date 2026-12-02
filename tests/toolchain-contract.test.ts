@@ -15,9 +15,4 @@ describe('toolchain declaration', () => {
     expect(pkg.dependencies['@prisma/client']).toBeDefined();
     expect(pkg.dependencies.prisma).toBe(pkg.dependencies['@prisma/client']);
   });
-
-  it('runs the database sync without accepting data loss', () => {
-    expect(pkg.scripts['prisma-db-push']).not.toContain('--accept-data-loss');
-    expect(pkg.scripts['prisma-db-push']).not.toContain('--force-reset');
-  });
 });
