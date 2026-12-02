@@ -3,10 +3,10 @@
 # Postiz local layered image build (local daemon only)
 #
 # Builds the candidate image directly from the repository root using the
-# four-layer cache chain (ADR-0001):
-#   1. postiz-base:<base-tag>-<platform>          (k8s/Dockerfile.base)
-#   2. postiz-deps:<deps-hash>-<platform>         (k8s/Dockerfile.deps)
-#   3. postiz-runtime-deps:<runtime-tag> (k8s/Dockerfile.runtime-deps)
+# local cache targets from k8s/Dockerfile:
+#   1. postiz-base:<base-tag>-<platform>          (target base)
+#   2. postiz-deps:<deps-hash>-<platform>         (target deps)
+#   3. postiz-runtime-deps:<runtime-tag> (target runtime-deps)
 #   4. postiz-candidate:<tag>          (k8s/Dockerfile)
 #
 # Never logs in to a registry, never pulls private remote images, never
@@ -136,14 +136,14 @@ local_image_exists() {
 }
 
 # Build or reuse one local cache layer.
-# Usage: build_local_layer <step> <label> <dockerfile> <image> [extra_docker_args...]
+# Usage: build_local_layer <step> <label> <target> <image> [extra_docker_args...]
 # Sets LOCAL_LAYER_STATUS ("hit" | "built" | "rebuilt").
 LOCAL_LAYER_STATUS=""
 
 build_local_layer() {
   local step="$1"
   local label="$2"
-  local dockerfile="$3"
+  local target="$3"
   local image="$4"
   shift 4
 
@@ -166,13 +166,13 @@ build_local_layer() {
   if [ "$step" -le 2 ]; then
     cmd+=(--build-arg "NODE_VERSION=$NODE_VERSION" --build-arg "PNPM_PACKAGE=pnpm@$PNPM_VERSION")
   fi
-  cmd+=(--file "$dockerfile")
+  cmd+=(--file "$CONTEXT/k8s/Dockerfile" --target "$target")
   if [ $# -gt 0 ]; then
     cmd+=("$@")
   fi
   cmd+=(--tag "$image" "$CONTEXT")
 
-  "${cmd[@]}"
+  DOCKER_BUILDKIT=1 "${cmd[@]}"
 }
 
 echo "============================================"
@@ -190,21 +190,21 @@ fi
 echo "============================================"
 
 # Layer 1: runtime OS base
-build_local_layer 1 "base cache" "$CONTEXT/k8s/Dockerfile.base" "$BASE_IMAGE"
+build_local_layer 1 "base cache" base "$BASE_IMAGE"
 BASE_CACHE_STATUS="$LOCAL_LAYER_STATUS"
 BASE_IMAGE_ID="$(docker image inspect --format '{{.Id}}' "$BASE_IMAGE")"
 BASE_REF="$(pin_local_image "$BUILD_CACHE_LOCAL_BASE_REPO" "$BASE_IMAGE_ID")"
 
 # Layer 2: builder dependencies
-build_local_layer 2 "builder deps cache" "$CONTEXT/k8s/Dockerfile.deps" "$DEPS_IMAGE"
+build_local_layer 2 "builder deps cache" deps "$DEPS_IMAGE"
 DEPS_CACHE_STATUS="$LOCAL_LAYER_STATUS"
 DEPS_IMAGE_ID="$(docker image inspect --format '{{.Id}}' "$DEPS_IMAGE")"
 DEPS_REF="$(pin_local_image "$BUILD_CACHE_LOCAL_DEPS_REPO" "$DEPS_IMAGE_ID")"
 
 # Layer 3: pruned runtime dependencies
-RUNTIME_TAG="$(build_cache_runtime_tag "$DEPS_HASH" "$BASE_IMAGE_ID" "$DEPS_IMAGE_ID")"
+RUNTIME_TAG="$(build_cache_runtime_tag "$CONTEXT" "$DEPS_HASH" "$BASE_IMAGE_ID" "$DEPS_IMAGE_ID")"
 RUNTIME_DEPS_IMAGE="$BUILD_CACHE_LOCAL_RUNTIME_DEPS_REPO:$RUNTIME_TAG"
-build_local_layer 3 "runtime deps cache" "$CONTEXT/k8s/Dockerfile.runtime-deps" "$RUNTIME_DEPS_IMAGE" \
+build_local_layer 3 "runtime deps cache" runtime-deps "$RUNTIME_DEPS_IMAGE" \
   --build-arg "BASE_IMAGE=$BASE_REF" --build-arg "DEPS_IMAGE=$DEPS_REF"
 RUNTIME_DEPS_CACHE_STATUS="$LOCAL_LAYER_STATUS"
 RUNTIME_DEPS_IMAGE_ID="$(docker image inspect --format '{{.Id}}' "$RUNTIME_DEPS_IMAGE")"
@@ -283,12 +283,6 @@ provenance_tmp="$(mktemp "$SCRIPT_DIR/.build-provenance.XXXXXXXX")"
     "$(build_cache_sha256_file "$CONTEXT/pnpm-workspace.yaml")"
   printf '    "prismaSchema": { "path": "libraries/nestjs-libraries/src/database/prisma/schema.prisma", "sha256": "%s" },\n' \
     "$(build_cache_sha256_file "$CONTEXT/libraries/nestjs-libraries/src/database/prisma/schema.prisma")"
-  printf '    "dockerfileBase": { "path": "k8s/Dockerfile.base", "sha256": "%s" },\n' \
-    "$(build_cache_sha256_file "$CONTEXT/k8s/Dockerfile.base")"
-  printf '    "dockerfileDeps": { "path": "k8s/Dockerfile.deps", "sha256": "%s" },\n' \
-    "$(build_cache_sha256_file "$CONTEXT/k8s/Dockerfile.deps")"
-  printf '    "dockerfileRuntimeDeps": { "path": "k8s/Dockerfile.runtime-deps", "sha256": "%s" },\n' \
-    "$(build_cache_sha256_file "$CONTEXT/k8s/Dockerfile.runtime-deps")"
   printf '    "dockerfile": { "path": "k8s/Dockerfile", "sha256": "%s" },\n' \
     "$(build_cache_sha256_file "$CONTEXT/k8s/Dockerfile")"
   printf '    "pm2Config": { "path": "var/docker/ecosystem.config.cjs", "sha256": "%s" },\n' \

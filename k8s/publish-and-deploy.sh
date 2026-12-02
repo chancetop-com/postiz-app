@@ -2,16 +2,16 @@
 # ============================================================
 # Postiz one-command pipeline (publish [+ deploy])
 #
-# Convenience wrapper around the separate repository-root layered
+# Convenience wrapper around the separate repository-root
 # build/publish and deployment scripts (ADR-0001). Publishing always
 # runs; Kubernetes deployment runs only when --deploy is passed.
 #
 # Usage:
-#   ./k8s/publish-and-deploy.sh                    # ACR layered publish only
+#   ./k8s/publish-and-deploy.sh                    # single ACR build and publish
 #   ./k8s/publish-and-deploy.sh --deploy           # publish + deploy
 #   ./k8s/publish-and-deploy.sh <git_tag>          # explicit image tag
 #   ./k8s/publish-and-deploy.sh --allow-dirty      # allow dirty tree (-dirty tag; skips :latest)
-#   ./k8s/publish-and-deploy.sh --rebuild-cache    # force rebuild of all 3 ACR cache layers
+#   ./k8s/publish-and-deploy.sh --rebuild-cache    # build all stages with --no-cache --pull
 #   ./k8s/publish-and-deploy.sh --local <image>    # push an image built by build-local.sh
 #   ./k8s/publish-and-deploy.sh --namespace NAME   # deployment namespace (default dev)
 #   ./k8s/publish-and-deploy.sh --dry-run          # print the plan, run nothing
@@ -108,10 +108,6 @@ if [ -z "${BUILD_ACR_HOST:-}" ] && [ "${BUILD_ACR:-$BUILD_CACHE_ACR_NAME_DEFAULT
   ACR_HOST="<login server for $BUILD_ACR>"
 fi
 IMAGE_NAME="$BUILD_CACHE_APP_REPO"
-BASE_CACHE_REPO="$BUILD_CACHE_BASE_REPO"
-DEPS_CACHE_REPO="$BUILD_CACHE_DEPS_REPO"
-RUNTIME_DEPS_CACHE_REPO="$BUILD_CACHE_RUNTIME_DEPS_REPO"
-
 WORKTREE_STATE="$(build_cache_check_worktree "$REPO_ROOT" "$ALLOW_DIRTY")"
 
 PUBLISH_CMD=("$SCRIPT_DIR/build-postiz.sh")
@@ -138,13 +134,11 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo " local        : $LOCAL_IMAGE"
   else
     build_cache_validate_inputs "$REPO_ROOT"
+    build_cache_node_version "$REPO_ROOT" >/dev/null
+    build_cache_pnpm_version "$REPO_ROOT" >/dev/null
     if [ -z "$GIT_TAG" ]; then GIT_TAG="$(build_cache_default_tag "$REPO_ROOT" "$ALLOW_DIRTY")"; fi
     build_cache_validate_publish_tag "$GIT_TAG" "$WORKTREE_STATE"
-    BASE_TAG="$(build_cache_base_tag "$REPO_ROOT")"
-    DEPS_HASH="$(build_cache_deps_hash "$REPO_ROOT" "$BASE_TAG")"
-    echo " base cache   : $BASE_CACHE_REPO:$BASE_TAG"
-    echo " deps cache   : $DEPS_CACHE_REPO:$DEPS_HASH"
-    echo " runtime deps : $RUNTIME_DEPS_CACHE_REPO:$DEPS_HASH-<resolved parents hash>"
+    echo " build        : one ACR task (k8s/Dockerfile)"
   fi
   IMAGE_REF="$ACR_HOST/$IMAGE_NAME:$GIT_TAG"
   echo " publish      : $IMAGE_REF"

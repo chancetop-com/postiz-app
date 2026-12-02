@@ -21,9 +21,6 @@ yes yes apps/commands/package.json
 yes yes apps/sdk/package.json
 yes yes apps/extension/package.json
 yes yes k8s/build-app.yaml
-yes yes k8s/Dockerfile.base
-yes yes k8s/Dockerfile.deps
-yes yes k8s/Dockerfile.runtime-deps
 no  yes apps/commands/src/main.ts
 no  yes apps/sdk/src/main.ts
 no  yes apps/extension/src/index.ts

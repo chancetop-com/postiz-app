@@ -2,20 +2,14 @@
 # ============================================================
 # Postiz ACR publish (publish only, never deploys)
 #
-# Publishes the application image to ACR using the repository-root
-# four-layer cache chain (ADR-0001). Cache layers live in three
-# independent ACR repositories so per-repository retention policies
-# (keep latest 3) never evict active layers:
-#   1. ops/postiz-base:<base-tag>          (k8s/Dockerfile.base)
-#   2. ops/postiz-deps:<deps-hash>         (k8s/Dockerfile.deps)
-#   3. ops/postiz-runtime-deps:<runtime-tag> (k8s/Dockerfile.runtime-deps)
-#   4. app/postiz:<tag> (+ :latest on clean worktree only)
+# Builds from one repository snapshot using k8s/Dockerfile. Only the
+# application image is published (with :latest for clean releases).
 #
 # Usage:
-#   ./k8s/build-postiz.sh                    # ACR layered build for HEAD
-#   ./k8s/build-postiz.sh <git_tag>          # ACR layered build with explicit tag
+#   ./k8s/build-postiz.sh                    # single ACR build for HEAD
+#   ./k8s/build-postiz.sh <git_tag>          # single ACR build with explicit tag
 #   ./k8s/build-postiz.sh --allow-dirty      # allow dirty tree (-dirty tag; skips :latest)
-#   ./k8s/build-postiz.sh --rebuild-cache    # force rebuilding all 3 ACR cache layers
+#   ./k8s/build-postiz.sh --rebuild-cache    # build all stages with --no-cache --pull
 #   ./k8s/build-postiz.sh --local <image>    # push a locally built image
 #
 # Deployment is a separate action: ./k8s/deploy-postiz.sh
@@ -94,9 +88,6 @@ fi
 ACR_NAME="${BUILD_ACR:-$BUILD_CACHE_ACR_NAME_DEFAULT}"
 ACR_HOST="${BUILD_ACR_HOST:-}"
 IMAGE_NAME="$BUILD_CACHE_APP_REPO"
-BASE_CACHE_REPO="$BUILD_CACHE_BASE_REPO"
-DEPS_CACHE_REPO="$BUILD_CACHE_DEPS_REPO"
-RUNTIME_DEPS_CACHE_REPO="$BUILD_CACHE_RUNTIME_DEPS_REPO"
 
 # ------------------------------------------------------------
 # Guard worktree (and validate build inputs for remote builds)
@@ -120,6 +111,8 @@ if [ "$LOCAL_MODE" -eq 1 ]; then
 else
   build_cache_snapshot "$REPO_ROOT" "$SOURCE_COMMIT" "$WORKTREE_STATE" "$BUILD_TMP" >/dev/null
   CONTEXT="$BUILD_TMP/context"
+  node_version="$(build_cache_node_version "$CONTEXT")"
+  pnpm_version="$(build_cache_pnpm_version "$CONTEXT")"
 fi
 
 if [ -z "$GIT_TAG" ]; then
@@ -183,73 +176,15 @@ if [ "$LOCAL_MODE" -eq 1 ]; then
   if [ "$PUSH_LATEST" -eq 1 ]; then tags+=(--tag "$ACR_HOST/$IMAGE_NAME:latest"); fi
   docker buildx imagetools create --prefer-index=false "${tags[@]}" "$ACR_HOST/$IMAGE_NAME@$PUBLISHED_DIGEST"
 else
-  BASE_TAG="$(build_cache_base_tag "$CONTEXT")"
-  DEPS_HASH="$(build_cache_deps_hash "$CONTEXT" "$BASE_TAG")"
-
-  manifest_digest() {
-    local ref="$1" digest
-    digest="$(az acr repository show --name "$ACR_NAME" --image "$ref" \
-      --query digest --output tsv --only-show-errors)" || return $?
-    if [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
-      echo "build-postiz: invalid manifest digest for $ref" >&2
-      return 2
-    fi
-    printf '%s\n' "$digest"
-  }
-
-  # Only a successful lookup with zero matches is a cache miss.
-  cache_digest() {
-    local ref="$1" matches
-    matches="$(az acr repository list --name "$ACR_NAME" \
-      --query "length([?@=='${ref%:*}'])" --output tsv --only-show-errors)" || return $?
-    if [ "$matches" = 1 ]; then
-      matches="$(az acr repository show-tags --name "$ACR_NAME" --repository "${ref%:*}" \
-        --query "length([?@=='${ref##*:}'])" --output tsv --only-show-errors)" || return $?
-    fi
-    case "$matches" in
-      0) return 0 ;;
-      1) manifest_digest "$ref" ;;
-      *) echo "build-postiz: unexpected ACR match count for $ref: $matches" >&2; return 2 ;;
-    esac
-  }
-
-  # Return the digest, sending build logs to stderr. Resolve parents first so
-  # every downstream FROM is pinned even during overlapping publishes.
-  resolve_layer() {
-    local ref="$1" dockerfile="$2" digest=""
-    shift 2
-    if [ "$REBUILD_CACHE" -eq 0 ]; then
-      digest="$(cache_digest "$ref")" || return $?
-    fi
-    if [ -z "$digest" ]; then
-      az acr build --registry "$ACR_NAME" --image "$ref" --file "$dockerfile" \
-        "$@" --timeout 3600 "$CONTEXT" >&2 || return $?
-      digest="$(manifest_digest "$ref")" || return $?
-    else
-      echo "Cache HIT: $ref" >&2
-    fi
-    printf '%s\n' "$digest"
-  }
-
-  az acr login --name "$ACR_NAME"
-  node_version="$(build_cache_node_version "$CONTEXT")"
-  pnpm_version="$(build_cache_pnpm_version "$CONTEXT")"
-  toolchain_args=(--build-arg "NODE_VERSION=$node_version" --build-arg "PNPM_PACKAGE=pnpm@$pnpm_version")
-  BASE_DIGEST="$(resolve_layer "$BASE_CACHE_REPO:$BASE_TAG" "$CONTEXT/k8s/Dockerfile.base" "${toolchain_args[@]}")"
-  DEPS_DIGEST="$(resolve_layer "$DEPS_CACHE_REPO:$DEPS_HASH" "$CONTEXT/k8s/Dockerfile.deps" "${toolchain_args[@]}")"
-  DEPS_REF="$ACR_HOST/$DEPS_CACHE_REPO@$DEPS_DIGEST"
-  RUNTIME_TAG="$(build_cache_runtime_tag "$DEPS_HASH" "$BASE_DIGEST" "$DEPS_DIGEST")"
-  RUNTIME_DIGEST="$(resolve_layer "$RUNTIME_DEPS_CACHE_REPO:$RUNTIME_TAG" "$CONTEXT/k8s/Dockerfile.runtime-deps" \
-    --build-arg "BASE_IMAGE=$ACR_HOST/$BASE_CACHE_REPO@$BASE_DIGEST" --build-arg "DEPS_IMAGE=$DEPS_REF")"
-
   sentry_token="${SENTRY_AUTH_TOKEN:-}"
   if [[ ! "$sentry_token" =~ [^[:space:]] ]]; then sentry_token=""; fi
   latest=skip
   if [ "$PUSH_LATEST" -eq 1 ]; then latest=publish; fi
   app_task=(az acr run --registry "$ACR_NAME" --file k8s/build-app.yaml --timeout 3600
-    --set "depsImage=$DEPS_REF" --set "runtimeImage=$ACR_HOST/$RUNTIME_DEPS_CACHE_REPO@$RUNTIME_DIGEST"
+    --set "nodeVersion=$node_version" --set "pnpmVersion=$pnpm_version"
     --set "image=$ACR_IMAGE" --set "pushLatest=$latest" --set "latestImage=$ACR_HOST/$IMAGE_NAME:latest"
     --no-logs --query "(outputImages || properties.outputImages)[?repository=='$IMAGE_NAME' && tag=='$GIT_TAG'].digest | [0]" --output tsv)
+  if [ "$REBUILD_CACHE" -eq 1 ]; then app_task+=(--set refresh=force); fi
   echo "Building $ACR_IMAGE"
   if [ -n "$sentry_token" ]; then
     for slug in "${SENTRY_ORG:-}" "${SENTRY_PROJECT:-}"; do

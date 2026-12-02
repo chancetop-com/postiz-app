@@ -16,12 +16,12 @@ const stateFile = cli === 'az' ? process.env.STUB_ACR_IMAGES : process.env.STUB_
 const state = JSON.parse(fs.readFileSync(stateFile, 'utf8') || '{}');
 const save = () => fs.writeFileSync(stateFile, JSON.stringify(state));
 const newId = () => 'sha256:' + randomBytes(32).toString('hex');
-// An editor changes the live checkout after the first build has started.
-if (process.env.STUB_EDIT_SOURCE && args.includes('build') && !args.includes('imagetools')) {
-  fs.writeFileSync(process.env.STUB_EDIT_SOURCE, 'edited during build\n');
-}
 const isBuild = (cli === 'az' && ['build', 'run'].includes(args[1])) ||
   (cli === 'docker' && args[0] === 'build');
+// An editor changes the live checkout after the first build has started.
+if (process.env.STUB_EDIT_SOURCE && isBuild) {
+  fs.writeFileSync(process.env.STUB_EDIT_SOURCE, 'edited during build\n');
+}
 if (isBuild) {
   const context = args.at(-1);
   if (fs.existsSync(path.join(context, '.git'))) fail('live Git checkout supplied to builder');
@@ -33,36 +33,12 @@ if (isBuild) {
 if (cli === 'az') {
   if (args[0] !== 'acr') fail('unexpected command: ' + command);
   if (args[1] === 'show') console.log('resolved.azurecr.io');
-  else if (args[1] === 'login') process.exit(0);
+  else if (args[1] === 'login') process.exit(process.env.STUB_AZ_AUTH_FAIL ? 1 : 0);
   else if (args[1] === 'repository' && args[2] === 'untag') {
     delete state[opt('--image')];
     save();
-  } else if (args[1] === 'repository') {
-    if (process.env.STUB_AZ_AUTH_FAIL) fail('Authentication required.');
-    if (process.env.STUB_AZ_QUERY_ERROR) fail(process.env.STUB_AZ_QUERY_ERROR);
-    if (args[2] === 'show') {
-      const image = opt('--image');
-      if (!state[image]) fail('ERROR: the specified tag does not exist.');
-      console.log(state[image]);
-    } else {
-      const match = /^length\(\[\?@=='([^']+)'\]\)$/.exec(opt('--query'));
-      if (!match) fail('unexpected registry query: ' + command);
-      const hasRepo = (repo) => Object.keys(state).some((image) => image.startsWith(repo + ':'));
-      if (args[2] === 'list') {
-        console.log(Number(hasRepo(match[1])));
-      } else if (args[2] === 'show-tags') {
-        const repo = opt('--repository');
-        if (!hasRepo(repo)) fail('repository does not exist');
-        console.log(Number(Object.hasOwn(state, repo + ':' + match[1])));
-      } else fail('unexpected command: ' + command);
-    }
-  } else if (args[1] === 'build') {
-    const file = opt('--file');
-    if (!fs.existsSync(file)) fail('unable to find ' + file);
-    if (path.basename(file) === process.env.STUB_FAIL_LAYER) fail('interrupted cache rebuild');
-    state[opt('--image')] = newId();
-    save();
   } else if (args[1] === 'run') {
+    if (process.env.STUB_AZ_AUTH_FAIL || process.env.STUB_TASK_FAIL) fail('task failed');
     if (!fs.existsSync(path.join(args.at(-1), opt('--file')))) fail('missing ACR task definition');
     if (process.env.SENTRY_AUTH_TOKEN?.trim()) {
       if (opt('--set-secret') !== 'sentryToken=@-' ||
@@ -74,7 +50,7 @@ if (cli === 'az') {
   const ref = args.at(-1);
   if (args[0] === 'version') console.log('linux/arm64');
   else if (args[0] === 'build') {
-    if (process.env.STUB_DOCKER_FAIL || path.basename(opt('--file')) === process.env.STUB_FAIL_LAYER) fail('build failed');
+    if (process.env.STUB_DOCKER_FAIL || (process.env.STUB_FAIL_LAYER && opt('--target') === process.env.STUB_FAIL_LAYER)) fail('build failed');
     const id = newId();
     const labels = {};
     args.forEach((arg, i) => {

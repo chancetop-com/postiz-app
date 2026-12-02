@@ -32,7 +32,19 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/postiz-cache-layers-test.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
 FIXTURE="$WORK/repo"
-setup_test_fixture_repo "$FIXTURE" "cache test"
+setup_test_fixture_repo "$FIXTURE" "cache test" "$K8S_DIR"
+# Exercise escape directives, continued stage headers and heredoc contents.
+awk 'NR == 1 { print "# escape=\\" }
+     /^FROM .* AS / {
+       split($0, header, " AS ")
+       print header[1] " \\\n  AS " header[2]
+     }
+     !/^FROM .* AS / { print }
+     !inserted && /^FROM .* AS base$/ {
+       print "COPY <<EOF /stage-example"; print "FROM scratch AS example"; print "EOF"; inserted = 1
+     }' "$FIXTURE/k8s/Dockerfile" > "$WORK/Dockerfile.syntax"
+cp "$WORK/Dockerfile.syntax" "$FIXTURE/k8s/Dockerfile"
+git -C "$FIXTURE" commit -qam "fixture: exercise Dockerfile syntax"
 FIXTURE_HEAD_SHORT="$(git -C "$FIXTURE" rev-parse --short=12 HEAD)"
 
 if [ -f "$BUILD_CACHE_HELPER" ]; then
@@ -44,7 +56,7 @@ if [ -f "$BUILD_CACHE_HELPER" ]; then
   assert_eq "base-tag is deterministic across repeated calls" "$base_tag_1" "$base_tag_2"
 
   if [[ "$base_tag_1" =~ ^node22\.23\.4-pnpm10\.6\.1-[0-9a-f]{12}$ ]]; then
-    ok "base-tag incorporates Node version, pnpm version, and 12-hex Dockerfile.base digest ($base_tag_1)"
+    ok "base-tag incorporates Node version, pnpm version, and 12-hex Dockerfile digest ($base_tag_1)"
   else
     no "base-tag format matches node<ver>-pnpm<ver>-<12-hex> (got [$base_tag_1])"
   fi
@@ -70,16 +82,16 @@ if [ -f "$BUILD_CACHE_HELPER" ]; then
   fi
   cp "$WORK/package.json.orig" "$FIXTURE/package.json"
 
-  # Mutating k8s/Dockerfile.base changes base-tag
-  cp "$FIXTURE/k8s/Dockerfile.base" "$WORK/Dockerfile.base.orig"
-  printf '# mutated base\n' >> "$FIXTURE/k8s/Dockerfile.base"
+  # Mutating k8s/Dockerfile changes base-tag
+  cp "$FIXTURE/k8s/Dockerfile" "$WORK/Dockerfile.orig"
+  sed 's/nginx curl/nginx curl jq/' "$WORK/Dockerfile.orig" > "$FIXTURE/k8s/Dockerfile"
   base_tag_df="$("$BUILD_CACHE_HELPER" base-tag --repo "$FIXTURE" 2>&1)"
   if [ "$base_tag_df" != "$base_tag_1" ]; then
-    ok "mutating k8s/Dockerfile.base changes base-tag"
+    ok "mutating k8s/Dockerfile changes base-tag"
   else
-    no "mutating k8s/Dockerfile.base changes base-tag (remained [$base_tag_1])"
+    no "mutating k8s/Dockerfile changes base-tag (remained [$base_tag_1])"
   fi
-  cp "$WORK/Dockerfile.base.orig" "$FIXTURE/k8s/Dockerfile.base"
+  cp "$WORK/Dockerfile.orig" "$FIXTURE/k8s/Dockerfile"
 
   # Mutating unrelated app source does NOT change base-tag
   printf '// code edit\n' >> "$FIXTURE/apps/backend/src/main.ts"
@@ -114,9 +126,7 @@ if [ -f "$BUILD_CACHE_HELPER" ]; then
     apps/orchestrator/package.json
     apps/sdk/package.json
     libraries/nestjs-libraries/src/database/prisma/schema.prisma
-    k8s/Dockerfile.base
-    k8s/Dockerfile.deps
-    k8s/Dockerfile.runtime-deps
+    .dockerignore
   )
 
   for rel in "${DEPS_MUTATION_INPUTS[@]}"; do
@@ -137,6 +147,36 @@ if [ -f "$BUILD_CACHE_HELPER" ]; then
     fi
   done
 
+  # Check the recipe boundary independently of Docker's own layer cache.
+  . "$BUILD_CACHE_HELPER"
+  runtime_tag_1="$(build_cache_runtime_tag "$FIXTURE" "$deps_hash_1" base-id deps-id)"
+  sed 's/start-period=60s/start-period=61s/' "$WORK/Dockerfile.orig" > "$FIXTURE/k8s/Dockerfile"
+  assert_eq "runtime healthcheck leaves base tag unchanged" "$(build_cache_base_tag "$FIXTURE")" "$base_tag_1"
+  assert_eq "runtime healthcheck leaves builder deps unchanged" "$(build_cache_deps_hash "$FIXTURE")" "$deps_hash_1"
+  assert_eq "runtime healthcheck leaves runtime deps unchanged" \
+    "$(build_cache_runtime_tag "$FIXTURE" "$deps_hash_1" base-id deps-id)" "$runtime_tag_1"
+
+  sed 's/test ! -e \/app\/node_modules\/eslint/test ! -d \/app\/node_modules\/eslint/' \
+    "$WORK/Dockerfile.orig" > "$FIXTURE/k8s/Dockerfile"
+  assert_eq "prune recipe leaves builder deps unchanged" "$(build_cache_deps_hash "$FIXTURE")" "$deps_hash_1"
+  runtime_tag_2="$(build_cache_runtime_tag "$FIXTURE" "$deps_hash_1" base-id deps-id)"
+  if [[ "$runtime_tag_2" == "$deps_hash_1"-* && "$runtime_tag_2" != "$runtime_tag_1" ]]; then
+    ok "prune recipe invalidates runtime deps for unchanged parent IDs"
+  else
+    no "prune recipe invalidates runtime deps for unchanged parent IDs"
+  fi
+
+  sed 's/pnpm install --frozen-lockfile/pnpm install --frozen-lockfile --offline/' \
+    "$WORK/Dockerfile.orig" > "$FIXTURE/k8s/Dockerfile"
+  assert_eq "install recipe leaves base tag unchanged" "$(build_cache_base_tag "$FIXTURE")" "$base_tag_1"
+  changed="$(build_cache_deps_hash "$FIXTURE")"
+  if [[ "$changed" =~ ^[0-9a-f]{16}$ && "$changed" != "$deps_hash_1" ]]; then
+    ok "install recipe changes builder deps"
+  else
+    no "install recipe changes builder deps"
+  fi
+  cp "$WORK/Dockerfile.orig" "$FIXTURE/k8s/Dockerfile"
+
   deps_hash_override="$("$BUILD_CACHE_HELPER" deps-hash --repo "$FIXTURE" --base-tag "node22.23.4-pnpm10.6.1-000000000000" 2>&1)"
   if [ "$deps_hash_override" != "$deps_hash_1" ]; then
     ok "passing a different --base-tag changes deps-hash"
@@ -144,11 +184,10 @@ if [ -f "$BUILD_CACHE_HELPER" ]; then
     no "passing a different --base-tag changes deps-hash"
   fi
 
-  # Mutating unrelated app source or app Dockerfile does NOT change deps-hash
+  # Mutating unrelated app source does NOT change deps-hash
   printf '// code edit\n' >> "$FIXTURE/apps/backend/src/main.ts"
-  printf '# app dockerfile edit\n' >> "$FIXTURE/k8s/Dockerfile"
   deps_hash_code="$("$BUILD_CACHE_HELPER" deps-hash --repo "$FIXTURE" 2>&1)"
-  assert_eq "mutating app source and k8s/Dockerfile leaves deps-hash unchanged" "$deps_hash_code" "$deps_hash_1"
+  assert_eq "mutating app source leaves deps-hash unchanged" "$deps_hash_code" "$deps_hash_1"
   git -C "$FIXTURE" checkout -- apps/backend/src/main.ts k8s/Dockerfile
 
   # --- required-inputs validation ---
@@ -159,11 +198,11 @@ if [ -f "$BUILD_CACHE_HELPER" ]; then
   assert_eq "validate-inputs exits 0 on the real repository root" "$?" "0"
 
   mv "$FIXTURE/pnpm-lock.yaml" "$WORK/pnpm-lock.yaml.bak"
-  mv "$FIXTURE/k8s/Dockerfile.deps" "$WORK/Dockerfile.deps.bak"
+  mv "$FIXTURE/k8s/Dockerfile" "$WORK/Dockerfile.bak"
   missing_out="$("$BUILD_CACHE_HELPER" validate-inputs --repo "$FIXTURE" 2>&1)"
   missing_rc=$?
   assert_eq "validate-inputs exits 1 when required inputs are missing" "$missing_rc" "1"
-  if printf '%s' "$missing_out" | grep -q 'pnpm-lock.yaml' && printf '%s' "$missing_out" | grep -q 'k8s/Dockerfile.deps'; then
+  if printf '%s' "$missing_out" | grep -q 'pnpm-lock.yaml' && printf '%s' "$missing_out" | grep -q 'k8s/Dockerfile'; then
     ok "validate-inputs error lists all missing required inputs"
   else
     no "validate-inputs error lists all missing required inputs (got: $missing_out)"
@@ -177,7 +216,7 @@ if [ -f "$BUILD_CACHE_HELPER" ]; then
   fi
 
   mv "$WORK/pnpm-lock.yaml.bak" "$FIXTURE/pnpm-lock.yaml"
-  mv "$WORK/Dockerfile.deps.bak" "$FIXTURE/k8s/Dockerfile.deps"
+  mv "$WORK/Dockerfile.bak" "$FIXTURE/k8s/Dockerfile"
 
   # --- clean-worktree guard & default-tag ---
   clean_state="$("$BUILD_CACHE_HELPER" check-worktree --repo "$FIXTURE" 2>&1)"

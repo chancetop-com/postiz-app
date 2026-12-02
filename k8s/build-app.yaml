@@ -3,8 +3,8 @@ version: v1.1.0
 steps:
   - build: >-
       -f k8s/Dockerfile
-      --build-arg DEPS_IMAGE={{.Values.depsImage}}
-      --build-arg RUNTIME_DEPS_IMAGE={{.Values.runtimeImage}}{{ if $token }}
+      --build-arg NODE_VERSION={{.Values.nodeVersion}}
+      --build-arg PNPM_PACKAGE=pnpm@{{.Values.pnpmVersion}}{{ if index .Values "refresh" }} --no-cache --pull{{ end }}{{ if $token }}
       --secret id=sentry_token,src=/run/postiz/token --build-arg SENTRY_UPLOAD=1
       --build-arg SENTRY_RELEASE={{.Values.sentryRelease}}
       --build-arg SENTRY_ORG={{.Values.sentryOrg}} --build-arg SENTRY_PROJECT={{.Values.sentryProject}}{{ end }}

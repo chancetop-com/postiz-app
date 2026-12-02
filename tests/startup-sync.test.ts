@@ -167,9 +167,6 @@ it('uses the shared startup entrypoint in the development image', () => {
 it.each([
   'Dockerfile.dev',
   'k8s/Dockerfile',
-  'k8s/Dockerfile.base',
-  'k8s/Dockerfile.deps',
-  'k8s/Dockerfile.runtime-deps',
 ])('%s keeps schema sync out of the image build', (file) => {
   const dockerfile = readFileSync(path.join(repoRoot, file), 'utf8');
   expect(dockerfile).not.toMatch(/prisma\s+db\s+push/);

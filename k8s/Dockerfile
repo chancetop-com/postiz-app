@@ -1,27 +1,107 @@
-# ============================================================
-# Postiz application image (ADR-0001)
-#
-# One image, three processes under nginx + PM2:
-#   nginx 5000  ->  backend 3000, frontend 4200
-#                   orchestrator (Temporal worker)
-#
-# Built directly from the repository root context using cached dependency
-# layers produced by k8s/Dockerfile.base, k8s/Dockerfile.deps, and
-# k8s/Dockerfile.runtime-deps:
-#   ./k8s/build-local.sh         (local four-layer build only, never publishes)
-#   ./k8s/build-postiz.sh        (ACR four-layer publish, never deploys)
-#   ./k8s/publish-and-deploy.sh  (wrapper: publish, optionally --deploy)
-#
-# Dependencies, pinned pnpm, Prisma client, and runtime OS packages are
-# inherited from DEPS_IMAGE and RUNTIME_DEPS_IMAGE so routine code changes
-# compile and ship only incremental application layers. The build connects
-# to no database; the runtime entrypoint syncs the schema with
-# `pnpm run prisma-db-push` before starting the application.
-# ============================================================
-ARG DEPS_IMAGE=postiz-deps:local
-ARG RUNTIME_DEPS_IMAGE=postiz-runtime-deps:local
+# ACR builds the final runtime in one task. Local builds can select named
+# targets and override their parents with already-built local images.
+ARG NODE_VERSION=22.23.4
+ARG BASE_IMAGE=base
+ARG DEPS_IMAGE=deps
+ARG RUNTIME_DEPS_IMAGE=runtime-deps
 
-# ===== Stage 1: build =====
+FROM node:${NODE_VERSION}-bookworm-slim AS base
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    nginx curl \
+ && rm -rf /var/lib/apt/lists/*
+
+# Same pinned pnpm as the builder: the runtime entrypoint executes
+# `pnpm run prisma-db-push`, matching root package.json packageManager.
+ARG PNPM_PACKAGE=pnpm@10.6.1
+RUN npm --no-update-notifier --no-fund --global install "$PNPM_PACKAGE" pm2 \
+ && npm cache clean --force
+
+# The image runs as root: the deployment mounts the /uploads PVC and expects
+# to write there. Preserve the existing root/volume permission model.
+RUN addgroup --system www \
+ && adduser --system --ingroup www --home /www --shell /usr/sbin/nologin www \
+ && mkdir -p /www /uploads /app /var/log/nginx \
+ && chown -R www:www /www /uploads /var/lib/nginx /var/log/nginx /app
+
+WORKDIR /app
+
+FROM node:${NODE_VERSION}-bookworm AS deps
+
+WORKDIR /app
+
+# Toolchain pinned to match root package.json engines.node and packageManager.
+ARG PNPM_PACKAGE=pnpm@10.6.1
+RUN npm install --no-update-notifier --no-fund --global "$PNPM_PACKAGE" \
+ && npm cache clean --force
+
+# Copy only dependency manifests, workspace configuration, frontend postinstall
+# helper, and Prisma schema so business code edits never invalidate this layer.
+COPY .npmrc package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/backend/package.json ./apps/backend/package.json
+COPY apps/commands/package.json ./apps/commands/package.json
+COPY apps/extension/package.json ./apps/extension/package.json
+COPY apps/frontend/package.json ./apps/frontend/package.json
+COPY apps/frontend/scripts/fetch-gtm.mjs ./apps/frontend/scripts/fetch-gtm.mjs
+COPY apps/orchestrator/package.json ./apps/orchestrator/package.json
+COPY apps/sdk/package.json ./apps/sdk/package.json
+COPY libraries/nestjs-libraries/src/database/prisma/schema.prisma \
+     ./libraries/nestjs-libraries/src/database/prisma/schema.prisma
+
+# Frozen install generates the Prisma 6.5.0 client via root postinstall (local
+# pinned CLI, no database connection). Explicitly ensure @prisma/engines
+# binaries exist as well because root pnpm.onlyBuiltDependencies skips its
+# postinstall script, and container startup schema sync needs schema-engine offline.
+RUN pnpm config set store-dir /pnpm-store \
+ && pnpm install --frozen-lockfile \
+ && node -e 'require("@prisma/engines").ensureBinariesExist().catch((err) => { console.error(err); process.exit(1); })'
+
+FROM ${DEPS_IMAGE} AS deps-prune
+
+WORKDIR /app
+
+# Preserve generated Prisma client (.prisma) and downloaded Prisma engine
+# binaries across `pnpm prune --prod`: with node-linker=hoisted, pnpm prune
+# prompts interactively to relink node_modules and silently no-ops in non-TTY
+# builds unless CI=true is set, and npm_config_offline=true reuses /pnpm-store
+# without stalling on skipped cross-platform optional packages.
+RUN set -eu \
+ && test -d /app/node_modules/.prisma \
+ && cp -a /app/node_modules/.prisma /tmp/.prisma \
+ && mkdir -p /tmp/.prisma-engines \
+ && find /app/node_modules/@prisma/engines -maxdepth 1 \
+      \( -name 'libquery_engine-*' -o -name 'schema-engine-*' -o -name 'query-engine-*' \) \
+      -exec cp -a {} /tmp/.prisma-engines/ \; \
+ && test -n "$(find /tmp/.prisma-engines -maxdepth 1 -name 'schema-engine-*')" \
+ && CI=true npm_config_offline=true pnpm prune --prod --ignore-scripts \
+ && test ! -e /app/node_modules/eslint \
+ && rm -rf /app/node_modules/.prisma \
+ && mv /tmp/.prisma /app/node_modules/.prisma \
+ && cp -a /tmp/.prisma-engines/. /app/node_modules/@prisma/engines/ \
+ && rm -rf /tmp/.prisma-engines
+
+# ===== Stage 2: slim runtime dependencies layer =====
+FROM ${BASE_IMAGE} AS runtime-deps
+
+WORKDIR /app
+
+COPY --from=deps-prune /app/node_modules ./node_modules
+
+# Verify offline on the slim runtime base that:
+#   1. the pinned local Prisma 6.5.0 CLI executes without devDependencies or network
+#   2. both Query Engine and Schema Engine resolve locally from @prisma/engines
+#   3. the preserved generated @prisma/client loads cleanly
+RUN set -eu \
+ && CHECKPOINT_DISABLE=1 PRISMA_HIDE_UPDATE_MESSAGE=1 \
+    HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 NO_PROXY= \
+    /app/node_modules/.bin/prisma --version > /tmp/prisma-version.txt \
+ && cat /tmp/prisma-version.txt \
+ && grep -Eq '^prisma[[:space:]]*:[[:space:]]*6\.5\.0$' /tmp/prisma-version.txt \
+ && grep -Eq '^Query Engine \(Node-API\)[[:space:]]*:.*@prisma/engines/' /tmp/prisma-version.txt \
+ && grep -Eq '^Schema Engine[[:space:]]*:.*@prisma/engines/' /tmp/prisma-version.txt \
+ && rm -f /tmp/prisma-version.txt \
+ && node -e 'const { PrismaClient } = require("@prisma/client"); if (typeof PrismaClient !== "function") process.exit(1);'
+
 FROM ${DEPS_IMAGE} AS builder
 
 WORKDIR /app
@@ -57,15 +137,9 @@ RUN --mount=type=secret,id=sentry_token \
  && NODE_OPTIONS="--max-old-space-size=4096" pnpm run build \
  && rm -rf apps/frontend/.next/cache
 
-# ===== Stage 2: runtime =====
 FROM ${RUNTIME_DEPS_IMAGE} AS runtime
 
 WORKDIR /app
-
-# Runtime OS base (nginx, curl, pinned pnpm, pm2, www user, /uploads) and
-# pruned runtime node_modules (including generated Prisma client, pinned
-# Prisma CLI + engine binaries, bcrypt, sharp, and Temporal bindings) are
-# inherited from ${RUNTIME_DEPS_IMAGE}.
 
 # Build artifacts: real Nest output paths + the complete non-standalone Next
 # output, its static assets, public directory, and the config/package files

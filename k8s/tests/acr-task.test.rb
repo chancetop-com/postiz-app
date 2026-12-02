@@ -14,14 +14,14 @@ template = task.gsub('.Values', '.data').sub('$token | b64enc', '.data.encodedTo
 Tempfile.create('postiz-acr-task') do |file|
   file.write(template)
   file.flush
-  [false, true].product([false, true]).each do |upload, latest|
+  [false, true].repeated_permutation(3) do |upload, latest, rebuild|
     values = {
       'image' => 'registry.example/app/postiz:v1',
       'latestImage' => 'registry.example/app/postiz:latest',
-      'depsImage' => 'registry.example/ops/deps@sha256:' + 'a' * 64,
-      'runtimeImage' => 'registry.example/ops/runtime@sha256:' + 'b' * 64,
+      'nodeVersion' => '22.23.4', 'pnpmVersion' => '10.6.1',
       'pushLatest' => latest ? 'publish' : 'skip'
     }
+    values['refresh'] = 'force' if rebuild
     if upload
       values.merge!('sentryToken' => 'test-only', 'encodedToken' => Base64.strict_encode64('test-only'),
                     'sentryRelease' => 'c' * 40, 'sentryOrg' => 'fixture', 'sentryProject' => 'demo')
@@ -34,9 +34,11 @@ Tempfile.create('postiz-acr-task') do |file|
     build, push = rendered.fetch('steps')
     command = build.fetch('build')
     raise 'build split across shell commands' if command.include?("\n")
-    args, tags, secrets = [], [], []
+    args, tags, secrets, flags = [], [], [], []
     dockerfile = nil
     context = OptionParser.new do |options|
+      options.on('--no-cache') { flags << :no_cache }
+      options.on('--pull') { flags << :pull }
       options.on('-f FILE') { |value| dockerfile = value }
       options.on('-t TAG') { |value| tags << value }
       options.on('--build-arg ARG') { |value| args << value }
@@ -44,7 +46,8 @@ Tempfile.create('postiz-acr-task') do |file|
     end.parse(Shellwords.split(command))
     raise 'incorrect Dockerfile or build context' unless dockerfile == 'k8s/Dockerfile' && context == ['.']
 
-    expected_args = ["DEPS_IMAGE=#{values['depsImage']}", "RUNTIME_DEPS_IMAGE=#{values['runtimeImage']}"]
+    raise 'wrong refresh flags' unless flags == (rebuild ? [:no_cache, :pull] : [])
+    expected_args = ['NODE_VERSION=22.23.4', 'PNPM_PACKAGE=pnpm@10.6.1']
     if upload
       expected_args.concat(['SENTRY_UPLOAD=1', "SENTRY_RELEASE=#{values['sentryRelease']}",
                             'SENTRY_ORG=fixture', 'SENTRY_PROJECT=demo'])
@@ -61,6 +64,6 @@ Tempfile.create('postiz-acr-task') do |file|
     expected_tags << values['latestImage'] if latest
     raise 'incorrect build targets' unless tags.sort == expected_tags.sort
     raise 'incorrect push targets' unless push.fetch('push').sort == expected_tags.sort
-    puts "ACR task passed (upload=#{upload}, latest=#{latest})"
+    puts "ACR task passed (upload=#{upload}, latest=#{latest}, rebuild=#{rebuild})"
   end
 end

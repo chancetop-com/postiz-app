@@ -37,9 +37,6 @@ TEST_FIXTURE_BASE_FILES=(
 TEST_FIXTURE_DOCKERFILES=(
   k8s/Dockerfile
   k8s/build-app.yaml
-  k8s/Dockerfile.base
-  k8s/Dockerfile.deps
-  k8s/Dockerfile.runtime-deps
 )
 
 # Usage: setup_test_fixture_repo <dest_dir> <test_name> [k8s_source_dir]

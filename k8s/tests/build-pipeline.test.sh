@@ -96,7 +96,7 @@ if PROV="$FIXTURE_K8S/BUILD_PROVENANCE.json" HEAD_FULL="$HEAD_FULL" HEAD_SHORT="
     [p.cacheLayers?.runtimeDeps?.image.startsWith(`postiz-runtime-deps:${process.env.DEPS_HASH}-`) && p.cacheLayers?.runtimeDeps?.cacheStatus === "built", "cacheLayers.runtimeDeps recorded as built"],
     [p.toolchain?.node === "22.23.4" && p.toolchain?.pnpm === "10.6.1" && p.toolchain?.prisma === "6.5.0", "toolchain versions recorded"],
     [typeof p.inputs?.lockfile?.sha256 === "string" && p.inputs.lockfile.sha256.length === 64, "inputs.lockfile sha256 recorded"],
-    [typeof p.inputs?.dockerfileBase?.sha256 === "string" && typeof p.inputs?.dockerfile?.sha256 === "string", "layered Dockerfile digests recorded"],
+    [/^[0-9a-f]{64}$/.test(p.inputs?.dockerfile?.sha256), "shared Dockerfile digest recorded"],
   ];
   let fail = 0;
   for (const [okFlag, msg] of checks) {
@@ -118,9 +118,9 @@ assert_eq "build-local warm build exits 0" "$?" "0"
 
 warm_build_count="$(grep -c '^docker build ' "$CALLS" || true)"
 assert_eq "build-local warm build runs only 1 docker build (app layer)" "$warm_build_count" "1"
-assert_not_regex "build-local warm build skips Dockerfile.base" "$CALLS" 'Dockerfile\.base'
-assert_not_regex "build-local warm build skips Dockerfile.deps" "$CALLS" 'Dockerfile\.deps'
-assert_not_regex "build-local warm build skips Dockerfile.runtime-deps" "$CALLS" 'Dockerfile\.runtime-deps'
+assert_not_regex "build-local warm build skips --target base" "$CALLS" '--target base'
+assert_not_regex "build-local warm build skips --target deps" "$CALLS" '--target deps'
+assert_not_regex "build-local warm build skips --target runtime-deps" "$CALLS" '--target runtime-deps'
 assert_not_regex "build-local warm build omits --no-cache" "$CALLS" '--no-cache'
 if PROV="$FIXTURE_K8S/BUILD_PROVENANCE.json" node -e '
   const p = JSON.parse(require("node:fs").readFileSync(process.env.PROV, "utf8"));
@@ -148,10 +148,10 @@ STUB_CALLS="$CALLS" STUB_LOCAL_IMAGES="$LOCAL_IMAGES" PATH="$STUB:$PATH" \
 assert_eq "build-local partial miss exits 0" "$?" "0"
 partial_build_count="$(grep -c '^docker build ' "$CALLS" || true)"
 assert_eq "build-local partial miss skips base and runs 3 docker builds (deps, runtime-deps, app)" "$partial_build_count" "3"
-assert_not_regex "build-local partial miss skips Dockerfile.base" "$CALLS" 'Dockerfile\.base'
+assert_not_regex "build-local partial miss skips --target base" "$CALLS" '--target base'
 assert_not_regex "build-local partial miss omits --no-cache" "$CALLS" '--no-cache'
-assert_regex "build-local partial miss builds new postiz-deps:<new-hash>" "$CALLS" "docker build .*Dockerfile\\.deps.*--tag postiz-deps:${NEW_DEPS_HASH}"
-assert_regex "build-local partial miss builds new postiz-runtime-deps:<new-hash>" "$CALLS" "docker build .*Dockerfile\\.runtime-deps.*--tag postiz-runtime-deps:${NEW_DEPS_HASH}"
+assert_regex "build-local partial miss builds new postiz-deps:<new-hash>" "$CALLS" "docker build .*--target deps.*--tag postiz-deps:${NEW_DEPS_HASH}"
+assert_regex "build-local partial miss builds new postiz-runtime-deps:<new-hash>" "$CALLS" "docker build .*--target runtime-deps.*--tag postiz-runtime-deps:${NEW_DEPS_HASH}"
 
 echo ""
 echo "build-local.sh: --rebuild-cache forces all 3 cache layers with --no-cache"
@@ -166,9 +166,9 @@ if CALLS_FILE="$CALLS" node -e '
   const checks = [
     [builds.length === 4, `expected 4 builds, got ${builds.length}`],
     [builds.every((cmd, i) => cmd.includes("--pull") === (i < 2)), "only the two public Node parents are pulled on refresh"],
-    [builds[0]?.includes("Dockerfile.base") && builds[0]?.includes("--no-cache"), "layer 1 (base) passes --no-cache under --rebuild-cache"],
-    [builds[1]?.includes("Dockerfile.deps") && builds[1]?.includes("--no-cache"), "layer 2 (deps) passes --no-cache under --rebuild-cache"],
-    [builds[2]?.includes("Dockerfile.runtime-deps") && builds[2]?.includes("--no-cache"), "layer 3 (runtime-deps) passes --no-cache under --rebuild-cache"],
+    [builds[0]?.includes("--target base") && builds[0]?.includes("--no-cache"), "layer 1 (base) passes --no-cache under --rebuild-cache"],
+    [builds[1]?.includes("--target deps") && builds[1]?.includes("--no-cache"), "layer 2 (deps) passes --no-cache under --rebuild-cache"],
+    [builds[2]?.includes("--target runtime-deps") && builds[2]?.includes("--no-cache"), "layer 3 (runtime-deps) passes --no-cache under --rebuild-cache"],
     [builds[3]?.includes("k8s/Dockerfile ") && !builds[3]?.includes("--no-cache"), "layer 4 (app) omits --no-cache"],
   ];
   let fail = 0;
@@ -252,11 +252,9 @@ assert_not_regex "failed build-local still never invokes az, kubectl, login, or 
 # ------------------------------------------------------------
 # Slice 3: k8s/build-postiz.sh
 # ------------------------------------------------------------
-CURRENT_HEAD_SHORT="$(git -C "$FIXTURE_PHYS" rev-parse --short=12 HEAD)"
-CURRENT_DEPS_HASH="$("$FIXTURE_K8S/lib/build-cache.sh" deps-hash --repo "$FIXTURE_PHYS" --base-tag "$BASE_TAG")"
 
 echo ""
-echo "build-postiz.sh: cold ACR (missing cache repos treated as miss)"
+echo "build-postiz.sh: single remote build"
 : > "$CALLS"
 : > "$ACR_IMAGES"
 STUB_CALLS="$CALLS" STUB_ACR_IMAGES="$ACR_IMAGES" \
@@ -268,46 +266,21 @@ if [ "$rc" -ne 0 ]; then sed 's/^/       | /' "$WORK/acr-cold.log"; fi
 
 assert_not_regex "build-postiz never invokes kubectl" "$CALLS" '^kubectl '
 assert_not_regex "build-postiz never passes NEXT_PUBLIC_* build args" "$CALLS" 'NEXT_PUBLIC_'
-assert_regex "build-postiz logs in to ACR" "$CALLS" '^az acr login --name TestAcr$'
-
-assert_eq "cold publish builds three cache layers" "$(grep -c '^az acr build ' "$CALLS")" 3
-assert_eq "cold publish builds the application once" "$(grep -c '^az acr run ' "$CALLS")" 1
-assert_contains "runtime is built from pinned base" "$CALLS" "BASE_IMAGE=example.invalid/ops/postiz-base@sha256:"
-assert_contains "runtime is built from pinned deps" "$CALLS" "DEPS_IMAGE=example.invalid/ops/postiz-deps@sha256:"
-assert_contains "app task gets immutable deps" "$CALLS" "depsImage=example.invalid/ops/postiz-deps@sha256:"
-assert_contains "app task gets immutable runtime" "$CALLS" "runtimeImage=example.invalid/ops/postiz-runtime-deps@sha256:"
+assert_eq "publish submits exactly one task" "$(grep -c '^az acr run ' "$CALLS")" 1
+assert_not_regex "publish does not look up or build intermediate images" "$CALLS" '(ops/postiz-|^az acr (build|repository) )'
 
 echo ""
-echo "build-postiz.sh: warm ACR cache hit"
-: > "$CALLS"
-STUB_CALLS="$CALLS" STUB_ACR_IMAGES="$ACR_IMAGES" \
-  BUILD_ACR=TestAcr BUILD_ACR_HOST=example.invalid PATH="$STUB:$PATH" \
-  "$FIXTURE_K8S/build-postiz.sh" >"$WORK/acr-warm.log" 2>&1
-assert_eq "build-postiz warm ACR build exits 0" "$?" "0"
-acr_warm_builds="$(grep -Ec '^az acr (build|run) ' "$CALLS" || true)"
-assert_eq "build-postiz warm ACR runs only 1 az acr build (app layer)" "$acr_warm_builds" "1"
-assert_not_regex "build-postiz warm ACR skips Dockerfile.base" "$CALLS" 'Dockerfile\.base'
-assert_not_regex "build-postiz warm ACR skips Dockerfile.deps" "$CALLS" 'Dockerfile\.deps'
-assert_not_regex "build-postiz warm ACR skips Dockerfile.runtime-deps" "$CALLS" 'Dockerfile\.runtime-deps'
-assert_not_regex "build-postiz warm ACR never invokes kubectl" "$CALLS" '^kubectl '
-
-echo ""
-echo "build-postiz.sh: partial ACR cache miss (schema.prisma changed)"
+echo "build-postiz.sh: schema change"
 printf '// schema change\n' >> "$FIXTURE_PHYS/libraries/nestjs-libraries/src/database/prisma/schema.prisma"
 git -C "$FIXTURE_PHYS" add libraries/nestjs-libraries/src/database/prisma/schema.prisma
 git -C "$FIXTURE_PHYS" commit -q -m "bump schema"
 SCHEMA_HEAD_SHORT="$(git -C "$FIXTURE_PHYS" rev-parse --short=12 HEAD)"
-SCHEMA_DEPS_HASH="$("$FIXTURE_K8S/lib/build-cache.sh" deps-hash --repo "$FIXTURE_PHYS" --base-tag "$BASE_TAG")"
 : > "$CALLS"
 STUB_CALLS="$CALLS" STUB_ACR_IMAGES="$ACR_IMAGES" \
   BUILD_ACR=TestAcr BUILD_ACR_HOST=example.invalid PATH="$STUB:$PATH" \
   "$FIXTURE_K8S/build-postiz.sh" >"$WORK/acr-partial.log" 2>&1
-assert_eq "build-postiz partial miss exits 0" "$?" "0"
-acr_partial_builds="$(grep -Ec '^az acr (build|run) ' "$CALLS" || true)"
-assert_eq "build-postiz partial miss skips base and runs 3 az acr builds" "$acr_partial_builds" "3"
-assert_not_regex "build-postiz partial miss skips Dockerfile.base" "$CALLS" 'Dockerfile\.base'
-assert_regex "build-postiz partial miss builds ops/postiz-deps:<new-hash>" "$CALLS" "az acr build .*--image ops/postiz-deps:${SCHEMA_DEPS_HASH} "
-assert_regex "build-postiz partial miss builds ops/postiz-runtime-deps:<new-hash>" "$CALLS" "az acr build .*--image ops/postiz-runtime-deps:${SCHEMA_DEPS_HASH}-[a-f0-9]+ "
+assert_eq "schema change builds successfully" "$?" 0
+assert_eq "schema change uses one task" "$(grep -Ec '^az acr (build|run) ' "$CALLS")" 1
 
 echo ""
 echo "build-postiz.sh: --rebuild-cache and positional tag"
@@ -317,7 +290,8 @@ STUB_CALLS="$CALLS" STUB_ACR_IMAGES="$ACR_IMAGES" \
   "$FIXTURE_K8S/build-postiz.sh" --rebuild-cache v2.1.0 >"$WORK/acr-rebuild.log" 2>&1
 assert_eq "build-postiz --rebuild-cache with positional tag exits 0" "$?" "0"
 acr_rebuild_builds="$(grep -Ec '^az acr (build|run) ' "$CALLS" || true)"
-assert_eq "build-postiz --rebuild-cache runs all 4 az acr builds on warm cache" "$acr_rebuild_builds" "4"
+assert_eq "build-postiz --rebuild-cache still submits one task" "$acr_rebuild_builds" "1"
+assert_contains "force rebuild reaches the task" "$CALLS" "--set refresh=force"
 assert_regex "build-postiz clean positional tag tags app/postiz:v2.1.0 and :latest" "$CALLS" 'az acr run .*image=example[.]invalid/app/postiz:v2\.1\.0 --set pushLatest=publish'
 
 STUB_CALLS="$CALLS" PATH="$STUB:$PATH" \
@@ -398,15 +372,15 @@ assert_not_regex "dirty promotion never tags latest" "$CALLS" '--tag [^ ]+:lates
 
 echo ""
 echo "build-postiz.sh: error handling"
-mv "$FIXTURE_PHYS/k8s/Dockerfile.deps" "$WORK/Dockerfile.deps.bak"
-git -C "$FIXTURE_PHYS" add -A && git -C "$FIXTURE_PHYS" commit -q -m "drop Dockerfile.deps"
+mv "$FIXTURE_PHYS/k8s/Dockerfile" "$WORK/Dockerfile.bak"
+git -C "$FIXTURE_PHYS" add -A && git -C "$FIXTURE_PHYS" commit -q -m "drop Dockerfile"
 : > "$CALLS"
 STUB_CALLS="$CALLS" BUILD_ACR=TestAcr BUILD_ACR_HOST=example.invalid PATH="$STUB:$PATH" \
   "$FIXTURE_K8S/build-postiz.sh" >/dev/null 2>&1
 assert_eq "build-postiz exits 1 when a required input is missing" "$?" "1"
 assert_not_regex "missing input never reaches az" "$CALLS" '^az '
-mv "$WORK/Dockerfile.deps.bak" "$FIXTURE_PHYS/k8s/Dockerfile.deps"
-git -C "$FIXTURE_PHYS" add -A && git -C "$FIXTURE_PHYS" commit -q -m "restore Dockerfile.deps"
+mv "$WORK/Dockerfile.bak" "$FIXTURE_PHYS/k8s/Dockerfile"
+git -C "$FIXTURE_PHYS" add -A && git -C "$FIXTURE_PHYS" commit -q -m "restore Dockerfile"
 
 : > "$CALLS"
 STUB_CALLS="$CALLS" STUB_AZ_AUTH_FAIL=1 BUILD_ACR=TestAcr BUILD_ACR_HOST=example.invalid PATH="$STUB:$PATH" \
@@ -444,9 +418,7 @@ if [ -s "$CALLS" ]; then
 else
   ok "wrapper --dry-run --deploy invokes zero external commands"
 fi
-assert_regex "wrapper --dry-run prints base cache layer" "$WORK/wrapper-dry-deploy.log" "ops/postiz-base:${BASE_TAG}"
-assert_regex "wrapper --dry-run prints deps cache layer" "$WORK/wrapper-dry-deploy.log" "ops/postiz-deps:${SCHEMA_DEPS_HASH}"
-assert_regex "wrapper --dry-run prints runtime-deps cache layer" "$WORK/wrapper-dry-deploy.log" "ops/postiz-runtime-deps:${SCHEMA_DEPS_HASH}"
+assert_contains "dry-run names the single application task" "$WORK/wrapper-dry-deploy.log" "one ACR task (k8s/Dockerfile)"
 assert_regex "wrapper --dry-run --deploy prints build-postiz plan" "$WORK/wrapper-dry-deploy.log" 'would run: .*build-postiz\.sh'
 assert_regex "wrapper --dry-run --deploy prints deploy-postiz plan" "$WORK/wrapper-dry-deploy.log" 'would run: .*deploy-postiz\.sh'
 
@@ -497,7 +469,8 @@ STUB_CALLS="$CALLS" STUB_ACR_IMAGES="$ACR_IMAGES" \
   "$FIXTURE_K8S/publish-and-deploy.sh" --deploy --namespace staging v3.0.0 --rebuild-cache >"$WORK/wrapper-full.log" 2>&1
 assert_eq "wrapper --deploy --namespace positional tag --rebuild-cache exits 0" "$?" "0"
 wrapper_rebuild_builds="$(grep -Ec '^az acr (build|run) ' "$CALLS" || true)"
-assert_eq "wrapper forwards --rebuild-cache (runs all 4 az acr builds)" "$wrapper_rebuild_builds" "4"
+assert_eq "wrapper submits one rebuild task" "$wrapper_rebuild_builds" "1"
+assert_contains "wrapper forwards rebuild request" "$CALLS" "--set refresh=force"
 assert_regex "wrapper publishes explicit positional tag v3.0.0 and :latest on clean tree" "$CALLS" 'az acr run .*image=example[.]invalid/app/postiz:v3\.0\.0 --set pushLatest=publish'
 assert_regex "wrapper deploys explicit positional tag v3.0.0 to staging" "$CALLS" '^kubectl set image deployment/postiz postiz=example\.invalid/app/postiz:v3\.0\.0@sha256:[a-f0-9]{64} -n staging$'
 
@@ -577,37 +550,20 @@ assert_not_regex "promoted dirty candidate never updates latest" "$CALLS" '--tag
 assert_eq "dirty candidate cannot be explicitly tagged latest" "$?" 2
 assert_not_regex "rejected candidate never reaches ACR" "$CALLS" '^az '
 
-for error in 'HTTP 503' 'HTTP 429' 'connection timed out'; do
+for failure in STUB_TASK_FAIL=1 STUB_TASK_DIGEST=invalid; do
   : > "$CALLS"
-  STUB_AZ_QUERY_ERROR="$error" "$FIXTURE_K8S/build-postiz.sh" >/dev/null 2>&1
-  assert_eq "$error stops the publish with the CLI exit code" "$?" 1
-  assert_not_regex "$error never triggers a cache refresh" "$CALLS" '^az acr (build|run) '
+  env "$failure" "$FIXTURE_K8S/publish-and-deploy.sh" --deploy >/dev/null 2>&1
+  assert_eq "$failure fails the release" "$?" 1
+  assert_not_regex "$failure stops before deployment" "$CALLS" '^kubectl '
 done
 
 : > "$CALLS"
-STUB_AZ_QUERY_ERROR='ERROR: the specified tag does not exist.' \
-  "$FIXTURE_K8S/build-postiz.sh" --rebuild-cache >/dev/null 2>&1
-assert_eq "the built cache layer must have a readable digest" "$?" 1
-assert_eq "a failed digest check stops after the base build" "$(grep -c '^az acr build ' "$CALLS")" 1
-assert_not_regex "the digest check stops application publishing" "$CALLS" '^az acr run '
-
-: > "$CALLS"
-STUB_FAIL_LAYER=Dockerfile.runtime-deps "$FIXTURE_K8S/build-postiz.sh" --rebuild-cache >/dev/null 2>&1
-assert_eq "interrupted remote refresh returns failure" "$?" 1
-assert_not_regex "no application is published after failed refresh" "$CALLS" '^az acr run '
-: > "$CALLS"
-(cd "$FIXTURE_K8S" && ./build-postiz.sh) >/dev/null 2>&1
-assert_eq "publishing from k8s recovers interrupted remote refresh" "$?" 0
-assert_regex "retry builds runtime deps for the new parents" "$CALLS" '^az acr build .*Dockerfile.runtime-deps'
-assert_not_regex "retry reuses successful parent builds" "$CALLS" '^az acr build .*Dockerfile[.](base|deps) '
-
-: > "$CALLS"
-STUB_FAIL_LAYER=Dockerfile.runtime-deps "$FIXTURE_K8S/build-local.sh" --rebuild-cache >/dev/null 2>&1
+STUB_FAIL_LAYER=runtime-deps "$FIXTURE_K8S/build-local.sh" --rebuild-cache >/dev/null 2>&1
 assert_eq "interrupted local refresh returns failure" "$?" 1
 : > "$CALLS"
 SENTRY_AUTH_TOKEN=test-only-sentry "$FIXTURE_K8S/build-local.sh" >/dev/null 2>&1
 assert_eq "local build recovers interrupted refresh" "$?" 0
-assert_regex "local retry builds runtime dependencies" "$CALLS" '^docker build .*Dockerfile.runtime-deps'
+assert_regex "local retry builds runtime dependencies" "$CALLS" '^docker build .*--target runtime-deps'
 assert_contains "local compiler receives its source revision" "$CALLS" "SENTRY_RELEASE=$(git -C "$FIXTURE_PHYS" rev-parse HEAD)"
 assert_contains "local build mounts the token by environment name" "$CALLS" "--secret id=sentry_token,env=SENTRY_AUTH_TOKEN"
 assert_not_contains "local Docker argv excludes token value" "$CALLS" "test-only-sentry"
@@ -617,7 +573,7 @@ BUILD_ACR_HOST="" SENTRY_AUTH_TOKEN=test-only-sentry "$FIXTURE_K8S/publish-and-d
 assert_eq "publish resolves a custom registry and supplies the ACR task secret" "$?" 0
 assert_contains "ACR compiler receives its source revision" "$CALLS" "sentryRelease=$(git -C "$FIXTURE_PHYS" rev-parse HEAD)"
 assert_contains "custom registry supplies the login server" "$CALLS" "acr show --name TestAcr --query loginServer"
-assert_contains "app task uses custom registry parent digest" "$CALLS" "depsImage=resolved.azurecr.io/ops/postiz-deps@sha256:"
+assert_contains "app task uses custom registry image" "$CALLS" "image=resolved.azurecr.io/app/postiz:"
 assert_contains "wrapper deploys actual custom registry reference" "$CALLS" "postiz=resolved.azurecr.io/app/postiz:"
 assert_not_contains "publish output excludes token value" "$WORK/resolved.log" "test-only-sentry"
 
@@ -672,6 +628,33 @@ for entry in build-local build-postiz; do
   : > "$CALLS"
   "$FIXTURE_K8S/$entry.sh" --allow-dirty >/dev/null 2>&1
   assert_eq "$entry accepts changed toolchain pins" "$?" 0
+  if [ "$entry" = build-postiz ]; then
+    assert_contains "ACR receives the updated toolchain pins" "$CALLS" "--set nodeVersion=22.23.5 --set pnpmVersion=10.7.0"
+    continue
+  fi
   assert_eq "$entry sends updated pins to both public-base builds" "$(grep -c -- '--build-arg NODE_VERSION=22.23.5 --build-arg PNPM_PACKAGE=pnpm@10.7.0' "$CALLS")" 2
+done
+for invalid in 'node:>=22' 'node:22' 'node:022.23.4' 'pnpm:pnpm@latest' 'pnpm:pnpm@10.6' 'pnpm:pnpm@10.06.1'; do
+  field="${invalid%%:*}"
+  value="${invalid#*:}"
+  git -C "$FIXTURE_PHYS" show "$HEAD_FULL:package.json" > "$FIXTURE_PHYS/package.json"
+  node -e '
+    const fs = require("node:fs");
+    const [file, field, value] = process.argv.slice(1);
+    const pkg = JSON.parse(fs.readFileSync(file));
+    if (field === "node") pkg.engines.node = value;
+    else pkg.packageManager = value;
+    fs.writeFileSync(file, JSON.stringify(pkg));
+  ' "$FIXTURE_PHYS/package.json" "$field" "$value"
+  git -C "$FIXTURE_PHYS" commit -qam "fixture: invalid $field pin"
+  for mode in plan publish; do
+    : > "$CALLS"
+    cmd=("$FIXTURE_K8S/publish-and-deploy.sh")
+    if [ "$mode" = plan ]; then cmd+=(--dry-run); fi
+    BUILD_ACR=TestAcr BUILD_ACR_HOST="" "${cmd[@]}" >"$WORK/invalid-pin.log" 2>&1
+    assert_eq "$mode rejects an invalid $field pin" "$?" 1
+    assert_contains "$mode explains the invalid pin" "$WORK/invalid-pin.log" "invalid pinned"
+    assert_not_regex "$mode rejects the invalid pin before external calls" "$CALLS" '^(docker|az|kubectl) '
+  done
 done
 report_and_exit "build-pipeline"

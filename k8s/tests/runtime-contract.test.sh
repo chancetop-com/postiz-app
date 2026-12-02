@@ -21,9 +21,6 @@ REPO_ROOT="$(cd -- "$K8S_DIR/.." && pwd)"
 . "$SCRIPT_DIR/lib/assert.sh"
 
 DOCKERFILE="$K8S_DIR/Dockerfile"
-DOCKERFILE_BASE="$K8S_DIR/Dockerfile.base"
-DOCKERFILE_DEPS="$K8S_DIR/Dockerfile.deps"
-DOCKERFILE_RUNTIME_DEPS="$K8S_DIR/Dockerfile.runtime-deps"
 ECOSYSTEM="$REPO_ROOT/var/docker/ecosystem.config.cjs"
 BUILD_LOCAL="$K8S_DIR/build-local.sh"
 BUILD_POSTIZ="$K8S_DIR/build-postiz.sh"
@@ -33,29 +30,20 @@ EXPECTED_NODE="$(PACKAGE_JSON="$PACKAGE_JSON" node -e 'console.log(JSON.parse(re
 EXPECTED_PNPM_SPEC="$(PACKAGE_JSON="$PACKAGE_JSON" node -e 'console.log(JSON.parse(require("node:fs").readFileSync(process.env.PACKAGE_JSON, "utf8")).packageManager)')"
 
 # ------------------------------------------------------------
-# Toolchain & four-layer Dockerfile split
+# Toolchain and stage relationships
 # ------------------------------------------------------------
-echo "toolchain and layered Dockerfiles"
-deps_node="$(awk '/^FROM node:/{print $2; exit}' "$DOCKERFILE_DEPS" | cut -d: -f2)"
-base_node="$(awk '/^FROM node:/{print $2; exit}' "$DOCKERFILE_BASE" | cut -d: -f2)"
-assert_eq "Dockerfile.deps pins Node ${EXPECTED_NODE} full builder image" "$deps_node" '${NODE_VERSION}-bookworm'
-assert_eq "Dockerfile.base pins Node ${EXPECTED_NODE} slim runtime image" "$base_node" '${NODE_VERSION}-bookworm-slim'
-
-assert_contains "base default Node pin" "$DOCKERFILE_BASE" "ARG NODE_VERSION=$EXPECTED_NODE"
-assert_contains "deps default Node pin" "$DOCKERFILE_DEPS" "ARG NODE_VERSION=$EXPECTED_NODE"
-assert_contains "Dockerfile.base pins ${EXPECTED_PNPM_SPEC}" "$DOCKERFILE_BASE" "$EXPECTED_PNPM_SPEC"
-assert_contains "Dockerfile.deps pins ${EXPECTED_PNPM_SPEC}" "$DOCKERFILE_DEPS" "$EXPECTED_PNPM_SPEC"
-assert_contains "Dockerfile.deps installs with --frozen-lockfile" "$DOCKERFILE_DEPS" "--frozen-lockfile"
-
-assert_regex "Dockerfile.runtime-deps inherits DEPS_IMAGE for pruning" "$DOCKERFILE_RUNTIME_DEPS" '^FROM[[:space:]]+\$\{DEPS_IMAGE\}'
-assert_regex "Dockerfile.runtime-deps inherits BASE_IMAGE for runtime deps" "$DOCKERFILE_RUNTIME_DEPS" '^FROM[[:space:]]+\$\{BASE_IMAGE\}'
-assert_regex "runtime dependency pruning is offline and non-interactive" "$DOCKERFILE_RUNTIME_DEPS" 'CI=true[[:space:]]+npm_config_offline=true[[:space:]]+pnpm prune --prod'
-
-assert_regex "Dockerfile builder stage inherits DEPS_IMAGE" "$DOCKERFILE" '^FROM[[:space:]]+\$\{DEPS_IMAGE\}[[:space:]]+AS[[:space:]]+builder'
-assert_regex "Dockerfile runtime stage inherits RUNTIME_DEPS_IMAGE" "$DOCKERFILE" '^FROM[[:space:]]+\$\{RUNTIME_DEPS_IMAGE\}[[:space:]]+AS[[:space:]]+runtime'
-assert_not_regex "Dockerfile never pulls raw node base image directly" "$DOCKERFILE" '^FROM[[:space:]]+node:'
-assert_not_contains "Dockerfile never runs pnpm install" "$DOCKERFILE" "pnpm install"
-assert_not_contains "Dockerfile never runs apt-get" "$DOCKERFILE" "apt-get"
+assert_contains "Node pin matches package.json" "$DOCKERFILE" "ARG NODE_VERSION=$EXPECTED_NODE"
+assert_contains "pnpm pin matches package.json" "$DOCKERFILE" "$EXPECTED_PNPM_SPEC"
+assert_contains "builder dependency stage uses full Node" "$DOCKERFILE" 'FROM node:${NODE_VERSION}-bookworm AS deps'
+assert_contains "runtime base uses slim Node" "$DOCKERFILE" 'FROM node:${NODE_VERSION}-bookworm-slim AS base'
+assert_contains "dependencies use the lockfile" "$DOCKERFILE" "pnpm install --frozen-lockfile"
+assert_contains "pruning uses installed dependencies" "$DOCKERFILE" 'FROM ${DEPS_IMAGE} AS deps-prune'
+assert_contains "pruning uses the local pnpm store" "$DOCKERFILE" 'CI=true npm_config_offline=true pnpm prune --prod'
+assert_contains "app compilation shares the install" "$DOCKERFILE" 'FROM ${DEPS_IMAGE} AS builder'
+assert_contains "runtime inherits the checked production dependencies" "$DOCKERFILE" 'FROM ${RUNTIME_DEPS_IMAGE} AS runtime'
+for parent in BASE_IMAGE=base DEPS_IMAGE=deps RUNTIME_DEPS_IMAGE=runtime-deps; do
+  assert_contains "cloud uses in-file parent $parent" "$DOCKERFILE" "ARG $parent"
+done
 assert_not_regex "Dockerfile runtime does not re-copy builder node_modules" "$DOCKERFILE" '^COPY[[:space:]]+--from=builder[[:space:]]+/app/node_modules'
 assert_contains "Dockerfile builds workspace with pnpm run build" "$DOCKERFILE" "pnpm run build"
 assert_contains "Dockerfile copies compiled backend dist" "$DOCKERFILE" "./apps/backend/dist"
@@ -89,11 +77,8 @@ fi
 # ------------------------------------------------------------
 echo "runtime configuration"
 
-for df in "$DOCKERFILE_BASE" "$DOCKERFILE_DEPS" "$DOCKERFILE_RUNTIME_DEPS" "$DOCKERFILE"; do
-  name="$(basename "$df")"
-  assert_not_contains "$name declares no NEXT_PUBLIC_* build args" "$df" "ARG NEXT_PUBLIC_"
-  assert_not_contains "$name sets no NEXT_PUBLIC_* env values" "$df" "ENV NEXT_PUBLIC_"
-done
+assert_not_contains "Dockerfile declares no NEXT_PUBLIC_* build args" "$DOCKERFILE" "ARG NEXT_PUBLIC_"
+assert_not_contains "Dockerfile sets no NEXT_PUBLIC_* env values" "$DOCKERFILE" "ENV NEXT_PUBLIC_"
 assert_not_contains "build-local.sh passes no NEXT_PUBLIC_* build args" "$BUILD_LOCAL" "--build-arg NEXT_PUBLIC_"
 assert_not_contains "build-postiz.sh passes no NEXT_PUBLIC_* build args" "$BUILD_POSTIZ" "--build-arg NEXT_PUBLIC_"
 

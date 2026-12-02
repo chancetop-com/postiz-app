@@ -24,10 +24,6 @@
 BUILD_CACHE_ACR_NAME_DEFAULT="FBRDevAcr"
 BUILD_CACHE_ACR_HOST_DEFAULT="fbrdevacr.azurecr.io"
 BUILD_CACHE_APP_REPO="app/postiz"
-BUILD_CACHE_BASE_REPO="ops/postiz-base"
-BUILD_CACHE_DEPS_REPO="ops/postiz-deps"
-BUILD_CACHE_RUNTIME_DEPS_REPO="ops/postiz-runtime-deps"
-
 BUILD_CACHE_LOCAL_APP_REPO="postiz-candidate"
 BUILD_CACHE_LOCAL_BASE_REPO="postiz-base"
 BUILD_CACHE_LOCAL_DEPS_REPO="postiz-deps"
@@ -68,14 +64,11 @@ BUILD_CACHE_REQUIRED_INPUTS=(
   var/docker/ecosystem.config.cjs
   k8s/Dockerfile
   k8s/build-app.yaml
-  k8s/Dockerfile.base
-  k8s/Dockerfile.deps
-  k8s/Dockerfile.runtime-deps
 )
 
 # Canonical ordered file inputs hashed into the dependencies cache digest.
 # Any edit to these files (or to the runtime OS base tag) invalidates both
-# ops/postiz-deps:<deps-hash> and ops/postiz-runtime-deps:<runtime-tag>.
+# local builder and runtime dependency tags.
 BUILD_CACHE_DEPS_INPUTS=(
   .npmrc
   package.json
@@ -89,8 +82,7 @@ BUILD_CACHE_DEPS_INPUTS=(
   apps/orchestrator/package.json
   apps/sdk/package.json
   libraries/nestjs-libraries/src/database/prisma/schema.prisma
-  k8s/Dockerfile.deps
-  k8s/Dockerfile.runtime-deps
+  .dockerignore
 )
 
 _build_cache_default_repo_root() {
@@ -144,8 +136,9 @@ build_cache_validate_publish_tag() {
 
 # A forced rebuild can replace a parent without changing its input tag.
 build_cache_runtime_tag() {
-  local deps_hash="$1" base_id="$2" deps_id="$3" digest
-  digest="$(build_cache_sha256_string "$base_id $deps_id")" || return 1
+  local repo_root="$1" deps_hash="$2" base_id="$3" deps_id="$4" recipe digest
+  recipe="$(_build_cache_digest_before_stage "$repo_root/k8s/Dockerfile" builder)" || return 1
+  digest="$(build_cache_sha256_string "$base_id $deps_id $recipe")" || return 1
   printf '%s-%s\n' "$deps_hash" "${digest:0:16}"
 }
 
@@ -182,7 +175,8 @@ _build_cache_pkg_field() {
 _build_cache_validate_semver() {
   local label="$1"
   local value="$2"
-  if [[ ! "$value" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+  local component='(0|[1-9][0-9]*)'
+  if [[ ! "$value" =~ ^${component}\.${component}\.${component}$ ]]; then
     echo "build-cache: invalid pinned $label version: [$value]" >&2
     return 1
   fi
@@ -224,14 +218,57 @@ build_cache_prisma_version() {
   printf '%s\n' "$ver"
 }
 
+# Emit the starting line, stage name and base of each FROM instruction.
+# Join Dockerfile continuations before interpreting the stage header.
+_build_cache_stage_headers() {
+  awk '
+    BEGIN { escape = "\\" }
+    tolower($0) ~ /^#[[:space:]]*escape[[:space:]]*=/ {
+      directive = $0
+      gsub(/[[:space:]]/, "", directive)
+      escape = substr(directive, length(directive))
+    }
+    /^[[:space:]]*(#|$)/ { next }
+    {
+      if (!continued) { first = NR; instruction = "" }
+      line = $0
+      sub(/[[:space:]]+$/, "", line)
+      continued = (substr(line, length(line), 1) == escape)
+      if (continued) {
+        instruction = instruction substr(line, 1, length(line) - 1)
+        next
+      }
+      $0 = instruction line
+      if (toupper($1) != "FROM") next
+      if (NF >= 4 && toupper($(NF-1)) == "AS") print first, tolower($NF), $(NF-2)
+      else print first, "-", $NF
+    }
+  ' "$1"
+}
+
+# Cache targets precede their consumers. Hash through the line before the
+# next named stage. Require one matching header to avoid ambiguous boundaries.
+_build_cache_digest_before_stage() {
+  local dockerfile="$1" next_stage="$2" boundary recipe
+  boundary="$(_build_cache_stage_headers "$dockerfile" | awk -v stage="$next_stage" '
+    $2 == stage { line = $1; matches++ }
+    END { if (matches != 1) exit 1; print line }
+  ')" || {
+    echo "build-cache: expected one FROM header for stage $next_stage in $dockerfile" >&2
+    return 1
+  }
+  recipe="$(head -n "$((boundary - 1))" "$dockerfile")" || return 1
+  build_cache_sha256_string "$recipe"
+}
+
 # Compute deterministic runtime OS base cache tag:
-#   node<node-version>-pnpm<pnpm-version>-<12-hex-sha256(k8s/Dockerfile.base)>
+#   node<node-version>-pnpm<pnpm-version>-<12-hex-base-target-digest>
 build_cache_base_tag() {
   local repo_root="${1:-$(_build_cache_default_repo_root)}"
   local node_ver pnpm_ver base_sha
   node_ver="$(build_cache_node_version "$repo_root")" || return $?
   pnpm_ver="$(build_cache_pnpm_version "$repo_root")" || return $?
-  base_sha="$(build_cache_sha256_file "$repo_root/k8s/Dockerfile.base")" || return $?
+  base_sha="$(_build_cache_digest_before_stage "$repo_root/k8s/Dockerfile" deps)" || return $?
   printf 'node%s-pnpm%s-%s\n' "$node_ver" "$pnpm_ver" "${base_sha:0:12}"
 }
 
@@ -241,7 +278,7 @@ build_cache_base_tag() {
 #   - all workspace apps/*/package.json manifests
 #   - apps/frontend/scripts/fetch-gtm.mjs
 #   - libraries/nestjs-libraries/src/database/prisma/schema.prisma
-#   - k8s/Dockerfile.deps and k8s/Dockerfile.runtime-deps
+#   - the shared k8s/Dockerfile
 build_cache_deps_hash() {
   local repo_root="${1:-$(_build_cache_default_repo_root)}"
   local base_tag="${2:-}"
@@ -250,7 +287,8 @@ build_cache_deps_hash() {
   fi
 
   local manifest file_sha rel digest
-  manifest="base-tag=${base_tag}"$'\n'
+  file_sha="$(_build_cache_digest_before_stage "$repo_root/k8s/Dockerfile" deps-prune)" || return 1
+  manifest="target=$file_sha base-tag=${base_tag}"$'\n'
   for rel in "${BUILD_CACHE_DEPS_INPUTS[@]}"; do
     file_sha="$(build_cache_sha256_file "$repo_root/$rel")" || return $?
     manifest+="file ${rel} ${file_sha}"$'\n'
