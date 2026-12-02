@@ -37,12 +37,25 @@ if (cli === 'az') {
   else if (args[1] === 'repository' && args[2] === 'untag') {
     delete state[opt('--image')];
     save();
-  } else if (args[1] === 'repository' && args[2] === 'show') {
+  } else if (args[1] === 'repository') {
     if (process.env.STUB_AZ_AUTH_FAIL) fail('Authentication required.');
     if (process.env.STUB_AZ_QUERY_ERROR) fail(process.env.STUB_AZ_QUERY_ERROR);
-    const image = opt('--image');
-    if (!state[image]) fail("ERROR: The tag '" + image.split(':')[1] + "' could not be found.");
-    console.log(state[image]);
+    if (args[2] === 'show') {
+      const image = opt('--image');
+      if (!state[image]) fail('ERROR: the specified tag does not exist.');
+      console.log(state[image]);
+    } else {
+      const match = /^length\(\[\?@=='([^']+)'\]\)$/.exec(opt('--query'));
+      if (!match) fail('unexpected registry query: ' + command);
+      const hasRepo = (repo) => Object.keys(state).some((image) => image.startsWith(repo + ':'));
+      if (args[2] === 'list') {
+        console.log(Number(hasRepo(match[1])));
+      } else if (args[2] === 'show-tags') {
+        const repo = opt('--repository');
+        if (!hasRepo(repo)) fail('repository does not exist');
+        console.log(Number(Object.hasOwn(state, repo + ':' + match[1])));
+      } else fail('unexpected command: ' + command);
+    }
   } else if (args[1] === 'build') {
     const file = opt('--file');
     if (!fs.existsSync(file)) fail('unable to find ' + file);

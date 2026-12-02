@@ -411,7 +411,7 @@ git -C "$FIXTURE_PHYS" add -A && git -C "$FIXTURE_PHYS" commit -q -m "restore Do
 : > "$CALLS"
 STUB_CALLS="$CALLS" STUB_AZ_AUTH_FAIL=1 BUILD_ACR=TestAcr BUILD_ACR_HOST=example.invalid PATH="$STUB:$PATH" \
   "$FIXTURE_K8S/build-postiz.sh" >/dev/null 2>&1
-assert_eq "build-postiz surfaces ACR auth errors instead of treating them as cache misses" "$?" "2"
+assert_eq "build-postiz propagates the ACR auth failure" "$?" "1"
 assert_not_regex "ACR auth failure does not trigger az acr build" "$CALLS" '^az acr build '
 
 # ------------------------------------------------------------
@@ -580,9 +580,16 @@ assert_not_regex "rejected candidate never reaches ACR" "$CALLS" '^az '
 for error in 'HTTP 503' 'HTTP 429' 'connection timed out'; do
   : > "$CALLS"
   STUB_AZ_QUERY_ERROR="$error" "$FIXTURE_K8S/build-postiz.sh" >/dev/null 2>&1
-  assert_eq "$error stops the publish" "$?" 2
+  assert_eq "$error stops the publish with the CLI exit code" "$?" 1
   assert_not_regex "$error never triggers a cache refresh" "$CALLS" '^az acr (build|run) '
 done
+
+: > "$CALLS"
+STUB_AZ_QUERY_ERROR='ERROR: the specified tag does not exist.' \
+  "$FIXTURE_K8S/build-postiz.sh" --rebuild-cache >/dev/null 2>&1
+assert_eq "the built cache layer must have a readable digest" "$?" 1
+assert_eq "a failed digest check stops after the base build" "$(grep -c '^az acr build ' "$CALLS")" 1
+assert_not_regex "the digest check stops application publishing" "$CALLS" '^az acr run '
 
 : > "$CALLS"
 STUB_FAIL_LAYER=Dockerfile.runtime-deps "$FIXTURE_K8S/build-postiz.sh" --rebuild-cache >/dev/null 2>&1

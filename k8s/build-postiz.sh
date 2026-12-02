@@ -186,26 +186,31 @@ else
   BASE_TAG="$(build_cache_base_tag "$CONTEXT")"
   DEPS_HASH="$(build_cache_deps_hash "$CONTEXT" "$BASE_TAG")"
 
-  # An empty result means a confirmed repository/tag miss. Every other failure
-  # stops the publish. Keep warnings on stderr so they cannot become a digest.
-  cache_digest() {
-    local ref="$1" digest message
-    if digest="$(az acr repository show --name "$ACR_NAME" --image "$ref" \
-        --query digest --output tsv --only-show-errors 2>"$ERROR_FILE")"; then
-      if [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
-        printf '%s\n' "$digest"
-        return 0
-      fi
+  manifest_digest() {
+    local ref="$1" digest
+    digest="$(az acr repository show --name "$ACR_NAME" --image "$ref" \
+      --query digest --output tsv --only-show-errors)" || return $?
+    if [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
       echo "build-postiz: invalid manifest digest for $ref" >&2
-    else
-      message="$(cat "$ERROR_FILE")"
-      case "$message" in
-        *MANIFEST_UNKNOWN*|*NAME_UNKNOWN*|*"manifest unknown"*|*"repository name not known"*|*"The requested data does not exist."*|*"Error: repository not found"*|*"Error: tag not found"*|*"Error: manifest tagged by"*' is not found'*|*"The repository '${ref%:*}' could not be found."*|*"The tag '${ref##*:}' could not be found."*)
-          return 0 ;;
-      esac
-      echo "build-postiz: failed to query $ref: $message" >&2
+      return 2
     fi
-    return 2
+    printf '%s\n' "$digest"
+  }
+
+  # Only a successful lookup with zero matches is a cache miss.
+  cache_digest() {
+    local ref="$1" matches
+    matches="$(az acr repository list --name "$ACR_NAME" \
+      --query "length([?@=='${ref%:*}'])" --output tsv --only-show-errors)" || return $?
+    if [ "$matches" = 1 ]; then
+      matches="$(az acr repository show-tags --name "$ACR_NAME" --repository "${ref%:*}" \
+        --query "length([?@=='${ref##*:}'])" --output tsv --only-show-errors)" || return $?
+    fi
+    case "$matches" in
+      0) return 0 ;;
+      1) manifest_digest "$ref" ;;
+      *) echo "build-postiz: unexpected ACR match count for $ref: $matches" >&2; return 2 ;;
+    esac
   }
 
   # Return the digest, sending build logs to stderr. Resolve parents first so
@@ -219,18 +224,13 @@ else
     if [ -z "$digest" ]; then
       az acr build --registry "$ACR_NAME" --image "$ref" --file "$dockerfile" \
         "$@" --timeout 3600 "$CONTEXT" >&2 || return $?
-      digest="$(cache_digest "$ref")" || return $?
-      if [ -z "$digest" ]; then
-        echo "build-postiz: built $ref but could not resolve its manifest" >&2
-        return 1
-      fi
+      digest="$(manifest_digest "$ref")" || return $?
     else
       echo "Cache HIT: $ref" >&2
     fi
     printf '%s\n' "$digest"
   }
 
-  ERROR_FILE="$BUILD_TMP/acr-error"
   az acr login --name "$ACR_NAME"
   node_version="$(build_cache_node_version "$CONTEXT")"
   pnpm_version="$(build_cache_pnpm_version "$CONTEXT")"

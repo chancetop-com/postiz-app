@@ -112,6 +112,10 @@ Cache tags are computed deterministically by `k8s/lib/build-cache.sh`:
 On routine business-code changes, layers 1–3 are cache hits and only layer 4
 (`k8s/Dockerfile`) builds, shipping only incremental application layers.
 
+For cache discovery, the publishing identity needs permission to list the ACR
+repository catalog and tags in the cache repositories. A failed lookup stops
+the publish. `--rebuild-cache` skips discovery and verifies each built digest.
+
 Set `BUILD_ACR` to publish to another registry. The publisher looks up its
 login server unless `BUILD_ACR_HOST` explicitly supplies the hostname. A
 dry run displays a placeholder for a hostname or local candidate tag that
