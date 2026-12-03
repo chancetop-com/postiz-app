@@ -1,13 +1,17 @@
+import { normalizeAiDisclosure, normalizeStoredAiDisclosure, usesCanonicalAiDisclosure } from '@gitroom/helpers/utils/ai-disclosure';
+import { automationsEnabled } from '@gitroom/helpers/utils/automations.enabled';
 import { browserTargetAllowed } from '../browser-publishing/channel-access';
 import { isBrowserChannel } from '@gitroom/helpers/utils/browser-publishing';
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
   ValidationPipe,
 } from '@nestjs/common';
 import { PostsRepository } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.repository';
 import { CreatePostDto } from '@gitroom/nestjs-libraries/dtos/posts/create.post.dto';
+import { MediaDto } from '@gitroom/nestjs-libraries/dtos/media/media.dto';
 import dayjs from 'dayjs';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import {
@@ -58,6 +62,7 @@ import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validatio
 import { postContentPlainText } from '@gitroom/helpers/utils/sanitize.post.content';
 import { CreatePublicCommentDto } from '@gitroom/nestjs-libraries/dtos/comments/add.comment.dto';
 import { countLength } from '@gitroom/helpers/utils/count.length';
+import { AutomationService } from '@gitroom/nestjs-libraries/database/prisma/automations/automation.service';
 
 type PostWithConditionals = Post & {
   integration?: Integration;
@@ -75,7 +80,8 @@ export class PostsService {
     private _shortLinkService: ShortLinkService,
     private _openaiService: OpenaiService,
     private _temporalService: TemporalService,
-    private _refreshIntegrationService: RefreshIntegrationService
+    private _refreshIntegrationService: RefreshIntegrationService,
+    private _automationService: AutomationService
   ) {}
 
   searchForMissingThreeHoursPosts() {
@@ -124,8 +130,14 @@ export class PostsService {
 
     const getIntegration = post.integration!;
 
+    // A deleted channel is neither refreshed nor called
+    if (getIntegration.deletedAt) {
+      return [];
+    }
+
     if (
-      dayjs(getIntegration?.tokenExpiration).isBefore(dayjs()) ||
+      (dayjs(getIntegration?.tokenExpiration).isBefore(dayjs()) &&
+        !integrationProvider.noRefreshBeforeCall) ||
       forceRefresh
     ) {
       const data = await this._refreshIntegrationService.refresh(
@@ -233,12 +245,23 @@ export class PostsService {
       };
     }
 
-    await this._postRepository.updateResolvedRelease(
+    const updated = await this._postRepository.updateResolvedRelease(
       post.id,
       orgId,
       resolved.postId,
-      resolved.releaseURL
+      resolved.releaseURL,
+      { releaseId: post.releaseId, releaseURL: post.releaseURL }
     );
+    if (!updated.count) {
+      const current = await this._postRepository.getPostById(post.id, orgId);
+      // The replacement receipt may itself still be resolving.
+      return {
+        releaseId: current?.releaseId,
+        releaseURL: current?.releaseURL,
+        pending: true,
+        unavailable: false,
+      };
+    }
     return {
       releaseId: resolved.postId,
       releaseURL: resolved.releaseURL,
@@ -266,7 +289,7 @@ export class PostsService {
       post.integration.providerIdentifier
     );
 
-    if (!integrationProvider.resolveReleaseId) {
+    if (!integrationProvider?.resolveReleaseId) {
       return { releaseURL: post.releaseURL };
     }
 
@@ -331,14 +354,20 @@ export class PostsService {
       post.integration.providerIdentifier
     );
 
-    if (!integrationProvider.postAnalytics) {
+    if (!integrationProvider?.postAnalytics) {
       return [];
     }
 
     const getIntegration = post.integration!;
 
+    // A deleted channel is neither refreshed nor called
+    if (getIntegration.deletedAt) {
+      return [];
+    }
+
     if (
-      dayjs(getIntegration?.tokenExpiration).isBefore(dayjs()) ||
+      (dayjs(getIntegration?.tokenExpiration).isBefore(dayjs()) &&
+        !integrationProvider.noRefreshBeforeCall) ||
       forceRefresh
     ) {
       const data = await this._refreshIntegrationService.refresh(
@@ -362,24 +391,27 @@ export class PostsService {
       }
     }
 
-    // const getIntegrationData = await ioRedis.get(
-    //   `integration:${orgId}:${post.id}:${date}`
-    // );
-    // if (getIntegrationData) {
-    //   return JSON.parse(getIntegrationData);
-    // }
-
     try {
-      const { releaseId } = await this.resolveRelease(orgId, post);
+      const { releaseId, pending, unavailable } = await this.resolveRelease(
+        orgId,
+        post
+      );
+      if (pending || unavailable) return [];
+      const cacheKey = `post-analytics:${orgId}:${post.integrationId}:${post.id}:${releaseId}:${date}`;
+      const cached = await ioRedis.get(cacheKey);
+      if (cached) return JSON.parse(cached);
 
-      const loadAnalytics = await integrationProvider.postAnalytics(
-        getIntegration.internalId,
-        getIntegration.token,
-        releaseId,
-        date
+      const loadAnalytics = this._integrationService.withPeriodTotals(
+        await integrationProvider.postAnalytics(
+          getIntegration.internalId,
+          getIntegration.token,
+          releaseId,
+          date,
+          getIntegration
+        )
       );
       await ioRedis.set(
-        `integration:${orgId}:${post.id}:${date}`,
+        cacheKey,
         JSON.stringify(loadAnalytics),
         'EX',
         !process.env.NODE_ENV || process.env.NODE_ENV === 'development'
@@ -396,6 +428,77 @@ export class PostsService {
     }
 
     return [];
+  }
+
+  // The channel's latest published posts of the period with each one's
+  // metrics, for the analytics page. Loaded one after another, so a token
+  // refresh made by the first post is reused by the next ones instead of
+  // racing it; each post's metrics are cached like the statistics modal's.
+  async getChannelPostsAnalytics(
+    orgId: string,
+    integrationId: string,
+    date: number
+  ) {
+    const days = date > 0 ? date : 7;
+
+    // Nothing to load for a channel that can't be called or has no post metrics
+    const integration = await this._integrationService.getIntegrationById(
+      orgId,
+      integrationId
+    );
+    if (
+      !integration ||
+      integration.deletedAt ||
+      integration.disabled ||
+      integration.refreshNeeded ||
+      !this._integrationManager.getSocialIntegration(
+        integration.providerIdentifier
+      )?.postAnalytics
+    ) {
+      return [];
+    }
+
+    const posts = await this._postRepository.getPublishedPostsByIntegration(
+      orgId,
+      integrationId,
+      dayjs().subtract(days, 'day').toDate(),
+      10
+    );
+
+    const list = [];
+    for (const post of posts) {
+      const analytics = await this.checkPostAnalytics(orgId, post.id, days);
+
+      let media: { path?: string; thumbnail?: string } | undefined;
+      try {
+        media = JSON.parse(post.image || '[]')?.[0];
+      } catch (err) {
+        media = undefined;
+      }
+
+      list.push({
+        id: post.id,
+        // by characters, so an emoji or a styled letter is never cut in half
+        content: Array.from(
+          stripHtmlValidation('normal', post.content || '', true)
+        )
+          .slice(0, 200)
+          .join(''),
+        image: media?.thumbnail || media?.path || '',
+        publishDate: post.publishDate,
+        releaseURL: post.releaseURL,
+        analytics: Array.isArray(analytics)
+          ? analytics.map((metric) => ({
+              label: metric.label,
+              total: metric.total ?? String(metric.data?.[0]?.total ?? ''),
+              ...(metric.average ? { average: true } : {}),
+              ...(metric.ratio ? { ratio: true } : {}),
+            }))
+          : [],
+      });
+    }
+
+    return list;
   }
 
   async getStatistics(orgId: string, id: string) {
@@ -461,7 +564,7 @@ export class PostsService {
         return {
           ...post,
           type: replaceDraft && !browserDraft ? 'schedule' : body.type,
-          settings: { ...(post.settings || {}), __type: identifier },
+          settings: { ...normalizeAiDisclosure(identifier, post.settings || {}, false), __type: identifier },
         };
       }),
     };
@@ -501,13 +604,15 @@ export class PostsService {
     id: string,
     includeIntegration = false,
     orgId?: string,
-    isFirst?: boolean
+    isFirst?: boolean,
+    publishing = false
   ): Promise<PostWithConditionals[]> {
     const post = await this._postRepository.getPost(
       id,
       includeIntegration,
       orgId,
-      isFirst
+      isFirst,
+      publishing
     );
 
     if (!post) {
@@ -528,7 +633,26 @@ export class PostsService {
   }
 
   async getPosts(orgId: string, query: GetPostsDto) {
-    return this._postRepository.getPosts(orgId, query);
+    const posts = await this._postRepository.getPosts(orgId, query);
+    return posts.map((post) => {
+      if (
+        !usesCanonicalAiDisclosure(post.integration?.providerIdentifier) ||
+        !post.settings
+      )
+        return post;
+      try {
+        const settings = JSON.parse(post.settings);
+        const normalized = normalizeStoredAiDisclosure(
+          post.integration.providerIdentifier,
+          settings
+        );
+        return normalized === settings
+          ? post
+          : { ...post, settings: JSON.stringify(normalized) };
+      } catch {
+        return post;
+      }
+    });
   }
 
   async getPostsMinified(orgId: string, query: GetPostsDto) {
@@ -545,87 +669,118 @@ export class PostsService {
 
   async updateMedia(
     id: string,
-    imagesList: any[],
+    images: string | any[] | null,
     prepareTikTokPhotos: boolean,
-    merchantId: string
+    organizationId: string,
+    publishing = false
   ) {
-    try {
-      let imageUpdateNeeded = false;
-      const getImageList = await Promise.all(
-        (
-          await Promise.all(
-            (imagesList || []).map(async (p: any) => {
-              if (!p.id) {
-                return p;
-              }
-
-              if (!p.path) {
-                imageUpdateNeeded = true;
-                return this._mediaService.getMediaById(p.id);
-              }
-
-              // the normalizer may have replaced the file after the post was
-              // composed; a record still processing publishes the original
-              const fresh = await this._mediaService.getMediaById(p.id);
-              if (fresh?.status === 'ready' && fresh.path !== p.path) {
-                imageUpdateNeeded = true;
-                return { ...p, name: fresh.name, path: fresh.path };
-              }
-
-              return p;
-            })
-          )
-        )
-          .filter((m) => this.isAllowedMediaPath(m?.path))
-          .map((m) => {
-            return {
-              ...m,
-              url:
-                m.path.indexOf('http') === -1
-                  ? process.env.FRONTEND_URL +
-                    '/' +
-                    process.env.NEXT_PUBLIC_UPLOAD_STATIC_DIRECTORY +
-                    m.path
-                  : m.path,
-              type: 'image',
-              path:
-                m.path.indexOf('http') === -1
-                  ? process.env.UPLOAD_DIRECTORY + m.path
-                  : m.path,
-            };
-          })
-          .map(async (m) => {
-            if (!prepareTikTokPhotos || hasExtension(m.path, 'mp4')) return m;
-            const jpeg = await prepareTikTokPhoto(m.url, true);
-            if (!jpeg) return m;
-            const copy = await this.storage.uploadStream(
-              Readable.from([jpeg]),
-              'image/jpeg',
-              'jpg',
-              merchantId
+    const snapshot = Array.isArray(images) ? JSON.stringify(images) : images;
+    const prepare = async (raw: string | null) => {
+      const selected = JSON.parse(raw || '[]') || [];
+      let changed = false;
+      const resolved = await Promise.all(
+        selected.map(async (original: any) => {
+          let attachment = original;
+          if (original?.id) {
+            const fresh = await this._mediaService.getMediaById(
+              original.id,
+              organizationId
             );
-            imageUpdateNeeded = true;
-            return {
-              ...m,
-              name: copy.originalname,
-              path: copy.path,
-              url: copy.path,
-            };
-          })
+            if (
+              !original.path ||
+              (fresh?.status === 'ready' && fresh.path !== original.path)
+            ) {
+              attachment = fresh && {
+                ...original,
+                name: fresh.name,
+                path: fresh.path,
+              };
+              changed = true;
+            }
+          }
+          if (!attachment?.path || !this.isAllowedMediaPath(attachment.path))
+            return null;
+          const local = !/^https?:\/\//.test(attachment.path);
+          const url = local
+            ? process.env.FRONTEND_URL +
+              '/' +
+              process.env.NEXT_PUBLIC_UPLOAD_STATIC_DIRECTORY +
+              attachment.path
+            : attachment.path;
+          const path = local
+            ? process.env.UPLOAD_DIRECTORY + attachment.path
+            : attachment.path;
+          if (prepareTikTokPhotos && !hasExtension(path, 'mp4')) {
+            const jpeg = await prepareTikTokPhoto(url, true);
+            if (jpeg) {
+              const copy = await this.storage.uploadStream(
+                Readable.from([jpeg]),
+                'image/jpeg',
+                'jpg',
+                organizationId
+              );
+              changed = true;
+              const stored = {
+                ...attachment,
+                name: copy.originalname,
+                path: copy.path,
+                url: copy.path,
+              };
+              return { stored, media: { ...stored, type: 'image' } };
+            }
+          }
+          return {
+            stored: attachment,
+            media: { ...attachment, type: 'image', url, path },
+          };
+        })
       );
-
-      if (imageUpdateNeeded) {
-        await this._postRepository.updateImages(
-          id,
-          JSON.stringify(getImageList)
+      const complete = resolved.every(Boolean);
+      if (!complete && publishing) {
+        throw new BadRequestException(
+          'A selected attachment is no longer available'
         );
       }
+      const available = resolved.filter((item) => !!item);
+      return {
+        // Keep an unresolved selection in the editor until its owner removes
+        // or replaces it. An empty path cannot be submitted for publication.
+        media: resolved.map(
+          (item, index) =>
+            item?.media ?? {
+              id: selected[index]?.id,
+              path: '',
+              name: selected[index]?.name,
+              alt: selected[index]?.alt,
+            }
+        ),
+        stored:
+          complete && changed
+            ? JSON.stringify(available.map((item) => item.stored))
+            : undefined,
+      };
+    };
 
-      return getImageList;
-    } catch (err: any) {
-      if (prepareTikTokPhotos) throw err;
-      return (imagesList || []).filter((m) => this.isAllowedMediaPath(m?.path));
+    const { media, stored } = await prepare(snapshot);
+    if (!stored) return media;
+    const { count } = await this._postRepository.updateImages(
+      id,
+      stored,
+      organizationId,
+      snapshot
+    );
+    if (count) return media;
+    const current = await this._postRepository.getImageSnapshot(
+      id,
+      organizationId
+    );
+    if (!current) {
+      if (publishing) throw new NotFoundException('Post not found');
+      return [];
     }
+    return current.image === snapshot
+      ? media
+      : (await prepare(current.image)).media;
   }
 
   // a media path that isn't a remote url is read straight from the worker's
@@ -667,7 +822,10 @@ export class PostsService {
         {
           integration: { id: 'REPLACE_WITH_LOCAL_INTEGRATION_ID' },
           group: rootPost.group,
-          settings: JSON.parse(rootPost.settings || '{}'),
+          settings: normalizeStoredAiDisclosure(
+            rootPost.integration?.providerIdentifier,
+            JSON.parse(rootPost.settings || '{}')
+          ),
           value: posts.map((post) => ({
             content: post.content,
             image: JSON.parse(post.image || '[]'),
@@ -757,7 +915,7 @@ export class PostsService {
               : {}),
             image: await this.updateMedia(
               post.id,
-              JSON.parse(post.image || '[]'),
+              post.image,
               prepareTikTokPhotos,
               post.organizationId
             ),
@@ -766,7 +924,17 @@ export class PostsService {
       ),
       integrationPicture: posts[0]?.integration?.picture,
       integration: posts[0].integrationId,
-      settings: JSON.parse(posts[0].settings || '{}'),
+      // the editor keeps the automation with the channel's settings, it is
+      // taken out of them again when the post is saved
+      settings: {
+        ...normalizeStoredAiDisclosure(
+          posts[0]?.integration?.providerIdentifier,
+          JSON.parse(posts[0].settings || '{}')
+        ),
+        ...(posts[0].automationId
+          ? { automationId: posts[0].automationId }
+          : {}),
+      },
     };
   }
 
@@ -1191,35 +1359,6 @@ export class PostsService {
     return '';
   }
 
-  // A schedule-type save targeting an already-PUBLISHED post republishes it to
-  // the platform: require the explicit `republish` opt-in instead. The message
-  // doubles as the confirmation dialog for API/MCP automation.
-  private guardAgainstRepublish(
-    post: {
-      state: State;
-      publishDate: Date;
-      integration?: { providerIdentifier: string };
-    } | null,
-    source: 'createPost' | 'changeDate'
-  ) {
-    if (post?.state !== 'PUBLISHED') {
-      return;
-    }
-
-    const howToUpdate =
-      source === 'createPost' ? `use type 'update'` : `use action 'update'`;
-
-    throw new BadRequestException(
-      `This post was already published on ${dayjs
-        .utc(post.publishDate)
-        .format(
-          'YYYY-MM-DD HH:mm'
-        )} UTC. Saving it this way would publish it again to ${
-        post.integration?.providerIdentifier || 'the channel'
-      }. To edit without republishing, ${howToUpdate}. To intentionally publish again, pass republish: true.`
-    );
-  }
-
   async createPost(
     orgId: string,
     body: CreatePostDto,
@@ -1237,10 +1376,31 @@ export class PostsService {
       await this.validateBrowserSchedules(orgId, body.posts);
     }
     for (const [index, post] of body.posts.entries()) {
+      const providerIdentifier = channels[index].providerIdentifier;
+      const rawSettings = (post.settings || {}) as Record<string, any>;
+      const cleanSettings = normalizeAiDisclosure(providerIdentifier, rawSettings, false);
       post.settings = {
-        ...post.settings,
-        __type: channels[index].providerIdentifier,
+        ...cleanSettings,
+        __type: providerIdentifier,
       } as typeof post.settings;
+
+      // an automation of another organization or platform is never attached,
+      // and one that was deleted since the editor loaded the post is removed
+      if (
+        !automationsEnabled() &&
+        (creationMethod === 'WEB' || post.automationId)
+      ) {
+        delete post.automationId;
+      } else if (
+        post.automationId &&
+        !(await this._automationService.canAttach(
+          orgId,
+          post.automationId,
+          (post.settings as any)?.__type
+        ))
+      ) {
+        post.automationId = '';
+      }
       // the posts to update can't belong to another organization, an id that
       // doesn't exist yet is a new post (the editor makes one for every post)
       const postIds = [
@@ -1254,16 +1414,6 @@ export class PostsService {
         ))
       ) {
         throw new NotFoundException(channels[index].name + ': Post not found');
-      }
-      if (
-        (body.type === 'schedule' || body.type === 'now') &&
-        !body.republish &&
-        post.value?.[0]?.id
-      ) {
-        this.guardAgainstRepublish(
-          await this._postRepository.getPostById(post.value[0].id, orgId),
-          'createPost'
-        );
       }
       const provider = this._integrationManager.getSocialIntegration(
         (post.settings as any)?.__type
@@ -1288,15 +1438,24 @@ export class PostsService {
 
     const saved = await this._postRepository.createOrUpdatePosts(
       orgId,
-      body.type === 'now'
-        ? { ...body, date: new Date().toISOString() }
-        : body,
+      body.type === 'now' ? { ...body, date: new Date().toISOString() } : body,
       creationMethod,
       keepGroup
     );
     const postList = [];
     for (const [index, posts] of saved.entries()) {
       const post = body.posts[index];
+      if (!posts?.length) {
+        continue;
+      }
+
+      // the platform sends the comments only to a subscribed channel, saving a
+      // post is also the moment to renew a subscription the platform dropped
+      if (post.automationId) {
+        this._automationService
+          .subscribeIntegration(orgId, post.integration.id)
+          .catch(() => {});
+      }
       const existingIds = (post.value || []).map((p) => p.id).filter(Boolean);
       await this.detachStaleAnchors(
         posts.filter((p) => existingIds.includes(p.id))
@@ -1325,16 +1484,100 @@ export class PostsService {
     return postList;
   }
 
+  private mergeSettingsWithAiMigration(
+    providerIdentifier: string,
+    existingSettings: Record<string, any>,
+    incomingSettings: Record<string, any>
+  ): Record<string, any> {
+    return {
+      ...normalizeStoredAiDisclosure(providerIdentifier, existingSettings),
+      ...normalizeAiDisclosure(providerIdentifier, incomingSettings, false),
+      __type: providerIdentifier,
+    };
+  }
+
   // Update ONLY the provider settings of a not-yet-published post (scheduled or
   // draft). The passed keys are merged into the existing settings; content and
   // publish date stay as they are, so the running publish workflow is left
-  // untouched (type "update"). Shared by the agent/MCP tool and the public API
+  // untouched. Shared by the agent/MCP tool and the public API
   // PUT /posts/:id/settings so both go through one path.
   async updatePostSettings(
     orgId: string,
     postId: string,
-    settings: Record<string, any>,
-    creationMethod: CreationMethod
+    settings: Record<string, any>
+  ) {
+    return this.updateUnpublishedPost(orgId, postId, { settings });
+  }
+
+  // Same as updatePostSettings for the media of the main post: the passed list
+  // replaces the existing one, an empty list removes all of it.
+  async updatePostAttachments(
+    orgId: string,
+    postId: string,
+    attachments: MediaDto[]
+  ) {
+    return this.updateUnpublishedPost(orgId, postId, { image: attachments });
+  }
+
+  private async resolveBrowserAttachments(
+    orgId: string,
+    attachments: MediaDto[]
+  ): Promise<MediaDto[]> {
+    if (!attachments.length) {
+      return [];
+    }
+    const ids = attachments.map((a) => a.id).filter(Boolean);
+    const prefix =
+      process.env.FRONTEND_URL &&
+      process.env.NEXT_PUBLIC_UPLOAD_STATIC_DIRECTORY
+        ? `${process.env.FRONTEND_URL.replace(
+            /\/$/,
+            ''
+          )}/${process.env.NEXT_PUBLIC_UPLOAD_STATIC_DIRECTORY.replace(
+            /^\/+|\/+$/g,
+            ''
+          )}`
+        : null;
+    const pathVariants = (p: string) =>
+      prefix && p.startsWith(prefix + '/') ? [p, p.slice(prefix.length)] : [p];
+    const paths = [
+      ...new Set(
+        attachments.flatMap((a) => (a.path ? pathVariants(a.path) : []))
+      ),
+    ];
+    const rows = await this._mediaService.findOrgMediaByIdsOrPaths(
+      orgId,
+      ids,
+      paths
+    );
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const byPath = new Map(rows.map((r) => [r.path, r]));
+    return attachments.map((a) => {
+      const match =
+        (a.id ? byId.get(a.id) : undefined) ||
+        (a.path
+          ? pathVariants(a.path)
+              .map((candidate) => byPath.get(candidate))
+              .find(Boolean)
+          : undefined);
+      if (!match) {
+        throw new BadRequestException(
+          'The selected media is no longer available'
+        );
+      }
+      return {
+        ...a,
+        id: match.id,
+        path: match.path,
+      };
+    });
+  }
+
+  private async updateUnpublishedPost(
+    orgId: string,
+    postId: string,
+    changes: { settings?: Record<string, any>; image?: MediaDto[] },
+    retryOnConflict = true
   ): Promise<{ postId: string; publishDate: string }> {
     // Ordered as post -> comments, root includes integration and tags.
     const ordered = await this.getPostsRecursively(postId, true, orgId, true);
@@ -1369,7 +1612,7 @@ export class PostsService {
     }
 
     // Drafts may be incomplete, but a new Page ID must arrive as a string to preserve its digits.
-    const locationId = settings?.location?.id;
+    const locationId = changes.settings?.location?.id;
     if (
       root.state === 'DRAFT' &&
       locationId !== undefined &&
@@ -1388,14 +1631,19 @@ export class PostsService {
     }
 
     // Merge: only the passed keys change, everything else stays.
-    const mergedSettings = {
-      ...existingSettings,
-      ...(settings || {}),
-      __type: integration.providerIdentifier,
-    };
+    const mergedSettings = this.mergeSettingsWithAiMigration(
+      integration.providerIdentifier,
+      existingSettings,
+      changes.settings || {}
+    );
+
+    const resolvedImage =
+      browser && changes.image
+        ? await this.resolveBrowserAttachments(orgId, changes.image)
+        : changes.image;
 
     // Keep the existing content/ids so the posts are updated in place (the
-    // workflow identity is preserved) - only the settings differ.
+    // workflow identity is preserved) - only the passed changes differ.
     const value = ordered.map((p) => {
       let image = [];
       try {
@@ -1405,7 +1653,7 @@ export class PostsService {
         id: p.id,
         content: p.content,
         delay: p.delay || 0,
-        image,
+        image: p.id === root.id && resolvedImage ? resolvedImage : image,
       };
     });
 
@@ -1452,55 +1700,19 @@ export class PostsService {
       }
     }
 
-    if (browser) {
-      await this._postRepository.updateBrowserSettings(
-        orgId,
-        root,
-        mergedSettings
-      );
-      return { postId: root.id, publishDate: root.publishDate.toISOString() };
-    }
-
-    const date = dayjs.utc(root.publishDate).format('YYYY-MM-DDTHH:mm:ss');
-
-    const [output] = await this.createPost(
+    const updated = await this._postRepository.updateUnpublishedPost(
       orgId,
-      {
-        date,
-        // Settings-only update: keep the current state and leave the running
-        // publish workflow alone.
-        type: 'update',
-        shortLink: false,
-        tags: ((root as any).tags || []).map((t: any) => ({
-          value: t.tag.name,
-          label: t.tag.name,
-        })),
-        posts: [
-          {
-            integration,
-            group: root.group,
-            ...(root.browserDraftEditor && {
-              draftEditor: JSON.parse(root.browserDraftEditor),
-            }),
-            settings: mergedSettings,
-            value,
-          },
-        ],
-      } as any,
-      creationMethod,
-      // Keep the group stable: a client may have the calendar open while the
-      // settings are updated out of band, and the calendar links posts by group.
-      true
+      root,
+      mergedSettings,
+      resolvedImage
     );
-
-    if (!output) {
-      throw new BadRequestException('Failed to update the post');
+    if (!updated) {
+      if (retryOnConflict) {
+        return this.updateUnpublishedPost(orgId, postId, changes, false);
+      }
+      throw new ConflictException('Post changed while updating');
     }
-
-    return {
-      postId: output.postId,
-      publishDate: date,
-    };
+    return { postId: root.id, publishDate: root.publishDate.toISOString() };
   }
 
   async separatePosts(content: string, len: number) {
@@ -1564,7 +1776,8 @@ export class PostsService {
     date: string,
     action: 'schedule' | 'update' = 'schedule',
     republish = false,
-    assertScheduleAllowed?: () => Promise<void>
+    assertScheduleAllowed?: () => Promise<void>,
+    workflowId?: string
   ) {
     const getPostById = await this._postRepository.getPostById(id, orgId);
 
@@ -1575,26 +1788,20 @@ export class PostsService {
     if (isBrowserChannel(getPostById.integration.providerIdentifier)) {
       await this.postingIntegration(orgId, { id: getPostById.integrationId });
     }
-    if (action === 'schedule' && !republish) {
-      this.guardAgainstRepublish(getPostById, 'changeDate');
-    }
-
     // schedule: Set status to QUEUE and change date (reschedule the post)
     // update: Just change the date without changing the status
-    const newDate = await this._postRepository.changeDate(
+    const { post: newDate, startWorkflow } = await this._postRepository.changeDate(
       orgId,
       id,
       date,
       getPostById.state === 'DRAFT',
       action,
       republish,
-      assertScheduleAllowed
+      assertScheduleAllowed,
+      workflowId
     );
 
-    if (
-      action === 'schedule' ||
-      (newDate.browserWorkflowId && newDate.state === 'QUEUE')
-    ) {
+    if (startWorkflow) {
       try {
         await this.startWorkflow(
           getPostById.integration.providerIdentifier

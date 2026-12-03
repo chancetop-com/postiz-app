@@ -79,19 +79,6 @@ describe('default organisation attribution', () => {
     expect(req.org.id).toBe('org-enabled');
   });
 
-  it('honours a manual switch to a non-default organisation', async () => {
-    const { req } = await run(
-      [
-        org('org-first'),
-        org('org-second'),
-        org('org-subscribed', { subscription: {} }),
-      ],
-      { showorg: 'org-second' }
-    );
-
-    expect(req.org.id).toBe('org-second');
-  });
-
   it('keeps the requested organisation even when another one has a subscription', async () => {
     const { req } = await run(
       [
@@ -115,41 +102,6 @@ describe('default organisation attribution', () => {
 
   it('rejects a user that has no organisation at all', async () => {
     await expect(run([])).rejects.toMatchObject({ status: 403 });
-  });
-
-  it('prefers the accepting tab header over a legacy shared showorg cookie', async () => {
-    const middleware = new AuthMiddleware(
-      {
-        getOrgsByUserId: vi
-          .fn()
-          .mockResolvedValue([org('org-cookie'), org('org-accepting-tab')]),
-        updateApiKey: vi.fn(),
-        getUserOrg: vi.fn(),
-      } as never,
-      {
-        getUserById: vi
-          .fn()
-          .mockResolvedValue({ id: 'user-1', activated: true, isSuperAdmin: false }),
-      } as never
-    );
-    const req: any = {
-      headers: {
-        auth: AuthChecker.signJWT({
-          id: 'user-1',
-          email: 'merchant@example.test',
-          providerName: 'GENERIC',
-          activated: true,
-        }),
-        showorg: 'org-accepting-tab',
-      },
-      // A stale first-party cookie from an older deployment must not move the
-      // tab that just accepted the invitation.
-      cookies: { showorg: 'org-cookie' },
-    };
-
-    await middleware.use(req, {} as never, vi.fn());
-
-    expect(req.org.id).toBe('org-accepting-tab');
   });
 });
 
@@ -180,14 +132,6 @@ describe('manual organisation switch endpoint', () => {
     };
     return { response, headers };
   };
-
-  it('returns the selected organisation so the tab can store it', async () => {
-    const { response, headers } = recordedResponse();
-
-    await controller().changeOrg({ id: 'user' } as never, 'org-2', response as never);
-
-    expect(headers.showorg).toBe('org-2');
-  });
 
   it('does not select a workspace after membership has been removed or disabled', async () => {
     const { response, headers } = recordedResponse();

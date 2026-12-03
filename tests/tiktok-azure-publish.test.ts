@@ -279,6 +279,7 @@ async function scheduledPhoto(
     {
       updateImages: (_id: string, images: string) => {
         source.image = images;
+        return { count: 1 };
       },
     } as any,
     manager,
@@ -555,3 +556,52 @@ it.each([new TiktokProvider(), new TiktokBusinessProvider()])(
     ).toEqual([publicUrl]);
   }
 );
+
+it('records TikTok Business inbox receipt with missing releaseId and keeps resolveReleaseId safe when later FAILED without public ID', async () => {
+  vi.stubEnv('STORAGE_PROVIDER', 'azure');
+  let statusCalls = 0;
+  const requests = platform((url) => {
+    if (url.endsWith('/business/video/publish/')) {
+      return json({ code: 0, data: { share_id: 'v_inbox_1' } });
+    }
+    statusCalls++;
+    if (statusCalls === 1) {
+      return json({ code: 0, data: { status: 'SEND_TO_USER_INBOX' } });
+    }
+    return json({
+      code: 0,
+      data: { status: 'FAILED', reason: 'user_cancelled_inbox' },
+    });
+  });
+
+  const provider = new TiktokBusinessProvider();
+  const [accepted] = await provider.postPending(
+    'account',
+    'token',
+    [post([video], 'UPLOAD')],
+    integration
+  );
+  const receipt = await provider.checkPostStatus(
+    'token',
+    accepted.pendingData,
+    integration
+  );
+  expect(receipt).toEqual({
+    status: 'completed',
+    postId: 'missing',
+    releaseURL: 'https://www.tiktok.com/messages?lang=en#v_inbox_1',
+  });
+
+  const resolved = await provider.resolveReleaseId(
+    'token',
+    'missing',
+    integration,
+    { content_posting_method: 'UPLOAD' },
+    'https://www.tiktok.com/messages?lang=en#v_inbox_1'
+  );
+  expect(resolved).toBeUndefined();
+  expect(statusCalls).toBe(2);
+  expect(
+    requests.filter((r) => r.path.endsWith('/business/video/publish/'))
+  ).toHaveLength(1);
+});

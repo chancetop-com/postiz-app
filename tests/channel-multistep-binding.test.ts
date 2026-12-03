@@ -66,6 +66,8 @@ const memoryDb = (seed: Partial<Row>[] = []) => {
     token: row.token || 'token',
     name: row.name || 'pending',
     inBetweenSteps: row.inBetweenSteps ?? true,
+    disabled: row.disabled ?? false,
+    refreshNeeded: row.refreshNeeded ?? false,
     deletedAt: row.deletedAt ?? null,
     ...row,
   })) as Row[];
@@ -131,7 +133,10 @@ const memoryDb = (seed: Partial<Row>[] = []) => {
 const service = (db: ReturnType<typeof memoryDb>) =>
   new IntegrationService(
     new IntegrationRepository(
-      { model: { integration: db.integration } } as any,
+      { model: {
+        integration: db.integration,
+        $transaction: (work) => work({ integration: db.integration, post: db.posts, $queryRaw: async () => [{ id: 'org-1' }] }),
+      } } as any,
       { model: { post: db.posts } } as any,
       {} as any,
       {} as any,
@@ -501,6 +506,72 @@ describe('the save refuses anything that is not a pending selection', () => {
       providerIdentifier: 'bluesky',
       inBetweenSteps: true,
     });
+  });
+
+  it('keeps a newer grant when an older dashboard page lookup finishes late', async () => {
+    const db = memoryDb([{ id: 'integration-1', providerIdentifier: 'facebook', token: 'old-token' }]);
+    vi.stubGlobal('fetch', async () => {
+      Object.assign(db.rows[0], { token: 'reconnected', credentialRevision: 'new-grant' });
+      return Response.json({ data: [{ id: 'page-2', name: 'Shop', access_token: 'old-page-token' }] });
+    });
+    await expect(service(db).saveProviderPage('org-1', 'integration-1', { page: 'page-2' }))
+      .rejects.toThrow('Invalid request');
+    expect(db.rows[0]).toMatchObject({ internalId: 'pending', token: 'reconnected' });
+    expect(db.posts.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('keeps a separately reconnected target page when the source login has not changed', async () => {
+    const db = memoryDb([
+      { id: 'source', providerIdentifier: 'facebook', token: 'login' },
+      { id: 'target', providerIdentifier: 'facebook', internalId: 'page-2', inBetweenSteps: false },
+    ]);
+    vi.stubGlobal('fetch', async () => {
+      Object.assign(db.rows[1], { token: 'new-grant', credentialRevision: 'revision-2' });
+      return Response.json({ data: [{ id: 'page-2', name: 'Shop', access_token: 'obsolete-page-token' }] });
+    });
+    await expect(service(db).saveProviderPage('org-1', 'source', { page: 'page-2' }))
+      .rejects.toMatchObject({ status: 409 });
+    expect(db.rows[1].token).toBe('new-grant');
+    expect(db.rows[0].deletedAt).toBeNull();
+    expect(db.posts.updateMany).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])('keeps a disconnected pending channel inactive (already disconnected: %s)', async (disconnected) => {
+    const db = memoryDb([
+      { id: 'source', providerIdentifier: 'facebook', refreshNeeded: disconnected },
+    ]);
+    const lookup = vi.fn(async () => {
+      db.rows[0].refreshNeeded = true;
+      return Response.json({ data: [{ id: 'page-2', name: 'Shop', access_token: 'page-token' }] });
+    });
+    vi.stubGlobal('fetch', lookup);
+    await expect(service(db).saveProviderPage('org-1', 'source', { page: 'page-2' }))
+      .rejects.toThrow(disconnected ? 'Reconnect this channel' : 'Invalid request');
+    expect(lookup).toHaveBeenCalledTimes(disconnected ? 0 : 1);
+    expect(db.rows[0]).toMatchObject({ internalId: 'pending', refreshNeeded: true, deletedAt: null });
+    expect(db.posts.updateMany).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['source', 'disabled'],
+    ['target', 'disabled'],
+    ['target', 'refreshNeeded'],
+  ] as const)('preserves a change to %s.%s during page lookup', async (id, field) => {
+    const db = memoryDb([
+      { id: 'source', providerIdentifier: 'facebook' },
+      { id: 'target', providerIdentifier: 'facebook', internalId: 'page-2', inBetweenSteps: false },
+    ]);
+    const affected = db.rows.find((row) => row.id === id)!;
+    vi.stubGlobal('fetch', async () => {
+      affected[field] = true;
+      return Response.json({ data: [{ id: 'page-2', name: 'Shop', access_token: 'page-token' }] });
+    });
+    await expect(service(db).saveProviderPage('org-1', 'source', { page: 'page-2' }))
+      .rejects.toBeInstanceOf(HttpException);
+    expect(affected[field]).toBe(true);
+    expect(db.rows[0].deletedAt).toBeNull();
+    expect(db.rows[1].token).toBe('token');
+    expect(db.posts.updateMany).not.toHaveBeenCalled();
   });
 
   it('propagates a platform refusal without touching the row', async () => {

@@ -26,6 +26,8 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import useSWR from 'swr';
 import { isBrowserChannel } from '@gitroom/helpers/utils/browser-publishing';
 import { InternalChannels } from '@gitroom/frontend/components/launches/internal.channels';
+import { AutomationSelect } from '@gitroom/frontend/components/launches/automation.select.component';
+import { useAutomationTypes } from '@gitroom/frontend/components/automations/use.automations';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 import SafeImage from '@gitroom/react/helpers/safe.image';
@@ -175,6 +177,12 @@ export const withProvider = function <T extends object>(params: {
       {
         revalidateOnReconnect: true,
       }
+    );
+
+    // the platform can answer the comments of the post with an automation
+    const { data: automationTypes } = useAutomationTypes();
+    const hasAutomations = !!automationTypes?.some(
+      (p) => p.identifier === selectedIntegration.integration.identifier
     );
 
     const rows = useMemo(
@@ -335,7 +343,9 @@ export const withProvider = function <T extends object>(params: {
                   }
                 />
               ))}
-            {(SettingsComponent || !!data?.internalPlugs?.length) &&
+            {(SettingsComponent ||
+              !!data?.internalPlugs?.length ||
+              hasAutomations) &&
               createPortal(
                 <div data-id={props.id} className={isGlobal ? 'bg-newSettings pb-[12px] px-[12px] mobile:bg-transparent mobile:px-[16px]' : 'hidden bg-newSettings px-[12px] pb-[12px] mobile:bg-transparent mobile:px-[16px]'}>
                   {isGlobal && (
@@ -363,7 +373,8 @@ export const withProvider = function <T extends object>(params: {
                       <div className="text-[20px]">{selectedIntegration?.integration.name}</div>
                     </div>
                   )}
-                  <SettingsComponent />
+                  {SettingsComponent && <SettingsComponent />}
+                  {hasAutomations && !dummy && <AutomationSelect />}
                   {!!data?.internalPlugs?.length && !dummy && (
                     <InternalChannels plugs={data?.internalPlugs} />
                   )}
@@ -374,6 +385,7 @@ export const withProvider = function <T extends object>(params: {
             {current &&
               !SettingsComponent &&
               !hasMediaSettings &&
+              !hasAutomations &&
               createPortal(
                 <style>{`#wrapper-settings {display: none !important;} #social-empty {display: block !important;}`}</style>,
                 document.querySelector('#social-settings') ||

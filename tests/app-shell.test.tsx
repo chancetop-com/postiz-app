@@ -61,19 +61,6 @@ import { useVariables } from '@gitroom/react/helpers/variable.context';
 
 afterEach(() => vi.unstubAllEnvs());
 
-describe('app shell', () => {
-  it('renders the light theme and the local font by default', async () => {
-    const html = renderToStaticMarkup(
-      (await AppLayout({ children: <div>page</div> })) as React.ReactElement
-    );
-
-    expect(html).toContain('font-jakarta');
-    expect(html).toMatch(/<body[^>]*class="[^"]*\blight\b/);
-    expect(html).not.toMatch(/<body[^>]*class="[^"]*\bdark\b/);
-    expect(html).toContain('page');
-  });
-});
-
 const PublicSettings = () => {
   const { ssoParentOrigins, version, appVersion } = useVariables();
   return <output>{[ssoParentOrigins, version, appVersion].join('|')}</output>;

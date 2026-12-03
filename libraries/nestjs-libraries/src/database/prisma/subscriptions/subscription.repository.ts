@@ -1,20 +1,98 @@
+import { RejectedPurchaseDelivery, UnconfirmedPurchaseDelivery } from '@gitroom/nestjs-libraries/services/attribution/attribution.provider.interface';
 import { Injectable } from '@nestjs/common';
 import {
   PrismaRepository,
   PrismaTransaction,
 } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
 import dayjs from 'dayjs';
-import { Organization } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
 
 @Injectable()
 export class SubscriptionRepository {
   constructor(
-    private readonly _subscription: PrismaRepository<'subscription'>,
+    private readonly _subscription: PrismaRepository<
+      'subscription' | 'firstPaymentConversion'
+    >,
     private readonly _organization: PrismaRepository<'organization'>,
     private readonly _user: PrismaRepository<'user'>,
     private readonly _credits: PrismaRepository<'credits'>,
-    private _usedCodes: PrismaRepository<'usedCodes'>
+    private _usedCodes: PrismaRepository<'usedCodes'>,
+    private _transaction: PrismaTransaction
   ) {}
+
+  async claimFirstPayment(
+    subscriptionId: string,
+    invoiceId: string,
+    destination: string
+  ) {
+    const attemptId = randomUUID();
+    // Both provider timeouts and their inline retries fit inside this lease.
+    const now = new Date();
+    // The pixel deduplicates by invoice event ID. Other receivers may have
+    // accepted a request even when its acknowledgement was lost.
+    const leaseUntil =
+      destination === 'facebook-pixel'
+        ? new Date(now.getTime() + 5 * 60_000)
+        : null;
+    const receipt = this._subscription.model.firstPaymentConversion;
+    const { count } = await receipt.createMany({
+      data: { subscriptionId, destination, invoiceId, attemptId, leaseUntil },
+      skipDuplicates: true,
+    });
+    if (count) return attemptId;
+    const reclaimed = await receipt.updateMany({
+      where: {
+        subscriptionId,
+        destination,
+        invoiceId,
+        completedAt: null,
+        deliveryError: null,
+        leaseUntil: { lte: now },
+      },
+      data: { attemptId, leaseUntil },
+    });
+    if (reclaimed.count) return attemptId;
+    // A retry of the same activity can reach a pixel lease from a stopped
+    // worker. Keep retrying until it expires instead of completing the job.
+    const outstanding = await receipt.findFirst({
+      where: { subscriptionId, destination, invoiceId, completedAt: null },
+      select: { leaseUntil: true, createdAt: true, deliveryError: true },
+    });
+    if (outstanding?.deliveryError === 'rejected')
+      throw new RejectedPurchaseDelivery(
+        `${destination} rejected invoice ${invoiceId}`
+      );
+    if (outstanding?.deliveryError === 'unconfirmed')
+      throw new UnconfirmedPurchaseDelivery(
+        `Check ${destination} before retrying invoice ${invoiceId}`
+      );
+    if (
+      outstanding?.leaseUntil === null &&
+      now.getTime() - outstanding.createdAt.getTime() >= 5 * 60_000
+    ) {
+      throw new UnconfirmedPurchaseDelivery(
+        `Check ${destination} before retrying invoice ${invoiceId}`
+      );
+    }
+    if (outstanding) throw new Error('First payment delivery is still leased');
+    return null;
+  }
+
+  finishFirstPayment(
+    subscriptionId: string,
+    attemptId: string,
+    delivered: boolean,
+    error?: 'rejected' | 'unconfirmed'
+  ) {
+    return this._subscription.model.firstPaymentConversion.updateMany({
+      where: { subscriptionId, attemptId, completedAt: null },
+      data: delivered
+        ? { completedAt: new Date() }
+        : error
+        ? { deliveryError: error, leaseUntil: null }
+        : { leaseUntil: new Date() },
+    });
+  }
 
   getUserAccount(userId: string) {
     return this._user.model.user.findFirst({
@@ -273,29 +351,57 @@ export class SubscriptionRepository {
     return load?.[0]?._sum?.credits || 0;
   }
 
-  async useCredit<T>(
-    org: Organization,
-    type = 'ai_images',
-    func: () => Promise<T>
+  // Requests at the same moment would all see the same sum and all get a
+  // credit, so the update takes the row of the organization first: the next
+  // request waits on it until this one commits and then counts its credit too
+  reserveCredit(
+    organizationId: string,
+    type: string,
+    limit?: { from: dayjs.Dayjs; max: number }
   ) {
-    const data = await this._credits.model.credits.create({
-      data: {
-        organizationId: org.id,
-        credits: 1,
-        type,
-      },
-    });
+    const data = {
+      organizationId,
+      credits: 1,
+      type,
+    };
 
-    try {
-      return await func();
-    } catch (err) {
-      await this._credits.model.credits.delete({
+    if (!limit) {
+      return this._credits.model.credits.create({
+        data,
+        select: { id: true },
+      });
+    }
+
+    return this._transaction.model.$transaction(async (tx) => {
+      await tx.organization.update({
+        where: { id: organizationId },
+        data: { updatedAt: new Date() },
+        select: { id: true },
+      });
+
+      const used = await tx.credits.groupBy({
+        by: ['organizationId'],
         where: {
-          id: data.id,
+          organizationId,
+          type,
+          createdAt: {
+            gte: limit.from.toDate(),
+          },
+        },
+        _sum: {
+          credits: true,
         },
       });
-      throw err;
-    }
+
+      if ((used?.[0]?._sum?.credits || 0) >= limit.max) {
+        return null;
+      }
+
+      return tx.credits.create({
+        data,
+        select: { id: true },
+      });
+    });
   }
 
   // The caller picks the id, so charging the same work twice is one row
@@ -329,6 +435,44 @@ export class SubscriptionRepository {
         organizationId,
       },
     });
+  }
+
+  // A grant is a negative usage row, so past usage rows stay untouched
+  grantCredits(
+    organizationId: string,
+    grants: { type: string; credits: number }[]
+  ) {
+    return this._credits.model.credits.createMany({
+      data: grants.map((grant) => ({
+        organizationId,
+        type: grant.type,
+        credits: -grant.credits,
+      })),
+    });
+  }
+
+  async getGrantedCreditsFrom(
+    organizationId: string,
+    from: dayjs.Dayjs,
+    type: string
+  ) {
+    const load = await this._credits.model.credits.aggregate({
+      where: {
+        organizationId,
+        type,
+        credits: {
+          lt: 0,
+        },
+        createdAt: {
+          gte: from.toDate(),
+        },
+      },
+      _sum: {
+        credits: true,
+      },
+    });
+
+    return -(load?._sum?.credits || 0);
   }
 
   deleteCreditsFrom(organizationId: string, from: dayjs.Dayjs, type: string) {

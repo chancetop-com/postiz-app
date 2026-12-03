@@ -1,0 +1,32 @@
+2026-12-04T15:54:39.347447212Z [startup-sync] cwd=/app command=pnpm run prisma-db-push
+2026-12-04T15:54:39.585886254Z 
+2026-12-04T15:54:39.585904129Z > gitroom@1.0.0 prisma-db-push /app
+2026-12-04T15:54:39.585905754Z > prisma db push --schema ./libraries/nestjs-libraries/src/database/prisma/schema.prisma
+2026-12-04T15:54:39.585906671Z 
+2026-12-04T15:54:39.837692837Z Prisma schema loaded from libraries/nestjs-libraries/src/database/prisma/schema.prisma
+2026-12-04T15:54:39.845788921Z Datasource "db": PostgreSQL database "postiz", schema "public" at "t18-reh-pg:5432"
+2026-12-04T15:54:42.745808506Z 
+2026-12-04T15:54:42.745815339Z 🚀  Your database is now in sync with your Prisma schema. Done in 2.86s
+2026-12-04T15:54:42.746131922Z 
+2026-12-04T15:54:42.746821464Z Running generate... (Use --skip-generate to skip the generators)
+2026-12-04T15:54:43.107715506Z [2K[1A[2K[GRunning generate... - Prisma Client
+2026-12-04T15:54:43.771233006Z [2K[1A[2K[G✔ Generated Prisma Client (v6.5.0) to ./node_modules/@prisma/client in 659ms
+2026-12-04T15:54:43.771252006Z 
+2026-12-04T15:54:44.004413506Z [startup-sync] database schema is in sync; starting: sh -c nginx && pm2-runtime ecosystem.config.cjs
+2026-12-04T15:54:44.196564381Z 2026-12-04T15:54:44: PM2 log: Launching in no daemon mode
+2026-12-04T15:54:44.218940048Z 2026-12-04T15:54:44: PM2 log: App [backend:0] starting in -fork mode-
+2026-12-04T15:54:44.219955965Z 2026-12-04T15:54:44: PM2 log: App [frontend:1] starting in -fork mode-
+2026-12-04T15:54:44.223520340Z 2026-12-04T15:54:44: PM2 log: App [backend:0] online
+2026-12-04T15:54:44.225375006Z 2026-12-04T15:54:44: PM2 log: App [frontend:1] online
+2026-12-04T15:54:44.227064548Z 2026-12-04T15:54:44: PM2 log: App [orchestrator:2] starting in -fork mode-
+2026-12-04T15:54:44.228494381Z 2026-12-04T15:54:44: PM2 log: App [orchestrator:2] online
+2026-12-04T15:54:44.398816215Z 2026/12/04 15:54:44 [error] 106#106: *1 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: _, request: "GET /api/ HTTP/1.1", upstream: "http://127.0.0.1:3000/", host: "localhost:5000"
+2026-12-04T15:54:44.398834548Z 2026/12/04 15:54:44 [warn] 106#106: *1 upstream server temporarily disabled while connecting to upstream, client: 127.0.0.1, server: _, request: "GET /api/ HTTP/1.1", upstream: "http://127.0.0.1:3000/", host: "localhost:5000"
+2026-12-04T15:54:44.398836090Z 2026/12/04 15:54:44 [error] 106#106: *1 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: _, request: "GET /api/ HTTP/1.1", upstream: "http://127.0.0.1:3000/", host: "localhost:5000"
+2026-12-04T15:54:44.398837381Z 2026/12/04 15:54:44 [warn] 106#106: *1 upstream server temporarily disabled while connecting to upstream, client: 127.0.0.1, server: _, request: "GET /api/ HTTP/1.1", upstream: "http://127.0.0.1:3000/", host: "localhost:5000"
+2026-12-04T15:54:44.398908173Z 127.0.0.1 - - [04/Dec/2026:15:54:44 +0000] "GET /api/ HTTP/1.1" 502 157 "-" "curl/7.88.1"
+2026-12-04T15:54:44.426822423Z ▲ Next.js 16.4.6
+2026-12-04T15:54:44.426842173Z - Local:         http://localhost:4200
+2026-12-04T15:54:44.426843506Z - Network:       http://172.20.0.6:4200
+2026-12-04T15:54:44.426844381Z ✓ Ready in 119ms
+2026-12-04T15:54:44.589180881Z ✓ Running next.config.js took 162ms

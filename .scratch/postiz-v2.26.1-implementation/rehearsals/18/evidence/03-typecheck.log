@@ -1,0 +1,23 @@
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"10.6.1"})
+
+> gitroom@1.0.0 typecheck /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean
+> pnpm run typecheck:frontend && pnpm run typecheck:backend && pnpm run typecheck:orchestrator
+
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"10.6.1"})
+
+> gitroom@1.0.0 typecheck:frontend /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean
+> pnpm --dir apps/frontend exec next typegen && tsc --noEmit --incremental false -p apps/frontend/tsconfig.json
+
+Generating route types...
+✓ Types generated successfully
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"10.6.1"})
+
+> gitroom@1.0.0 typecheck:backend /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean
+> tsc --noEmit --incremental false -p apps/backend/tsconfig.build.json
+
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"10.6.1"})
+
+> gitroom@1.0.0 typecheck:orchestrator /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean
+> tsc --noEmit --incremental false -p apps/orchestrator/tsconfig.build.json
+
+TYPECHECK_EXIT=0

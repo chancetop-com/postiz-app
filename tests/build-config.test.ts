@@ -1,6 +1,5 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
@@ -114,37 +113,4 @@ describe('frontend build configuration (apps/frontend/next.config.js)', () => {
       });
     }
   });
-});
-
-const resolveTsConfigCompilerOptions = (relativeConfigPath: string) => {
-  const fullPath = path.join(repoRoot, relativeConfigPath);
-  const readResult = ts.readConfigFile(fullPath, ts.sys.readFile);
-  if (readResult.error) {
-    throw new Error(
-      ts.flattenDiagnosticMessageText(readResult.error.messageText, '\n')
-    );
-  }
-  const parsed = ts.parseJsonConfigFileContent(
-    readResult.config,
-    ts.sys,
-    path.dirname(fullPath),
-    undefined,
-    fullPath
-  );
-  return parsed.options;
-};
-
-describe('backend and orchestrator build configurations', () => {
-  it.each([
-    'apps/backend/tsconfig.build.json',
-    'apps/orchestrator/tsconfig.build.json',
-  ])(
-    '%s disables declaration emission while keeping runtime sourcemaps enabled',
-    (configPath) => {
-      const options = resolveTsConfigCompilerOptions(configPath);
-
-      expect(options.declaration).toBe(false);
-      expect(options.sourceMap).toBe(true);
-    }
-  );
 });

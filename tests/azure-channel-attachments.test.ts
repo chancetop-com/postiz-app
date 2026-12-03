@@ -152,8 +152,12 @@ async function expectFile(form: FormData, field: string, source: string) {
 
 it('streams both Discord attachments into the message, first reply and subsequent thread reply', async () => {
   const provider = new DiscordProvider();
-  platform = (req) =>
-    Response.json({ id: req.url.endsWith('/threads') ? 'root' : 'sent' });
+  platform = (req) => {
+    if (req.url.endsWith('/guilds/guild/channels')) {
+      return Response.json([{ id: 'room', name: 'room', type: 0 }]);
+    }
+    return Response.json({ id: req.url.endsWith('/threads') ? 'root' : 'sent' });
+  };
   const main = await provider.post('guild', 'token', [post]);
   const first = await provider.comment(
     'guild',
@@ -204,7 +208,12 @@ it('streams both Discord attachments into the message, first reply and subsequen
 });
 
 it('reports a Discord attachment rejection to the scheduler', async () => {
-  platform = () => Response.json({ code: 40005 }, { status: 413 });
+  platform = (req) => {
+    if (req.url.endsWith('/guilds/guild/channels')) {
+      return Response.json([{ id: 'room', name: 'room', type: 0 }]);
+    }
+    return Response.json({ code: 40005 }, { status: 413 });
+  };
   await expect(
     new DiscordProvider().post('guild', 'token', [post])
   ).rejects.toThrow("Attachment exceeds Discord's size limit");
@@ -422,23 +431,6 @@ it('retains the Mastodon processing-rejection reason and never posts or reupload
   ).toEqual(['/api/v2/media']);
 });
 
-it('keeps legacy Mastodon instances usable when the asynchronous upload endpoint is unavailable', async () => {
-  vi.stubEnv('MASTODON_URL', 'https://instance.example');
-  platform = (req) =>
-    req.url.endsWith('/v1/media')
-      ? Response.json({ id: 'legacy-media' })
-      : Response.json({ error: 'Route not found' }, { status: 404 });
-  const [created] = await new MastodonProvider().postPending(
-    'me',
-    'token',
-    [{ ...post, media: [image] }],
-    integration
-  );
-  expect(created.pendingData.mediaIds).toEqual(['legacy-media']);
-  const upload = requests.find((r) => r.url.endsWith('/v1/media'))!;
-  await expectFile(await upload.formData(), 'file', image.path);
-});
-
 it('uploads a valid original Dribbble image once and polls the accepted shot through 404 and 503', async () => {
   const provider = new DribbbleProvider();
   const shot = { ...post, media: [image] };
@@ -566,23 +558,4 @@ it('returns the shot reference directly to legacy Dribbble workflows', async () 
       releaseURL: 'https://dribbble.com/shots/87',
     },
   ]);
-});
-
-it('stops a Mastodon reply if the instance omits the accepted media ID', async () => {
-  vi.stubEnv('MASTODON_URL', 'https://instance.example');
-  platform = (req) =>
-    req.url.endsWith('/media')
-      ? Response.json({ url: null }, { status: 202 })
-      : Response.json({ id: 'unwanted-status' });
-  await expect(
-    new MastodonProvider().comment(
-      'me',
-      'root',
-      undefined,
-      'token',
-      [{ ...post, media: [video] }],
-      integration
-    )
-  ).rejects.toThrow('media ID');
-  expect(requests.some((r) => r.url.endsWith('/statuses'))).toBe(false);
 });

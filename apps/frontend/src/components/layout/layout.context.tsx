@@ -90,6 +90,71 @@ function LayoutContextInner(params: LayoutProps) {
           : '/auth/login';
         return true;
       }
+      const clearStaleSelectionAndCheckSuperseded = (
+        key: 'showorg' | 'impersonate',
+        sentValue: string | null
+      ): boolean => {
+        if (typeof window === 'undefined') return false;
+        const rejected =
+          sentValue ||
+          (response.headers.get('stale-selection') === key &&
+            response.headers.get('stale-selection-value'));
+        if (!rejected) return false;
+        if (
+          document.cookie
+            .split(';')
+            .some((cookie) => cookie.trim() === key + '=' + rejected)
+        ) {
+          setCookie(key, '', -10);
+        }
+        const current = window.sessionStorage.getItem(key);
+        if (current === rejected) {
+          window.sessionStorage.removeItem(key);
+          return false;
+        }
+        // A newer valid selection was already written while this request was in flight.
+        return current !== null;
+      };
+
+      const isStaleReload =
+        response.status === 403 && Boolean(response?.headers?.get('reload'));
+      if (isStaleReload) {
+        const sentHeaders = new Headers(options?.headers);
+        const sentShoworg = sentHeaders.get('showorg');
+        const sentImpersonate = sentHeaders.get('impersonate');
+        const staleSelection = response?.headers?.get('stale-selection');
+
+        let isLateStaleResponse = false;
+        if (staleSelection === 'showorg') {
+          isLateStaleResponse = clearStaleSelectionAndCheckSuperseded(
+            'showorg',
+            sentShoworg
+          );
+        } else if (staleSelection === 'impersonate') {
+          isLateStaleResponse = clearStaleSelectionAndCheckSuperseded(
+            'impersonate',
+            sentImpersonate
+          );
+        } else {
+          if (sentShoworg || !sentImpersonate) {
+            isLateStaleResponse =
+              clearStaleSelectionAndCheckSuperseded('showorg', sentShoworg) ||
+              isLateStaleResponse;
+          }
+          if (sentImpersonate || !sentShoworg) {
+            isLateStaleResponse =
+              clearStaleSelectionAndCheckSuperseded(
+                'impersonate',
+                sentImpersonate
+              ) || isLateStaleResponse;
+          }
+        }
+
+        if (isLateStaleResponse) {
+          return true;
+        }
+      }
+
       const reloadOrOnboarding =
         response?.headers?.get('reload') ||
         response?.headers?.get('onboarding');
@@ -108,6 +173,10 @@ function LayoutContextInner(params: LayoutProps) {
       }
 
       if (response?.headers?.get('reload')) {
+        if (response.status === 403) {
+          window.location.reload();
+          return true;
+        }
         window.location.href = isGeneral ? '/launches' : '/analytics';
         return true;
       }

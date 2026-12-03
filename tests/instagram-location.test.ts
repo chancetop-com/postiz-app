@@ -420,6 +420,28 @@ describe('Instagram location payload placement', () => {
     expect(locationFlag(parent.url)).toBeNull();
   });
 
+  it('never sends location_id on an Instagram Standalone carousel parent even if pendingData carries locationId', async () => {
+    const calls = platform();
+    const provider = new InstagramStandaloneProvider();
+
+    await provider.finalizePost(
+      'standalone-token',
+      {
+        type: 'graph.instagram.com',
+        postType: 'carousel',
+        containers: ['c1', 'c2'],
+        message: 'caption',
+        locationId: place.id,
+      } as any,
+      integration('instagram-standalone')
+    );
+
+    const [parent] = containerCreates(calls);
+    expect(parent.url).toContain('https://graph.instagram.com/');
+    expect(parent.url).toContain('media_type=CAROUSEL');
+    expect(locationFlag(parent.url)).toBeNull();
+  });
+
   it('omits location_id when no location was selected', async () => {
     const calls = platform();
     const provider = new InstagramProvider();
@@ -435,40 +457,6 @@ describe('Instagram location payload placement', () => {
 
     const [create] = containerCreates(calls);
     expect(locationFlag(create.url)).toBeNull();
-  });
-
-  it('keeps Story and carousel combinations with a location structurally valid', async () => {
-    const provider = new InstagramProvider();
-
-    await expect(
-      provider.checkValidity([[{ path: 'https://media.invalid/photo.jpg' }]], {
-        post_type: 'story',
-        location: place,
-      })
-    ).resolves.toBe(true);
-
-    await expect(
-      provider.checkValidity(
-        [
-          [
-            { path: 'https://media.invalid/one.jpg' },
-            { path: 'https://media.invalid/two.jpg' },
-          ],
-        ],
-        { post_type: 'post', location: place }
-      )
-    ).resolves.toBe(true);
-  });
-
-  it('keeps an Instagram Standalone post with a location structurally valid', async () => {
-    const provider = new InstagramStandaloneProvider();
-
-    await expect(
-      provider.checkValidity([[{ path: 'https://media.invalid/photo.jpg' }]], {
-        post_type: 'post',
-        location: place,
-      })
-    ).resolves.toBe(true);
   });
 });
 

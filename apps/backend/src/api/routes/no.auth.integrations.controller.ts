@@ -98,8 +98,15 @@ export class NoAuthIntegrationsController {
     const integrationProvider =
       this._integrationManager.getSocialIntegration(integration);
 
+    const telegram = integration === 'telegram';
+    const dashboardTelegram =
+      telegram && !link
+        ? await this._integrationService.telegramCallbackState(body.state)
+        : undefined;
     const getCodeVerifier = link
       ? link.codeVerifier
+      : dashboardTelegram
+      ? dashboardTelegram.verifier
       : integrationProvider.customFields
       ? 'none'
       : await ioRedis.get(`login:${body.state}`);
@@ -112,13 +119,16 @@ export class NoAuthIntegrationsController {
     }
 
     const organization =
-      link?.org ?? (await ioRedis.get(`organization:${body.state}`));
+      link?.org ??
+      (dashboardTelegram
+        ? dashboardTelegram.org
+        : await ioRedis.get(`organization:${body.state}`));
     if (!organization) throw new HttpException('Organization not found', 400);
     const org = await this._organizationService.getOrgById(organization);
     if (!org || org.deletedAt)
       throw new HttpException('Organization not found', 404);
 
-    if (!link && !integrationProvider.customFields) {
+    if (!link && !integrationProvider.customFields && !telegram) {
       await ioRedis.del(`login:${body.state}`);
     }
 
@@ -132,15 +142,22 @@ export class NoAuthIntegrationsController {
 
     const refresh = link
       ? undefined
+      : dashboardTelegram
+      ? dashboardTelegram.refresh
       : await ioRedis.get(`refresh:${body.state}`);
-    if (refresh) {
+    if (refresh && !telegram) {
       await ioRedis.del(`refresh:${body.state}`);
     }
 
-    const onboarding = await ioRedis.get(`onboarding:${body.state}`);
-    if (onboarding) {
+    const onboarding = dashboardTelegram
+      ? dashboardTelegram.onboarding
+      : await ioRedis.get(`onboarding:${body.state}`);
+    if (onboarding && !telegram) {
       await ioRedis.del(`onboarding:${body.state}`);
     }
+
+    // the login that did a reconnect, the channel's root moves to it
+    let reconnectedBy: string | undefined;
 
     const {
       error,
@@ -152,17 +169,23 @@ export class NoAuthIntegrationsController {
       picture,
       username,
       additionalSettings,
+      scopes,
       // eslint-disable-next-line no-async-promise-executor
     } = await new Promise<AuthTokenDetails>(async (res) => {
       try {
-        const auth = await integrationProvider.authenticate(
-          {
-            code: body.code,
-            codeVerifier: getCodeVerifier,
-            refresh: link ? undefined : body.refresh,
-          },
-          details ? JSON.parse(details) : undefined
-        );
+        const auth = telegram
+          ? await this._integrationService.authenticateTelegram(
+              getCodeVerifier,
+              dashboardTelegram ? body.state : undefined
+            )
+          : await integrationProvider.authenticate(
+              {
+                code: body.code,
+                codeVerifier: getCodeVerifier,
+                refresh: link ? undefined : body.refresh,
+              },
+              details ? JSON.parse(details) : undefined
+            );
 
         if (typeof auth === 'string') {
           return res({
@@ -184,6 +207,7 @@ export class NoAuthIntegrationsController {
               refresh,
               auth.accessToken
             );
+            reconnectedBy = auth.id ? String(auth.id) : undefined;
             // keep the fresh refresh token and expiration from the new
             // authentication, otherwise the stored refresh token is wiped and
             // the channel breaks again as soon as the access token expires
@@ -191,6 +215,7 @@ export class NoAuthIntegrationsController {
               ...newAuth,
               refreshToken: auth.refreshToken,
               expiresIn: auth.expiresIn,
+              scopes: auth.scopes,
             });
           } catch (err: any) {
             return res({
@@ -274,34 +299,71 @@ export class NoAuthIntegrationsController {
           username,
           picture,
           additionalSettings,
+          scopes,
         },
         +body.timezone
       );
       return { ...pending, onboarding: false, returnURL: link.redirectUrl };
     }
 
-    if (refresh && String(id) !== String(refresh)) {
-      // A reconnect that returns a different id is either the wrong account or
-      // a channel migrating to another provider (MIGRATE_PROVIDERS) - the two
-      // apps return different app-scoped ids, so the channel is matched by
-      // profile and moved in place. Throws for anything else. Runs after every
-      // check that can reject the connect, so a rejection can never leave a
-      // half-migrated channel behind.
-      await this._integrationService.migrateIntegration(
+    // Fetch pages if this is a two-step provider and not a refresh, before
+    // writing any row or consuming a plan slot (e.g. YouTube with 0 channels).
+    let pages: any[] = [];
+    if (integrationProvider.isBetweenSteps && !refresh) {
+      try {
+        pages = await this._integrationService.listConnectPages(
+          integrationProvider,
+          accessToken
+        );
+      } catch (err) {
+        console.log('Failed to fetch pages:', err);
+        throw new NotEnoughScopes(
+          err instanceof NotEnoughScopes
+            ? err.message
+            : 'We could not load the pages or accounts of this channel right now, please try connecting it again in a few minutes'
+        );
+      }
+    }
+
+    // Resolve the source here, then move it together with the credential and
+    // quota writes. A rejected connect leaves its original channel intact.
+    const account = { id: String(id), username };
+    const migration =
+      refresh && String(id) !== String(refresh)
+        ? await this._integrationService.findReconnectMigration(
+            org.id,
+            refresh,
+            integration,
+            account
+          )
+        : !refresh && !link
+        ? await this._integrationService.findMigrationOnConnect(
+            org.id,
+            integration,
+            account
+          )
+        : undefined;
+
+    // The guard skips this route (no org on the request), and the plan was
+    // checked when the auth URL was made, up to an hour ago
+    if (
+      !migration &&
+      !(await this._integrationService.getIntegrationByInternalId(
         org.id,
-        refresh,
-        integration,
-        { id: String(id), username }
-      );
-    } else if (!refresh && !link) {
-      // A fresh connect of a migration target for an account the org already
-      // has on the source provider adopts that channel instead of creating a
-      // duplicate. No-op for everything else.
-      await this._integrationService.migrateIntegrationOnConnect(
+        String(id)
+      ))
+    ) {
+      const ability = await this._permissionsService.check(
         org.id,
-        integration,
-        { id: String(id), username }
+        org.createdAt,
+        'USER',
+        [[AuthorizationActions.Create, Sections.CHANNEL]]
       );
+      if (!ability.can(AuthorizationActions.Create, Sections.CHANNEL)) {
+        throw new NotEnoughScopes(
+          'This Postiz workspace reached the channel limit of its plan, it has to be upgraded before another channel can be added'
+        );
+      }
     }
 
     const createUpdate =
@@ -332,15 +394,25 @@ export class NoAuthIntegrationsController {
               Buffer.from(body.code, 'base64').toString()
             )
           : undefined,
-        ...(link
-          ? [
-              {
-                channelLimit: await this._permissionsService.channelLimit(
-                  org.id
-                ),
-              },
-            ]
-          : [])
+        {
+          ...(!link && { dashboard: true }),
+          ...(migration && {
+            migration: {
+              id: migration.id,
+              internalId: migration.internalId,
+              providerIdentifier: migration.providerIdentifier,
+            },
+          }),
+          channelLimit: await this._permissionsService.channelLimit(org.id),
+          scopes,
+          rootInternalId: link
+            ? undefined
+            : reconnectedBy ||
+              (integrationProvider.oneTimeToken &&
+              !(refresh && integrationProvider.reConnect)
+                ? String(id)
+                : undefined),
+        }
       );
 
     this._refreshIntegrationService
@@ -349,24 +421,16 @@ export class NoAuthIntegrationsController {
         console.log(err);
       });
 
-    // Fetch pages if this is a two-step provider and not a refresh
-    let pages: any[] = [];
+    if (dashboardTelegram && createUpdate)
+      await this._integrationService.completeTelegramCallback(body.state);
+
     if (integrationProvider.isBetweenSteps && !refresh) {
       await this._integrationService.rememberDashboardSelection(
         body.state,
         createUpdate.id,
         org.id
       );
-      try {
-        pages = await this._integrationService.listConnectPages(
-          integrationProvider,
-          accessToken
-        );
-      } catch (err) {
-        console.log('Failed to fetch pages:', err);
-      }
     }
-
     const webhookUrl = await ioRedis.get(`webhookUrl:${body.state}`);
     if (webhookUrl) {
       try {

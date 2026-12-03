@@ -782,6 +782,8 @@ export const ManageModal: FC<AddEditModalProps & {
             });
           }
         }
+        // the automation is saved on the post, not with its settings
+        const { automationId, ...settings } = post.settings || {};
         return {
           integration: {
             id: post.id,
@@ -793,7 +795,8 @@ export const ManageModal: FC<AddEditModalProps & {
                 date: channelDates[post.id].toISOString(),
               }
             : {}),
-          settings: { ...(post.settings || {}) },
+          automationId: automationId || '',
+          settings,
           ...(isDraft && hasDraftEditor
             ? {
                 draftEditor: {

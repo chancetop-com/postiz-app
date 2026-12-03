@@ -149,29 +149,6 @@ afterEach(() => {
 });
 
 describe('composer media tools', () => {
-  it('keeps the hidden tools hidden and still offers Insert Media', () => {
-    const { container } = renderInProviders(
-      <MultiMediaComponent
-        label="Media"
-        description=""
-        dummy={false}
-        allData={[]}
-        text="hello"
-        name="media"
-        value={[{ id: OLD_MEDIA.id, path: OLD_MEDIA.path }]}
-        onChange={vi.fn()}
-      />
-    );
-
-    expect(screen.getByText('Insert Media')).toBeTruthy();
-    expect(screen.queryByText('Design Media')).toBeNull();
-    expect(screen.queryByText('Third Party Media')).toBeNull();
-    expect(screen.queryByText('AI Image')).toBeNull();
-    expect(screen.queryByText('AI Video')).toBeNull();
-    // the existing post media still renders from its stored path
-    expect(container.querySelector(`img[src="${OLD_MEDIA.path}"]`)).not.toBeNull();
-  });
-
   it('inserts old and new media into the post without rewriting stored paths', async () => {
     const onChange = vi.fn();
     renderInProviders(

@@ -6,9 +6,24 @@ import {
   VideoParams,
 } from '@gitroom/nestjs-libraries/videos/video.interface';
 
+export function isVideoAvailable(video?: {
+  available?: boolean | (() => boolean);
+}): boolean {
+  if (!video) {
+    return false;
+  }
+  return typeof video.available === 'function'
+    ? Boolean(video.available())
+    : Boolean(video.available);
+}
+
 @Injectable()
 export class VideoManager {
   constructor(private _moduleRef: ModuleRef) {}
+
+  isAvailable(video?: { available?: boolean | (() => boolean) }): boolean {
+    return isVideoAvailable(video);
+  }
 
   getAllVideos(): {
     identifier: string;
@@ -21,7 +36,7 @@ export class VideoManager {
     trial: boolean;
   }[] {
     return (Reflect.getMetadata('video', VideoAbstract) || [])
-      .filter((f: any) => f.available)
+      .filter((f: any) => this.isAvailable(f))
       .map((p: any) => ({
         target: p.target,
         identifier: p.identifier,
@@ -41,13 +56,18 @@ export class VideoManager {
 
   getVideoByName(
     identifier: string
-  ): (VideoParams & { instance: VideoAbstract<any> }) | undefined {
+  ): (VideoParams & { available: boolean; instance: VideoAbstract<any> }) | undefined {
     const video = (Reflect.getMetadata('video', VideoAbstract) || []).find(
       (p: any) => p.identifier === identifier
     );
 
+    if (!video) {
+      return undefined;
+    }
+
     return {
       ...video,
+      available: this.isAvailable(video),
       instance: this._moduleRef.get(video.target, {
         strict: false,
       }),

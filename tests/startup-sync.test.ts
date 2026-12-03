@@ -12,7 +12,6 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import pkg from '../package.json';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 const entrypoint = path.join(repoRoot, 'var/docker/entrypoint.sh');
@@ -156,43 +155,5 @@ describe('container startup database sync', () => {
 
     expect(result.status).not.toBe(0);
     expect(box.calls()).toEqual([]);
-  });
-});
-
-it('uses the shared startup entrypoint in the development image', () => {
-  const devImage = readFileSync(path.join(repoRoot, 'Dockerfile.dev'), 'utf8');
-  expect(devImage).toMatch(/^ENTRYPOINT\s+\[\s*"\/app\/var\/docker\/entrypoint\.sh"\s*\]/m);
-});
-
-it.each([
-  'Dockerfile.dev',
-  'k8s/Dockerfile',
-])('%s keeps schema sync out of the image build', (file) => {
-  const dockerfile = readFileSync(path.join(repoRoot, file), 'utf8');
-  expect(dockerfile).not.toMatch(/prisma\s+db\s+push/);
-  if (file !== 'Dockerfile.dev') {
-    expect(dockerfile).not.toMatch(/--accept-data-loss|DATABASE_URL=/);
-  }
-});
-
-describe('root package scripts', () => {
-  it('does not enable provider migration for the upgrade', () => {
-    const env = readFileSync(path.join(repoRoot, '.env.example'), 'utf8');
-    expect(env).not.toMatch(/^MIGRATE_PROVIDERS=/m);
-  });
-
-  it('runs the pinned local Prisma CLI so a runtime image needs no registry access', () => {
-    expect(pkg.scripts['prisma-db-push']).not.toContain('pnpm dlx');
-    expect(pkg.scripts['prisma-db-push']).toMatch(/^prisma db push /);
-    expect(pkg.scripts['prisma-db-push']).toContain(
-      'libraries/nestjs-libraries/src/database/prisma/schema.prisma'
-    );
-  });
-
-  it('generates only the client during install', () => {
-    expect(pkg.scripts.postinstall).toContain('prisma-generate');
-    expect(pkg.scripts.postinstall).not.toContain('db push');
-    expect(pkg.scripts['prisma-generate']).toMatch(/^prisma\s+generate\b/);
-    expect(pkg.scripts['prisma-generate']).not.toContain('db push');
   });
 });

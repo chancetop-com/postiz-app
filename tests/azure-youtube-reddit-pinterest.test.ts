@@ -285,6 +285,16 @@ it('resumes YouTube at the byte acknowledged by the original session and sends t
       return new Response(cover);
     const url = new URL(request.url);
     if (
+      url.hostname === 'www.googleapis.com' &&
+      url.pathname === '/youtube/v3/videos' &&
+      url.searchParams.get('part') === 'processingDetails' &&
+      url.searchParams.get('id') === 'published-video'
+    ) {
+      return Response.json({
+        items: [{ processingDetails: { processingStatus: 'succeeded' } }],
+      });
+    }
+    if (
       url.hostname === 'youtube.googleapis.com' &&
       url.pathname === '/upload/youtube/v3/thumbnails/set'
     ) {
@@ -312,9 +322,24 @@ it('resumes YouTube at the byte acknowledged by the original session and sends t
     integration
   );
   if (ready.status !== 'ready') throw new Error('Expected resumable session');
-  const result = await provider.finalizePost(
+  const waitingForThumb = await provider.finalizePost(
     token,
     ready.pendingData,
+    integration
+  );
+  if (waitingForThumb.status !== 'pending')
+    throw new Error('Expected pending thumbnail after upload');
+  expect(waitingForThumb.pendingData.videoId).toBe('published-video');
+  const readyForThumb = await provider.checkPostStatus(
+    token,
+    waitingForThumb.pendingData,
+    integration
+  );
+  if (readyForThumb.status !== 'ready')
+    throw new Error('Expected ready after processingDetails');
+  const result = await provider.finalizePost(
+    token,
+    readyForThumb.pendingData,
     integration
   );
   expect(result).toEqual({
@@ -342,6 +367,15 @@ it('retains the live YouTube video ID and URL if the platform rejects its cover'
       request.headers.get('content-range') === 'bytes */' + video.length
     ) {
       return Response.json({ id: 'already-live' });
+    }
+    if (
+      request.url ===
+        'https://www.googleapis.com/youtube/v3/videos?part=processingDetails&id=already-live' &&
+      request.method === 'GET'
+    ) {
+      return Response.json({
+        items: [{ processingDetails: { processingStatus: 'succeeded' } }],
+      });
     }
     if (request.url === coverUrl) return new Response(cover);
     if (new URL(request.url).pathname === '/upload/youtube/v3/thumbnails/set') {
@@ -811,3 +845,183 @@ it('recognizes Pinterest media by filename when the host, directory or query men
     );
   }
 });
+
+it('completes blocking YoutubeProvider.post upload and thumbnail without processingDetails', async () => {
+  let coverSet = false;
+  respond = async (request) => {
+    const start = youtubeStart(request, video.length);
+    if (start) return start;
+    if (request.url === videoUrl && request.method === 'GET') {
+      const range = request.headers.get('range');
+      if (!range) {
+        return new Response(video, {
+          headers: {
+            'content-type': 'video/mp4',
+            'content-length': String(video.length),
+          },
+        });
+      }
+      const match = /^bytes=(\d+)-(\d+)$/.exec(range);
+      if (!match) return unexpected(request);
+      const from = Number(match[1]);
+      const to = Number(match[2]);
+      return new Response(video.subarray(from, to + 1), {
+        status: 206,
+        headers: {
+          'content-range': 'bytes ' + from + '-' + to + '/' + video.length,
+          'content-length': String(to + 1 - from),
+        },
+      });
+    }
+    if (request.url === youtubeSession && request.method === 'PUT') {
+      const range = request.headers.get('content-range');
+      if (range === 'bytes */' + video.length) {
+        return new Response(null, { status: 308 });
+      }
+      return Response.json({ id: 'blocking-yt-1' }, { status: 201 });
+    }
+    if (request.url === coverUrl && request.method === 'GET') {
+      return new Response(cover);
+    }
+    if (
+      new URL(request.url).pathname === '/upload/youtube/v3/thumbnails/set' &&
+      request.method === 'POST'
+    ) {
+      coverSet = true;
+      return Response.json({});
+    }
+    return unexpected(request);
+  };
+  const result = await new YoutubeProvider().post(
+    'account',
+    token,
+    [youtubePost],
+    integration
+  );
+  expect(result).toEqual([
+    {
+      id: youtubePost.id,
+      postId: 'blocking-yt-1',
+      releaseURL: 'https://www.youtube.com/watch?v=blocking-yt-1',
+      status: 'success',
+    },
+  ]);
+  expect(coverSet).toBe(true);
+  expect(
+    received.some((r) => r.url.includes('part=processingDetails'))
+  ).toBe(false);
+});
+
+it('resumes pre-upgrade YouTube pendingData with videoId and no processingSince', async () => {
+  let coverSet = false;
+  respond = async (request) => {
+    if (
+      request.url ===
+        'https://www.googleapis.com/youtube/v3/videos?part=processingDetails&id=preupgrade-vid-1' &&
+      request.method === 'GET'
+    ) {
+      return Response.json({
+        items: [{ processingDetails: { processingStatus: 'succeeded' } }],
+      });
+    }
+    if (request.url === coverUrl && request.method === 'GET') {
+      return new Response(cover);
+    }
+    if (
+      new URL(request.url).pathname === '/upload/youtube/v3/thumbnails/set' &&
+      request.method === 'POST'
+    ) {
+      coverSet = true;
+      return Response.json({});
+    }
+    return unexpected(request);
+  };
+  const provider = new YoutubeProvider();
+  const legacyPending = {
+    uploadUri: youtubeSession,
+    videoSize: video.length,
+    path: videoUrl,
+    uploadedBytes: video.length,
+    thumbnail: coverUrl,
+    videoId: 'preupgrade-vid-1',
+    postDbId: 'legacy-yt-post',
+  };
+  const checked = await provider.checkPostStatus(
+    token,
+    legacyPending,
+    integration
+  );
+  if (checked.status !== 'ready')
+    throw new Error('Expected ready from legacy pendingData');
+  expect(checked.pendingData.processingSince).toBeTypeOf('number');
+  const finalized = await provider.finalizePost(
+    token,
+    checked.pendingData,
+    integration
+  );
+  expect(finalized).toEqual({
+    status: 'completed',
+    postId: 'preupgrade-vid-1',
+    releaseURL: 'https://www.youtube.com/watch?v=preupgrade-vid-1',
+  });
+  expect(coverSet).toBe(true);
+});
+
+it.each([
+  { label: 'with alt text', alt: 'A'.repeat(550), expectedAlt: 'A'.repeat(500) },
+  { label: 'without alt text (legacy pendingData)', alt: undefined, expectedAlt: undefined },
+])(
+  'finalizes Pinterest pin $label using existing pendingData',
+  async ({ alt, expectedAlt }) => {
+    let sentBody: Record<string, unknown> | undefined;
+    respond = async (request) => {
+      if (request.url === pinterestApi + '/user_account')
+        return Response.json({});
+      if (request.url === pinterestApi + '/pins' && request.method === 'POST') {
+        sentBody = (await request.json()) as Record<string, unknown>;
+        return Response.json({ id: 'pin-alt-1' }, { status: 201 });
+      }
+      return unexpected(request);
+    };
+    const provider = new PinterestProvider();
+    let pendingData: Record<string, unknown>;
+    if (alt !== undefined) {
+      const [start] = await provider.postPending('account', token, [
+        {
+          ...pin,
+          media: [{ type: 'image' as const, path: coverUrl, alt }],
+        },
+      ]);
+      pendingData = start.pendingData;
+    } else {
+      pendingData = {
+        imagePaths: [coverUrl],
+        settings: pin.settings,
+        message: pin.message,
+      };
+    }
+    const armed = await provider.finalizePost(token, pendingData as any, integration);
+    if (armed.status !== 'pending') throw new Error('Expected armed');
+    const witnessed = await provider.checkPostStatus(
+      token,
+      armed.pendingData,
+      integration
+    );
+    if (witnessed.status !== 'ready') throw new Error('Expected witnessed');
+    const done = await provider.finalizePost(
+      token,
+      witnessed.pendingData,
+      integration
+    );
+    expect(done).toEqual({
+      status: 'completed',
+      postId: 'pin-alt-1',
+      releaseURL: 'https://www.pinterest.com/pin/pin-alt-1',
+    });
+    if (expectedAlt) {
+      expect(sentBody?.alt_text).toBe(expectedAlt);
+    } else {
+      expect(sentBody).not.toHaveProperty('alt_text');
+    }
+  }
+);

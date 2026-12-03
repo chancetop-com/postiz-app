@@ -1,3 +1,6 @@
+import { TemporalService } from 'nestjs-temporal-core';
+import { WorkflowExecutionAlreadyStartedError } from '@temporalio/common';
+import { RejectedPurchaseDelivery, UnconfirmedPurchaseDelivery } from './attribution/attribution.provider.interface';
 import Stripe from 'stripe';
 import { BadRequestException } from '@nestjs/common';
 import { Organization, User } from '@prisma/client';
@@ -12,6 +15,7 @@ import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import { TrackService } from '@gitroom/nestjs-libraries/track/track.service';
 import { UsersService } from '@gitroom/nestjs-libraries/database/prisma/users/users.service';
 import { TrackEnum } from '@gitroom/nestjs-libraries/user/track.enum';
+import { AttributionService } from '@gitroom/nestjs-libraries/services/attribution/attribution.service';
 import {
   PaymentInvoice,
   PaymentPlatform,
@@ -21,7 +25,17 @@ import {
 
 import { STRIPE_PROVIDER } from '@gitroom/nestjs-libraries/services/payment/payment.providers';
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_nothing');
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_nothing', {
+  apiVersion: '2026-02-25.clover',
+});
+
+export interface PaidInvoice {
+  id: string;
+  subscriptionId: string;
+  paidAt: number;
+  amountPaid: number;
+  currency: string;
+}
 
 @PaymentProvider({ provider: STRIPE_PROVIDER })
 export class StripeService extends PaymentProviderAbstract {
@@ -31,7 +45,9 @@ export class StripeService extends PaymentProviderAbstract {
     private _subscriptionService: SubscriptionService,
     private _organizationService: OrganizationService,
     private _userService: UsersService,
-    private _trackService: TrackService
+    private _trackService: TrackService,
+    private _attributionService: AttributionService,
+    private _temporalService: TemporalService
   ) {
     super();
   }
@@ -313,9 +329,7 @@ export class StripeService extends PaymentProviderAbstract {
       });
       return (invoice.payments?.data || [])
         .map((p) => p.payment.payment_intent)
-        .filter(
-          (p): p is Stripe.PaymentIntent => typeof p === 'object' && !!p
-        );
+        .filter((p): p is Stripe.PaymentIntent => typeof p === 'object' && !!p);
     } catch (err) {
       console.error(
         'stripe_invoice_payment_intents_failed',
@@ -570,7 +584,7 @@ export class StripeService extends PaymentProviderAbstract {
     );
   }
 
-  async setToCancel(organizationId: string) {
+  async setToCancel(organizationId: string, cancel?: boolean) {
     const id = makeId(10);
     const org = await this._organizationService.getOrgById(organizationId);
     const customer = await this.createOrGetCustomer(org!);
@@ -584,6 +598,13 @@ export class StripeService extends PaymentProviderAbstract {
 
     // If the user is toggling back (un-cancelling), just remove the cancel
     if (sub.cancel_at_period_end) {
+      if (cancel) {
+        return {
+          id,
+          cancel_at: sub.cancel_at ? new Date(sub.cancel_at * 1000) : undefined,
+          unchanged: true,
+        };
+      }
       let cancel_at: number | null = null;
       for (const s of subscriptions) {
         const updated = await stripe.subscriptions.update(s.id, {
@@ -598,6 +619,10 @@ export class StripeService extends PaymentProviderAbstract {
         id,
         cancel_at: cancel_at ? new Date(cancel_at * 1000) : undefined,
       };
+    }
+
+    if (cancel === false) {
+      return { id, cancel_at: undefined, unchanged: true };
     }
 
     // Check if the latest invoice has a failed payment
@@ -1271,15 +1296,40 @@ export class StripeService extends PaymentProviderAbstract {
   }
 
   async paymentSucceeded(event: Stripe.InvoicePaymentSucceededEvent) {
-    // only feeds the Facebook pixel, it runs in the background so it can
-    // never fail or slow down the webhook
-    this.trackConversion(event.data.object).catch((err) => {});
     // the first payment of a new subscription makes the unpaid invoices of
     // the cancelled ones obsolete
     if (event.data.object.billing_reason === 'subscription_create') {
       await this.voidUnpaidInvoices(event.data.object.customer as string);
     }
     await this.resubscribeOnLatePayment(event.data.object);
+    const invoice = event.data.object;
+    const subscription =
+      invoice.parent?.subscription_details?.subscription ||
+      (invoice as any).subscription;
+    if (subscription && invoice.amount_paid > 0) {
+      const client = this._temporalService.client.getRawClient();
+      if (!client) throw new Error('Payment attribution queue unavailable');
+      const paid: PaidInvoice = {
+        id: invoice.id,
+        subscriptionId:
+          typeof subscription === 'string' ? subscription : subscription.id,
+        paidAt: invoice.status_transitions?.paid_at ?? invoice.created,
+        amountPaid: invoice.amount_paid,
+        currency: invoice.currency,
+      };
+      try {
+        await client.workflow.start('firstPaymentAttributionWorkflow', {
+          taskQueue: 'main',
+          workflowId: `stripe_first_payment_${invoice.id}`,
+          workflowIdConflictPolicy: 'USE_EXISTING',
+          workflowIdReusePolicy: 'REJECT_DUPLICATE',
+          args: [paid],
+        });
+      } catch (error) {
+        if (!(error instanceof WorkflowExecutionAlreadyStartedError))
+          throw error;
+      }
+    }
     return { ok: true };
   }
 
@@ -1549,60 +1599,111 @@ export class StripeService extends PaymentProviderAbstract {
   // The first charge of a subscription is the conversion: a trial that turned
   // into a paid plan, or a plan paid upfront. The $0 invoice that starts a
   // trial and the renewals are not tracked.
-  private async trackConversion(invoice: Stripe.Invoice) {
-    try {
-      // webhook payloads follow the API version of the endpoint: parent is the
-      // 2025-03-31+ shape, subscription the older one
-      const subscriptionId =
-        invoice.parent?.subscription_details?.subscription ||
-        (invoice as any).subscription;
-      if (!subscriptionId || invoice.amount_paid <= 0) {
-        return;
-      }
+  async trackFirstPayment(invoice: PaidInvoice) {
+    const subscription = await stripe.subscriptions.retrieve(
+      invoice.subscriptionId
+    );
+    if (
+      subscription.metadata?.service !== 'gitroom' ||
+      !subscription.metadata?.userId
+    ) {
+      return;
+    }
 
-      // invoices of other services sharing the Stripe account stop here
-      const subscription = await stripe.subscriptions.retrieve(
-        typeof subscriptionId === 'string' ? subscriptionId : subscriptionId.id
-      );
-      if (
-        subscription.metadata?.service !== 'gitroom' ||
-        !subscription.metadata?.userId
-      ) {
-        return;
-      }
-
-      const paidInvoices = await stripe.invoices.list({
+    const paidAt = (item: Stripe.Invoice) =>
+      item.status_transitions?.paid_at ?? item.created;
+    let cursor: string | undefined;
+    do {
+      const page = await stripe.invoices.list({
         subscription: subscription.id,
         status: 'paid',
         limit: 100,
+        ...(cursor && { starting_after: cursor }),
       });
-      const paidBefore = paidInvoices.data.some(
-        (f) =>
-          f.id !== invoice.id &&
-          f.amount_paid > 0 &&
-          (f.created < invoice.created ||
-            (f.created === invoice.created && f.id < invoice.id))
-      );
-      if (paidBefore) {
+      if (
+        page.data.some(
+          (other) =>
+            other.amount_paid > 0 &&
+            other.id !== invoice.id &&
+            (paidAt(other) < invoice.paidAt ||
+              (paidAt(other) === invoice.paidAt && other.id < invoice.id))
+        )
+      )
         return;
-      }
+      cursor = page.has_more ? page.data.at(-1)?.id : undefined;
+    } while (cursor);
 
-      await this.trackSubscription(
-        subscription.metadata,
+    const user = await this._userService.getUserById(
+      subscription.metadata.userId
+    );
+    if (!user) return;
+
+    const purchase = {
+      value: invoice.amountPaid / 100,
+      currency: invoice.currency,
+    };
+
+    const deliver = async (destination: string, send: () => Promise<void>) => {
+      const attempt = await this._subscriptionService.claimFirstPayment(
+        subscription.id,
         invoice.id,
-        TrackEnum.Purchase,
-        {
-          value: invoice.amount_paid / 100,
-          currency: invoice.currency,
-        }
+        destination
       );
-    } catch (err) {
-      console.error(
-        'stripe_pixel_conversion_failed',
-        { stripe_invoice_id: invoice.id },
-        err
+      if (!attempt) return;
+      try {
+        await send();
+      } catch (error) {
+        const terminal =
+          error instanceof UnconfirmedPurchaseDelivery
+            ? 'unconfirmed'
+            : error instanceof RejectedPurchaseDelivery
+            ? 'rejected'
+            : undefined;
+        await this._subscriptionService.finishFirstPayment(
+          subscription.id,
+          attempt,
+          false,
+          terminal
+        );
+        throw error;
+      }
+      await this._subscriptionService.finishFirstPayment(
+        subscription.id,
+        attempt,
+        true
       );
-    }
+    };
+    const attempts = await Promise.allSettled([
+      deliver('facebook-pixel', async () => {
+        const result = await this._trackService.track(
+          invoice.id,
+          user.ip,
+          user.agent,
+          TrackEnum.Purchase,
+          purchase,
+          subscription.metadata.fbc,
+          user,
+          subscription.metadata.fbp
+        );
+        if (result === false)
+          throw new Error('Facebook did not acknowledge the purchase');
+      }),
+      this._attributionService.purchase(user, purchase, deliver),
+    ]);
+    // Finish retryable destinations before recording any terminal rejection
+    // or uncertain delivery. Completed destinations have their own receipts.
+    const failures = attempts.filter(
+      (r): r is PromiseRejectedResult => r.status === 'rejected'
+    );
+    const failure =
+      failures.find(
+        (r) =>
+          !(
+            r.reason instanceof RejectedPurchaseDelivery ||
+            r.reason instanceof UnconfirmedPurchaseDelivery
+          )
+      ) ?? failures[0];
+    if (failure) throw failure.reason;
   }
 
   // Facebook pixel event for the user who checked out the subscription.
@@ -1958,6 +2059,7 @@ export class StripeService extends PaymentProviderAbstract {
       await stripe.subscriptions.list({
         customer,
         status: 'all',
+        limit: 100,
       })
     ).data.filter((f) => f.status !== 'canceled');
 
@@ -1989,13 +2091,36 @@ export class StripeService extends PaymentProviderAbstract {
       undefined;
 
     for (const charge of charges) {
-      const invoiceId = (charge as any).invoice;
-      if (!invoiceId || typeof invoiceId !== 'string') {
+      const paymentIntentId =
+        typeof charge.payment_intent === 'string'
+          ? charge.payment_intent
+          : charge.payment_intent?.id;
+      if (!paymentIntentId) {
         continue;
       }
 
       try {
-        const invoice = await stripe.invoices.retrieve(invoiceId);
+        const invoicePayments = await stripe.invoicePayments.list({
+          payment: { type: 'payment_intent', payment_intent: paymentIntentId },
+          status: 'paid',
+          limit: 2,
+        });
+        if (invoicePayments.data.length !== 1) {
+          continue;
+        }
+
+        const paidInvoice = invoicePayments.data[0].invoice;
+        const invoice = await stripe.invoices.retrieve(
+          typeof paidInvoice === 'string' ? paidInvoice : paidInvoice.id
+        );
+        const invoiceCustomer =
+          typeof invoice.customer === 'string'
+            ? invoice.customer
+            : invoice.customer?.id;
+        if (invoiceCustomer !== customer) {
+          continue;
+        }
+
         const invoiceSubscription =
           invoice.parent?.subscription_details?.subscription;
         const subscriptionId =
@@ -2065,14 +2190,17 @@ export class StripeService extends PaymentProviderAbstract {
 
     const org = await this._organizationService.getOrgById(organizationId);
 
-    await stripe.refunds.create({
-      charge: preview.chargeId,
-      amount: Math.round(preview.amount * 100),
-      metadata: {
-        reason: 'chatbase_refund',
-        organizationId,
+    await stripe.refunds.create(
+      {
+        charge: preview.chargeId,
+        amount: Math.round(preview.amount * 100),
+        metadata: {
+          reason: 'chatbase_refund',
+          organizationId,
+        },
       },
-    });
+      { idempotencyKey: `chatbase_refund_${preview.chargeId}` }
+    );
 
     for (const subscriptionId of preview.subscriptionIds) {
       await stripe.subscriptions.cancel(subscriptionId);

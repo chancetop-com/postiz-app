@@ -1,0 +1,12 @@
+Ticket 02 — Pre-upgrade DB & In-flight Task Fixtures Verification
+pg.version: PostgreSQL 17.12 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+count.organizations: 2
+count.users: 3
+count.integrations: 9
+count.media: 5
+count.posts: 14
+count.browser_occurrences: 5
+count.notifications: 4
+task-state-check (sau-needs-review): PASS (post_aaaaaaaa-1111-4111-8111-000000000011 / needs_review)
+pre-upgrade drop-target indexes (10/10): PASS
+trial pg_dump + restore: PASS

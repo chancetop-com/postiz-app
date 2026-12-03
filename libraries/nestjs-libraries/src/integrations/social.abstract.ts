@@ -1,9 +1,11 @@
 import { timer } from '@gitroom/helpers/utils/timer';
 import { Integration } from '@prisma/client';
 import {
+  AnalyticsBreakdown,
   AuthTokenDetails,
   PendingCheckResponse,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
+import { lowerCase, upperFirst } from 'lodash';
 import { ApplicationFailure } from '@temporalio/activity';
 import { setHeartbeatDetails } from '@gitroom/nestjs-libraries/temporal/temporal.heartbeat';
 import {
@@ -136,7 +138,7 @@ export function rangeReadFailure(response: {
 }
 
 export class BadBody extends ApplicationFailure {
-  constructor(identifier: string, json: string, body: BodyInit, message = '', outcome?: 'unconfirmed') {
+  constructor(identifier: string, json: string, body: BodyInit, message = '', outcome?: 'unconfirmed' | 'rejected') {
     super(truncateForTemporal(message, MAX_FAILURE_MESSAGE), 'bad_body', true, [
       {
         identifier,
@@ -262,6 +264,58 @@ export abstract class SocialAbstract {
     return getSsrfSafeAxios();
   }
 
+  // A platform's { key: count } split of a metric as a breakdown group, for
+  // AnalyticsData.breakdowns. Keys are renamed with `names` (keyed in
+  // lowercase) or sentence cased. The parts keep a fixed order, so each keeps
+  // its chart color on every card: the named ones first, in `names` order
+  // and 0 when missing, then the rest in the platform's order. Past 6 parts
+  // the smallest fold into "Other" (the chart has 6 colors). Nothing above 0
+  // gives no group.
+  protected toBreakdown(
+    label: string,
+    values: Record<string, number | string> | undefined,
+    names: Record<string, string> = {}
+  ): AnalyticsBreakdown[] {
+    const totals = new Map<string, number>();
+    for (const name of Object.values(names)) {
+      totals.set(name, 0);
+    }
+    for (const [key, total] of Object.entries(values || {})) {
+      const name = names[key.toLowerCase()] || upperFirst(lowerCase(key));
+      totals.set(name, (totals.get(name) || 0) + (Number(total) || 0));
+    }
+
+    let parts = [...totals].map(([name, total]) => ({ label: name, total }));
+    if (!parts.some((p) => p.total > 0)) {
+      return [];
+    }
+
+    if (parts.length > 6) {
+      // a part already named "Other" joins the folded one
+      const keep = parts
+        .filter((p) => p.label !== 'Other')
+        .sort((a, b) => b.total - a.total)
+        .slice(0, 5)
+        .map((p) => p.label);
+      parts = [
+        ...parts.filter((p) => keep.includes(p.label)),
+        {
+          label: 'Other',
+          total: parts
+            .filter((p) => !keep.includes(p.label))
+            .reduce((all, p) => all + p.total, 0),
+        },
+      ];
+    }
+
+    return [
+      {
+        label,
+        values: parts.map((p) => ({ label: p.label, total: String(p.total) })),
+      },
+    ];
+  }
+
   protected assetBoolean(value: boolean | string) {
     if (typeof value === 'string') {
       return value.toLowerCase() === 'true';
@@ -298,17 +352,19 @@ export abstract class SocialAbstract {
       return (
         // the media path is user-influenced, so it goes through the same
         // SSRF-safe client as every other outbound media read
-        await this.getSsrfSafeAxios()({
-          url: path,
-          method: 'GET',
-          responseType: 'arraybuffer',
-          // Same stall as the ranged reads: headers arrive fast and the body
-          // then stops, and without a deadline the read never settles and
-          // holds the activity's worker slot. Images are a few MB and arrive
-          // in about a second.
-          signal: AbortSignal.timeout(MEDIA_READ_TIMEOUT),
-        })
-      ).data;
+        (
+          await this.getSsrfSafeAxios()({
+            url: path,
+            method: 'GET',
+            responseType: 'arraybuffer',
+            // Same stall as the ranged reads: headers arrive fast and the body
+            // then stops, and without a deadline the read never settles and
+            // holds the activity's worker slot. Images are a few MB and arrive
+            // in about a second.
+            signal: AbortSignal.timeout(MEDIA_READ_TIMEOUT),
+          })
+        ).data
+      );
     } catch (err: any) {
       // axios reports an aborted signal as a canceled request
       if (err?.code !== 'ERR_CANCELED' && !isReadTimeout(err)) {
@@ -321,7 +377,10 @@ export abstract class SocialAbstract {
 
       throw new BadBody(
         '',
-        JSON.stringify({ timeoutMs: MEDIA_READ_TIMEOUT, path: stripQuery(path) }),
+        JSON.stringify({
+          timeoutMs: MEDIA_READ_TIMEOUT,
+          path: stripQuery(path),
+        }),
         Buffer.from('{}'),
         'We could not read the media for this post, so it was not published'
       );
@@ -391,9 +450,7 @@ export abstract class SocialAbstract {
     retried = false
   ): Promise<Buffer> {
     if (path.indexOf('http') === 0) {
-      setHeartbeatDetails(
-        `media chunk ${start}-${end} ${stripQuery(path)}`
-      );
+      setHeartbeatDetails(`media chunk ${start}-${end} ${stripQuery(path)}`);
       try {
         const response = await fetch(path, {
           headers: {
@@ -612,7 +669,7 @@ export abstract class SocialAbstract {
 
   async fetch(
     url: string,
-    options: RequestInit = {},
+    options: RequestInit & { retry?: false } = {},
     identifier = '',
     totalRetries = 0,
     ignoreConcurrency = false,
@@ -624,8 +681,9 @@ export abstract class SocialAbstract {
     // providers carry access_token there and details are stored by Temporal.
     setHeartbeatDetails(`fetch ${stripQuery(url)}`);
 
+    const { retry, ...requestOptions } = options;
     const request = await fetch(url, {
-      ...options,
+      ...requestOptions,
       // @ts-ignore - undici-only option, not in the lib.dom RequestInit type
       dispatcher: (options as any).dispatcher ?? getSsrfSafeDispatcher(),
     });
@@ -650,10 +708,11 @@ export abstract class SocialAbstract {
     const handleError = this.handleErrors(json || '{}', request.status);
 
     if (
-      request.status === 429 ||
-      (request.status === 500 && !handleError) ||
-      json.includes('rate_limit_exceeded') ||
-      json.includes('Rate limit')
+      retry !== false &&
+      (request.status === 429 ||
+        (request.status === 500 && !handleError) ||
+        json.includes('rate_limit_exceeded') ||
+        json.includes('Rate limit'))
     ) {
       await timer(5000);
       return this.fetch(
@@ -666,7 +725,7 @@ export abstract class SocialAbstract {
       );
     }
 
-    if (handleError?.type === 'retry') {
+    if (retry !== false && handleError?.type === 'retry') {
       await timer(5000);
       return this.fetch(
         url,
@@ -679,12 +738,7 @@ export abstract class SocialAbstract {
     }
 
     if (handleError?.type === 'disconnect') {
-      throw new Disconnect(
-        identifier,
-        json,
-        options.body!,
-        handleError?.value
-      );
+      throw new Disconnect(identifier, json, options.body!, handleError?.value);
     }
 
     if (
@@ -704,7 +758,10 @@ export abstract class SocialAbstract {
       identifier,
       json,
       options.body!,
-      handleError?.value || 'Unknown Error'
+      handleError?.value || 'Unknown Error',
+      retry === false && [400, 401, 403, 404, 422, 429].includes(request.status)
+        ? 'rejected'
+        : undefined
     );
   }
 

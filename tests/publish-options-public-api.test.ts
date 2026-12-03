@@ -9,6 +9,8 @@ import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/in
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import { PostsRepository } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.repository';
+import { IntegrationValidationTool } from '@gitroom/nestjs-libraries/chat/tools/integration.validation.tool';
+import { PostSettingsTool } from '@gitroom/nestjs-libraries/chat/tools/post.settings.tool';
 
 const tiktokSettings = {
   privacy_level: 'PUBLIC_TO_EVERYONE',
@@ -28,9 +30,14 @@ const persistPost = vi.fn<PostsService['createPost']>(async (_org, body) =>
   }))
 );
 const getPost = vi.fn();
+const updateUnpublishedPost = vi.fn<PostsRepository['updateUnpublishedPost']>(
+  async () => true
+);
 
 let app: INestApplication;
 let url: string;
+let postsService: PostsService;
+let integrationManager: IntegrationManager;
 
 beforeAll(async () => {
   const module = await Test.createTestingModule({
@@ -38,7 +45,10 @@ beforeAll(async () => {
     providers: [
       PostsService,
       IntegrationManager,
-      { provide: PostsRepository, useValue: { getPost } },
+      {
+        provide: PostsRepository,
+        useValue: { getPost, updateUnpublishedPost },
+      },
       {
         provide: IntegrationService,
         useValue: {
@@ -54,6 +64,8 @@ beforeAll(async () => {
     .useMocker(() => ({}))
     .compile();
   const posts = module.get(PostsService);
+  postsService = posts;
+  integrationManager = module.get(IntegrationManager);
   vi.spyOn(posts, 'createPost').mockImplementation(persistPost);
   app = module.createNestApplication({ logger: false });
   app.use((req, _res, next) => {
@@ -68,6 +80,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   persistPost.mockClear();
+  updateUnpublishedPost.mockClear();
   getPost.mockReset();
 });
 
@@ -127,28 +140,32 @@ describe.each([
   'tiktok-business',
 ])('%s create-post settings', (provider) => {
   it.each([true, false])('preserves the JSON boolean %s', async (flag) => {
-    const response = await create(provider, { is_ai_generated: flag });
+    const response = await create(provider, { made_with_ai: flag });
     expect(response.status).toBe(201);
     expect(persistPost.mock.calls[0][1].posts[0].settings).toHaveProperty(
-      'is_ai_generated', flag
+      'made_with_ai', flag
     );
   });
   it.each(['false', 'true', 1, null])(
     'rejects the non-boolean %j',
     async (flag) => {
-      const response = await create(provider, { is_ai_generated: flag });
+      const response = await create(provider, { made_with_ai: flag });
       expect(response.status).toBe(400);
       expect(persistPost).not.toHaveBeenCalled();
       expect((await response.json()).message).toContainEqual(
-        expect.stringContaining('is_ai_generated')
+        expect.stringContaining('made_with_ai')
       );
     }
   );
-  it('accepts an omitted flag and the old field', async () => {
-    const response = await create(provider, { video_made_with_ai: true });
+  it('accepts an omitted flag and ignores legacy field names on create', async () => {
+    const response = await create(provider, {
+      video_made_with_ai: true,
+      is_ai_generated: true,
+    });
     expect(response.status).toBe(201);
+    expect(persistPost.mock.calls[0][1].posts[0].settings).not.toHaveProperty('video_made_with_ai');
     expect(persistPost.mock.calls[0][1].posts[0].settings).not.toHaveProperty(
-      'is_ai_generated'
+      'made_with_ai'
     );
   });
 });
@@ -211,7 +228,7 @@ describe('updating Instagram draft settings', () => {
       expect((await response.json()).message).toContain(
         'location.id must be a string'
       );
-      expect(persistPost).not.toHaveBeenCalled();
+      expect(updateUnpublishedPost).not.toHaveBeenCalled();
     }
   );
 
@@ -221,30 +238,136 @@ describe('updating Instagram draft settings', () => {
       const location = { id: '9007199254740993' };
       const response = await updateDraft(provider, { location });
       expect(response.status).toBe(200);
-      expect(persistPost.mock.calls[0][1].posts[0].settings).toHaveProperty(
+      expect(updateUnpublishedPost.mock.calls[0][2]).toHaveProperty(
         'location', location
       );
     }
   );
 
   it('saves an incomplete draft without a location', async () => {
-    const response = await updateDraft('instagram', { is_ai_generated: true });
+    const response = await updateDraft('instagram', { made_with_ai: true });
     expect(response.status).toBe(200);
-    const settings = persistPost.mock.calls[0][1].posts[0].settings;
-    expect(settings).toHaveProperty('is_ai_generated', true);
+    const settings = updateUnpublishedPost.mock.calls[0][2];
+    expect(settings).toHaveProperty('made_with_ai', true);
     expect(settings).not.toHaveProperty('location');
   });
 
   it('allows an unrelated edit to a draft with a legacy numeric ID', async () => {
     const location = { id: 12345, name: 'Coffee Corner' };
     const response = await updateDraft(
-      'instagram', { is_ai_generated: true }, { location }
+      'instagram', { made_with_ai: true }, { location }
     );
     expect(response.status).toBe(200);
-    expect(persistPost.mock.calls[0][1].posts[0].settings).toMatchObject({
+    expect(updateUnpublishedPost.mock.calls[0][2]).toMatchObject({
       location,
-      is_ai_generated: true,
+      made_with_ai: true,
     });
+  });
+
+  it('migrates persisted is_ai_generated to made_with_ai on partial update and drops the old key', async () => {
+    const location = { id: '9007199254740993', name: 'Coffee Corner' };
+    const response = await updateDraft(
+      'instagram',
+      { location },
+      { post_type: 'post', is_ai_generated: true }
+    );
+    expect(response.status).toBe(200);
+    const settings = updateUnpublishedPost.mock.calls[0][2];
+    expect(settings).toHaveProperty('made_with_ai', true);
+    expect(settings).not.toHaveProperty('is_ai_generated');
+  });
+
+  it('prefers made_with_ai over persisted is_ai_generated on partial update', async () => {
+    const response = await updateDraft(
+      'tiktok',
+      { made_with_ai: false },
+      { ...tiktokSettings, is_ai_generated: true }
+    );
+    expect(response.status).toBe(200);
+    const settings = updateUnpublishedPost.mock.calls[0][2];
+    expect(settings).toHaveProperty('made_with_ai', false);
+    expect(settings).not.toHaveProperty('is_ai_generated');
+  });
+
+  it('preserves other historical settings on partial update of a legacy Instagram post', async () => {
+    const collaborators = [{ label: 'alice' }];
+    const response = await updateDraft(
+      'instagram',
+      { location: { id: '9007199254740993', name: 'Coffee Corner' } },
+      { post_type: 'story', is_ai_generated: true, collaborators }
+    );
+    expect(response.status).toBe(200);
+    const settings = updateUnpublishedPost.mock.calls[0][2];
+    expect(settings).toMatchObject({
+      post_type: 'story',
+      collaborators,
+      made_with_ai: true,
+      location: { id: '9007199254740993', name: 'Coffee Corner' },
+    });
+    expect(settings).not.toHaveProperty('is_ai_generated');
+  });
+});
+
+describe('MCP tools expose only made_with_ai and preserve historical settings', () => {
+  it.each(['instagram', 'instagram-standalone'])(
+    'integrationSchema exposes only made_with_ai for %s',
+    async (platform) => {
+      const tool = new IntegrationValidationTool(integrationManager).run();
+      const result = await (tool as any).execute(
+        { isPremium: false, platform },
+        {
+          requestContext: {
+            get: (key: string) =>
+              key === 'organization' ? JSON.stringify({ id: 'org' }) : undefined,
+          },
+        }
+      );
+
+      expect(result.output.settings.properties).toHaveProperty('made_with_ai');
+      expect(result.output.settings.properties).not.toHaveProperty('is_ai_generated');
+      expect(result.output.settings.properties).not.toHaveProperty('video_made_with_ai');
+      expect(result.output.rules).toContain('made_with_ai');
+      expect(result.output.rules).not.toContain('video_made_with_ai');
+    }
+  );
+
+  it('postSettingsTool migrates legacy is_ai_generated and preserves other settings', async () => {
+    getPost.mockResolvedValueOnce({
+      id: 'draft-1',
+      state: 'DRAFT',
+      integration: { id: 'instagram', providerIdentifier: 'instagram' },
+      publishDate: new Date('2026-12-01T12:00:00Z'),
+      content: 'Story caption',
+      image: '[]',
+      settings: JSON.stringify({
+        post_type: 'story',
+        is_ai_generated: true,
+        collaborators: [{ label: 'bob' }],
+      }),
+    });
+
+    const tool = new PostSettingsTool(postsService).run();
+    const result = await (tool as any).execute(
+      {
+        id: 'draft-1',
+        settings: [{ key: 'made_with_ai', value: false }],
+      },
+      {
+        requestContext: {
+          get: (key: string) =>
+            key === 'organization' ? JSON.stringify({ id: 'org' }) : undefined,
+        },
+      }
+    );
+
+    expect(result.output).toMatchObject({ postId: 'draft-1' });
+    const saved = updateUnpublishedPost.mock.calls[0][2];
+    expect(saved).toMatchObject({
+      post_type: 'story',
+      collaborators: [{ label: 'bob' }],
+      made_with_ai: false,
+    });
+    expect(saved).not.toHaveProperty('is_ai_generated');
   });
 });
 
@@ -267,18 +390,19 @@ it('publishes the provider settings and their media rules in the create-post Ope
   );
   const settings = request.properties.posts.items.properties.settings;
   for (const [model, rule] of [
-    ['InstagramDto', 'Story'],
+    ['InstagramDto', 'Stories'],
     ['TikTokDto', 'video UPLOAD'],
   ]) {
     expect(settings.anyOf).toContainEqual({
       $ref: '#/components/schemas/' + model,
     });
     const schema = schemas[model];
-    expect(schema.properties.is_ai_generated).toMatchObject({
+    expect(schema.properties.made_with_ai).toMatchObject({
       type: 'boolean',
       description: expect.stringContaining(rule),
     });
-    expect(schema.required).not.toContain('is_ai_generated');
+    expect(schema.required).not.toContain('made_with_ai');
+    expect(schema.properties).not.toHaveProperty('is_ai_generated');
     expect(schema.properties).not.toHaveProperty('video_made_with_ai');
     expect(schema.properties.location.properties.id).toMatchObject({
       type: 'string',

@@ -1,5 +1,6 @@
 'use client';
 
+import { debugDraftPayload, DebugPostData } from './helpers/debug-draft-payload';
 import { FC, useCallback, useMemo, useState } from 'react';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useToaster } from '@gitroom/react/toaster/toaster';
@@ -10,37 +11,7 @@ import { useSWRConfig } from 'swr';
 import clsx from 'clsx';
 import { PlatformIcon } from '@gitroom/frontend/components/ui/platform.icon.component';
 
-interface DebugPostData {
-  type: string;
-  date: string;
-  shortLink: boolean;
-  tags: Array<{ value: string; label: string }>;
-  posts: Array<{
-    integration: { id: string };
-    group: string;
-    settings: { __type: string; [key: string]: any };
-    value: Array<{
-      content: string;
-      image: Array<{ id: string; path: string; alt?: string; thumbnail?: string }>;
-      delay: number;
-    }>;
-  }>;
-  _debug: {
-    providerIdentifier: string;
-    providerName: string;
-    state: string;
-    error: string | null;
-    errors: Array<{
-      message: string;
-      platform: string;
-      body: string;
-      createdAt: string;
-    }>;
-    originalGroup: string;
-    originalPublishDate: string;
-    exportedAt: string;
-  };
-}
+
 
 export const ImportDebugPostModal: FC<{ close: () => void }> = ({ close }) => {
   const fetch = useFetch();
@@ -86,22 +57,11 @@ export const ImportDebugPostModal: FC<{ close: () => void }> = ({ close }) => {
 
     setImporting(true);
     try {
-      const { _debug, ...payload } = parsed;
-      const importPayload = {
-        ...payload,
-        type: 'draft',
-        date: new Date().toISOString(),
-        tags: [] as { value: string; label: string }[],
-        posts: payload.posts.map((post) => ({
-          ...post,
-          integration: { id: selectedIntegrationId },
-        })),
-      };
-
-      await fetch('/posts', {
+      const response = await fetch('/posts', {
         method: 'POST',
-        body: JSON.stringify(importPayload),
+        body: JSON.stringify(debugDraftPayload(parsed, selectedIntegrationId)),
       });
+      if (!response.ok) throw new Error('Draft import failed');
 
       await mutate(
         (key: string) =>

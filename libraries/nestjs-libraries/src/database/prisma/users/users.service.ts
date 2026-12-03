@@ -10,6 +10,14 @@ import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/n
 
 @Injectable()
 export class UsersService {
+  storeProviderToken(provider: string, id: string, token: string) {
+    return this._usersRepository.storeProviderToken(provider, id, token);
+  }
+
+  loadProviderToken(provider: string, id: string) {
+    return this._usersRepository.loadProviderToken(provider, id);
+  }
+
   constructor(
     private _usersRepository: UsersRepository,
     private _organizationRepository: OrganizationRepository,

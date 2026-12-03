@@ -168,7 +168,9 @@ export const MediaSettingsSection: FC = () => {
                   <div className="absolute top-[50%] left-[50%] -translate-x-[50%] -translate-y-[50%] bg-black/80 rounded-[10px] opacity-0 group-hover:opacity-100 transition-opacity z-[9]">
                     <MediaSettingsIcon className="cursor-pointer relative z-[200]" />
                   </div>
-                  {browserMediaRole(media) === 'video' ? (
+                  {!media.path ? (
+                    <span>{t('attachment_unavailable', 'Attachment unavailable')}</span>
+                  ) : browserMediaRole(media) === 'video' ? (
                     <VideoFrame url={mediaDirectory.set(media.path)} />
                   ) : (
                     <img

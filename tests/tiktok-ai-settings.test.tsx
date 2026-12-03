@@ -97,12 +97,12 @@ describe('TikTok settings — Made with AI', () => {
     expect(aiControlHidden()).toBe(false);
 
     toggleAi();
-    expect(form.getValues('is_ai_generated')).toBe(true);
+    expect(form.getValues('made_with_ai')).toBe(true);
     const checked = screen.getAllByRole('checkbox', { checked: true });
-    expect(checked.some((input) => input.getAttribute('name') === 'is_ai_generated')).toBe(true);
+    expect(checked.some((input) => input.getAttribute('name') === 'made_with_ai')).toBe(true);
 
     toggleAi();
-    expect(form.getValues('is_ai_generated')).toBe(false);
+    expect(form.getValues('made_with_ai')).toBe(false);
   });
 
   it('hides the control for an UPLOAD video but keeps and restores its value', () => {
@@ -110,11 +110,11 @@ describe('TikTok settings — Made with AI', () => {
     toggleAi();
     act(() => form.setValue('content_posting_method', 'UPLOAD'));
     expect(aiControlHidden()).toBe(true);
-    expect(form.getValues('is_ai_generated')).toBe(true);
+    expect(form.getValues('made_with_ai')).toBe(true);
 
     act(() => form.setValue('content_posting_method', 'DIRECT_POST'));
     expect(aiControlHidden()).toBe(false);
-    expect(form.getValues('is_ai_generated')).toBe(true);
+    expect(form.getValues('made_with_ai')).toBe(true);
   });
 
   it('shows and records the control for a photo UPLOAD', () => {
@@ -123,7 +123,7 @@ describe('TikTok settings — Made with AI', () => {
     expect(aiControlHidden()).toBe(false);
 
     toggleAi();
-    expect(form.getValues('is_ai_generated')).toBe(true);
+    expect(form.getValues('made_with_ai')).toBe(true);
   });
 
   it('shows the control for a DIRECT_POST photo', () => {
@@ -136,6 +136,27 @@ describe('TikTok settings — Made with AI', () => {
     renderSettings({ media: [] });
 
     expect(aiControlHidden()).toBe(false);
+  });
+
+  it('hydrates pre-upgrade is_ai_generated into made_with_ai and lets made_with_ai take precedence', () => {
+    const legacy = renderSettings({
+      media: VIDEO_MEDIA,
+      values: { is_ai_generated: true },
+    });
+    expect(legacy.getValues('made_with_ai')).toBe(true);
+    expect(
+      screen.getAllByRole('checkbox', { checked: true }).some(
+        (input) => input.getAttribute('name') === 'made_with_ai'
+      )
+    ).toBe(true);
+
+    cleanup();
+
+    const overridden = renderSettings({
+      media: VIDEO_MEDIA,
+      values: { made_with_ai: false, is_ai_generated: true },
+    });
+    expect(overridden.getValues('made_with_ai')).toBe(false);
   });
 });
 

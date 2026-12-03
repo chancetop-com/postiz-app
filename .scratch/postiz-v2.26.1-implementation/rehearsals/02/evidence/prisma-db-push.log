@@ -1,0 +1,4 @@
+Prisma schema loaded from .scratch/postiz-v2.26.1-implementation/rehearsals/02/old-schema.prisma
+Datasource "db": PostgreSQL database "postiz_t02", schema "public" at "127.0.0.1:58394"
+
+🚀  Your database is now in sync with your Prisma schema. Done in 791ms

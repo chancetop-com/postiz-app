@@ -234,8 +234,12 @@ export class MediaService {
     return this._mediaRepository.deleteMedia(org, id);
   }
 
-  getMediaById(id: string) {
-    return this._mediaRepository.getMediaById(id);
+  getMediaById(id: string, orgId?: string) {
+    return this._mediaRepository.getMediaById(id, orgId);
+  }
+
+  findOrgMediaByIdsOrPaths(orgId: string, ids: string[], paths: string[]) {
+    return this._mediaRepository.findOrgMediaByIdsOrPaths(orgId, ids, paths);
   }
 
   async generateImage(
@@ -253,7 +257,8 @@ export class MediaService {
             console.log('Prompt:', prompt);
           }
           return this._openAi.generateImage(prompt);
-        }
+        },
+        !!process.env.STRIPE_PUBLISHABLE_KEY
       );
 
       return generating;
@@ -755,8 +760,8 @@ export class MediaService {
 
   async generateVideoAllowed(org: Organization, type: string) {
     const video = this._videoManager.getVideoByName(type);
-    if (!video) {
-      throw new Error(`Video type ${type} not found`);
+    if (!video || !video.available) {
+      throw new HttpException(`Video type ${type} is not available`, 400);
     }
 
     if (!video.trial && org.isTrailing) {
@@ -783,8 +788,8 @@ export class MediaService {
     }
 
     const video = this._videoManager.getVideoByName(body.type);
-    if (!video) {
-      throw new Error(`Video type ${body.type} not found`);
+    if (!video || !video.available) {
+      throw new HttpException(`Video type ${body.type} is not available`, 400);
     }
 
     if (!video.trial && org.isTrailing) {

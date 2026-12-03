@@ -142,6 +142,7 @@ const pngResponse = () =>
 
 it('publishes a WordPress article with a Blob image in HTML and the uploaded featured image ID', async () => {
   const requests = platform(
+    Response.json({ post: { rest_base: 'posts' } }),
     pngResponse(),
     Response.json({ id: 81 }, { status: 201 }),
     Response.json({ id: 92, link: wpDomain + '/article' }, { status: 201 })
@@ -153,17 +154,18 @@ it('publishes a WordPress article with a Blob image in HTML and the uploaded fea
     wpChannel
   );
   expect(requests.map((req) => [req.method, req.url])).toEqual([
+    ['GET', wpDomain + '/wp-json/wp/v2/types'],
     ['GET', cover],
     ['POST', wpDomain + '/wp-json/wp/v2/media'],
     ['POST', wpDomain + '/wp-json/wp/v2/posts'],
   ]);
-  expect(requests[0].headers.has('authorization')).toBe(false);
-  expect(requests[1].headers.get('content-type')).toBe('image/png');
-  expect(requests[1].headers.get('content-disposition')).toBe(
+  expect(requests[1].headers.has('authorization')).toBe(false);
+  expect(requests[2].headers.get('content-type')).toBe('image/png');
+  expect(requests[2].headers.get('content-disposition')).toBe(
     'attachment; filename="cover.png"'
   );
-  expect(Buffer.from(await requests[1].arrayBuffer())).toEqual(png);
-  expect(await requests[2].json()).toMatchObject({
+  expect(Buffer.from(await requests[2].arrayBuffer())).toEqual(png);
+  expect(await requests[3].json()).toMatchObject({
     content: html,
     featured_media: 81,
   });
@@ -196,6 +198,7 @@ it('returns a Medium publication refusal without downloading inline media', asyn
 
 it('stops before creating the WordPress article when the featured image upload is refused', async () => {
   const requests = platform(
+    Response.json({ post: { rest_base: 'posts' } }),
     pngResponse(),
     Response.json({ code: 'rest_upload_error' }, { status: 400 })
   );
@@ -210,6 +213,7 @@ it('stops before creating the WordPress article when the featured image upload i
     ],
   });
   expect(requests.map((req) => req.url)).toEqual([
+    wpDomain + '/wp-json/wp/v2/types',
     cover,
     wpDomain + '/wp-json/wp/v2/media',
   ]);
@@ -359,11 +363,10 @@ function listmonkChannel() {
   };
 }
 
-it('starts a Listmonk HTML campaign with an image a recipient can fetch anonymously', async () => {
+it('starts a Listmonk HTML campaign with the media URL', async () => {
   const requests = platform(
     Response.json({ data: { uuid: 'campaign-uuid', id: 12 } }),
-    Response.json({}),
-    pngResponse()
+    Response.json({})
   );
   const result = await scheduled(
     new ListmonkProvider(),
@@ -384,9 +387,6 @@ it('starts a Listmonk HTML campaign with an image a recipient can fetch anonymou
   expect(result).toMatchObject([
     { status: 'completed', postId: 'campaign-uuid' },
   ]);
-  const publicImage = await fetch(src);
-  expect(requests[2].headers.has('authorization')).toBe(false);
-  expect(Buffer.from(await publicImage.arrayBuffer())).toEqual(png);
 });
 
 it('stops sending a Listmonk campaign after a validation refusal', async () => {

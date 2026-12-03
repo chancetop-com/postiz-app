@@ -250,6 +250,33 @@ describe('merchant SSO over HTTP', () => {
     expect(await invalid.text()).toMatch(/Invalid or expired SSO token/);
   });
 
+  it('rejects a missing or blank auth_code at the request boundary', async () => {
+    for (const payload of [{}, { auth_code: '' }]) {
+      const res = await post('/auth/sso', payload, { Origin: 'http://localhost:4302' });
+      expect(res.status).toBe(400);
+      expect(res.headers.get('auth')).toBeNull();
+      expect(res.headers.get('showorg')).toBeNull();
+    }
+  });
+
+  it('starts the session without showorg when an existing merchant has no organisations', async () => {
+    const user: User = {
+      id: 'user-no-org',
+      email: 'merchant-acme@sso.merchant',
+      providerName: Provider.GENERIC,
+      activated: true,
+    };
+    world.users.set(user.id, user);
+    world.byProvider.set(`${Provider.GENERIC}:merchant-acme`, user);
+
+    const res = await postSso('code-no-org');
+    expect(res.status).toBe(200);
+    expect(JSON.parse(await res.text())).toEqual({ login: true });
+    expect(res.headers.get('auth')).toBeTruthy();
+    expect(res.headers.get('showorg')).toBeNull();
+    expect(world.organizationService.createOrgAndUser).not.toHaveBeenCalled();
+  });
+
   it('exposes the session headers to a cross-origin caller and allows them on requests', async () => {
     const preflight = await fetch(baseUrl + '/user/self', {
       method: 'OPTIONS',
@@ -308,14 +335,41 @@ describe('tab session and request identity over HTTP', () => {
     expect((await tabB.json()).orgId).toBe('org-b');
   });
 
-  it('falls back to the first usable membership for a foreign or missing selection', async () => {
+  it('falls back to the first usable membership for a missing selection', async () => {
     const auth = authHeader();
 
-    const response = await self({ auth, showorg: 'org-not-mine' });
+    const response = await self({ auth });
     const body = await response.json();
 
-    expect(body.orgId).not.toBe('org-not-mine');
     expect(body.orgId).toBe('org-merchant-acme');
+  });
+
+  it('refuses a stale explicit organisation with 403, reload and expired showorg cookie across tab, cookie and both', async () => {
+    const auth = authHeader();
+
+    for (const headers of [
+      { auth, showorg: 'org-not-mine' },
+      { auth, showorg: 'org-not-mine', cookie: 'showorg=org-b' },
+      { cookie: `auth=${auth}; showorg=org-not-mine` },
+      { auth, showorg: 'org-not-mine', cookie: `auth=${auth}; showorg=org-not-mine` },
+    ]) {
+      const response = await self(headers);
+
+      expect(response.status).toBe(403);
+      expect(response.headers.get('reload')).toBe('true');
+      expect(response.headers.get('stale-selection')).toBe('showorg');
+      const cookie = response.headers.get('set-cookie');
+      if (headers.cookie?.includes('showorg=org-not-mine')) {
+        expect(cookie).toContain('showorg=;');
+        expect(cookie).toMatch(/Max-Age=(?:0|-\d+)(?:;|$)/i);
+      } else {
+        expect(cookie).toBeNull();
+      }
+    }
+
+    const recovered = await self({ auth });
+    expect(recovered.status).toBe(200);
+    expect((await recovered.json()).orgId).toBe('org-merchant-acme');
   });
 
   it('keeps accepting the legacy cookie when no headers are present', async () => {
@@ -417,5 +471,66 @@ describe('tab session and request identity over HTTP', () => {
     );
     expect(stop.status).toBe(201);
     expect(stop.headers.get('impersonate')).toBe('');
+  });
+
+  it('refuses a stale impersonation target with 403, reload and expired impersonate cookie while another tab keeps its valid impersonation', async () => {
+    world.users.set('admin-user', {
+      id: 'admin-user',
+      email: 'admin@ticket02.test',
+      providerName: Provider.GENERIC,
+      activated: true,
+      isSuperAdmin: true,
+    });
+    world.orgs.set('org-admin', { id: 'org-admin', name: 'Admin Org' });
+    world.memberships.set('uo-admin', {
+      id: 'uo-admin',
+      userId: 'admin-user',
+      organizationId: 'org-admin',
+      role: Role.SUPERADMIN,
+      disabled: false,
+    });
+    const adminAuth = AuthChecker.signJWT(world.users.get('admin-user')!);
+
+    for (const headers of [
+      { auth: adminAuth, showorg: 'org-admin', impersonate: 'uo-removed' },
+      { cookie: `auth=${adminAuth}; showorg=org-admin; impersonate=uo-removed` },
+      {
+        auth: adminAuth,
+        showorg: 'org-admin',
+        impersonate: 'uo-removed',
+        cookie: `auth=${adminAuth}; showorg=org-admin; impersonate=uo-removed`,
+      },
+    ]) {
+      const response = await self(headers);
+
+      expect(response.status).toBe(403);
+      expect(response.headers.get('reload')).toBe('true');
+      expect(response.headers.get('stale-selection')).toBe('impersonate');
+      const cookie = response.headers.get('set-cookie');
+      if (headers.cookie?.includes('impersonate=uo-removed')) {
+        expect(cookie).toContain('impersonate=;');
+        expect(cookie).toMatch(/Max-Age=(?:0|-\d+)(?:;|$)/i);
+      } else {
+        expect(cookie).toBeNull();
+      }
+    }
+
+    const adminRecovered = await self({ auth: adminAuth, showorg: 'org-admin' });
+    const adminBody = await adminRecovered.json();
+    expect(adminRecovered.status).toBe(200);
+    expect(adminBody.id).toBe('admin-user');
+    expect(adminBody.orgId).toBe('org-admin');
+    expect(adminBody.impersonate).toBe(false);
+
+    const otherTab = await self({
+      auth: adminAuth,
+      showorg: 'org-admin',
+      impersonate: 'uo-b',
+    });
+    const otherBody = await otherTab.json();
+    expect(otherTab.status).toBe(200);
+    expect(otherBody.id).toBe(merchant().id);
+    expect(otherBody.orgId).toBe('org-b');
+    expect(otherBody.impersonate).toBe(true);
   });
 });

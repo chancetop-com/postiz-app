@@ -1,0 +1,38 @@
+2026-12-04T15:54:52.110116218Z 172.20.0.1 - - [04/Dec/2026:15:54:52 +0000] "GET /uploads/2025/01/launch.png HTTP/1.1" 200 36 "-" "curl/8.7.1"
+2026-12-04T15:54:55.504991845Z [startup-sync] cwd=/app command=pnpm run prisma-db-push
+2026-12-04T15:54:55.704757887Z 
+2026-12-04T15:54:55.704778262Z > gitroom@1.0.0 prisma-db-push /app
+2026-12-04T15:54:55.704780053Z > prisma db push --schema ./libraries/nestjs-libraries/src/database/prisma/schema.prisma
+2026-12-04T15:54:55.704781220Z 
+2026-12-04T15:54:55.954597678Z Prisma schema loaded from libraries/nestjs-libraries/src/database/prisma/schema.prisma
+2026-12-04T15:54:55.960613220Z Datasource "db": PostgreSQL database "postiz", schema "public" at "t18-reh-pg:5432"
+2026-12-04T15:54:56.100128137Z 
+2026-12-04T15:54:56.100139887Z The database is already in sync with the Prisma schema.
+2026-12-04T15:54:56.100433679Z 
+2026-12-04T15:54:56.101206429Z Running generate... (Use --skip-generate to skip the generators)
+2026-12-04T15:54:56.350154470Z [2K[1A[2K[GRunning generate... - Prisma Client
+2026-12-04T15:54:56.754303512Z [2K[1A[2K[G✔ Generated Prisma Client (v6.5.0) to ./node_modules/@prisma/client in 403ms
+2026-12-04T15:54:56.754315721Z 
+2026-12-04T15:54:56.771309262Z ┌─────────────────────────────────────────────────────────┐
+2026-12-04T15:54:56.771329179Z │  Update available 6.5.0 -> 8.0.0-rc.40                  │
+2026-12-04T15:54:56.771330804Z │                                                         │
+2026-12-04T15:54:56.771331929Z │  This is a major update - please follow the guide at    │
+2026-12-04T15:54:56.771332762Z │  https://pris.ly/d/major-version-upgrade                │
+2026-12-04T15:54:56.771333471Z │                                                         │
+2026-12-04T15:54:56.771334179Z │  Run the following to update                            │
+2026-12-04T15:54:56.771334846Z │    npm i --save-dev prisma@latest                       │
+2026-12-04T15:54:56.771335554Z │    npm i @prisma/client@latest                          │
+2026-12-04T15:54:56.771336346Z └─────────────────────────────────────────────────────────┘
+2026-12-04T15:54:56.983128971Z [startup-sync] database schema is in sync; starting: sh -c nginx && pm2-runtime ecosystem.config.cjs
+2026-12-04T15:54:57.159472304Z 2026-12-04T15:54:57: PM2 log: Launching in no daemon mode
+2026-12-04T15:54:57.180473387Z 2026-12-04T15:54:57: PM2 log: App [backend:0] starting in -fork mode-
+2026-12-04T15:54:57.181529512Z 2026-12-04T15:54:57: PM2 log: App [frontend:1] starting in -fork mode-
+2026-12-04T15:54:57.184751429Z 2026-12-04T15:54:57: PM2 log: App [backend:0] online
+2026-12-04T15:54:57.186857429Z 2026-12-04T15:54:57: PM2 log: App [frontend:1] online
+2026-12-04T15:54:57.188112637Z 2026-12-04T15:54:57: PM2 log: App [orchestrator:2] starting in -fork mode-
+2026-12-04T15:54:57.189666304Z 2026-12-04T15:54:57: PM2 log: App [orchestrator:2] online
+2026-12-04T15:54:57.344598596Z ▲ Next.js 16.4.6
+2026-12-04T15:54:57.344637262Z - Local:         http://localhost:4200
+2026-12-04T15:54:57.344639512Z - Network:       http://172.20.0.6:4200
+2026-12-04T15:54:57.344640387Z ✓ Ready in 88ms
+2026-12-04T15:54:57.493022429Z ✓ Running next.config.js took 147ms

@@ -61,15 +61,16 @@ export class TikTokLocation {
 
 // TikTok only honors most of these settings on a DIRECT_POST. With
 // content_posting_method=UPLOAD the media lands in the user's TikTok inbox as a
-// draft: a photo draft keeps only the title / caption and the top-level
-// is_ai_generated, while a video draft keeps neither the caption nor any other
-// post_info setting. The remaining fields below are silently discarded.
+// draft: a photo draft keeps only the title / caption and the AI disclosure
+// (made_with_ai -> top-level is_aigc / is_ai_generated), while a video draft
+// keeps neither the caption nor any other post_info setting. The remaining
+// fields below are silently discarded.
 // duet / stitch are additionally video-only: TikTok's photo post_info has no
 // disable_duet or disable_stitch field.
 // music / location are TikTok Business only: the legacy TikTok provider ignores
 // them (its Content Posting API has no music_sound_info / location fields).
 // Required fields stay required for existing clients; optional enhancements
-// such as is_ai_generated are documented, not enforced.
+// such as made_with_ai are documented, not enforced.
 export class TikTokDto {
   @ValidateIf((p) => p.title)
   @MaxLength(90)
@@ -141,7 +142,7 @@ export class TikTokDto {
       'Ignored on video UPLOAD / drafts. ' +
       'Photo posts: sent as the top-level is_aigc on legacy TikTok and the top-level is_ai_generated on TikTok Business, for both DIRECT_POST and UPLOAD / draft.',
   })
-  is_ai_generated?: boolean;
+  made_with_ai?: boolean;
 
   @IsBoolean()
   @JSONSchema({

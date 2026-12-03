@@ -14,11 +14,12 @@ import zh from '@gitroom/react/translation/locales/zh/translation.json';
 import { FormProvider, useForm } from 'react-hook-form';
 
 /**
- * Ticket 09: one "Made with AI" control in the Instagram settings.
+ * Tickets 01 + 21: one "Made with AI" control (`made_with_ai`) in the
+ * Instagram settings.
  *
- * It is shared by image and video, hidden (but mounted, with its value kept)
- * on a Story, restored when switching back, and visible for Instagram
- * Standalone. The assertion reads the real form value, not component state.
+ * It is visible and operable on both feed posts and Stories (image/video), for
+ * both Instagram (Facebook Login) and Instagram Standalone, and preserves
+ * pre-upgrade `is_ai_generated` when `made_with_ai` is absent.
  */
 
 beforeAll(async () => {
@@ -92,22 +93,23 @@ afterEach(() => {
 });
 
 describe('Instagram "Made with AI" setting', () => {
-  it('restores the control and the selected value when switching back from Story', () => {
+  it('shows the control on both post and Story and preserves the selected value when switching', () => {
     const settings = renderSettings({ post_type: 'post' });
 
     settings.clickAi();
-    expect(settings.form().getValues('is_ai_generated')).toBe(true);
+    expect(settings.form().getValues('made_with_ai')).toBe(true);
+    expect(hiddenAiControl()).toBeNull();
 
     settings.setPostType('story');
-    expect(hiddenAiControl()).not.toBeNull();
-    expect(settings.form().getValues('is_ai_generated')).toBe(true);
+    expect(hiddenAiControl()).toBeNull();
+    expect(settings.form().getValues('made_with_ai')).toBe(true);
 
     settings.setPostType('post');
     expect(hiddenAiControl()).toBeNull();
-    expect(settings.form().getValues('is_ai_generated')).toBe(true);
+    expect(settings.form().getValues('made_with_ai')).toBe(true);
   });
 
-  it('shows the control for an Instagram Standalone post', () => {
+  it('shows and toggles the control for an Instagram Standalone post and Story', () => {
     const settings = renderSettings(
       { post_type: 'post' },
       'instagram-standalone'
@@ -117,16 +119,36 @@ describe('Instagram "Made with AI" setting', () => {
     expect(hiddenAiControl()).toBeNull();
 
     settings.clickAi();
-    expect(settings.form().getValues('is_ai_generated')).toBe(true);
+    expect(settings.form().getValues('made_with_ai')).toBe(true);
+
+    settings.setPostType('story');
+    expect(hiddenAiControl()).toBeNull();
+    expect(settings.form().getValues('made_with_ai')).toBe(true);
   });
 
-  it('hides the control on an Instagram Standalone Story too', () => {
-    const settings = renderSettings(
+  it('hydrates pre-upgrade is_ai_generated into made_with_ai on Story and lets made_with_ai take precedence', () => {
+    const legacy = renderSettings(
       { post_type: 'story', is_ai_generated: true },
       'instagram-standalone'
     );
 
-    expect(hiddenAiControl()).not.toBeNull();
-    expect(settings.form().getValues('is_ai_generated')).toBe(true);
+    expect(hiddenAiControl()).toBeNull();
+    expect(legacy.form().getValues('made_with_ai')).toBe(true);
+    expect(
+      screen.getByRole('checkbox', { checked: true }).getAttribute('name')
+    ).toBe('made_with_ai');
+
+    cleanup();
+
+    const overridden = renderSettings(
+      { post_type: 'post', made_with_ai: false, is_ai_generated: true },
+      'instagram'
+    );
+    expect(overridden.form().getValues('made_with_ai')).toBe(false);
+    expect(
+      screen
+        .getAllByRole('checkbox', { checked: false })
+        .some((el) => el.getAttribute('name') === 'made_with_ai')
+    ).toBe(true);
   });
 });

@@ -303,7 +303,7 @@ describe('OpenAI key configured', () => {
         'http://localhost:4200'
       );
       expect(runtime.nodeOptions[0].cors.credentials).toBe(credentials);
-      expect(runtime.adapterOptions).toEqual([{ model: 'gpt-4.1' }]);
+      expect(runtime.adapterOptions).toEqual([{ model: 'gpt-6.2-sol' }]);
       expect(mastraService.mastra).not.toHaveBeenCalled();
     }
   );
@@ -316,6 +316,6 @@ describe('OpenAI key configured', () => {
     expect(response.status).toBe(204);
     expect(mastraService.mastra).toHaveBeenCalledTimes(1);
     expect(runtime.nodeOptions[0].endpoint).toBe('/copilot/agent');
-    expect(runtime.adapterOptions).toEqual([{ model: 'gpt-4.1' }]);
+    expect(runtime.adapterOptions).toEqual([{ model: 'gpt-6.2-sol' }]);
   });
 });

@@ -75,8 +75,7 @@ If validation fails, the result contains output.errors describing what to fix; t
           const output = await this._postsService.updatePostSettings(
             organizationId,
             inputData.id,
-            settings,
-            'MCP'
+            settings
           );
 
           return { output };

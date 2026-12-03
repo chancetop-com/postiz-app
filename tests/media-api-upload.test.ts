@@ -177,6 +177,7 @@ describe('POST /media/upload-server', () => {
 
   it('rejects an image over the 10 MB cap before saving it', async () => {
     savedCalls.length = 0;
+    const before = filesUnder();
     const oversized = Buffer.concat([
       ONE_PIXEL_PNG,
       Buffer.alloc(10 * 1024 * 1024),
@@ -187,5 +188,6 @@ describe('POST /media/upload-server', () => {
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ message: 'File is too large.' });
     expect(savedCalls).toHaveLength(0);
+    expect(filesUnder()).toEqual(before);
   });
 });
