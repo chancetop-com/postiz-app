@@ -1,8 +1,13 @@
 'use client';
 import 'reflect-metadata';
-import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
+import {
+  type Attachment,
+  type Values,
+  useLaunchStore,
+  withChannelSettings,
+} from '@gitroom/frontend/components/new-launch/store';
 import dayjs from 'dayjs';
-import { FC, useEffect } from 'react';
+import { FC, useEffect, useState } from 'react';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { ManageModal } from '@gitroom/frontend/components/new-launch/manage.modal';
 import { Integrations } from '@gitroom/frontend/components/launches/calendar.context';
@@ -72,19 +77,31 @@ export const AddEditModal: FC<AddEditModalProps> = (props) => {
   return <AddEditModalInner {...props} />;
 };
 
+function editorSettings(
+  integration: Integrations,
+  settings: Record<string, any>
+) {
+  if (
+    integration.identifier !== 'browser-instagram' ||
+    !Array.isArray(settings?.altText)
+  )
+    return settings;
+  const { altText, ...rest } = settings;
+  return rest;
+}
+
 export const AddEditModalInner: FC<AddEditModalProps> = (props) => {
   const existingData = useExistingData();
   const modal = useModals();
   const toaster = useToaster();
   const t = useT();
-  const { addOrRemoveSelectedIntegration, selectedIntegrations, integrations } =
-    useLaunchStore(
-      useShallow((state) => ({
-        integrations: state.integrations,
-        selectedIntegrations: state.selectedIntegrations,
-        addOrRemoveSelectedIntegration: state.addOrRemoveSelectedIntegration,
-      }))
-    );
+  const [initialized, setInitialized] = useState(false);
+  const { addOrRemoveSelectedIntegration, integrations } = useLaunchStore(
+    useShallow((state) => ({
+      integrations: state.integrations,
+      addOrRemoveSelectedIntegration: state.addOrRemoveSelectedIntegration,
+    }))
+  );
 
   useEffect(() => {
     if (props?.set?.posts?.length) {
@@ -94,7 +111,10 @@ export const AddEditModalInner: FC<AddEditModalProps> = (props) => {
             (i) => i.id === post.integration.id
           );
           if (integration) {
-            addOrRemoveSelectedIntegration(integration, post.settings);
+            addOrRemoveSelectedIntegration(
+              integration,
+              editorSettings(integration, post.settings)
+            );
           }
         }
       }
@@ -115,7 +135,10 @@ export const AddEditModalInner: FC<AddEditModalProps> = (props) => {
         modal.closeAll();
         return;
       }
-      addOrRemoveSelectedIntegration(integration, existingData.settings);
+      addOrRemoveSelectedIntegration(
+        integration,
+        editorSettings(integration, existingData.settings)
+      );
 
       // the other channels the post was created with
       for (const sibling of existingData.siblings || []) {
@@ -123,7 +146,10 @@ export const AddEditModalInner: FC<AddEditModalProps> = (props) => {
           (i) => i.id === sibling.integration
         );
         if (siblingIntegration) {
-          addOrRemoveSelectedIntegration(siblingIntegration, sibling.settings);
+          addOrRemoveSelectedIntegration(
+            siblingIntegration,
+            editorSettings(siblingIntegration, sibling.settings)
+          );
         }
       }
     }
@@ -136,30 +162,83 @@ export const AddEditModalInner: FC<AddEditModalProps> = (props) => {
         }
       }
     }
+    setInitialized(true);
   }, []);
 
-  if (existingData.integration && selectedIntegrations.length === 0) {
-    return null;
-  }
-
+  if (!initialized) return null;
   return <AddEditModalInnerInner {...props} />;
 };
 
 // an existing post, as the values of the editor
 const postValues = (
-  posts: { id?: string; content: string; delay: number; image?: unknown }[]
-) =>
-  posts.map((post) => ({
-    delay: post.delay,
-    content: /<p[\s>]/i.test(post.content)
-      ? post.content
-      : post.content
-          .split('\n')
-          .map((line: string) => `<p>${line}</p>`)
-          .join(''),
-    id: post.id || makeId(10),
-    media: post.image as { id: string; path: string }[],
-  }));
+  posts: {
+    id?: string;
+    content: string;
+    delay?: number;
+    image?: unknown;
+    media?: unknown;
+  }[],
+  legacyAlt?: string[]
+): Values[] =>
+  posts.map((post, index) => {
+    const media = post.image ?? post.media;
+    return {
+      delay: post.delay || 0,
+      content: /<p[\s>]/i.test(post.content)
+        ? post.content
+        : post.content
+            .split('\n')
+            .map((line) => `<p>${line}</p>`)
+            .join(''),
+      id: post.id || makeId(10),
+      media: Array.isArray(media)
+        ? media.map((item: Attachment, i: number) =>
+            index === 0 && typeof legacyAlt?.[i] === 'string'
+              ? { ...item, alt: legacyAlt[i] }
+              : item
+          )
+        : [],
+    };
+  });
+
+function inheritsSharedRows(shared: Values[], rows: Values[]) {
+  return (
+    shared.length === rows.length &&
+    shared.every(
+      (row, i) =>
+        row.content === rows[i].content &&
+        row.delay === rows[i].delay &&
+        row.media.length === rows[i].media.length &&
+        row.media.every((media, j) => media.id === rows[i].media[j].id)
+    )
+  );
+}
+
+function restoreAttachmentSettings(
+  shared: Values[],
+  rows: Values[],
+  channel: string
+) {
+  return shared.map((row, i) => {
+    // The service may rewrite the saved caption (e.g. short links). Match
+    // attachments independently, preserving the order of duplicate images.
+    const savedById = new Map<string, Attachment[]>();
+    for (const saved of rows[i]?.media || []) {
+      const copies = savedById.get(saved.id) || [];
+      copies.push(saved);
+      savedById.set(saved.id, copies);
+    }
+    return {
+      ...row,
+      media: row.media.map((media) => {
+        const saved = savedById.get(media.id)?.shift();
+        return saved
+          ? withChannelSettings(media, channel, { ...media, ...saved })
+          : media;
+      }),
+    };
+  });
+}
 
 export const AddEditModalInnerInner: FC<AddEditModalProps> = (props) => {
   const existingData = useExistingData();
@@ -193,8 +272,16 @@ export const AddEditModalInnerInner: FC<AddEditModalProps> = (props) => {
 
   useEffect(() => {
     const channels = [existingData, ...(existingData.siblings || [])];
-    const defaults = channels.find((channel) => channel.draftEditor)
-      ?.draftEditor?.shared;
+    const savedPosts = props.set?.posts || [];
+    const defaults =
+      channels.find((channel) => channel.draftEditor)?.draftEditor?.shared ??
+      savedPosts.find((post: any) => post.draftEditor?.shared)?.draftEditor
+        .shared;
+    let shared = postValues(
+      [defaults, props.onlyValues, savedPosts[0]?.value].find(
+        (rows) => rows?.length
+      ) || [{ content: '', image: [] }]
+    ).map((row) => ({ ...row, id: makeId(10) }));
     if (existingData.integration) {
       if (existingData?.posts?.[0]?.intervalInDays) {
         setRepeater(existingData.posts[0].intervalInDays);
@@ -208,21 +295,27 @@ export const AddEditModalInnerInner: FC<AddEditModalProps> = (props) => {
       );
 
       for (const channel of channels) {
-        if (
-          !selectedIntegrations.some(
-            (p) => p.integration.id === channel.integration
-          )
-        )
-          continue;
+        const selected = selectedIntegrations.find(
+          (p) => p.integration.id === channel.integration
+        );
+        if (!selected) continue;
+        const legacyAlt =
+          selected.integration.identifier === 'browser-instagram' &&
+          Array.isArray(channel.settings?.altText)
+            ? (channel.settings.altText as string[])
+            : undefined;
         // A partially saved batch can have an older shared version on an unchecked
         // channel. Keep its effective content until the author elects to replace it.
+        const rows = postValues(channel.posts, legacyAlt);
         if (
           !channel.draftEditor ||
           channel.draftEditor.overridesShared ||
           JSON.stringify(channel.draftEditor.shared) !==
             JSON.stringify(defaults)
         ) {
-          addInternalValue(0, channel.integration, postValues(channel.posts));
+          addInternalValue(0, channel.integration, rows);
+        } else {
+          shared = restoreAttachmentSettings(shared, rows, channel.integration);
         }
         if (channel.integration !== existingData.integration) {
           setChannelDate(
@@ -234,47 +327,38 @@ export const AddEditModalInnerInner: FC<AddEditModalProps> = (props) => {
       setCurrent(existingData.integration);
     } else {
       setEditor('normal');
+      for (const post of savedPosts) {
+        const channel = selectedIntegrations.find(
+          (item) => item.integration.id === post.integration?.id
+        );
+        if (!channel) continue;
+        const rows = postValues(
+          post.value,
+          channel.integration.identifier === 'browser-instagram'
+            ? post.settings?.altText
+            : undefined
+        );
+        if (
+          post.draftEditor
+            ? post.draftEditor.overridesShared
+            : !inheritsSharedRows(shared, rows)
+        ) {
+          addInternalValue(0, channel.integration.id, rows);
+        } else {
+          shared = restoreAttachmentSettings(
+            shared,
+            rows,
+            channel.integration.id
+          );
+        }
+      }
     }
 
     if (props.focusedChannel) {
       setCurrent(props.focusedChannel);
     }
 
-    addGlobalValue(
-      0,
-      defaults
-        ? postValues(defaults.map((row) => ({ ...row, id: undefined })))
-        : props.onlyValues?.length
-        ? props.onlyValues.map((p) => ({
-            content: /<p[\s>]/i.test(p.content)
-              ? p.content
-              : p.content
-                  .split('\n')
-                  .map((line: string) => `<p>${line}</p>`)
-                  .join(''),
-            id: makeId(10),
-            media: p.image || [],
-          }))
-        : props.set?.posts?.length
-        ? props.set.posts[0].value.map((p: any) => ({
-            id: makeId(10),
-            content: /<p[\s>]/i.test(p.content)
-              ? p.content
-              : p.content
-                  .split('\n')
-                  .map((line: string) => `<p>${line}</p>`)
-                  .join(''),
-            // @ts-ignore
-            media: p.media,
-          }))
-        : [
-            {
-              content: '',
-              id: makeId(10),
-              media: [],
-            },
-          ]
-    );
+    addGlobalValue(0, shared);
 
     return () => {
       reset();
@@ -287,9 +371,7 @@ export const AddEditModalInnerInner: FC<AddEditModalProps> = (props) => {
 
   return (
     <>
-      <style>
-        {`#support-discord {display: none !important;}`}
-      </style>
+      <style>{`#support-discord {display: none !important;}`}</style>
       <ManageModal {...props} />
     </>
   );

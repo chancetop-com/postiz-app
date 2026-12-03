@@ -11,7 +11,7 @@ import React, {
 import { useForm, useWatch, FormProvider } from 'react-hook-form';
 import { IsOptional } from 'class-validator';
 import { classValidatorResolver } from '@hookform/resolvers/class-validator';
-import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
+import { channelValues, useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
 import { useShallow } from 'zustand/react/shallow';
 import { GeneralPreviewComponent } from '@gitroom/frontend/components/launches/general.preview.component';
 import { IntegrationContext } from '@gitroom/frontend/components/launches/helpers/use.integration';
@@ -176,8 +176,8 @@ export const withProvider = function <T extends object>(params: {
         return internal.integrationValue;
       }
 
-      return global;
-    }, [internal, global, isGlobal]);
+      return channelValues(global, props.id);
+    }, [internal, global, props.id]);
 
     const form = useForm({
       resolver: classValidatorResolver(dto || Empty),

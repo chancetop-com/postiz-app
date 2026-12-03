@@ -7,11 +7,55 @@ import { createRef, RefObject } from 'react';
 import { PostComment } from '@gitroom/frontend/components/new-launch/providers/post-comment.enum';
 import { newDayjs } from '@gitroom/frontend/components/layout/set.timezone';
 
-interface Values {
+interface AttachmentSettings {
+  alt?: string;
+  thumbnail?: string;
+  thumbnailTimestamp?: number | null;
+}
+
+export interface Attachment extends AttachmentSettings {
+  id: string;
+  path: string;
+  channelSettings?: Record<string, AttachmentSettings>;
+}
+
+export interface Values {
   id: string;
   content: string;
   delay: number;
-  media: { id: string; path: string; thumbnail?: string }[];
+  media: Attachment[];
+}
+
+// Keep overrides on the attachment itself so moving or removing one occurrence
+// of a repeated library image also moves or removes its own settings.
+export function channelValues(rows: Values[], channel: string): Values[] {
+  return rows.map((row) => ({
+    ...row,
+    media: (row.media || []).map(({ channelSettings, ...media }) => ({
+      ...media,
+      ...channelSettings?.[channel],
+    })),
+  }));
+}
+
+export function withChannelSettings(
+  shared: Attachment,
+  channel: string,
+  edited: AttachmentSettings
+): Attachment {
+  const settings: AttachmentSettings = {};
+  if ((edited.alt || '') !== (shared.alt || ''))
+    settings.alt = edited.alt || '';
+  if ((edited.thumbnail || '') !== (shared.thumbnail || ''))
+    settings.thumbnail = edited.thumbnail || '';
+  if (
+    (edited.thumbnailTimestamp ?? null) !== (shared.thumbnailTimestamp ?? null)
+  )
+    settings.thumbnailTimestamp = edited.thumbnailTimestamp ?? null;
+  const channels = { ...shared.channelSettings };
+  if (Object.keys(settings).length) channels[channel] = settings;
+  else delete channels[channel];
+  return { ...shared, channelSettings: channels };
 }
 
 export interface Internal {
@@ -328,7 +372,7 @@ export const useLaunchStore = create<StoreState>()((set) => ({
           ...state.internal,
           {
             integration: integration.integration,
-            integrationValue: state.global.slice(0).map((p) => p),
+            integrationValue: channelValues(state.global, integrationId),
           },
         ],
       };
@@ -377,7 +421,10 @@ export const useLaunchStore = create<StoreState>()((set) => ({
           if (item.integration.id === integrationId) {
             const targetIndex = direction === 'up' ? index - 1 : index + 1;
 
-            if (targetIndex < 0 || targetIndex >= item.integrationValue.length) {
+            if (
+              targetIndex < 0 ||
+              targetIndex >= item.integrationValue.length
+            ) {
               return item;
             }
 

@@ -98,6 +98,11 @@ it('shows an original link only on official calendar cards and allows removing a
   const open = '[data-tooltip-content="Open Post"]';
   const remove = '[data-tooltip-content="Delete Post"]';
   const browser = renderCard(card('Browser post', 'browser-tiktok'));
+  expect(browser.getByAltText('TikTok').getAttribute('src')).toBe(
+    '/icons/platforms/tiktok.png'
+  );
+  expect(browser.getByRole('img', { name: 'TikTok (Web)' })).toBeTruthy();
+  expect(browser.queryByText('TikTok')).toBeNull();
   expect(browser.container.querySelector(open)).toBeNull();
   expect(browser.container.querySelector(remove)).toBeTruthy();
   browser.unmount();

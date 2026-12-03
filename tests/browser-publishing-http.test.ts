@@ -303,7 +303,7 @@ describe.skipIf(!url)('browser publishing API', () => {
       'Brand · Instagram',
       'Brand · Rednote',
       'Brand · TikTok',
-      'Brand · Xiaohongshu',
+      'Brand · 小红书',
     ]);
     const renamed = await request('PUT', ops + '/bindings', {
       ...profile,
@@ -342,10 +342,15 @@ describe.skipIf(!url)('browser publishing API', () => {
       provider: 'bitbrowser',
       profileId: 'w-discovery',
       name: 'Brand',
-      platforms: ['tiktok'],
+      platforms: ['tiktok', 'xiaohongshu'],
     };
     await request('PUT', ops, { merchantId, enabled: true });
-    await request('PUT', ops + '/bindings', profile);
+    const bound = await request('PUT', ops + '/bindings', profile);
+    const domestic = bound.body.channels.find((c: any) => c.providerIdentifier === 'browser-xiaohongshu');
+    await db.integration.update({
+      where: { id: domestic.id },
+      data: { name: 'Brand · Xiaohongshu' },
+    });
     vi.stubEnv('BROWSER_PUBLISHING_DISCOVERY', 'false');
     expect(
       (await request('GET', '/integrations/list')).body.integrations.map(
@@ -368,6 +373,7 @@ describe.skipIf(!url)('browser publishing API', () => {
             identifier: 'browser-tiktok',
             browserPublishing: true,
           }),
+          expect.objectContaining({ id: domestic.id, name: 'Brand · 小红书' }),
           expect.objectContaining({ id: official.id }),
         ])
       );
@@ -845,6 +851,15 @@ describe.skipIf(!url)('browser publishing API', () => {
       expect(
         (await validate(root + organizationId + '/unattached.jpg')).errors
       ).toMatch(/cover/i);
+      const frameA = root + organizationId + '/frame-a.png';
+      const frameB = root + organizationId + '/frame-b.png';
+      await db.media.createMany({ data: [frameA, frameB].map((path) => ({
+        organizationId, path, name: 'Frame', type: 'image',
+      })) });
+      await db.media.update({ where: { id: clip.id }, data: { thumbnail: frameB } });
+      for (const frame of [frameA, frameB]) {
+        expect(await validate(frame)).toMatchObject({ valid: true, errors: true });
+      }
       for (const outside of [
         root + otherOrg + '/another.jpg',
         'https://other.example.test/unrelated.jpg',
@@ -1019,6 +1034,9 @@ describe.skipIf(!url)('browser publishing API', () => {
         activities: {
           searchForMissingThreeHoursPosts:
             activity.searchForMissingThreeHoursPosts.bind(activity),
+          sendBrowserPublicationEmail:
+            activity.sendBrowserPublicationEmail.bind(activity),
+          sendWebhooks: activity.sendWebhooks.bind(activity),
           browserSchedule: activity.browserSchedule.bind(activity),
           browserTiming: activity.browserTiming.bind(activity),
           browserPrepare: activity.browserPrepare.bind(activity),
@@ -2856,6 +2874,144 @@ describe.skipIf(!url)('browser publishing API', () => {
     },
     90000
   );
+
+  it('records terminal notices once and delivers an occurrence snapshot with a usable URL', async () => {
+    const previewBase = process.env.FRONTEND_URL + '/p/';
+    await request('PUT', ops, { merchantId, enabled: true });
+    const bound = await request('PUT', ops + '/bindings', {
+      provider: 'bitbrowser',
+      profileId: randomUUID(),
+      name: 'Notice test',
+      platforms: ['xiaohongshu'],
+    });
+    const integrationId = bound.body.channels[0].id;
+    await db.integration.update({
+      where: { id: integrationId },
+      data: { name: 'Notice test · Xiaohongshu' },
+    });
+    const runs = app.get(BrowserOccurrenceRepository);
+    const service = app.get(BrowserPublishingService);
+    for (const outcome of [
+      'published',
+      'failed',
+      'timed_out',
+      'prepared',
+      'unknown',
+    ] as const) {
+      const workflowId = randomUUID();
+      const post = await db.post.create({
+        data: {
+          organizationId,
+          integrationId,
+          group: randomUUID(),
+          state: 'QUEUE',
+          content: 'original content',
+          publishDate: new Date(),
+          browserWorkflowId: workflowId,
+          intervalInDays: outcome === 'published' ? 2 : null,
+        },
+      });
+      const ref = { workflowId, organizationId, postId: post.id };
+      const dueAt = new Date();
+      await db.browserPostOccurrence.create({
+        data: { workflowId, postId: post.id, dueAt },
+      });
+      await Promise.all([runs.settle(ref, outcome), runs.settle(ref, outcome)]);
+      if (outcome === 'unknown') {
+        await runs.settle(ref, 'published', {
+          reviewerId: actors.member,
+          url: 'https://example.test/p/original',
+        });
+      }
+      const link =
+        outcome === 'unknown'
+          ? 'https://example.test/p/original'
+          : previewBase + post.id;
+      const inbox = await db.notifications.findMany({
+        where: { organizationId, link },
+      });
+      const delivery = await db.browserPublicationDelivery.findUnique({
+        where: { workflowId },
+      });
+      if (outcome === 'prepared') {
+        expect(inbox).toHaveLength(0);
+        expect(delivery).toBeNull();
+        continue;
+      }
+      expect(inbox).toHaveLength(1);
+      expect(inbox[0].content).toContain(link);
+      expect(inbox[0].content).toContain('Notice test · 小红书');
+      if (outcome === 'published')
+        expect(inbox[0].content).toContain('Open the Postiz preview');
+      expect(delivery!.payload).toMatchObject(
+        outcome === 'published' || outcome === 'unknown'
+          ? {
+              type: 'success',
+              webhookPost: {
+                id: post.id,
+                publishDate: dueAt.toISOString(),
+                state: 'PUBLISHED',
+                releaseURL: link,
+                content: 'original content',
+                integration: {
+                  id: integrationId,
+                  providerIdentifier: 'browser-xiaohongshu',
+                  name: 'Notice test · 小红书',
+                },
+              },
+            }
+          : { type: 'fail' }
+      );
+      if (outcome === 'failed' || outcome === 'timed_out')
+        expect(delivery!.payload).not.toHaveProperty('webhookPost');
+      const start = vi.fn().mockResolvedValue({});
+      const temporalClient = app.get(TemporalService).client;
+      const client = vi
+        .spyOn(temporalClient, 'getRawClient')
+        .mockReturnValue({ workflow: { start } } as any);
+      try {
+        await service.dispatchNotifications(organizationId, workflowId);
+        await service.dispatchNotifications(organizationId, workflowId);
+        expect(start).toHaveBeenCalledTimes(1);
+        expect(start).toHaveBeenCalledWith(
+          'browserPublicationNotificationWorkflow',
+          expect.objectContaining({
+            workflowId: 'browser_notice_' + workflowId,
+            args: [organizationId, workflowId, delivery!.payload],
+          })
+        );
+      } finally {
+        client.mockRestore();
+      }
+    }
+    const workflowId = randomUUID();
+    const post = await db.post.create({
+      data: {
+        organizationId,
+        integrationId,
+        group: randomUUID(),
+        state: 'QUEUE',
+        content: 'Revoked',
+        publishDate: new Date(),
+        browserWorkflowId: workflowId,
+      },
+    });
+    const pending = vi.spyOn(service, 'dispatchNotifications').mockResolvedValue();
+    try {
+      await service.unbind(organizationId, bound.body.id);
+      const notice = await db.browserPublicationDelivery.findUniqueOrThrow({ where: { workflowId } });
+      expect(notice.payload).toMatchObject({
+        type: 'fail', subject: "We couldn't publish your post on Notice test · 小红书",
+      });
+    } finally {
+      pending.mockRestore();
+    }
+    expect(
+      await db.notifications.count({
+        where: { organizationId, link: previewBase + post.id },
+      })
+    ).toBe(1);
+  });
 
   it('keeps a prepared occurrence editable until the approved 09:50 upload, including cancellation and rescheduling', async () => {
     const fixtureEnv = {

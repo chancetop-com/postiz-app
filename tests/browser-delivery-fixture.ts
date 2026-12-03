@@ -14,7 +14,8 @@ export async function deliveryFixture(postizUrl: string, fault?: ReportFault) {
   const cli = join(dir, 'paired fixture');
   const clientId = randomUUID();
   const secret = randomBytes(32);
-  const clientsFile = join(dir, 'clients.json');
+  const deviceId = randomUUID();
+  let sessionToken: string;
   const alias = randomUUID();
   const loginRequiredAlias = randomUUID();
   const processes: ChildProcess[] = [];
@@ -54,7 +55,9 @@ export async function deliveryFixture(postizUrl: string, fault?: ReportFault) {
       ':'
     ),
     GATEWAY_DATABASE_URL: process.env.BROWSER_TRACER_GATEWAY_DB!,
-    GATEWAY_CLIENTS_FILE: clientsFile,
+    GATEWAY_AUTH_SECRET_KEY: secret.toString('base64'),
+    GATEWAY_AUTH_CLIENT_ID: clientId,
+    SAU_DEVICE_ID: deviceId,
     SAU_CLIENT_ID: clientId,
     SAU_CLIENT_SECRET: secret.toString('base64'),
     POSTIZ_INTERNAL_URL: postizUrl,
@@ -71,6 +74,27 @@ export async function deliveryFixture(postizUrl: string, fault?: ReportFault) {
         }
       : {}),
   };
+  const api = async (path: string, body?: unknown, desktop = false) => {
+    const url = new URL(path, desktop ? desktopGateway : gateway);
+    const payload = body === undefined ? undefined : JSON.stringify(body);
+    const method = payload === undefined ? 'GET' : 'POST';
+    const headers: Record<string, string> = {
+      'content-type': 'application/json',
+    };
+    if (desktop) {
+      const timestamp = Date.now().toString();
+      const lines = [method, url.hostname, url.pathname, timestamp];
+      if (payload !== undefined) lines.push(payload);
+      if (sessionToken) headers['x-session-token'] = sessionToken;
+      headers['x-client-id'] = clientId;
+      headers['x-timestamp'] = timestamp;
+      headers['x-hmac'] = createHmac('sha256', secret)
+        .update(lines.join('\n'))
+        .digest('base64');
+    }
+    const r = await fetch(url, { method, headers, body: payload });
+    return { status: r.status, data: await r.json() };
+  };
   async function stop() {
     await writeFile(join(dir, 'release'), '');
     for (const proc of processes.reverse()) {
@@ -85,18 +109,6 @@ export async function deliveryFixture(postizUrl: string, fault?: ReportFault) {
     await rm(dir, { recursive: true, force: true });
   }
   try {
-    await writeFile(
-      clientsFile,
-      JSON.stringify({
-        [clientId]: {
-          id: clientId,
-          secret_key: env.SAU_CLIENT_SECRET,
-          platform: 'macos-arm64',
-          active: true,
-        },
-      }),
-      { mode: 0o600 }
-    );
     await writeFile(
       cli,
       `#!${python}
@@ -150,7 +162,7 @@ else:
     execFileSync(python, ['-m', 'sau_gateway', 'migrate'], { env, cwd: dir });
     const launch = (args: string[]) => {
       const proc = spawn(python, ['-m', ...args], {
-        env,
+        env: { ...env, ...(sessionToken && { SAU_SESSION_TOKEN: sessionToken }) },
         cwd: dir,
         stdio: ['ignore', 'ignore', 'pipe'],
       });
@@ -174,6 +186,10 @@ else:
       async () => (await fetch(desktopGateway + '/health-check')).ok
     );
     await eventually(async () => (await fetch(gateway + '/health-check')).ok);
+    const auth = await api('/session', { device_id: deviceId, version: 'fixture' }, true);
+    if (auth.status !== 201 || !auth.data.token)
+      throw new Error('Gateway did not create the fixture session');
+    sessionToken = auth.data.token;
     return {
       gateway,
       alias,
@@ -197,26 +213,7 @@ else:
           .split('\n')
           .filter(Boolean)
           .map((line) => JSON.parse(line) as string[]),
-      api: async (path: string, body?: unknown, desktop = false) => {
-        const url = new URL(path, desktop ? desktopGateway : gateway);
-        const payload = body === undefined ? undefined : JSON.stringify(body);
-        const method = payload === undefined ? 'GET' : 'POST';
-        const headers: Record<string, string> = {
-          'content-type': 'application/json',
-        };
-        if (desktop) {
-          const timestamp = Date.now().toString();
-          const lines = [method, url.hostname, url.pathname, timestamp];
-          if (payload !== undefined) lines.push(payload);
-          headers['x-client-id'] = clientId;
-          headers['x-timestamp'] = timestamp;
-          headers['x-hmac'] = createHmac('sha256', secret)
-            .update(lines.join('\n'))
-            .digest('base64');
-        }
-        const r = await fetch(url, { method, headers, body: payload });
-        return { status: r.status, data: await r.json() };
-      },
+      api,
     };
   } catch (e) {
     await stop();

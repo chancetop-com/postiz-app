@@ -1,3 +1,4 @@
+import { browserPlatformPicture } from '@gitroom/helpers/utils/browser-publishing';
 import {
   Body,
   Controller,
@@ -136,7 +137,10 @@ export class IntegrationsController {
             disabled: p.disabled,
             editor: p.browserBindingId ? 'normal' : findIntegration.editor,
             stripLinks: !!findIntegration?.stripLinks?.(),
-            picture: p.picture || '/no-picture.jpg',
+            picture:
+              browserPlatformPicture(p.providerIdentifier) ||
+              p.picture ||
+              '/no-picture.jpg',
             identifier: p.providerIdentifier,
             inBetweenSteps: p.inBetweenSteps,
             refreshNeeded: p.refreshNeeded,

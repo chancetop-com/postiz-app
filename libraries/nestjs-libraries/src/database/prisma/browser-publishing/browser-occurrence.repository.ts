@@ -1,3 +1,4 @@
+import { recordPublicationNotices } from './publication-notice';
 import { isBrowserProvider } from '@gitroom/helpers/utils/browser-publishing';
 import { randomUUID } from 'node:crypto';
 import { occurrenceTiming, type BrowserTiming } from './timing';
@@ -280,6 +281,7 @@ export class BrowserOccurrenceRepository {
         status: true,
         resultDeadlineAt: true,
         reviewEmailPending: true,
+        settledAt: true,
         reason: true,
         post: { select: { browserWorkflowId: true, deletedAt: true } },
       },
@@ -404,6 +406,19 @@ export class BrowserOccurrenceRepository {
           data: { organizationId: ref.organizationId, content: message },
         });
         return message;
+      }
+      if (outcome !== 'prepared') {
+        await recordPublicationNotices(tx, [
+          {
+            ...ref,
+            outcome,
+            content: post.content,
+            dueAt: run.dueAt,
+            channel: post.integration,
+            reason: evidence.reason,
+            url: evidence.url,
+          },
+        ]);
       }
       const repeat = outcome === 'published' && Number(post.intervalInDays) > 0;
       const nextWorkflowId = repeat ? 'post_' + randomUUID() : null;

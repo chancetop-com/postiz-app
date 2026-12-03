@@ -1,7 +1,12 @@
 'use client';
 
 import { BrowserReviewForm } from './browser-review';
-import { isBrowserChannel } from '@gitroom/helpers/utils/browser-publishing';
+import {
+  browserPlatform,
+  browserPlatforms,
+  browserPlatformPicture,
+  isBrowserChannel,
+} from '@gitroom/helpers/utils/browser-publishing';
 import React, {
   FC,
   Fragment,
@@ -1266,6 +1271,7 @@ const CalendarItem: FC<{
     });
   }
   const brandMark = isBrandMark(post.integration?.providerIdentifier);
+  const webPlatform = browserPlatform(post.integration?.providerIdentifier);
   const showCreationMethodBadge =
     user?.impersonate &&
     post.creationMethod &&
@@ -1327,10 +1333,16 @@ const CalendarItem: FC<{
           ✓
         </div>
       )}
-      {publishing && (
-        <span>{t('publishing', 'Publishing')}</span>
+      {publishing && <span>{t('publishing', 'Publishing')}</span>}
+      {needsReview && (
+        <button
+          type="button"
+          onClick={openReview}
+          className="underline text-start"
+        >
+          {t('browser_needs_review', 'Needs review')}
+        </button>
       )}
-      {needsReview && <button type="button" onClick={openReview} className="underline text-start">{t('browser_needs_review','Needs review')}</button>}
       {post.browserStatus === 'prepared' && (
         <span>{t('browser_prepared', 'Prepared without publishing')}</span>
       )}
@@ -1447,7 +1459,7 @@ const CalendarItem: FC<{
           'relative',
           display === 'month' &&
             'mobile:p-[4px] mobile:rounded-[10px] mobile:justify-center',
-          isBeforeNow && !brandMark && '!grayscale'
+          isBeforeNow && !brandMark && !webPlatform && '!grayscale'
         )}
       >
         {/* a past post is grayed out as a whole, a brand mark can't be: its
@@ -1466,7 +1478,15 @@ const CalendarItem: FC<{
               'w-[20px] h-[20px] rounded-[8px]',
               isBeforeNow && brandMark && '!grayscale'
             )}
-            src={post.integration.picture! || '/no-picture.jpg'}
+            alt={webPlatform ? browserPlatforms[webPlatform] : ''}
+            title={
+              webPlatform ? browserPlatforms[webPlatform] + ' (Web)' : undefined
+            }
+            src={
+              browserPlatformPicture(post.integration.providerIdentifier) ||
+              post.integration.picture ||
+              '/no-picture.jpg'
+            }
           />
           <PlatformIcon
             identifier={post.integration?.providerIdentifier}

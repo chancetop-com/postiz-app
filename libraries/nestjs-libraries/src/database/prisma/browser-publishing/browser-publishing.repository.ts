@@ -1,9 +1,10 @@
+import { recordPublicationNotices } from './publication-notice';
 import type { BrowserOccurrenceRef } from './occurrence';
 import { revokedBrowserChannel, revokedReasonCode } from './occurrence';
 import { randomUUID } from 'node:crypto';
 import {
   BrowserProfileInput,
-  browserPlatforms,
+  browserChannelName,
 } from '@gitroom/helpers/utils/browser-publishing';
 import {
   ConflictException,
@@ -36,7 +37,9 @@ export class BrowserPublishingRepository {
     const error = JSON.stringify({
       cause: { type: 'bad_body', failure: { message: revokedBrowserChannel } },
     });
-    await tx.$executeRaw`
+    const revoked = await tx.$queryRaw<
+      { workflowId: string; postId: string; dueAt: Date }[]
+    >`
       WITH revoked AS (
         UPDATE "Post" p SET state='ERROR', error=${error}, "updatedAt"=now(), "browserLocked"=false,
           "browserWorkflowId"=coalesce(p."browserWorkflowId", 'post_' || p.id)
@@ -58,7 +61,45 @@ export class BrowserPublishingRepository {
       ON CONFLICT ("workflowId") DO UPDATE SET status='failed', "settledAt"=now(), reason=EXCLUDED.reason,
         "revocationPending"="BrowserPostOccurrence".status IN ('needs_review','unknown')
       WHERE "BrowserPostOccurrence".status IN ('pending','needs_review','unknown')
-        AND "BrowserPostOccurrence"."startedAt" IS NULL AND "BrowserPostOccurrence"."reviewedAt" IS NULL`;
+        AND "BrowserPostOccurrence"."startedAt" IS NULL AND "BrowserPostOccurrence"."reviewedAt" IS NULL RETURNING "workflowId", "postId", "dueAt"`;
+    if (!revoked.length) return;
+    const posts = await tx.post.findMany({
+      where: { id: { in: revoked.map((run) => run.postId) } },
+      select: {
+        id: true,
+        content: true,
+        integration: {
+          select: { id: true, name: true, providerIdentifier: true, picture: true, type: true, browserBinding: { select: { name: true } } },
+        },
+      },
+    });
+    const byId = new Map(posts.map((post) => [post.id, post]));
+    await recordPublicationNotices(
+      tx,
+      revoked.map((run) => {
+        const post = byId.get(run.postId)!;
+        return {
+          ...run,
+          organizationId,
+          outcome: 'failed',
+          reason: revokedReasonCode,
+          content: post.content,
+          channel: post.integration,
+        };
+      })
+    );
+  }
+
+  pendingDeliveries(organizationId?: string, workflowId?: string) {
+    return this.db.browserPublicationDelivery.findMany({
+      where: { organizationId, workflowId },
+      orderBy: { workflowId: 'asc' },
+      take: 100,
+    });
+  }
+
+  acknowledgeDelivery(workflowId: string) {
+    return this.db.browserPublicationDelivery.deleteMany({ where: { workflowId } });
   }
 
   // A reviewed claim no longer has a polling workflow. Keep its callback
@@ -148,7 +189,7 @@ export class BrowserPublishingRepository {
       const channels = [];
       for (const platform of input.platforms) {
         const identifier = 'browser-' + platform;
-        const data = { name: name + ' · ' + browserPlatforms[platform] };
+        const data = { name: browserChannelName(name, platform) };
         const channel = existing.find(
           (row) => row.providerIdentifier === identifier
         );

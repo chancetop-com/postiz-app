@@ -1,11 +1,13 @@
 import {
   condition,
+  patched,
+  workflowInfo,
   continueAsNew,
   proxyActivities,
   setHandler,
   sleep,
 } from '@temporalio/workflow';
-import { Email, emailSignal } from '@gitroom/orchestrator/signals/email.signal';
+import { Email, emailSignal } from '../signals/email.signal';
 import { EmailActivity } from '@gitroom/orchestrator/activities/email.activity';
 
 const { getUserOrgs, sendEmailAsync } = proxyActivities<EmailActivity>({
@@ -27,7 +29,13 @@ export async function digestEmailWorkflow({
   queue?: Email[];
 }) {
   setHandler(emailSignal, (data) => {
-    queue.push(...data);
+    for (const email of data) {
+      if (
+        !email.eventId ||
+        !queue.some((item) => item.eventId === email.eventId)
+      )
+        queue.push(email);
+    }
   });
 
   while (true) {
@@ -59,7 +67,11 @@ export async function digestEmailWorkflow({
           ? toSend[0].title
           : `[Postiz] Your latest notifications`,
         toSend.map((p) => p.message).join('<br/>'),
-        'bottom'
+        'bottom',
+        undefined,
+        patched('digest-recipient-delivery-id')
+          ? `digest_${workflowInfo().runId}_${user.user.id}`
+          : undefined
       );
     }
 

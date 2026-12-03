@@ -1,3 +1,4 @@
+import { escape } from 'lodash';
 import { Injectable } from '@nestjs/common';
 import { EmailInterface } from '@gitroom/nestjs-libraries/emails/email.interface';
 import { ResendProvider } from '@gitroom/nestjs-libraries/emails/resend.provider';
@@ -112,7 +113,7 @@ export class EmailService {
                 margin-bottom: 1.5rem;
                 text-align: left;
                 color: #1f2937;
-            ">${subject}</h1>
+            ">${escape(subject)}</h1>
             
             <div style="
                 margin-bottom: 2rem;

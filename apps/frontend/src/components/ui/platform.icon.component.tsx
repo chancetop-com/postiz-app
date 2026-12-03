@@ -1,4 +1,4 @@
-import { isBrowserChannel } from '@gitroom/helpers/utils/browser-publishing';
+import { browserPlatform, browserPlatforms } from '@gitroom/helpers/utils/browser-publishing';
 import { FiGlobe } from '@meronex/icons/fi';
 import { FC } from 'react';
 import clsx from 'clsx';
@@ -79,10 +79,12 @@ export const PlatformIcon: FC<{
 }) => {
   const mark = brandMarks[identifier || ''];
 
-  if (isBrowserChannel(identifier)) {
+  const webPlatform = browserPlatform(identifier);
+  if (webPlatform) {
     return (
       <FiGlobe
-        aria-label={identifier}
+        aria-label={browserPlatforms[webPlatform] + ' (Web)'}
+        role="img"
         width={size}
         height={size}
         className={clsx('bg-newBgColorInner', iconClassName, className)}

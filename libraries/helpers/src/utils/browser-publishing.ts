@@ -32,12 +32,27 @@ export function browserMediaRole(media: {
 
 export const browserPlatforms = {
   rednote: 'Rednote',
-  xiaohongshu: 'Xiaohongshu',
+  xiaohongshu: '小红书',
   tiktok: 'TikTok',
   instagram: 'Instagram',
 } as const;
 
 export type BrowserPlatform = keyof typeof browserPlatforms;
+
+export function browserChannelName(profileName: string, platform: BrowserPlatform) {
+  return profileName + ' · ' + browserPlatforms[platform];
+}
+
+export function browserIntegrationName(channel: {
+  name: string;
+  providerIdentifier: string;
+  browserBinding?: { name: string } | null;
+}) {
+  const platform = browserPlatform(channel.providerIdentifier);
+  return channel.browserBinding && platform
+    ? browserChannelName(channel.browserBinding.name, platform)
+    : channel.name;
+}
 
 export function isBrowserPlatform(value: unknown): value is BrowserPlatform {
   return (
@@ -47,10 +62,17 @@ export function isBrowserPlatform(value: unknown): value is BrowserPlatform {
 }
 
 export function isBrowserChannel(identifier?: string) {
-  return (
-    !!identifier?.startsWith('browser-') &&
-    isBrowserPlatform(identifier.slice(8))
-  );
+  return !!browserPlatform(identifier);
+}
+
+export function browserPlatform(identifier?: string) {
+  const platform = identifier?.startsWith('browser-') && identifier.slice(8);
+  return isBrowserPlatform(platform) ? platform : undefined;
+}
+
+export function browserPlatformPicture(identifier?: string) {
+  const platform = browserPlatform(identifier);
+  return platform && '/icons/platforms/' + platform + '.png';
 }
 
 export type BrowserProvider = 'bitbrowser' | 'adspower' | 'local-chrome';

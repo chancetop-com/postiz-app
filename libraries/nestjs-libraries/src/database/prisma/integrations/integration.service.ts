@@ -1,3 +1,4 @@
+import { browserIntegrationName } from '@gitroom/helpers/utils/browser-publishing';
 import {
   forwardRef,
   HttpException,
@@ -235,11 +236,15 @@ export class IntegrationService {
     return this._integrationRepository.updateOnCustomerName(org, id, name);
   }
 
-  getIntegrationsList(org: string, discoverBrowser = false) {
-    return this._integrationRepository.getIntegrationsList(
+  async getIntegrationsList(org: string, discoverBrowser = false) {
+    const channels = await this._integrationRepository.getIntegrationsList(
       org,
       discoverBrowser
     );
+    return channels.map((channel) => ({
+      ...channel,
+      name: browserIntegrationName(channel),
+    }));
   }
 
   getChannelHealth(org: string, includeDeleted = false) {

@@ -1,12 +1,19 @@
 'use client';
 
-import { FC, useCallback } from 'react';
+import { FC, useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
+import {
+  channelValues,
+  useLaunchStore,
+  withChannelSettings,
+} from '@gitroom/frontend/components/new-launch/store';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { useMediaDirectory } from '@gitroom/react/helpers/use.media.directory';
-import { hasExtension } from '@gitroom/helpers/utils/has.extension';
+import {
+  browserMediaRole,
+  isBrowserChannel,
+} from '@gitroom/helpers/utils/browser-publishing';
 import { VideoFrame } from '@gitroom/react/helpers/video.frame';
 import { MediaSettingsIcon } from '@gitroom/frontend/components/ui/icons';
 import { MediaComponentInner } from '@gitroom/frontend/components/launches/helpers/media.settings.component';
@@ -14,18 +21,23 @@ import { MediaComponentInner } from '@gitroom/frontend/components/launches/helpe
 // the values the editor lets the user change: the global ones, or the ones
 // of a channel that was customized
 export const useMediaSettingsValues = () => {
-  return useLaunchStore(
-    useShallow((state) => {
-      const internal = state.internal.find(
-        (p) => p.integration.id === state.current
-      );
-      if (internal) {
-        return internal.integrationValue;
-      }
-
-      return state.current === 'global' ? state.global : [];
-    })
+  const { current, global, internal, browser } = useLaunchStore(
+    useShallow((state) => ({
+      current: state.current,
+      global: state.global,
+      internal: state.internal.find((p) => p.integration.id === state.current),
+      browser: isBrowserChannel(
+        state.selectedIntegrations.find(
+          (item) => item.integration.id === state.current
+        )?.integration.identifier
+      ),
+    }))
   );
+  return useMemo(() => {
+    if (internal) return internal.integrationValue;
+    if (current === 'global') return global;
+    return browser ? channelValues(global, current) : [];
+  }, [current, global, internal, browser]);
 };
 
 export const MediaSettingsSection: FC = () => {
@@ -33,41 +45,65 @@ export const MediaSettingsSection: FC = () => {
   const modals = useModals();
   const mediaDirectory = useMediaDirectory();
   const values = useMediaSettingsValues();
-  const { current, internal, setGlobalValueMedia, setInternalValueMedia } =
-    useLaunchStore(
-      useShallow((state) => ({
-        current: state.current,
-        internal: state.internal.find(
-          (p) => p.integration.id === state.current
-        ),
-        setGlobalValueMedia: state.setGlobalValueMedia,
-        setInternalValueMedia: state.setInternalValueMedia,
-      }))
-    );
+  const {
+    current,
+    internal,
+    setGlobalValueMedia,
+    setInternalValueMedia,
+    global,
+  } = useLaunchStore(
+    useShallow((state) => ({
+      current: state.current,
+      global: state.global,
+      internal: state.internal.find((p) => p.integration.id === state.current),
+      setGlobalValueMedia: state.setGlobalValueMedia,
+      setInternalValueMedia: state.setInternalValueMedia,
+    }))
+  );
 
   const openSettings = useCallback(
-    (index: number, media: any) => {
+    (index: number, mediaIndex: number) => {
+      const media = values[index].media[mediaIndex];
       modals.openModal({
         title: t('media_settings', 'Media Settings'),
         children: (close) => (
           <MediaComponentInner
+            attachment
             media={media}
             onClose={close}
             onSelect={(value: any) => {
-              const newMedia = values[index].media.map((p) =>
-                p.id === media.id ? { ...p, ...value } : p
+              const newMedia = values[index].media.map((p, i) =>
+                i === mediaIndex ? { ...p, ...value } : p
               );
               if (internal) {
                 return setInternalValueMedia(current, index, newMedia);
               }
 
-              return setGlobalValueMedia(index, newMedia);
+              if (current === 'global')
+                return setGlobalValueMedia(index, newMedia);
+              setGlobalValueMedia(
+                index,
+                global[index].media.map((item, i) =>
+                  i === mediaIndex
+                    ? withChannelSettings(item, current, value)
+                    : item
+                )
+              );
             }}
           />
         ),
       });
     },
-    [values, internal, current]
+    [
+      values,
+      internal,
+      current,
+      modals,
+      t,
+      global,
+      setGlobalValueMedia,
+      setInternalValueMedia,
+    ]
   );
 
   if (!values.some((p) => p.media?.length)) {
@@ -120,16 +156,16 @@ export const MediaSettingsSection: FC = () => {
               </div>
             )}
             <div className="flex flex-wrap gap-[10px]">
-              {value.media.map((media) => (
+              {value.media.map((media, mediaIndex) => (
                 <div
-                  key={media.id}
-                  onClick={() => openSettings(index, media)}
+                  key={media.id + ':' + mediaIndex}
+                  onClick={() => openSettings(index, mediaIndex)}
                   className="cursor-pointer rounded-[5px] w-[40px] h-[40px] mobile:w-[60px] mobile:h-[60px] mobile:rounded-[8px] border-2 mobile:border-0 border-tableBorder relative flex group"
                 >
                   <div className="absolute top-[50%] left-[50%] -translate-x-[50%] -translate-y-[50%] bg-black/80 rounded-[10px] opacity-0 group-hover:opacity-100 transition-opacity z-[9]">
                     <MediaSettingsIcon className="cursor-pointer relative z-[200]" />
                   </div>
-                  {hasExtension(media.path, 'mp4') ? (
+                  {browserMediaRole(media) === 'video' ? (
                     <VideoFrame url={mediaDirectory.set(media.path)} />
                   ) : (
                     <img

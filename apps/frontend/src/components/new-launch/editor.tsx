@@ -1013,6 +1013,7 @@ export const Editor: FC<{
               <div className="flex bg-newBgColorInner rounded-b-[6px] cursor-default">
                 {setImages && (
                   <MultiMediaComponent
+                    postAttachment
                     mediaNotAvailable={num > 0 && comments === 'no-media'}
                     allData={allValues}
                     text={valueWithoutHtml}

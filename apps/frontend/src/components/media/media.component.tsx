@@ -736,6 +736,7 @@ export const MediaBox: FC<{
   );
 };
 export const MultiMediaComponent: FC<{
+  postAttachment?: boolean;
   label: string;
   description: string;
   mediaNotAvailable?: boolean;
@@ -894,7 +895,7 @@ export const MultiMediaComponent: FC<{
               handle=".dragging"
             >
               {currentMedia.map((media, index) => (
-                  <div key={media.id} className="cursor-pointer rounded-[5px] w-[40px] h-[40px] mobile:w-[60px] mobile:h-[60px] mobile:rounded-[8px] border-2 mobile:border-0 border-tableBorder relative flex transition-all">
+                  <div key={media.id + ':' + index} className="cursor-pointer rounded-[5px] w-[40px] h-[40px] mobile:w-[60px] mobile:h-[60px] mobile:rounded-[8px] border-2 mobile:border-0 border-tableBorder relative flex transition-all">
                     <DragHandleIcon className="z-[20] dragging absolute pe-[1px] pb-[3px] -start-[4px] -top-[4px] cursor-move" />
 
                     <div className="w-full h-full relative group">
@@ -905,14 +906,15 @@ export const MultiMediaComponent: FC<{
                             size: '720px',
                             children: (close) => (
                               <MediaComponentInner
+                                attachment={props.postAttachment}
                                 media={media as any}
                                 onClose={close}
                                 onSelect={(value: any) => {
                                   onChange({
                                     target: {
                                       name: 'upload',
-                                      value: currentMedia.map((p) => {
-                                        if (p.id === media.id) {
+                                      value: currentMedia.map((p, mediaIndex) => {
+                                        if (mediaIndex === index) {
                                           return {
                                             ...p,
                                             ...value,

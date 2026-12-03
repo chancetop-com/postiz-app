@@ -53,36 +53,37 @@ export class NotificationService {
 
     if (digest) {
       try {
-        await this._temporalService.client
-          .getRawClient()
-          ?.workflow.signalWithStart('digestEmailWorkflow', {
-            workflowId: 'digest_email_workflow_' + orgId,
-            signal: 'email',
-            signalArgs: [
-              [
-                {
-                  title: subject,
-                  message,
-                  type,
-                },
-              ],
-            ],
-            taskQueue: 'main',
-            workflowIdConflictPolicy: 'USE_EXISTING',
-            args: [{ organizationId: orgId }],
-            typedSearchAttributes: new TypedSearchAttributes([
-              {
-                key: organizationId,
-                value: orgId,
-              },
-            ]),
-          });
+        await this.queueDigest(orgId, subject, message, type);
       } catch (err) {}
 
       return;
     }
 
     await this.sendEmailsToOrg(orgId, subject, message, type);
+  }
+
+  async queueDigest(
+    orgId: string,
+    subject: string,
+    message: string,
+    type: NotificationType,
+    eventId?: string
+  ) {
+    const client = this._temporalService.client.getRawClient();
+    if (!client) throw new Error('Email digest unavailable');
+    await client.workflow.signalWithStart('digestEmailWorkflow', {
+      workflowId: 'digest_email_workflow_' + orgId,
+      signal: 'email',
+      signalArgs: [
+        [{ title: subject, message, type, ...(eventId && { eventId }) }],
+      ],
+      taskQueue: 'main',
+      workflowIdConflictPolicy: 'USE_EXISTING',
+      args: [{ organizationId: orgId }],
+      typedSearchAttributes: new TypedSearchAttributes([
+        { key: organizationId, value: orgId },
+      ]),
+    });
   }
 
   async sendEmailsToOrg(

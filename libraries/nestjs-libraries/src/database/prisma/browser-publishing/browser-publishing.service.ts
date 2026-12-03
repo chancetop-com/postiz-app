@@ -1,3 +1,5 @@
+import { TemporalService } from 'nestjs-temporal-core';
+import { WorkflowExecutionAlreadyStartedError } from '@temporalio/common';
 import {
   BrowserChannelRevoked,
   BrowserOccurrenceRepository,
@@ -35,8 +37,55 @@ export class BrowserPublishingService {
     private repository: BrowserPublishingRepository,
     private runs: BrowserOccurrenceRepository,
     private notifications: NotificationService,
-    private posts: PostsService
+    private posts: PostsService,
+    private temporal: TemporalService
   ) {}
+
+  private async settle(
+    ...args: Parameters<BrowserOccurrenceRepository['settle']>
+  ) {
+    const result = await this.runs.settle(...args);
+    await this.dispatchNotifications(
+      args[0].organizationId,
+      args[0].workflowId
+    );
+    return result;
+  }
+
+  async dispatchNotifications(organizationId?: string, workflowId?: string) {
+    for (;;) {
+      const batch = await this.repository.pendingDeliveries(
+        organizationId,
+        workflowId
+      );
+      for (const notice of batch) {
+        try {
+          const client = this.temporal.client.getRawClient();
+          if (!client) throw new Error('Notification queue unavailable');
+          await client.workflow.start(
+            'browserPublicationNotificationWorkflow',
+            {
+              taskQueue: 'main',
+              workflowId: 'browser_notice_' + notice.workflowId,
+              workflowIdReusePolicy: 'REJECT_DUPLICATE',
+              workflowIdConflictPolicy: 'USE_EXISTING',
+              args: [notice.organizationId, notice.workflowId, notice.payload],
+            }
+          );
+        } catch (error) {
+          if (!(error instanceof WorkflowExecutionAlreadyStartedError)) {
+            this.logger.warn(
+              'Browser notification delivery is pending for ' +
+                notice.workflowId
+            );
+            return;
+          }
+        }
+        await this.repository.acknowledgeDelivery(notice.workflowId);
+      }
+      if (batch.length < 100) return;
+    }
+  }
 
   schedule(ref: BrowserOccurrenceRef) {
     return this.runs.schedule(ref);
@@ -72,7 +121,7 @@ export class BrowserPublishingService {
         error instanceof HttpException &&
         [403, 409].includes(error.getStatus())
       ) {
-        await this.runs.settle(ref, 'failed', {
+        await this.settle(ref, 'failed', {
           reason:
             error instanceof BrowserChannelRevoked
               ? revokedReasonCode
@@ -93,8 +142,7 @@ export class BrowserPublishingService {
     resource = 'occurrences'
   ) {
     const base = process.env.SAU_GATEWAY_URL;
-    if (!base)
-      throw new Error('Browser publishing Gateway is not configured');
+    if (!base) throw new Error('Browser publishing Gateway is not configured');
     return fetch(base.replace(/\/$/, '') + '/internal/' + resource + path, {
       method: task ? 'POST' : 'GET',
       redirect: 'error',
@@ -113,7 +161,7 @@ export class BrowserPublishingService {
     if (prior.ok) return true;
     if (prior.status !== 404) throw new Error('Gateway lookup failed');
     if (expired) {
-      await this.runs.settle(ref, 'timed_out', {
+      await this.settle(ref, 'timed_out', {
         reason: pickupTimeout,
         onlyBeforeStart: true,
       });
@@ -125,13 +173,13 @@ export class BrowserPublishingService {
       if (response.ok) return true;
       if (response.status !== 422)
         throw new Error('Gateway handoff unavailable');
-      await this.runs.settle(ref, 'failed', {
+      await this.settle(ref, 'failed', {
         reason: 'Desktop release cannot run the selected action',
       });
     } catch (error) {
       if (!(error instanceof HttpException) || error.getStatus() === 425)
         throw error;
-      await this.runs.settle(ref, 'failed', {
+      await this.settle(ref, 'failed', {
         reason:
           error instanceof BrowserChannelRevoked
             ? revokedReasonCode
@@ -165,7 +213,14 @@ export class BrowserPublishingService {
       );
   }
 
-  async syncPendingRevocations(organizationId?: string) {
+  async syncPendingOperations(organizationId?: string) {
+    await Promise.all([
+      this.syncPendingRevocations(organizationId),
+      this.dispatchNotifications(organizationId),
+    ]);
+  }
+
+  private async syncPendingRevocations(organizationId?: string) {
     for (;;) {
       const batch = await this.repository.pendingRevocations(organizationId);
       for (const ref of batch) {
@@ -186,6 +241,8 @@ export class BrowserPublishingService {
   async checkPending(ref: BrowserOccurrenceRef): Promise<PendingCheckResponse> {
     const run = await this.runs.pollingRecord(ref);
     await this.syncRevocation(ref, run);
+    if (run?.settledAt)
+      await this.dispatchNotifications(ref.organizationId, ref.workflowId);
     if (run?.reviewEmailPending)
       await this.queueReviewEmail(ref, run.reviewEmailPending);
     if (
@@ -255,7 +312,7 @@ export class BrowserPublishingService {
     record: any
   ): Promise<PendingCheckResponse> {
     if (record.state === 'timed_out') {
-      await this.runs.settle(ref, 'timed_out', {
+      await this.settle(ref, 'timed_out', {
         reason: pickupTimeout,
         onlyBeforeStart: true,
       });
@@ -293,7 +350,7 @@ export class BrowserPublishingService {
             : outcome === 'failed'
             ? reasons.pre_submit_failure
             : undefined);
-    const message = await this.runs.settle(ref, outcome, {
+    const message = await this.settle(ref, outcome, {
       reason,
       url: receipt?.url,
       releaseId: receipt?.releaseId,
@@ -388,7 +445,7 @@ export class BrowserPublishingService {
             'Enter a public HTTP or HTTPS post URL'
           );
       }
-      await this.runs.settle(ref, decision.outcome, {
+      await this.settle(ref, decision.outcome, {
         reviewerId: actorId,
         releaseId: decision.releaseId,
         url: decision.url,
@@ -429,7 +486,7 @@ export class BrowserPublishingService {
       body.merchantId.trim(),
       body.enabled
     );
-    if (!body.enabled) await this.syncPendingRevocations(org);
+    if (!body.enabled) await this.syncPendingOperations(org);
     return merchant;
   }
 
@@ -456,13 +513,13 @@ export class BrowserPublishingService {
       name: input.name.trim(),
       profileId: input.profileId.trim(),
     });
-    await this.syncPendingRevocations(org);
+    await this.syncPendingOperations(org);
     return binding;
   }
 
   async unbind(org: string, bindingId: string) {
     const binding = await this.repository.unbind(org, bindingId);
-    await this.syncPendingRevocations(org);
+    await this.syncPendingOperations(org);
     return binding;
   }
 }

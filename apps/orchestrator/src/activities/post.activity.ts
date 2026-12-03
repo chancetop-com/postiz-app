@@ -1,3 +1,5 @@
+import type { BrowserPublicationNotice } from '@gitroom/nestjs-libraries/database/prisma/browser-publishing/publication-notice';
+import { escape } from 'lodash';
 import { BrowserPublishingService } from '@gitroom/nestjs-libraries/database/prisma/browser-publishing/browser-publishing.service';
 import type { BrowserOccurrenceRef } from '@gitroom/nestjs-libraries/database/prisma/browser-publishing/occurrence';
 import { Injectable } from '@nestjs/common';
@@ -118,7 +120,7 @@ export class PostActivity {
 
   @ActivityMethod()
   async searchForMissingThreeHoursPosts() {
-    await this.browserPublishing?.syncPendingRevocations();
+    await this.browserPublishing?.syncPendingOperations();
     const list = await this._postService.searchForMissingThreeHoursPosts();
     for (const post of list) {
       // the list can be long, the post may have been published since it was loaded
@@ -608,7 +610,39 @@ export class PostActivity {
   }
 
   @ActivityMethod()
-  async sendWebhooks(postId: string, orgId: string, integrationId: string) {
+  async sendBrowserPublicationEmail(
+    orgId: string,
+    workflowId: string,
+    notice: Pick<BrowserPublicationNotice, 'subject' | 'message' | 'type'>
+  ) {
+    const subject = notice.subject;
+    const message = escape(notice.message);
+    if (notice.type === 'success') {
+      await this._notificationService.queueDigest(
+        orgId,
+        subject,
+        message,
+        'success',
+        workflowId
+      );
+    } else {
+      await this._notificationService.sendEmailsToOrg(
+        orgId,
+        subject,
+        message,
+        'fail', // Older revocation notices were queued as info.
+        'result_' + workflowId
+      );
+    }
+  }
+
+  @ActivityMethod()
+  async sendWebhooks(
+    postId: string,
+    orgId: string,
+    integrationId: string,
+    publishedPost?: BrowserPublicationNotice['webhookPost']
+  ) {
     // Webhooks are best-effort and run after the post already published, so a
     // failure here must not fail the workflow.
     try {
@@ -625,10 +659,9 @@ export class PostActivity {
         return;
       }
 
-      const post = await this._postService.getPostByForWebhookId(
-        postId,
-        integrationId
-      );
+      const post = publishedPost
+        ? [publishedPost]
+        : await this._postService.getPostByForWebhookId(postId, integrationId);
       await Promise.all(
         webhooks.map(async (webhook) => {
           try {

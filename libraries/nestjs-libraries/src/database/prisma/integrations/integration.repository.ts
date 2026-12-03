@@ -796,7 +796,7 @@ export class IntegrationRepository {
       },
       include: {
         customer: true,
-        browserBinding: { select: { provider: true } },
+        browserBinding: { select: { name: true, provider: true } },
       },
     });
   }

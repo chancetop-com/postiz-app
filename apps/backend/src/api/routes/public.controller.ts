@@ -158,7 +158,7 @@ export class PublicController {
     @Req() req: Request
   ) {
     const { url } = query;
-    if (!hasExtension(url, 'mp4')) {
+    if (!['mp4', 'mov', 'm4v', 'webm'].some((ext) => hasExtension(url, ext))) {
       return res.status(400).send('Invalid video URL');
     }
 
@@ -180,6 +180,7 @@ export class PublicController {
 
       r = await fetch(currentUrl, {
         signal: ac.signal,
+        headers: req.headers.range ? { Range: req.headers.range } : undefined,
         redirect: 'manual',
         // @ts-ignore — undici option, not in lib.dom fetch types
         dispatcher: ssrfSafeDispatcher,
@@ -209,7 +210,13 @@ export class PublicController {
       return res.status(508).send('Too many redirects');
     }
 
-    if (!r.ok && r.status !== 206) {
+    if (r.status === 416) {
+      const range = r.headers.get('content-range');
+      if (range) res.setHeader('Content-Range', range);
+      await r.body?.cancel();
+      return res.status(416).end();
+    }
+    if (!r.ok) {
       res.status(r.status);
       throw new Error(`Upstream error: ${r.statusText}`);
     }
@@ -223,8 +230,8 @@ export class PublicController {
     const len = r.headers.get('content-length');
     if (len) res.setHeader('Content-Length', len);
 
-    const acceptRanges = r.headers.get('accept-ranges') ?? 'bytes';
-    res.setHeader('Accept-Ranges', acceptRanges);
+    const acceptRanges = r.headers.get('accept-ranges');
+    if (acceptRanges) res.setHeader('Accept-Ranges', acceptRanges);
 
     if (r.status === 206) res.status(206); // Partial Content for range responses
 

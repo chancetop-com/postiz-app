@@ -42,7 +42,10 @@ import {
   MediaComponent,
   MultiMediaComponent,
 } from '@gitroom/frontend/components/media/media.component';
-import { MediaComponentInner } from '@gitroom/frontend/components/launches/helpers/media.settings.component';
+import {
+  CreateThumbnail,
+  MediaComponentInner,
+} from '@gitroom/frontend/components/launches/helpers/media.settings.component';
 
 const OLD_MEDIA = {
   id: 'media-old-1',
@@ -298,6 +301,67 @@ describe('single media field', () => {
     expect(onChange.mock.calls[0][0]).toEqual({
       target: { name: 'cover', value: { ...NEW_MEDIA } },
     });
+  });
+
+  it('only captures the decoded frame at the selected video time', async () => {
+    const select = vi.fn();
+    const view = renderInProviders(
+      <CreateThumbnail
+        media={{ id: 'clip', path: '/clip.mp4' }}
+        onSelect={select}
+      />
+    );
+    const video = view.container.querySelector('video')!;
+    Object.defineProperties(video, {
+      duration: { value: 20 },
+      readyState: { value: 2 },
+      videoWidth: { value: 64 },
+      videoHeight: { value: 64 },
+    });
+    const canvas = view.container.querySelector('canvas')!;
+    const drawImage = vi.fn();
+    Object.defineProperties(canvas, {
+      getContext: { value: () => ({ drawImage }) },
+      toBlob: {
+        value: (done: BlobCallback) =>
+          done(new Blob(['jpeg'], { type: 'image/jpeg' })),
+      },
+    });
+    fireEvent.durationChange(video);
+    fireEvent.loadedData(video);
+    const capture = screen.getByRole('button', {
+      name: 'Select This Frame',
+    }) as HTMLButtonElement;
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '12.3' } });
+    expect(capture.disabled).toBe(true);
+    fireEvent.click(capture);
+    expect(drawImage).not.toHaveBeenCalled();
+    fireEvent.seeked(video);
+    fireEvent.click(capture);
+    await waitFor(() =>
+      expect(select).toHaveBeenCalledWith(expect.any(Blob), 12300)
+    );
+  });
+
+  it('keeps attachment edits local and registers an uploaded cover as reusable media', async () => {
+    const video = { id: 'video', path: '/clip.mp4' };
+    const cover = { id: 'cover', path: '/cover.png' };
+    route('POST', '/media/upload-simple', (init) => {
+      expect((init?.body as FormData).has('preventSave')).toBe(false);
+      return json(cover);
+    });
+    vi.stubGlobal('URL', class extends URL {
+      static createObjectURL() { return 'blob:preview'; }
+      static revokeObjectURL() {}
+    });
+    const select = vi.fn();
+    const view = renderInProviders(<MediaComponentInner attachment media={video} onSelect={select} onClose={() => {}} />);
+    fireEvent.change(view.container.querySelector('input[type=file]')!, {
+      target: { files: [new File(['cover'], 'cover.png', { type: 'image/png' })] }
+    });
+    fireEvent.click(screen.getByText('Save Changes'));
+    await waitFor(() => expect(select).toHaveBeenCalledWith(expect.objectContaining({ id: video.id, thumbnail: cover.path })));
+    expect(calls.some((call) => call.url.endsWith('/media/information'))).toBe(false);
   });
 
   it('saves alt text and thumbnail through the media information API', async () => {

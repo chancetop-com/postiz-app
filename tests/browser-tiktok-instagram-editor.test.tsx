@@ -69,20 +69,12 @@ it('collects Instagram and TikTok overrides independently from the channel setti
   expect(
     (await form.current!.getAllValues()).map((row) => row.settings)
   ).toEqual([{}, {}]);
-  expect(
-    (ig.getByLabelText('Alt text for image 2') as HTMLTextAreaElement).value
-  ).toBe('Shared second image');
+  expect(ig.queryByLabelText('Alt text for image 2')).toBeNull();
   fireEvent.change(ig.getByLabelText('Title'), {
     target: { value: 'IG title' },
   });
   fireEvent.change(ig.getByLabelText('Collaborators'), {
     target: { value: '@Alice\nBob' },
-  });
-  fireEvent.change(ig.getByLabelText('Alt text for image 1'), {
-    target: { value: 'First image' },
-  });
-  fireEvent.change(ig.getByLabelText('Alt text for image 2'), {
-    target: { value: 'Second image' },
   });
   fireEvent.change(tk.getByLabelText('Title'), {
     target: { value: 'TikTok title' },
@@ -97,7 +89,6 @@ it('collects Instagram and TikTok overrides independently from the channel setti
     {
       title: 'IG title',
       collaborators: ['@Alice', 'Bob'],
-      altText: ['First image', 'Second image'],
     },
     { title: 'TikTok title', privacy: 'friends', yourBrand: true },
   ]);

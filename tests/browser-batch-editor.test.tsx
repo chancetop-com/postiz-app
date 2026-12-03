@@ -4,6 +4,7 @@ import React from 'react';
 import dayjs from 'dayjs';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -19,7 +20,10 @@ import {
 } from '@gitroom/frontend/components/layout/set.timezone';
 import { AddEditModal } from '@gitroom/frontend/components/new-launch/add.edit.modal';
 import { ExistingDataContextProvider } from '@gitroom/frontend/components/launches/helpers/use.existing.data';
-import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
+import {
+  channelValues,
+  useLaunchStore,
+} from '@gitroom/frontend/components/new-launch/store';
 
 vi.mock('@copilotkit/react-core', () => ({
   useCopilotAction: () => {},
@@ -169,6 +173,103 @@ it('reopens two named TikTok accounts and lets the author change their shared co
     ).toContain('Shared copy')
   );
 });
+
+it.each(['draft', 'set'])(
+  'restores Instagram Alt from a %s while continuing to inherit shared text',
+  async (source) => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      }
+    );
+    const date = dayjs().add(1, 'day');
+    const channel = {
+      id: 'ig',
+      name: 'Studio · Instagram',
+      identifier: 'browser-instagram',
+      browserPublishing: true,
+      picture: '/no-picture.jpg',
+      editor: 'normal',
+    } as any;
+    mockEditorApi([channel]);
+    const image = { id: 'image', path: '/image.png', alt: 'Shared' };
+    const shared = [{ content: 'Caption', delay: 0, image: [image, image] }];
+    const settings = { title: 'Caption', altText: ['First', 'Second'] };
+    const modal = (
+      <AddEditModal
+        allIntegrations={[channel]}
+        integrations={[channel]}
+        date={date}
+        mutate={() => {}}
+        reopenModal={() => {}}
+        set={
+          source === 'set'
+            ? {
+                posts: [
+                  { integration: { id: channel.id }, settings, value: shared },
+                ],
+              }
+            : undefined
+        }
+      />
+    );
+    render(
+      source === 'set' ? (
+        modal
+      ) : (
+        <ExistingDataContextProvider
+          value={{
+            integration: channel.id,
+            group: 'group-ig',
+            settings,
+            draftEditor: { overridesShared: false, shared },
+            posts: [
+              {
+                ...shared[0],
+                content: 'Saved with a short URL',
+                id: 'post-ig',
+                state: 'DRAFT',
+                publishDate: date.toISOString(),
+              },
+            ],
+          }}
+        >
+          {modal}
+        </ExistingDataContextProvider>
+      )
+    );
+    await waitFor(() =>
+      expect(useLaunchStore.getState().global[0]?.media).toHaveLength(2)
+    );
+    act(() =>
+      useLaunchStore
+        .getState()
+        .setGlobalValueText(0, '<p>Updated shared copy</p>')
+    );
+    const state = useLaunchStore.getState();
+    const effective = channelValues(state.global, channel.id);
+    expect(state.internal).toHaveLength(0);
+    expect(effective[0].content).toBe('<p>Updated shared copy</p>');
+    expect(state.selectedIntegrations[0].settings).toEqual({
+      title: 'Caption',
+    });
+    expect(effective[0].media).toMatchObject([
+      { ...image, alt: 'First' },
+      { ...image, alt: 'Second' },
+    ]);
+    expect(state.global[0].media).toMatchObject([image, image]);
+    expect(screen.queryByLabelText('Alt text for image 1')).toBeNull();
+    if (source === 'set') {
+      act(() => state.addOrRemoveSelectedIntegration(channel, {}));
+      expect(useLaunchStore.getState().selectedIntegrations).toHaveLength(0);
+      expect(useLaunchStore.getState().global[0].content).toBe(
+        '<p>Updated shared copy</p>'
+      );
+    }
+  }
+);
 
 it('submits shared media and per-account drafts using both selected profile IDs', async () => {
   vi.stubGlobal(

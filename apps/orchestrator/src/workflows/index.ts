@@ -21,3 +21,4 @@ export * from './process.media.workflow';
 export * from './clipping.workflow';
 export * from './encrypt.tokens.workflow';
 export * from './browser-post.workflow';
+export * from './browser-publication-notification.workflow';

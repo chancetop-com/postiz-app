@@ -5,7 +5,7 @@ import React, { FC, useCallback, useEffect, useRef, useState } from 'react';
 import { TopTitle } from '@gitroom/frontend/components/launches/helpers/top.title.component';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useMediaUpload } from '@gitroom/react/helpers/use.media.upload';
-import { hasExtension } from '@gitroom/helpers/utils/has.extension';
+import { browserMediaRole } from '@gitroom/helpers/utils/browser-publishing';
 import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
@@ -93,14 +93,12 @@ export const CreateThumbnail: FC<{
   media:
     | {
         id: string;
-        name: string;
+        name?: string;
         path: string;
         thumbnail?: string;
         alt?: string;
       }
     | undefined;
-  altText?: string;
-  onAltTextChange?: (altText: string) => void;
 }> = (props) => {
   const { onSelect, media } = props;
   const { backendUrl, storageProvider } = useVariables();
@@ -108,101 +106,69 @@ export const CreateThumbnail: FC<{
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [frameReady, setFrameReady] = useState(false);
   const [isCapturing, setIsCapturing] = useState(false);
+  const [useProxy, setUseProxy] = useState(false);
+  const [error, setError] = useState('');
+  const direct =
+    storageProvider === 'azure' ||
+    media?.path.startsWith('/') ||
+    media?.path.startsWith('blob:') ||
+    (typeof window !== 'undefined' &&
+      media?.path.startsWith(window.location.origin + '/'));
+  const proxyUrl =
+    backendUrl + '/public/stream?url=' + encodeURIComponent(media?.path || '');
 
-  const handleLoadedMetadata = useCallback(() => {
-    setDuration(videoRef?.current?.duration);
-    setIsLoaded(true);
-  }, []);
+  const handleSeek = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const video = videoRef.current;
+    if (!video) return;
+    const time = event.currentTarget.valueAsNumber;
+    if (video.currentTime === time) return;
+    setFrameReady(false);
+    setCurrentTime(time);
+    video.currentTime = time;
+  };
 
-  const handleTimeUpdate = useCallback(() => {
-    setCurrentTime(videoRef?.current?.currentTime);
-  }, []);
+  const updateFrame = () => {
+    const video = videoRef.current;
+    if (!video || video.seeking || video.readyState < 2) return;
+    setCurrentTime(video.currentTime);
+    setFrameReady(true);
+  };
 
-  const handleSeek = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const time = parseFloat(e.target.value);
-    if (videoRef.current) {
-      videoRef.current.currentTime = time;
-      setCurrentTime(time);
-    }
-  }, []);
-
-  const captureFrame = useCallback(async () => {
+  const captureFrame = async () => {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    if (
+      !video ||
+      !canvas ||
+      !frameReady ||
+      video.seeking ||
+      video.readyState < 2
+    )
+      return;
     setIsCapturing(true);
-
+    setError('');
     try {
-      const video = videoRef.current;
-      const canvas = canvasRef.current;
       const ctx = canvas.getContext('2d');
-
-      if (!ctx) {
-        setIsCapturing(false);
-        return;
-      }
-
-      // Set canvas dimensions to match video
+      if (!ctx) throw new Error();
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
-
-      // Draw current frame to canvas
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-      // Get timestamp in milliseconds
-      const timestampMs = Math.round(currentTime * 1000);
-
-      // Convert canvas to blob
-      canvas.toBlob(
-        (blob: Blob | null) => {
-          if (blob) {
-            onSelect(blob, timestampMs);
-          }
-          setIsCapturing(false);
-        },
-        'image/jpeg',
-        0.8
+      const timestampMs = Math.round(video.currentTime * 1000);
+      ctx.drawImage(video, 0, 0);
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, 'image/jpeg', 0.8)
       );
-    } catch (error) {
-      console.error('Error capturing frame:', error);
+      if (!blob) throw new Error();
+      onSelect(blob, timestampMs);
+    } catch {
+      setError(
+        'Could not capture this frame. Try another frame or upload a cover.'
+      );
+    } finally {
       setIsCapturing(false);
-
-      // Fallback: try to capture using a different approach
-      try {
-        const video = videoRef.current;
-        if (video) {
-          // Create a temporary canvas element
-          const tempCanvas = document.createElement('canvas');
-          const tempCtx = tempCanvas.getContext('2d');
-
-          if (tempCtx) {
-            tempCanvas.width = video.videoWidth;
-            tempCanvas.height = video.videoHeight;
-            tempCtx.drawImage(video, 0, 0);
-
-            // Get timestamp in milliseconds
-            const timestampMs = Math.round(currentTime * 1000);
-
-            tempCanvas.toBlob(
-              (blob: Blob | null) => {
-                if (blob) {
-                  onSelect(blob, timestampMs);
-                }
-                setIsCapturing(false);
-              },
-              'image/jpeg',
-              0.8
-            );
-          }
-        }
-      } catch (fallbackError) {
-        console.error('Fallback capture also failed:', fallbackError);
-        alert(
-          'Unable to capture frame. This might be due to CORS restrictions on the video source.'
-        );
-        setIsCapturing(false);
-      }
     }
-  }, [onSelect, currentTime]);
+  };
 
   const formatTime = useCallback((seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -217,28 +183,41 @@ export const CreateThumbnail: FC<{
       <div className="relative bg-black rounded-lg overflow-hidden">
         <video
           ref={videoRef}
-          src={
-            storageProvider === 'azure'
-              ? media.path
-              : backendUrl +
-                '/public/stream?url=' +
-                encodeURIComponent(media.path)
-          }
+          src={direct && !useProxy ? media.path : proxyUrl}
           className="w-full h-[200px] object-contain"
-          onLoadedMetadata={handleLoadedMetadata}
-          onTimeUpdate={handleTimeUpdate}
+          onDurationChange={(event) => {
+            const seconds = event.currentTarget.duration;
+            setDuration(Number.isFinite(seconds) ? seconds : 0);
+          }}
+          onLoadedData={updateFrame}
+          onSeeked={updateFrame}
+          onSeeking={() => setFrameReady(false)}
+          onError={() => {
+            setFrameReady(false);
+            setDuration(0);
+            if (direct && !useProxy && /^https?:\/\//i.test(media.path)) {
+              setUseProxy(true);
+            } else {
+              setError(
+                'Could not load this video. You can upload a cover or choose one from the gallery.'
+              );
+            }
+          }}
           muted
-          preload="metadata"
+          playsInline
+          preload="auto"
           crossOrigin="anonymous"
         />
         <canvas ref={canvasRef} className="hidden" />
       </div>
 
-      {isLoaded && (
+      {error && <p role="alert">{error}</p>}
+      {duration > 0 && (
         <>
           <div className="flex flex-col space-y-2">
             <input
               type="range"
+              aria-label="Video frame time"
               min="0"
               max={duration}
               step="0.1"
@@ -259,8 +238,9 @@ export const CreateThumbnail: FC<{
 
           <div className="flex justify-center">
             <button
+              type="button"
               onClick={captureFrame}
-              disabled={isCapturing}
+              disabled={!frameReady || isCapturing}
               className="bg-forth text-white px-6 py-2 rounded-lg hover:bg-opacity-80 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isCapturing ? 'Capturing...' : 'Select This Frame'}
@@ -296,6 +276,7 @@ export const CreateThumbnail: FC<{
 };
 
 export const MediaComponentInner: FC<{
+  attachment?: boolean;
   onClose: () => void;
   onSelect: (media: {
     id: string;
@@ -303,19 +284,20 @@ export const MediaComponentInner: FC<{
     path: string;
     thumbnail: string;
     alt: string;
+    thumbnailTimestamp?: number | null;
   }) => void;
   media:
     | {
         id: string;
-        name: string;
+        name?: string;
         path: string;
-        thumbnail: string;
-        alt: string;
+        thumbnail?: string;
+        alt?: string;
         thumbnailTimestamp?: number;
       }
     | undefined;
 }> = (props) => {
-  const { onClose, onSelect, media } = props;
+  const { onClose, onSelect, media, attachment } = props;
   const setActivateExitButton = useLaunchStore((e) => e.setActivateExitButton);
   const newFetch = useFetch();
   const upload = useMediaUpload();
@@ -364,11 +346,16 @@ export const MediaComponentInner: FC<{
       let path = thumbnail || '';
       if (newThumbnail) {
         const { file } = newThumbnail;
-        const confirmed = await upload(file, file.name, 'thumbnail');
+        const confirmed = await upload(file, file.name, attachment ? 'media' : 'thumbnail');
         path = confirmed.path;
         if (!path) throw new Error('The uploaded cover has no address.');
         setThumbnail(path);
         setNewThumbnail(null);
+      }
+      if (attachment) {
+        onSelect({ ...media, name: media.name || '', alt: altText, thumbnail: path, thumbnailTimestamp });
+        onClose();
+        return;
       }
       const response = await newFetch('/media/information', {
         method: 'POST',
@@ -389,6 +376,7 @@ export const MediaComponentInner: FC<{
     }
   }, [
     media,
+    attachment,
     newFetch,
     upload,
     onSelect,
@@ -413,7 +401,7 @@ export const MediaComponentInner: FC<{
           className="w-full px-3 py-2 bg-fifth border border-tableBorder rounded-lg text-textColor placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-forth focus:border-transparent"
         />
       </div>
-      {hasExtension(media?.path, 'mp4') && (
+      {media && browserMediaRole(media) === 'video' && (
         <>
           {/* Alt Text Input */}
           <div>
@@ -527,6 +515,7 @@ export const MediaComponentInner: FC<{
 
                 {/* Thumbnail Editor */}
                 <CreateThumbnail
+                  key={media.path}
                   onSelect={(blob: Blob, timestampMs: number) => {
                     selectThumbnail(
                       new File([blob], 'media.jpg', { type: blob.type }),
@@ -534,8 +523,6 @@ export const MediaComponentInner: FC<{
                     );
                   }}
                   media={media}
-                  altText={altText}
-                  onAltTextChange={setAltText}
                 />
               </div>
             )}

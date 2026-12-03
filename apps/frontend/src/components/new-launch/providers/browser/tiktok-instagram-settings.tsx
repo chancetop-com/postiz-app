@@ -2,7 +2,7 @@
 
 import { browserMediaRole } from '@gitroom/helpers/utils/browser-publishing';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { useWatch } from 'react-hook-form';
 import { useIntegration } from '@gitroom/frontend/components/launches/helpers/use.integration';
 import { useSettings } from '@gitroom/frontend/components/launches/helpers/use.values';
@@ -12,49 +12,22 @@ const fieldClass =
 
 export function TikTokInstagramSettings() {
   const { integration, value } = useIntegration();
-  const { control, setValue, unregister, getValues } = useSettings();
+  const { control, setValue, unregister } = useSettings();
   const settings = useWatch({ control }) || {};
   const instagram = integration?.identifier === 'browser-instagram';
   const media = value[0]?.image || [];
   const t = useT();
   const video = media.some((item) => browserMediaRole(item) === 'video');
-  const altText = settings.altText ?? media.map((item) => item.alt || '');
-  const keys = JSON.stringify(media.map((item) => item.id || item.path));
-  const previousKeys = useRef(keys);
   const update = (name: string, next?: unknown) =>
     next === undefined
       ? unregister(name)
       : setValue(name, next, { shouldDirty: true });
 
   useEffect(() => {
-    const previous = JSON.parse(previousKeys.current) as string[];
-    const current = JSON.parse(keys) as string[];
-    previousKeys.current = keys;
-    if (video) {
-      if (instagram) unregister('altText');
-      else unregister('title');
-    } else if (current.length && !instagram) {
-      unregister('disableReuse');
-    }
-    const oldText = getValues('altText') as string[] | undefined;
-    if (
-      !instagram ||
-      video ||
-      !oldText ||
-      !previous.length ||
-      JSON.stringify(previous) === keys
-    )
-      return;
-    // Preserve the text of each occurrence when a carousel is reordered, including repeated images.
-    const byId = new Map<string, string[]>();
-    previous.forEach((id, index) => {
-      if (!byId.has(id)) byId.set(id, []);
-      byId.get(id)!.push(oldText[index] || '');
-    });
-    const next = current.map((id) => byId.get(id)?.shift() || '');
-    if (next.some(Boolean)) setValue('altText', next);
-    else unregister('altText');
-  }, [instagram, video, keys, getValues, setValue, unregister]);
+    if (instagram) return;
+    if (video) unregister('title');
+    else if (media.length) unregister('disableReuse');
+  }, [instagram, video, media.length, unregister]);
 
   const aiKey = instagram ? 'aiGenerated' : 'aigc';
   const toggles = [
@@ -162,25 +135,6 @@ export function TikTokInstagramSettings() {
           />
         </label>
       )}
-      {instagram &&
-        !video &&
-        media.map((item, index) => (
-          <label key={item.id + ':' + index}>
-            {t('browser_image_alt', 'Alt text for image {{number}}', {
-              number: index + 1,
-            })}
-            <textarea
-              className={fieldClass}
-              value={altText[index] || ''}
-              onChange={(e) => {
-                const next = media.map((_, i) =>
-                  i === index ? e.target.value : altText[i] || ''
-                );
-                update('altText', next.some(Boolean) ? next : undefined);
-              }}
-            />
-          </label>
-        ))}
     </div>
   );
 }
