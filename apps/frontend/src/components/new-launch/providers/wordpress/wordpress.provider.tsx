@@ -44,6 +44,7 @@ const WordpressSettings: FC = () => {
   );
 };
 export default withProvider({
+  comments: false,
   postComment: PostComment.COMMENT,
   minimumCharacters: [],
   SettingsComponent: WordpressSettings,

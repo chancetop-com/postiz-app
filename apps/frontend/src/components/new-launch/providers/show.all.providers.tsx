@@ -31,7 +31,11 @@ import WarpcastProvider from '@gitroom/frontend/components/new-launch/providers/
 import TelegramProvider from '@gitroom/frontend/components/new-launch/providers/telegram/telegram.provider';
 import NostrProvider from '@gitroom/frontend/components/new-launch/providers/nostr/nostr.provider';
 import VkProvider from '@gitroom/frontend/components/new-launch/providers/vk/vk.provider';
-import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
+import {
+  channelComments,
+  publishableRows,
+  useLaunchStore,
+} from '@gitroom/frontend/components/new-launch/store';
 import { useShallow } from 'zustand/react/shallow';
 import React, { FC, forwardRef, useEffect, useImperativeHandle } from 'react';
 import { GeneralPreviewComponent } from '@gitroom/frontend/components/launches/general.preview.component';
@@ -39,6 +43,7 @@ import { IntegrationContext } from '@gitroom/frontend/components/launches/helper
 import { Button } from '@gitroom/react/form/button';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import {
+  getProviderSettingsMeta,
   PostComment,
   withProvider,
 } from '@gitroom/frontend/components/new-launch/providers/high.order.provider';
@@ -233,18 +238,53 @@ export const Providers = [
   },
 ];
 export const ShowAllProviders = forwardRef((props, ref) => {
-  const { date, current, global, selectedIntegrations, allIntegrations } =
-    useLaunchStore(
-      useShallow((state) => ({
-        date: state.date,
-        selectedIntegrations: state.selectedIntegrations,
-        allIntegrations: state.integrations,
-        current: state.current,
-        global: state.global,
-      }))
-    );
+  const {
+    date,
+    current,
+    global,
+    selectedIntegrations,
+    internal,
+    allIntegrations,
+  } = useLaunchStore(
+    useShallow((state) => ({
+      date: state.date,
+      selectedIntegrations: state.selectedIntegrations,
+      internal: state.internal,
+      allIntegrations: state.integrations,
+      current: state.current,
+      global: state.global,
+    }))
+  );
 
   const t = useT();
+  const setComments = useLaunchStore((state) => state.setComments);
+  const inheritedComments = selectedIntegrations
+    .filter(
+      ({ integration }) =>
+        !internal.some((p) => p.integration.id === integration.id)
+    )
+    .map(({ integration }) => {
+      const provider = Providers.find(
+        (p) => p.identifier === integration.identifier
+      );
+      return (
+        !!provider &&
+        channelComments(
+          integration,
+          getProviderSettingsMeta(provider.component)?.comments
+        )
+      );
+    });
+  const sharedComments =
+    !selectedIntegrations.length || inheritedComments.includes(true)
+      ? true
+      : inheritedComments.includes('no-media')
+      ? 'no-media'
+      : false;
+
+  useEffect(() => {
+    if (current === 'global') setComments(sharedComments);
+  }, [current, sharedComments, setComments]);
 
   useImperativeHandle(ref, () => ({
     checkAllValid: async () => {
@@ -275,7 +315,7 @@ export const ShowAllProviders = forwardRef((props, ref) => {
             integration:
               selectedIntegrations?.[0]?.integration || allIntegrations?.[0],
             allIntegrations: selectedIntegrations.map((p) => p.integration),
-            value: global.map((p) => ({
+            value: publishableRows(global, sharedComments).map((p) => ({
               id: p.id,
               content: p.content,
               image: p.media,

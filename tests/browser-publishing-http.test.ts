@@ -472,6 +472,90 @@ describe.skipIf(!url)('browser publishing API', () => {
     ).toBe(400);
   });
 
+  it('persists the native sibling’s shared editor state in a mixed draft', async () => {
+    await request('PUT', ops, { merchantId, enabled: true });
+    const bound = await request('PUT', ops + '/bindings', {
+      provider: 'bitbrowser',
+      profileId: randomUUID(),
+      name: 'Web draft',
+      platforms: ['rednote'],
+    });
+    const web = bound.body.channels[0];
+    const api = await db.integration.create({
+      data: {
+        organizationId,
+        internalId: randomUUID(),
+        name: 'API draft',
+        providerIdentifier: 'bluesky',
+        type: 'social',
+        token: '',
+      },
+    });
+    const wordpress = await db.integration.create({
+      data: {
+        organizationId,
+        internalId: randomUUID(),
+        name: 'WordPress draft',
+        providerIdentifier: 'wordpress',
+        type: 'social',
+        token: '',
+      },
+    });
+    vi.stubEnv('BROWSER_PUBLISHING_DISCOVERY', 'true');
+    const list = await request('GET', '/integrations/list');
+    expect(list.body.integrations).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: api.id, supportsComments: true }),
+        expect.objectContaining({ id: wordpress.id, supportsComments: false }),
+        expect.objectContaining({ id: web.id, supportsComments: false }),
+      ])
+    );
+    const shared = ['Main', 'First reply'].map((content) => ({
+      content,
+      delay: 0,
+      image: [],
+    }));
+    const group = randomUUID();
+    const create = await request('POST', '/posts', {
+      type: 'draft',
+      date: new Date().toISOString(),
+      tags: [],
+      shortLink: false,
+      posts: [
+        {
+          integration: { id: web.id },
+          group,
+          settings: {},
+          value: [shared[0]],
+          draftEditor: { overridesShared: false, shared },
+        },
+        {
+          integration: { id: api.id },
+          group,
+          settings: {},
+          value: shared,
+          draftEditor: { overridesShared: true, shared },
+        },
+      ],
+    });
+    expect(create.status, JSON.stringify(create.body)).toBe(201);
+    const native = (await request('GET', '/posts/' + create.body[1].postId))
+      .body;
+    const editor = (await request('GET', '/posts/group/' + native.group)).body;
+    expect(editor).toMatchObject({
+      integration: api.id,
+      draftEditor: { overridesShared: true, shared },
+      posts: [{ content: 'Main' }, { content: 'First reply' }],
+      siblings: [
+        {
+          integration: web.id,
+          draftEditor: { overridesShared: false, shared },
+          posts: [{ content: 'Main' }],
+        },
+      ],
+    });
+  });
+
   it('reopens shared media and account overrides on the originally selected TikTok profiles', async () => {
     await request('PUT', ops, { merchantId, enabled: true });
     const bind = (name: string, profileId: string) =>

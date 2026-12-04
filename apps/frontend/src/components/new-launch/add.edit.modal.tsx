@@ -7,7 +7,7 @@ import {
   withChannelSettings,
 } from '@gitroom/frontend/components/new-launch/store';
 import dayjs from 'dayjs';
-import { FC, useEffect, useState } from 'react';
+import { FC, useEffect, useRef, useState } from 'react';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { ManageModal } from '@gitroom/frontend/components/new-launch/manage.modal';
 import { Integrations } from '@gitroom/frontend/components/launches/calendar.context';
@@ -241,6 +241,7 @@ function restoreAttachmentSettings(
 }
 
 export const AddEditModalInnerInner: FC<AddEditModalProps> = (props) => {
+  const sharedPostIds = useRef<Record<string, Record<string, string>>>({});
   const existingData = useExistingData();
   const {
     reset,
@@ -307,12 +308,17 @@ export const AddEditModalInnerInner: FC<AddEditModalProps> = (props) => {
         // A partially saved batch can have an older shared version on an unchecked
         // channel. Keep its effective content until the author elects to replace it.
         const rows = postValues(channel.posts, legacyAlt);
-        if (
-          !channel.draftEditor ||
-          channel.draftEditor.overridesShared ||
-          JSON.stringify(channel.draftEditor.shared) !==
-            JSON.stringify(defaults)
-        ) {
+        sharedPostIds.current[channel.integration] = Object.fromEntries(
+          shared.slice(0, rows.length).map((row, i) => [row.id, rows[i].id])
+        );
+        const inheritsShared = channel.draftEditor
+          ? !channel.draftEditor.overridesShared &&
+            JSON.stringify(channel.draftEditor.shared) ===
+              JSON.stringify(defaults)
+          : !!defaults?.length &&
+            channel.posts[0]?.state === 'DRAFT' &&
+            inheritsSharedRows(shared, rows);
+        if (!inheritsShared) {
           addInternalValue(0, channel.integration, rows);
         } else {
           shared = restoreAttachmentSettings(shared, rows, channel.integration);
@@ -372,7 +378,7 @@ export const AddEditModalInnerInner: FC<AddEditModalProps> = (props) => {
   return (
     <>
       <style>{`#support-discord {display: none !important;}`}</style>
-      <ManageModal {...props} />
+      <ManageModal {...props} sharedPostIds={sharedPostIds.current} />
     </>
   );
 };

@@ -20,6 +20,7 @@ import { UText } from '@gitroom/frontend/components/new-launch/u.text';
 import { SignatureBox } from '@gitroom/frontend/components/signature';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import {
+  type CommentCapability,
   SelectedIntegrations,
   useLaunchStore,
 } from '@gitroom/frontend/components/new-launch/store';
@@ -218,6 +219,13 @@ export const EditorWrapper: FC<{
   );
 
   const existingData = useExistingData();
+  const existingChannels = [existingData, ...(existingData.siblings || [])];
+  const canReturnToShared =
+    !existingData.integration ||
+    (existingChannels.some((row) => row.draftEditor) &&
+      existingChannels.some(
+        (row) => row.integration === current && row.posts[0]?.state === 'DRAFT'
+      ));
   const [loaded, setLoaded] = useState(true);
 
   useEffect(() => {
@@ -424,11 +432,7 @@ export const EditorWrapper: FC<{
           />
         )}
       </div>
-      {!!internal &&
-        (!existingData?.integration ||
-          [existingData, ...(existingData.siblings || [])].some(
-            (row) => row.integration === current && row.draftEditor
-          )) && (
+      {!!internal && canReturnToShared && (
           <div
             className="mt-[12px] flex gap-[20px] items-center cursor-pointer select-none mobile:mt-0 mobile:w-[40px] mobile:h-[40px] mobile:justify-center mobile:rounded-[8px] mobile:bg-btnSimple"
             onClick={goBackToGlobal}
@@ -627,7 +631,7 @@ export const Editor: FC<{
   appendImages?: (value: any[]) => void;
   autoComplete?: boolean;
   validateChars?: boolean;
-  comments: boolean | 'no-media';
+  comments: CommentCapability;
   identifier?: string;
   totalChars?: number;
   selectedIntegration: SelectedIntegrations[];

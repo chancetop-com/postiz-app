@@ -1088,7 +1088,6 @@ export class PostsRepository {
         browserDraftEditor:
           (state === 'draft' ||
             (state === 'update' && prior?.state === 'DRAFT')) &&
-          isBrowser &&
           !posts.length &&
           body.draftEditor
             ? JSON.stringify(body.draftEditor)

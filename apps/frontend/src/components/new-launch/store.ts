@@ -26,6 +26,28 @@ export interface Values {
   media: Attachment[];
 }
 
+function removePostRow(rows: Values[], index: number) {
+  const remaining = rows.filter((_, i) => i !== index);
+  // Promoting a reply keeps the scheduled root and its workflow identity.
+  if (index === 0 && remaining.length) {
+    remaining[0] = { ...remaining[0], id: rows[0].id };
+  }
+  return remaining;
+}
+
+export type CommentCapability = boolean | 'no-media';
+
+export function channelComments(
+  channel: Pick<Integrations, 'supportsComments'>,
+  configured: CommentCapability = true
+): CommentCapability {
+  return channel.supportsComments === false ? false : configured;
+}
+
+export function publishableRows(rows: Values[], comments?: CommentCapability) {
+  return comments === false ? rows.slice(0, 1) : rows;
+}
+
 // Keep overrides on the attachment itself so moving or removing one occurrence
 // of a repeated library image also moves or removes its own settings.
 export function channelValues(rows: Values[], channel: string): Values[] {
@@ -85,7 +107,7 @@ interface StoreState {
   tags: { label: string; value: string }[];
   tab: 0 | 1;
   current: string;
-  comments: boolean | 'no-media';
+  comments: CommentCapability;
   locked: boolean;
   hide: boolean;
   setLocked: (locked: boolean) => void;
@@ -181,7 +203,7 @@ interface StoreState {
   setLoaded?: (loaded: boolean) => void;
   setChars: (id: string, chars: number) => void;
   chars: Record<string, number>;
-  setComments: (comments: boolean | 'no-media') => void;
+  setComments: (comments: CommentCapability) => void;
 }
 
 const initialState = {
@@ -308,48 +330,18 @@ export const useLaunchStore = create<StoreState>()((set) => ({
       };
     }),
   deleteGlobalValue: (index: number) =>
-    set((state) => {
-      // Preserve the IDs at their current positions
-      const ids = state.global.map((item) => item.id);
-
-      // Get remaining data (content, delay, media) after filtering out deleted index
-      const remainingData = state.global
-        .filter((_, i) => i !== index)
-        .map(({ id, ...rest }) => rest);
-
-      // Reconstruct with preserved IDs
-      return {
-        global: remainingData.map((data, i) => ({
-          id: ids[i],
-          ...data,
-        })),
-      };
-    }),
+    set((state) => ({ global: removePostRow(state.global, index) })),
   deleteInternalValue: (integrationId: string, index: number) =>
-    set((state) => {
-      return {
-        internal: state.internal.map((item) => {
-          if (item.integration.id === integrationId) {
-            // Preserve the IDs at their current positions
-            const ids = item.integrationValue.map((v) => v.id);
-
-            // Get remaining data after filtering out deleted index
-            const remainingData = item.integrationValue
-              .filter((_, idx) => idx !== index)
-              .map(({ id, ...rest }) => rest);
-
-            return {
+    set((state) => ({
+      internal: state.internal.map((item) =>
+        item.integration.id === integrationId
+          ? {
               ...item,
-              integrationValue: remainingData.map((data, i) => ({
-                id: ids[i],
-                ...data,
-              })),
-            };
-          }
-          return item;
-        }),
-      };
-    }),
+              integrationValue: removePostRow(item.integrationValue, index),
+            }
+          : item
+      ),
+    })),
   addRemoveInternal: (integrationId: string) =>
     set((state) => {
       const integration = state.selectedIntegrations.find(
@@ -694,7 +686,7 @@ export const useLaunchStore = create<StoreState>()((set) => ({
         [id]: chars,
       },
     })),
-  setComments: (comments: boolean | 'no-media') =>
+  setComments: (comments: CommentCapability) =>
     set((state) => ({
       comments,
     })),

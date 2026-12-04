@@ -106,7 +106,9 @@ function postContent(value: {
   };
 }
 
-export const ManageModal: FC<AddEditModalProps> = (props) => {
+export const ManageModal: FC<AddEditModalProps & {
+  sharedPostIds: Record<string, Record<string, string>>;
+}> = (props) => {
   const t = useT();
   const fetch = useFetch();
   const ref = useRef(null);
@@ -727,6 +729,11 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
       // Pull the local values to build the payload, but rely on the server
       // (`/posts/valid`) for the actual validation — checkValidity now lives
       // server-side so it can't be bypassed.
+      const savesDraft = (id: string) =>
+        saveTypeOf(id) === 'draft' ||
+        (saveTypeOf(id) === 'update' &&
+          existingPosts.find((p) => p.integration === id)?.posts[0]?.state ===
+            'DRAFT');
       const allValues = await ref.current.getAllValues(selectedIds);
 
       const integrationById = (id: string) =>
@@ -734,39 +741,70 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
 
       const group = existingData.group || makeId(10);
 
-      const posts = allValues.map((post: any) => ({
-        integration: {
-          id: post.id,
-        },
-        // every channel of an existing post updates its own post
-        group:
-          existingPosts.find((p) => p.integration === post.id)?.group || group,
-        ...(channelDates[post.id]
-          ? {
-              date: channelDates[post.id].toISOString(),
-            }
-          : {}),
-        settings: { ...(post.settings || {}) },
-        ...(saveTypeOf(post.id) === 'draft' &&
-        post.draftEditor &&
-        (!existingData.integration || existingPosts.some((p) => p.draftEditor))
-          ? {
-              draftEditor: {
-                overridesShared: post.draftEditor.overridesShared,
-                shared: post.draftEditor.shared.map(postContent),
-              },
-            }
-          : {}),
-        value: post.values.map((value: any, index: number) => ({
-          // Shared editor rows have temporary IDs. An existing browser post always
-          // keeps the root/comment IDs belonging to this particular channel.
-          id: isBrowserChannel(post.identifier)
-            ? existingPosts.find((p) => p.integration === post.id)?.posts[index]
-                ?.id
-            : value.id,
-          ...postContent(value),
-        })),
-      }));
+      const hasDraftEditor = existingData.integration
+        ? existingPosts.some((p) => p.draftEditor)
+        : selectedIntegrations.some(({ integration }) =>
+            isBrowserChannel(integration.identifier)
+          );
+      const posts = allValues.map((post: any) => {
+        const saved = existingPosts.find((p) => p.integration === post.id);
+        const savedIds = new Set(saved?.posts.map((row) => row.id));
+        const isDraft = savesDraft(post.id);
+        const rows = isDraft && !hasDraftEditor ? post.draftValues : post.values;
+        const savedRowId = (id: string, index: number) => {
+          if (
+            (!hasDraftEditor && !isBrowserChannel(post.identifier)) ||
+            savedIds.has(id)
+          )
+            return id;
+          if (index === 0) return saved?.posts[0]?.id;
+          return props.sharedPostIds[post.id]?.[id];
+        };
+        const value = rows.map((row: any, index: number) => ({
+          id: savedRowId(row.id, index),
+          ...postContent(row),
+        }));
+        // In a mixed draft, retain an unsupported native channel's existing
+        // replies verbatim. Shared reply edits belong to eligible channels.
+        if (
+          isDraft &&
+          hasDraftEditor &&
+          !post.supportsComments &&
+          !isBrowserChannel(post.identifier)
+        ) {
+          for (const row of saved?.posts.slice(1) ?? []) {
+            value.push({
+              id: row.id,
+              ...postContent({
+                ...row,
+                media: Array.isArray(row.image) ? row.image : [],
+              }),
+            });
+          }
+        }
+        return {
+          integration: {
+            id: post.id,
+          },
+          // every channel of an existing post updates its own post
+          group: saved?.group || group,
+          ...(channelDates[post.id]
+            ? {
+                date: channelDates[post.id].toISOString(),
+              }
+            : {}),
+          settings: { ...(post.settings || {}) },
+          ...(isDraft && hasDraftEditor
+            ? {
+                draftEditor: {
+                  overridesShared: post.draftEditor.overridesShared,
+                  shared: post.draftEditor.shared.map(postContent),
+                },
+              }
+            : {}),
+          value,
+        };
+      });
 
       if (!dummy) {
         const validResponse = await fetch('/posts/valid', {
@@ -1000,6 +1038,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
       integrations,
       selectedIntegrations,
       addEditSets,
+      props.sharedPostIds,
       dummy,
       shortlinkPreferenceData,
     ]

@@ -11,7 +11,13 @@ import React, {
 import { useForm, useWatch, FormProvider } from 'react-hook-form';
 import { IsOptional } from 'class-validator';
 import { classValidatorResolver } from '@hookform/resolvers/class-validator';
-import { channelValues, useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
+import {
+  type CommentCapability,
+  channelComments,
+  channelValues,
+  publishableRows,
+  useLaunchStore,
+} from '@gitroom/frontend/components/new-launch/store';
 import { useShallow } from 'zustand/react/shallow';
 import { GeneralPreviewComponent } from '@gitroom/frontend/components/launches/general.preview.component';
 import { IntegrationContext } from '@gitroom/frontend/components/launches/helpers/use.integration';
@@ -41,7 +47,7 @@ interface CharacterCondition {
 }
 
 export const withProvider = function <T extends object>(params: {
-  comments?: boolean | 'no-media';
+  comments?: CommentCapability;
   postComment: PostComment;
   minimumCharacters: CharacterCondition[];
   SettingsComponent: FC<{
@@ -91,7 +97,6 @@ export const withProvider = function <T extends object>(params: {
         global: state.global,
         dummy: state.dummy,
         internal: state.internal.find((p) => p.integration.id === props.id),
-        integrations: state.selectedIntegrations,
         setHide: state.setHide,
         allIntegrations: state.integrations,
         justCurrent: state.current,
@@ -110,6 +115,10 @@ export const withProvider = function <T extends object>(params: {
       }))
     );
 
+    const comments = channelComments(
+      selectedIntegration.integration,
+      params.comments
+    );
     useEffect(() => {
       if (!setTotalChars) {
         return;
@@ -127,7 +136,6 @@ export const withProvider = function <T extends object>(params: {
       );
 
       if (isGlobal) {
-        setComments(true);
         setPostComment(PostComment.ALL);
         setTotalChars(0);
         setEditor('normal');
@@ -135,9 +143,7 @@ export const withProvider = function <T extends object>(params: {
       }
 
       if (current) {
-        setComments(
-          typeof params.comments === 'undefined' ? true : params.comments
-        );
+        setComments(comments);
         setEditor(selectedIntegration?.integration.editor);
         setPostComment(postComment);
         setTotalChars(
@@ -150,7 +156,7 @@ export const withProvider = function <T extends object>(params: {
               )
         );
       }
-    }, [justCurrent, current, isGlobal, setTotalChars]);
+    }, [justCurrent, current, isGlobal, setTotalChars, comments]);
 
     const hasMediaSettings = useMediaSettingsValues().some(
       (p) => p.media?.length
@@ -171,13 +177,17 @@ export const withProvider = function <T extends object>(params: {
       }
     );
 
-    const value = useMemo(() => {
-      if (internal?.integrationValue?.length) {
-        return internal.integrationValue;
-      }
-
-      return channelValues(global, props.id);
-    }, [internal, global, props.id]);
+    const rows = useMemo(
+      () =>
+        internal?.integrationValue?.length
+          ? internal.integrationValue
+          : channelValues(global, props.id),
+      [internal, global, props.id]
+    );
+    const value = useMemo(
+      () => publishableRows(rows, comments),
+      [rows, comments]
+    );
 
     const form = useForm({
       resolver: classValidatorResolver(dto || Empty),
@@ -231,16 +241,18 @@ export const withProvider = function <T extends object>(params: {
           return {
             id: props.id,
             identifier: selectedIntegration.integration.identifier,
+            supportsComments: comments !== false,
             values: value,
-            settings: form.getValues(),
-            ...(isBrowserChannel(
+            draftValues: isBrowserChannel(
               selectedIntegration.integration.identifier
-            ) && {
-              draftEditor: {
-                overridesShared: !!internal,
-                shared: global,
-              },
-            }),
+            )
+              ? value
+              : rows,
+            settings: form.getValues(),
+            draftEditor: {
+              overridesShared: !!internal,
+              shared: global,
+            },
           };
         },
         trigger: () => {
@@ -258,7 +270,7 @@ export const withProvider = function <T extends object>(params: {
           setHide(true);
         },
       }),
-      [value, internal, global, selectedIntegration]
+      [value, rows, internal, global, selectedIntegration, comments]
     );
 
     return (
@@ -380,6 +392,7 @@ export const withProvider = function <T extends object>(params: {
     SettingsComponent,
     CustomPreviewComponent,
     dto,
+    comments: params.comments,
     postComment,
     maximumCharacters,
   };
@@ -394,6 +407,7 @@ export const getProviderSettingsMeta = (component: unknown) => {
         SettingsComponent: FC<{ values?: any }> | null;
         CustomPreviewComponent?: FC<{ maximumCharacters?: number }>;
         dto?: any;
+        comments?: CommentCapability;
         postComment: PostComment;
         maximumCharacters?: number | ((settings: any) => number);
       }

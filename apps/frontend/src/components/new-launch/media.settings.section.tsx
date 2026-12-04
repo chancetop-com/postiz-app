@@ -4,6 +4,7 @@ import { FC, useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
   channelValues,
+  publishableRows,
   useLaunchStore,
   withChannelSettings,
 } from '@gitroom/frontend/components/new-launch/store';
@@ -21,11 +22,12 @@ import { MediaComponentInner } from '@gitroom/frontend/components/launches/helpe
 // the values the editor lets the user change: the global ones, or the ones
 // of a channel that was customized
 export const useMediaSettingsValues = () => {
-  const { current, global, internal, browser } = useLaunchStore(
+  const { current, global, internal, browser, comments } = useLaunchStore(
     useShallow((state) => ({
       current: state.current,
       global: state.global,
       internal: state.internal.find((p) => p.integration.id === state.current),
+      comments: state.comments,
       browser: isBrowserChannel(
         state.selectedIntegrations.find(
           (item) => item.integration.id === state.current
@@ -34,10 +36,11 @@ export const useMediaSettingsValues = () => {
     }))
   );
   return useMemo(() => {
-    if (internal) return internal.integrationValue;
-    if (current === 'global') return global;
-    return browser ? channelValues(global, current) : [];
-  }, [current, global, internal, browser]);
+    if (current === 'global') return publishableRows(global, comments);
+    const rows =
+      internal?.integrationValue ?? (browser ? channelValues(global, current) : []);
+    return publishableRows(rows, comments);
+  }, [current, global, internal, browser, comments]);
 };
 
 export const MediaSettingsSection: FC = () => {

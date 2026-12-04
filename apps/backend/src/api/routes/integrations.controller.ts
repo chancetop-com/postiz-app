@@ -136,6 +136,7 @@ export class IntegrationsController {
             internalId: p.internalId,
             disabled: p.disabled,
             editor: p.browserBindingId ? 'normal' : findIntegration.editor,
+            supportsComments: !p.browserBindingId && !!findIntegration?.comment,
             stripLinks: !!findIntegration?.stripLinks?.(),
             picture:
               browserPlatformPicture(p.providerIdentifier) ||

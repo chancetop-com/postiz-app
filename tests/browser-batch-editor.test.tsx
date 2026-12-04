@@ -2,7 +2,7 @@
 import 'reflect-metadata';
 import React from 'react';
 import dayjs from 'dayjs';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   act,
   cleanup,
@@ -49,7 +49,10 @@ function mockEditorApi(
       return Response.json({ shortlink: 'NO' });
     if (
       method === 'GET' &&
-      path === '/integrations/browser-tiktok/internal-plugs'
+      channels.some(
+        ({ identifier }) =>
+          path === '/integrations/' + identifier + '/internal-plugs'
+      )
     )
       return Response.json({ internalPlugs: [] });
     if (method === 'POST' && path === '/posts/should-shortlink')
@@ -94,13 +97,36 @@ function mockEditorApi(
   return submissions;
 }
 
-afterEach(() => {
-  cleanup();
-  useLaunchStore.setState(useLaunchStore.getInitialState());
-  vi.unstubAllGlobals();
-});
+function editorChannel(
+  id: string,
+  identifier: string,
+  name: string,
+  supportsComments: boolean
+) {
+  return {
+    id,
+    name,
+    identifier,
+    supportsComments,
+    browserPublishing: identifier.startsWith('browser-'),
+    picture: '/no-picture.jpg',
+    editor: 'normal' as const,
+    inBetweenSteps: false,
+    display: name,
+    type: 'social',
+    changeProfilePicture: false,
+    changeNickName: false,
+    additionalSettings: '[]',
+    time: [],
+  };
+}
 
-it('reopens two named TikTok accounts and lets the author change their shared content or customize one', async () => {
+const webChannel = editorChannel('web', 'browser-rednote', 'Rednote', false);
+const apiChannel = editorChannel('api', 'bluesky', 'Bluesky', true);
+const addSharedComment = () =>
+  screen.queryAllByText(/^Add comment (?:\/|or) post$/i);
+
+beforeEach(() => {
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -108,6 +134,338 @@ it('reopens two named TikTok accounts and lets the author change their shared co
       disconnect() {}
     }
   );
+});
+
+afterEach(() => {
+  cleanup();
+  useLaunchStore.setState(useLaunchStore.getInitialState());
+  vi.unstubAllGlobals();
+});
+
+it.each(['schedule', 'draft'])(
+  'sends shared follow-ups only to the supported channel on %s',
+  async (type) => {
+    const channels = [webChannel, apiChannel];
+    const submissions = mockEditorApi(channels);
+    const image = [{ id: 'photo', path: '/photo.jpg' }];
+    render(
+      <AddEditModal
+        allIntegrations={channels}
+        integrations={channels}
+        date={dayjs().add(1, 'day')}
+        onlyValues={[
+          { content: 'Main post', image },
+          { content: 'First reply', image: [] },
+          { content: 'Second reply', image: [] },
+        ]}
+        mutate={() => {}}
+        reopenModal={() => {}}
+      />
+    );
+    fireEvent.click(await screen.findByTitle('Rednote · Browser publishing'));
+    await waitFor(() => expect(addSharedComment()).toHaveLength(0));
+    const bluesky = screen.getByTitle('Bluesky');
+    fireEvent.click(bluesky);
+    await waitFor(() => expect(addSharedComment().length).toBeGreaterThan(0));
+    fireEvent.click(bluesky);
+    await waitFor(() => expect(addSharedComment()).toHaveLength(0));
+    fireEvent.click(bluesky);
+    await waitFor(() => expect(addSharedComment().length).toBeGreaterThan(0));
+
+    const action = type === 'draft' ? /save as draft/i : /add to calendar/i;
+    fireEvent.click(screen.getAllByRole('button', { name: action }).at(-1)!);
+    await waitFor(() => expect(submissions).toHaveLength(1));
+    expect(submissions[0].type).toBe(type);
+    const [web, api] = submissions[0].posts;
+    expect(web.integration.id).toBe('web');
+    expect(web.value).toHaveLength(1);
+    expect(web.value[0]).toMatchObject({
+      content: '<p>Main post</p>',
+      image: [{ id: 'photo', path: '/photo.jpg' }],
+    });
+    expect(api.integration.id).toBe('api');
+    expect(api.value.map((row: { content: string }) => row.content)).toEqual([
+      '<p>Main post</p>',
+      '<p>First reply</p>',
+      '<p>Second reply</p>',
+    ]);
+  }
+);
+
+it.each(['legacy', 'inherited', 'customized'])(
+  'restores a mixed draft with a %s Bluesky sibling and keeps its saved IDs',
+  async (mode) => {
+    const channels = [webChannel, apiChannel];
+    const submissions = mockEditorApi(channels);
+    const date = dayjs().add(1, 'day');
+    const shared = ['Main', 'Old reply'].map((text) => ({
+      content: '<p>' + text + '</p>',
+      image: [],
+      delay: 0,
+    }));
+    const saved = (id: string, index: number) => ({
+      ...shared[index],
+      id,
+      publishDate: date.toISOString(),
+      state: 'DRAFT',
+    });
+    render(
+      <ExistingDataContextProvider
+        value={{
+          integration: 'web',
+          group: 'web-group',
+          settings: {},
+          posts: [saved('web-main', 0)],
+          draftEditor: { overridesShared: false, shared },
+          siblings: [
+            {
+              integration: 'api',
+              group: 'api-group',
+              settings: {},
+              posts: [saved('api-main', 0), saved('api-reply', 1)],
+              ...(mode !== 'legacy' && {
+                draftEditor: { overridesShared: mode === 'customized', shared },
+              }),
+            },
+          ],
+        }}
+      >
+        <AddEditModal
+          allIntegrations={channels}
+          integrations={channels}
+          date={date}
+          mutate={() => {}}
+          reopenModal={() => {}}
+        />
+        <ModalManagerInner />
+      </ExistingDataContextProvider>
+    );
+    fireEvent.click(await screen.findByLabelText('Shared content'));
+    await waitFor(() =>
+      expect(addSharedComment().length > 0).toBe(mode !== 'customized')
+    );
+    if (mode !== 'customized') {
+      act(() =>
+        useLaunchStore.getState().setGlobalValueText(1, '<p>Edited reply</p>')
+      );
+    }
+    fireEvent.click(
+      screen.getAllByRole('button', { name: /save as draft/i }).at(-1)!
+    );
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Just update the post details',
+      })
+    );
+    await waitFor(() => expect(submissions).toHaveLength(1));
+    const [web, api] = submissions[0].posts;
+    expect(web.value.map((row: { id: string }) => row.id)).toEqual([
+      'web-main',
+    ]);
+    expect(api.draftEditor.overridesShared).toBe(mode === 'customized');
+    expect(api.value).toMatchObject([
+      { id: 'api-main', content: '<p>Main</p>' },
+      {
+        id: 'api-reply',
+        content:
+          mode === 'customized' ? '<p>Old reply</p>' : '<p>Edited reply</p>',
+      },
+    ]);
+  }
+);
+
+it.each([
+  ['inherited', false],
+  ['customized', false],
+  ['inherited', true],
+  ['customized', true],
+] as const)(
+  'preserves reply IDs after a middle insertion (%s, undo=%s) when the Web sibling is gone',
+  async (mode, undo) => {
+    const submissions = mockEditorApi([apiChannel]);
+    const date = dayjs().add(1, 'day');
+    const shared = ['Main', 'Original reply'].map((text) => ({
+      content: '<p>' + text + '</p>',
+      image: [],
+      delay: 0,
+    }));
+    const posts = shared.map((row, i) => ({
+      ...row,
+      id: 'stored-' + i,
+      state: 'DRAFT',
+      publishDate: date.toISOString(),
+    }));
+    render(
+      <ExistingDataContextProvider
+        value={{
+          integration: apiChannel.id,
+          group: 'survivor',
+          settings: {},
+          posts,
+          draftEditor: { shared, overridesShared: mode === 'customized' },
+        }}
+      >
+        <AddEditModal
+          allIntegrations={[apiChannel]}
+          integrations={[apiChannel]}
+          date={date}
+          mutate={() => {}}
+          reopenModal={() => {}}
+        />
+      </ExistingDataContextProvider>
+    );
+    const tab = await screen.findByLabelText('Shared content');
+    if (mode === 'inherited') fireEvent.click(tab);
+    const inserted = [
+      { id: 'new-editor-id', content: '<p>Inserted</p>', delay: 0, media: [] },
+    ];
+    act(() => {
+      const state = useLaunchStore.getState();
+      if (mode === 'inherited') {
+        state.addGlobalValue(0, inserted);
+        if (undo) state.deleteGlobalValue(1);
+      } else {
+        state.addInternalValue(0, apiChannel.id, inserted);
+        if (undo) state.deleteInternalValue(apiChannel.id, 1);
+      }
+    });
+    fireEvent.click(
+      screen.getAllByRole('button', { name: /save as draft/i }).at(-1)!
+    );
+    await waitFor(() => expect(submissions).toHaveLength(1));
+    const [api] = submissions[0].posts;
+    expect(api.draftEditor.overridesShared).toBe(mode === 'customized');
+    expect(api.value.map((row: { id?: string }) => row.id)).toEqual(
+      undo ? ['stored-0', 'stored-1'] : ['stored-0', undefined, 'stored-1']
+    );
+  }
+);
+
+it.each([false, true])(
+  'keeps every saved row when updating a legacy Pinterest draft (mixed=%s)',
+  async (mixed) => {
+    const pin = editorChannel('pin', 'pinterest', 'Pinterest', false);
+    const channels = mixed ? [pin, webChannel, apiChannel] : [pin];
+    const submissions = mockEditorApi(channels);
+    const date = dayjs().add(1, 'day');
+    const posts = ['Main', 'Remember this'].map((text, i) => ({
+      id: 'pin-' + i,
+      content: '<p>' + text + '</p>',
+      image: [],
+      delay: 0,
+      state: 'DRAFT',
+      publishDate: date.toISOString(),
+    }));
+    render(
+      <ExistingDataContextProvider
+        value={{
+          integration: pin.id,
+          group: 'g',
+          settings: {},
+          posts,
+          siblings: mixed
+            ? [
+                {
+                  integration: webChannel.id,
+                  group: 'web-g',
+                  settings: {},
+                  posts: posts.map((row) => ({ ...row, id: 'web-' + row.id })),
+                  draftEditor: {
+                    overridesShared: false,
+                    shared: posts.map(({ content, image, delay }) => ({
+                      content,
+                      image,
+                      delay,
+                    })),
+                  },
+                },
+                {
+                  integration: apiChannel.id,
+                  group: 'api-g',
+                  settings: {},
+                  posts: posts.map((row) => ({ ...row, id: 'api-' + row.id })),
+                },
+              ]
+            : [],
+        }}
+      >
+        <AddEditModal
+          allIntegrations={channels}
+          integrations={channels}
+          date={date}
+          mutate={() => {}}
+          reopenModal={() => {}}
+        />
+        <ModalManagerInner />
+      </ExistingDataContextProvider>
+    );
+    if (mixed) {
+      fireEvent.click(await screen.findByLabelText('Shared content'));
+      await waitFor(() => expect(addSharedComment().length).toBeGreaterThan(0));
+      act(() => {
+        const state = useLaunchStore.getState();
+        state.setGlobalValueText(1, '<p>Edited reply</p>');
+        state.addGlobalValue(0, [
+          { id: 'inserted', content: '<p>New reply</p>', delay: 0, media: [] },
+        ]);
+      });
+    }
+    fireEvent.click(
+      (await screen.findAllByRole('button', { name: /save as draft/i })).at(-1)!
+    );
+    if (mixed)
+      fireEvent.click(
+        await screen.findByRole('button', {
+          name: 'Just update the post details',
+        })
+      );
+    await waitFor(() => expect(submissions).toHaveLength(1));
+    expect(submissions[0].type).toBe('draft');
+    expect(submissions[0].posts[0].value).toMatchObject(
+      posts.map(({ id, content }) => ({ id, content }))
+    );
+    if (mixed) {
+      const channelRows = (id: string) =>
+        submissions[0].posts.find((p: any) => p.integration.id === id).value;
+      expect(channelRows(webChannel.id)).toHaveLength(1);
+      expect(channelRows(apiChannel.id)).toMatchObject([
+        { content: '<p>Main</p>' },
+        { content: '<p>New reply</p>' },
+        { id: 'api-pin-1', content: '<p>Edited reply</p>' },
+      ]);
+    }
+  }
+);
+
+it.each(['draft', 'schedule'])(
+  'sends only the root to Web and WordPress on %s',
+  async (type) => {
+    const wordpress = editorChannel('wp', 'wordpress', 'WordPress', false);
+    const channels = [webChannel, wordpress];
+    const submissions = mockEditorApi(channels);
+    render(
+      <AddEditModal
+        allIntegrations={channels}
+        integrations={channels}
+        date={dayjs().add(1, 'day')}
+        onlyValues={[{ content: 'Main' }, { content: 'Shared reply' }]}
+        mutate={() => {}}
+        reopenModal={() => {}}
+      />
+    );
+    fireEvent.click(await screen.findByTitle('Rednote · Browser publishing'));
+    fireEvent.click(screen.getByTitle('WordPress'));
+    await waitFor(() => expect(addSharedComment()).toHaveLength(0));
+    const action = type === 'draft' ? /save as draft/i : /add to calendar/i;
+    fireEvent.click(screen.getAllByRole('button', { name: action }).at(-1)!);
+    await waitFor(() => expect(submissions).toHaveLength(1));
+    expect(
+      submissions[0].posts.map((p: { value: unknown[] }) => p.value.length)
+    ).toEqual([1, 1]);
+  }
+);
+
+it('reopens two named TikTok accounts and lets the author change their shared content or customize one', async () => {
   const date = dayjs().add(1, 'day');
   const clip = { id: 'video', path: '/campaign.mp4' };
   const shared = [{ content: 'Shared copy', delay: 0, image: [clip] }];
@@ -177,13 +535,6 @@ it('reopens two named TikTok accounts and lets the author change their shared co
 it.each(['draft', 'set'])(
   'restores Instagram Alt from a %s while continuing to inherit shared text',
   async (source) => {
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe() {}
-        disconnect() {}
-      }
-    );
     const date = dayjs().add(1, 'day');
     const channel = {
       id: 'ig',
@@ -272,13 +623,6 @@ it.each(['draft', 'set'])(
 );
 
 it('submits shared media and per-account drafts using both selected profile IDs', async () => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  );
   const channels = ['Studio · TikTok', 'Shop · TikTok'].map((name, index) => ({
     id: 'profile-channel-' + index,
     name,
@@ -353,13 +697,6 @@ it('submits shared media and per-account drafts using both selected profile IDs'
 it.each([1, 2])(
   'preserves the exact API schedule when editing privacy for %i scheduled accounts',
   async (count) => {
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe() {}
-        disconnect() {}
-      }
-    );
     const instants = ['2038-05-11T10:00:00.750Z', '2038-05-12T00:01:59.375Z'];
     const channels = ['Studio', 'Shop'].slice(0, count).map((name, index) => ({
       id: 'scheduled-' + index,
