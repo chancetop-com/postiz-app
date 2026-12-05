@@ -4,12 +4,15 @@ import { InstagramProvider } from '@gitroom/nestjs-libraries/integrations/social
 import { InstagramStandaloneProvider } from '@gitroom/nestjs-libraries/integrations/social/instagram.standalone.provider';
 
 /**
- * Ticket 09: the "Made with AI" value travels to the Instagram media container.
+ * Tickets 01 + 21: the unified `made_with_ai` value travels to the Instagram
+ * media container as `is_ai_generated=true`.
  *
  * Only a true value is sent. It goes on the single media container (image,
- * video/Reel) and on the carousel parent container, never on carousel children
- * and never on Stories. Instagram Standalone delegates to the same provider, so
- * it has to behave identically on its own Graph host.
+ * video/Reel), on Story containers (image and video), and on the carousel
+ * parent container, never on carousel children. Instagram Standalone delegates
+ * to the same provider, so it has to behave identically on its own Graph host.
+ * Pre-upgrade `is_ai_generated` and in-flight `pendingData.isAiGenerated` remain
+ * honored when `made_with_ai` / `madeWithAi` is absent.
  *
  * The assertions are made against the URLs the provider really sends; no
  * provider internals are named.
@@ -89,7 +92,7 @@ describe('Instagram AI disclosure at the platform boundary', () => {
       'ig-1',
       'page-token___user-token',
       [
-        post({ post_type: 'post', is_ai_generated: true }, [
+        post({ post_type: 'post', made_with_ai: true }, [
           'https://media.invalid/photo.jpg',
         ]),
       ],
@@ -109,7 +112,7 @@ describe('Instagram AI disclosure at the platform boundary', () => {
       'ig-1',
       'page-token___user-token',
       [
-        post({ post_type: 'post', is_ai_generated: true }, [
+        post({ post_type: 'post', made_with_ai: true }, [
           'https://media.invalid/clip.mp4',
         ]),
       ],
@@ -129,7 +132,7 @@ describe('Instagram AI disclosure at the platform boundary', () => {
       'ig-1',
       'page-token___user-token',
       [
-        post({ post_type: 'post', is_ai_generated: true }, [
+        post({ post_type: 'post', made_with_ai: true }, [
           'https://media.invalid/one.jpg',
           'https://media.invalid/two.jpg',
         ]),
@@ -182,7 +185,7 @@ describe('Instagram AI disclosure at the platform boundary', () => {
     expect(aiFlag(parent.url)).toBeNull();
   });
 
-  it('never sends the AI flag on a Story, even when the setting is kept', async () => {
+  it('labels an image Story when made_with_ai is true and omits when false', async () => {
     const calls = platform();
     const provider = new InstagramProvider();
 
@@ -190,7 +193,7 @@ describe('Instagram AI disclosure at the platform boundary', () => {
       'ig-1',
       'page-token___user-token',
       [
-        post({ post_type: 'story', is_ai_generated: true }, [
+        post({ post_type: 'story', made_with_ai: true }, [
           'https://media.invalid/photo.jpg',
         ]),
       ],
@@ -199,21 +202,26 @@ describe('Instagram AI disclosure at the platform boundary', () => {
 
     const [create] = containerCreates(calls);
     expect(create.url).toContain('media_type=STORIES');
-    expect(aiFlag(create.url)).toBeNull();
+    expect(aiFlag(create.url)).toBe('true');
+
+    calls.length = 0;
+    await provider.postPending(
+      'ig-1',
+      'page-token___user-token',
+      [
+        post({ post_type: 'story', made_with_ai: false }, [
+          'https://media.invalid/photo.jpg',
+        ]),
+      ],
+      integration('instagram')
+    );
+
+    const [omitted] = containerCreates(calls);
+    expect(omitted.url).toContain('media_type=STORIES');
+    expect(aiFlag(omitted.url)).toBeNull();
   });
 
-  it('keeps Story + AI structurally valid', async () => {
-    const provider = new InstagramProvider();
-
-    await expect(
-      provider.checkValidity([[{ path: 'https://media.invalid/photo.jpg' }]], {
-        post_type: 'story',
-        is_ai_generated: true,
-      })
-    ).resolves.toBe(true);
-  });
-
-  it('omits the AI flag on a single image when is_ai_generated is false', async () => {
+  it('labels a video Story when made_with_ai is true', async () => {
     const calls = platform();
     const provider = new InstagramProvider();
 
@@ -221,7 +229,27 @@ describe('Instagram AI disclosure at the platform boundary', () => {
       'ig-1',
       'page-token___user-token',
       [
-        post({ post_type: 'post', is_ai_generated: false }, [
+        post({ post_type: 'story', made_with_ai: true }, [
+          'https://media.invalid/clip.mp4',
+        ]),
+      ],
+      integration('instagram')
+    );
+
+    const [create] = containerCreates(calls);
+    expect(create.url).toContain('media_type=STORIES');
+    expect(aiFlag(create.url)).toBe('true');
+  });
+
+  it('omits the AI flag on a single image when made_with_ai is false', async () => {
+    const calls = platform();
+    const provider = new InstagramProvider();
+
+    await provider.postPending(
+      'ig-1',
+      'page-token___user-token',
+      [
+        post({ post_type: 'post', made_with_ai: false }, [
           'https://media.invalid/photo.jpg',
         ]),
       ],
@@ -232,7 +260,7 @@ describe('Instagram AI disclosure at the platform boundary', () => {
     expect(aiFlag(create.url)).toBeNull();
   });
 
-  it('omits the AI flag on a single image when is_ai_generated is missing', async () => {
+  it('omits the AI flag on a single image when made_with_ai is missing', async () => {
     const calls = platform();
     const provider = new InstagramProvider();
 
@@ -255,7 +283,7 @@ describe('Instagram AI disclosure at the platform boundary', () => {
       'ig-1',
       'standalone-token',
       [
-        post({ post_type: 'post', is_ai_generated: true }, [
+        post({ post_type: 'post', made_with_ai: true }, [
           'https://media.invalid/photo.jpg',
         ]),
       ],
@@ -275,7 +303,7 @@ describe('Instagram AI disclosure at the platform boundary', () => {
       'ig-1',
       'standalone-token',
       [
-        post({ post_type: 'post', is_ai_generated: true }, [
+        post({ post_type: 'post', made_with_ai: true }, [
           'https://media.invalid/clip.mp4',
         ]),
       ],
@@ -288,6 +316,29 @@ describe('Instagram AI disclosure at the platform boundary', () => {
     expect(aiFlag(create.url)).toBe('true');
   });
 
+  it('labels Instagram Standalone image and video Stories on the Instagram Graph host', async () => {
+    const calls = platform();
+    const provider = new InstagramStandaloneProvider();
+
+    await provider.postPending(
+      'ig-1',
+      'standalone-token',
+      [
+        post({ post_type: 'story', made_with_ai: true }, [
+          'https://media.invalid/photo.jpg',
+          'https://media.invalid/clip.mp4',
+        ]),
+      ],
+      integration('instagram-standalone')
+    );
+
+    const creates = containerCreates(calls);
+    expect(creates).toHaveLength(2);
+    expect(creates.every((c) => c.url.includes('https://graph.instagram.com/'))).toBe(true);
+    expect(creates.every((c) => c.url.includes('media_type=STORIES'))).toBe(true);
+    expect(creates.every((c) => aiFlag(c.url) === 'true')).toBe(true);
+  });
+
   it('labels an Instagram Standalone carousel parent, not its children', async () => {
     const calls = platform();
     const provider = new InstagramStandaloneProvider();
@@ -296,7 +347,7 @@ describe('Instagram AI disclosure at the platform boundary', () => {
       'ig-1',
       'standalone-token',
       [
-        post({ post_type: 'post', is_ai_generated: true }, [
+        post({ post_type: 'post', made_with_ai: true }, [
           'https://media.invalid/one.jpg',
           'https://media.invalid/two.jpg',
         ]),
@@ -320,5 +371,135 @@ describe('Instagram AI disclosure at the platform boundary', () => {
     expect(parent.url).toContain('media_type=CAROUSEL');
     expect(new URL(parent.url).searchParams.get('children')).toBe('container-1,container-2');
     expect(aiFlag(parent.url)).toBe('true');
+  });
+
+  it('honors pre-upgrade is_ai_generated on scheduled posts and Stories when made_with_ai is absent, with made_with_ai taking precedence', async () => {
+    const calls = platform();
+    const provider = new InstagramProvider();
+
+    await provider.postPending(
+      'ig-1',
+      'page-token___user-token',
+      [
+        post({ post_type: 'story', is_ai_generated: true }, [
+          'https://media.invalid/photo.jpg',
+        ]),
+      ],
+      integration('instagram')
+    );
+    expect(aiFlag(containerCreates(calls)[0].url)).toBe('true');
+
+    calls.length = 0;
+    await provider.postPending(
+      'ig-1',
+      'page-token___user-token',
+      [
+        post(
+          { post_type: 'post', made_with_ai: false, is_ai_generated: true },
+          ['https://media.invalid/photo.jpg']
+        ),
+      ],
+      integration('instagram')
+    );
+    expect(aiFlag(containerCreates(calls)[0].url)).toBeNull();
+  });
+
+  it('honors in-flight carousel pendingData.isAiGenerated on finalizePost when madeWithAi is absent', async () => {
+    const calls = platform();
+    const provider = new InstagramProvider();
+
+    await provider.finalizePost(
+      'page-token___user-token',
+      {
+        type: 'graph.facebook.com',
+        postType: 'carousel',
+        containers: ['c1', 'c2'],
+        message: 'caption',
+        isAiGenerated: true,
+      } as any,
+      integration('instagram')
+    );
+
+    const [parent] = containerCreates(calls);
+    expect(parent.url).toContain('media_type=CAROUSEL');
+    expect(aiFlag(parent.url)).toBe('true');
+
+    calls.length = 0;
+    await provider.finalizePost(
+      'page-token___user-token',
+      {
+        type: 'graph.facebook.com',
+        postType: 'carousel',
+        containers: ['c1', 'c2'],
+        message: 'caption',
+        madeWithAi: false,
+        isAiGenerated: true,
+      } as any,
+      integration('instagram')
+    );
+
+    const [overriddenParent] = containerCreates(calls);
+    expect(aiFlag(overriddenParent.url)).toBeNull();
+  });
+
+  it('resumes an in-flight carousel with legacy isAiGenerated + locationId and reuses carouselId without recreating containers', async () => {
+    const calls = platform();
+    const provider = new InstagramProvider();
+    const initialPending = {
+      type: 'graph.facebook.com',
+      postType: 'carousel',
+      containers: ['c1', 'c2'],
+      message: 'caption',
+      isAiGenerated: true,
+      locationId: '102938475610293',
+    } as any;
+
+    const readyChildren = await provider.checkPostStatus(
+      'page-token___user-token',
+      initialPending,
+      integration('instagram')
+    );
+    expect(readyChildren.status).toBe('ready');
+    expect(containerCreates(calls)).toHaveLength(0);
+    expect(calls.filter((c) => c.url.includes('fields=status_code'))).toHaveLength(2);
+
+    calls.length = 0;
+    const parentPending = await provider.finalizePost(
+      'page-token___user-token',
+      initialPending,
+      integration('instagram')
+    );
+    expect(parentPending.status).toBe('pending');
+    const [parent] = containerCreates(calls);
+    expect(parent.url).toContain('media_type=CAROUSEL');
+    expect(aiFlag(parent.url)).toBe('true');
+    expect(new URL(parent.url).searchParams.get('location_id')).toBe('102938475610293');
+    expect(calls.filter((c) => c.url.includes('/media_publish?'))).toHaveLength(0);
+
+    calls.length = 0;
+    const readyParent = await provider.checkPostStatus(
+      'page-token___user-token',
+      (parentPending as any).pendingData,
+      integration('instagram')
+    );
+    expect(readyParent.status).toBe('ready');
+    const statusPolls = calls.filter((c) => c.url.includes('fields=status_code'));
+    expect(statusPolls).toHaveLength(1);
+    expect(statusPolls[0].url).toContain(`/${(parentPending as any).pendingData.carouselId}?`);
+    expect(containerCreates(calls)).toHaveLength(0);
+
+    calls.length = 0;
+    const completed = await provider.finalizePost(
+      'page-token___user-token',
+      (parentPending as any).pendingData,
+      integration('instagram')
+    );
+    expect(completed.status).toBe('completed');
+    expect(containerCreates(calls)).toHaveLength(0);
+    const publishes = calls.filter((c) => c.url.includes('/media_publish?'));
+    expect(publishes).toHaveLength(1);
+    expect(new URL(publishes[0].url).searchParams.get('creation_id')).toBe(
+      (parentPending as any).pendingData.carouselId
+    );
   });
 });

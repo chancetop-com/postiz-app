@@ -1,4 +1,5 @@
 import {
+  AnalyticsData,
   AuthTokenDetails,
   PendingCheckResponse,
   PostDetails,
@@ -172,15 +173,14 @@ export class MastodonProvider extends SocialAbstract implements SocialProvider {
     instanceUrl: string,
     fileUrl: string,
     accessToken: string,
-    alt?: string,
-    version: 'v1' | 'v2' = 'v1'
+    alt?: string
   ): Promise<string> {
     // The file is streamed straight from storage into the Mastodon upload
     // request instead of being buffered in memory. Both requests keep the
     // SSRF-safe dispatcher because the URLs are not fully under our control,
-    // and the whole request is rebuilt per attempt by runStreamedUpload since
+    // and the whole request is rebuilt per attempt by upload() since
     // a consumed stream can't be replayed.
-    return this.runStreamedUpload(async () => {
+    const upload = async (version: 'v1' | 'v2') => {
       const fileResponse = await fetch(fileUrl, {
         // identity encoding so content-length matches the streamed bytes
         headers: { 'accept-encoding': 'identity' },
@@ -223,10 +223,6 @@ export class MastodonProvider extends SocialAbstract implements SocialProvider {
         dispatcher: getSsrfSafeDispatcher(),
       } as any);
 
-      if (version === 'v2' && mediaResponse.status === 404) {
-        await mediaResponse.text();
-        return this.uploadFile(instanceUrl, fileUrl, accessToken, alt, 'v1');
-      }
       if (
         mediaResponse.status !== 200 &&
         mediaResponse.status !== 201 &&
@@ -240,17 +236,31 @@ export class MastodonProvider extends SocialAbstract implements SocialProvider {
         };
       }
 
-      const media = (await mediaResponse.json()) as { id: string };
-      if (!media?.id) {
-        throw new BadBody(
-          this.identifier,
-          '{}',
-          '{}',
-          'Mastodon did not return a media ID for the uploaded attachment'
-        );
+      return (await mediaResponse.json()) as { id: string };
+    };
+
+    // v1 is deprecated; it stays as a fallback when the v2 upload fails,
+    // except on a rate limit, which runStreamedUpload retries after a wait.
+    const media = await this.runStreamedUpload<{ id: string }>(async () => {
+      try {
+        return await upload('v2');
+      } catch (err: any) {
+        if (!err?.response || err.response.status === 429) {
+          throw err;
+        }
+        return upload('v1');
       }
-      return media.id;
     }, this.identifier);
+
+    if (!media?.id) {
+      throw new BadBody(
+        this.identifier,
+        '{}',
+        '{}',
+        'Mastodon 未返回附件 ID，本条内容未发布'
+      );
+    }
+    return media.id;
   }
 
   protected async dynamicPostPending(
@@ -267,7 +277,7 @@ export class MastodonProvider extends SocialAbstract implements SocialProvider {
     // created by finalizePost, so nothing here is irreversible.
     const uploadFiles = await Promise.all(
       firstPost?.media?.map((media) =>
-        this.uploadFile(url, media.path, accessToken, media.alt, 'v2')
+        this.uploadFile(url, media.path, accessToken, media.alt)
       ) || []
     );
 
@@ -354,9 +364,8 @@ export class MastodonProvider extends SocialAbstract implements SocialProvider {
           this.identifier,
           JSON.stringify(details),
           '{}',
-          typeof details?.error === 'string'
-            ? details.error
-            : 'Mastodon could not process the uploaded media'
+          'The uploaded media expired before the post was published, please post again' +
+            (typeof details?.error === 'string' ? '. ' + details.error : '')
         );
       }
 
@@ -552,5 +561,79 @@ export class MastodonProvider extends SocialAbstract implements SocialProvider {
       process.env.MASTODON_URL || 'https://mastodon.social',
       postDetails
     );
+  }
+
+  async postAnalytics(
+    integrationId: string,
+    accessToken: string,
+    postId: string,
+    date: number
+  ): Promise<AnalyticsData[]> {
+    return this.dynamicPostAnalytics(
+      process.env.MASTODON_URL || 'https://mastodon.social',
+      postId
+    );
+  }
+
+  protected async dynamicPostAnalytics(
+    url: string,
+    postId: string
+  ): Promise<AnalyticsData[]> {
+    const today = dayjs().format('YYYY-MM-DD');
+
+    try {
+      // Sent without the token on purpose: public statuses need none, and
+      // ours only has write scopes - Mastodon answers 403 to a token missing
+      // read:statuses on this endpoint.
+      const status = await (
+        await this.fetch(`${url}/api/v1/statuses/${postId}`)
+      ).json();
+
+      if (!status?.id) {
+        return [];
+      }
+
+      const result: AnalyticsData[] = [];
+
+      if (status.favourites_count !== undefined) {
+        result.push({
+          label: 'Favorites',
+          percentageChange: 0,
+          data: [{ total: String(status.favourites_count), date: today }],
+        });
+      }
+
+      if (status.reblogs_count !== undefined) {
+        result.push({
+          label: 'Boosts',
+          percentageChange: 0,
+          data: [{ total: String(status.reblogs_count), date: today }],
+        });
+      }
+
+      if (status.replies_count !== undefined) {
+        result.push({
+          label: 'Replies',
+          percentageChange: 0,
+          data: [{ total: String(status.replies_count), date: today }],
+        });
+      }
+
+      if (status.quotes_count !== undefined) {
+        result.push({
+          label: 'Quotes',
+          percentageChange: 0,
+          data: [{ total: String(status.quotes_count), date: today }],
+        });
+      }
+
+      return result;
+    } catch (err: any) {
+      console.error(
+        'Error fetching Mastodon post analytics:',
+        err?.cause?.code || err?.message || err
+      );
+      return [];
+    }
   }
 }

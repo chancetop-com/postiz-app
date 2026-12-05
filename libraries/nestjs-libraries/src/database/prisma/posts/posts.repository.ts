@@ -34,6 +34,7 @@ import weekOfYear from 'dayjs/plugin/weekOfYear';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
 import utc from 'dayjs/plugin/utc';
 import { v4 as uuidv4 } from 'uuid';
+import { capitalize } from 'lodash';
 import { CreateTagDto } from '@gitroom/nestjs-libraries/dtos/posts/create.tag.dto';
 import {
   EncryptionService,
@@ -182,14 +183,28 @@ export class PostsRepository {
     });
   }
 
-  updateImages(id: string, images: string) {
-    return this._post.model.post.update({
+  updateImages(
+    id: string,
+    images: string,
+    organizationId: string,
+    snapshot: string | null
+  ) {
+    return this._post.model.post.updateMany({
       where: {
         id,
+        organizationId,
+        deletedAt: null,
+        browserLocked: false,
+        image: snapshot,
       },
-      data: {
-        image: images,
-      },
+      data: { image: images },
+    });
+  }
+
+  getImageSnapshot(id: string, organizationId: string) {
+    return this._post.model.post.findFirst({
+      where: { id, organizationId, deletedAt: null },
+      select: { image: true },
     });
   }
 
@@ -213,10 +228,25 @@ export class PostsRepository {
   // bad_body failures whose message came from a provider handleErrors
   // mapping or a hand-written provider throw (unmapped API responses carry
   // the 'Unknown Error' placeholder instead). Internal debug strings (e.g.
-  // 'Refresh channel needed') and unmapped failures come out as null.
-  private curatedError(error?: string | null): string | null {
+  // 'Refresh channel needed') and unmapped failures come out as null, except
+  // the two unconfirmed-post strings, which get the notification's text.
+  private curatedError(
+    error?: string | null,
+    integration?: { providerIdentifier: string; name: string }
+  ): string | null {
     if (!error) {
       return null;
+    }
+    // the post may be live, but the platform never gave a final status
+    if (
+      error === 'Could not confirm the post status' ||
+      error === 'Could not publish after several attempts'
+    ) {
+      return `Your post was sent to ${capitalize(
+        integration?.providerIdentifier
+      )}, but we couldn't confirm it was published. Please check your ${
+        integration?.name
+      } account before posting again to avoid duplicates.`;
     }
     try {
       const parsed = JSON.parse(error);
@@ -239,6 +269,20 @@ export class PostsRepository {
     const startDate = dayjs.utc(query.startDate).toDate();
     const endDate = dayjs.utc(query.endDate).toDate();
 
+    const window = { gte: startDate, lte: endDate };
+    const occurrenceWindow = {
+      OR: [{ calendarDate: window }, { calendarDate: null, dueAt: window }],
+    };
+    const receiptFields = {
+      workflowId: true,
+      dueAt: true,
+      calendarDate: true,
+      status: true,
+      settledAt: true,
+      reason: true,
+      releaseId: true,
+      url: true,
+    } as const;
     const list = await this._post.model.post.findMany({
       where: {
         AND: [
@@ -261,7 +305,7 @@ export class PostsRepository {
                 browserOccurrences: {
                   some: {
                     settledAt: { not: null },
-                    dueAt: { gte: startDate, lte: endDate },
+                    ...occurrenceWindow,
                   },
                 },
               },
@@ -292,14 +336,8 @@ export class PostsRepository {
         browserWorkflowId: true,
         browserDueAt: true,
         browserOccurrences: {
-          where: { dueAt: { gte: startDate, lte: endDate } },
-          select: {
-            workflowId: true,
-            dueAt: true,
-            status: true,
-            settledAt: true,
-            reason: true,
-          },
+          where: occurrenceWindow,
+          select: receiptFields,
           orderBy: { settledAt: { sort: 'desc', nulls: 'last' } },
         },
         intervalInDays: true,
@@ -335,28 +373,92 @@ export class PostsRepository {
     const rangeEnd = dayjs.utc(endDate);
     const result: any[] = [];
 
+    // Pre-upgrade date edits changed only Post.publishDate. Fetch those
+    // current receipts by primary key if their recorded due date is outside the view.
+    const missing = list.filter(
+      (row) =>
+        row.state === 'PUBLISHED' &&
+        row.browserWorkflowId &&
+        row.publishDate >= startDate &&
+        row.publishDate <= endDate &&
+        !row.browserOccurrences.some(
+          (run) => run.workflowId === row.browserWorkflowId
+        )
+    );
+    const legacy = new Map(
+      (missing.length
+        ? await this._post.model.browserPostOccurrence.findMany({
+            where: {
+              workflowId: { in: missing.map((row) => row.browserWorkflowId!) },
+            },
+            select: receiptFields,
+          })
+        : []
+      ).map((run) => [run.workflowId, run])
+    );
+
     for (const row of list) {
       const { browserOccurrences, browserWorkflowId, browserDueAt, ...item } =
         row;
-      const post = { ...item, error: this.curatedError(row.error) };
+      const post = {
+        ...item,
+        // the stored error stays on the row after a retry succeeds
+        error:
+          row.state === 'ERROR'
+            ? this.curatedError(row.error, row.integration)
+            : null,
+      };
       // Several saves can have the same scheduled instant. Only the current run
       // or an actually settled historical run may supply that card's state.
+      const browser = isBrowserChannel(row.integration.providerIdentifier);
+      const settledPublications: Array<{
+        date: Date;
+        run: (typeof browserOccurrences)[number];
+      }> = [];
       const byInstant = new Map<number, (typeof browserOccurrences)[number]>();
-      const active = browserOccurrences.find(
+      const extra = legacy.get(browserWorkflowId!);
+      const occurrences = extra
+        ? [...browserOccurrences, extra]
+        : browserOccurrences;
+      const active = occurrences.find(
         (run) => run.workflowId === browserWorkflowId
       );
-      for (const run of browserOccurrences) {
-        const instant = run.dueAt.getTime();
+      for (const run of occurrences) {
+        const date =
+          run.calendarDate ??
+          (run === active && row.state === 'PUBLISHED' && !post.intervalInDays
+            ? post.publishDate
+            : run.dueAt);
+        if (date < startDate || date > endDate) continue;
+        if (run.settledAt && run.status === 'published')
+          settledPublications.push({ date, run });
+        const instant = date.getTime();
         if (run === active || (run.settledAt && !byInstant.has(instant)))
           byInstant.set(instant, run);
       }
       const card = (date: Date, run?: (typeof browserOccurrences)[number]) => ({
         ...post,
         publishDate: date,
+        ...(browser &&
+          post.state !== 'PUBLISHED' && { releaseId: null, releaseURL: null }),
         ...(post.intervalInDays && { actualDate: post.publishDate }),
         ...(run && {
           browserStatus: run.status === 'unknown' ? 'needs_review' : run.status,
           browserWorkflowId: run.workflowId,
+          releaseId:
+            run.releaseId ??
+            (run === active &&
+            post.state === 'PUBLISHED' &&
+            run.status === 'published'
+              ? post.releaseId
+              : null),
+          releaseURL:
+            run.url ??
+            (run === active &&
+            post.state === 'PUBLISHED' &&
+            run.status === 'published'
+              ? post.releaseURL
+              : null),
           error: browserReasonMessage(run.reason),
           state:
             run.status === 'published'
@@ -372,17 +474,35 @@ export class PostsRepository {
       });
       // A reschedule can change both the anchor and the interval. Settled runs
       // have their own durable dates, including when the author turns repetition off.
-      for (const run of byInstant.values()) {
-        if (run.settledAt) result.push(card(run.dueAt, run));
+      for (const { date, run } of settledPublications)
+        result.push(card(date, run));
+      for (const [instant, run] of byInstant) {
+        if (run.settledAt && run.status !== 'published')
+          result.push(card(new Date(instant), run));
       }
-      const browser = isBrowserChannel(row.integration.providerIdentifier);
+      if (browser && row.state === 'PUBLISHED') {
+        if (
+          !active &&
+          post.publishDate >= startDate &&
+          post.publishDate <= endDate
+        )
+          result.push(card(post.publishDate));
+        continue;
+      }
+      // A settled historical publication can be displayed at the same
+      // instant as a pending delivery. Only its own run describes the queue.
+      const scheduledRun = (instant: number) => {
+        if (browser && row.state === 'QUEUE')
+          return active && +active.dueAt === instant ? active : undefined;
+        return byInstant.get(instant);
+      };
       if (
         !post.intervalInDays ||
         post.intervalInDays < 1 ||
         (browser && row.state !== 'QUEUE')
       ) {
         const due = browserDueAt ?? row.publishDate;
-        const run = byInstant.get(+due);
+        const run = scheduledRun(+due);
         if (due >= startDate && due <= endDate && !run?.settledAt)
           result.push(card(due, run));
         continue;
@@ -400,7 +520,7 @@ export class PostsRepository {
       }
 
       while (!occurrence.isAfter(rangeEnd)) {
-        const run = byInstant.get(occurrence.valueOf());
+        const run = scheduledRun(occurrence.valueOf());
         if (!run?.settledAt) result.push(card(occurrence.toDate(), run));
         occurrence = occurrence.add(post.intervalInDays, 'day');
       }
@@ -566,13 +686,25 @@ export class PostsRepository {
     return rows;
   }
 
-  async updateBrowserSettings(
+  async updateUnpublishedPost(
     orgId: string,
     post: Post,
-    settings: Record<string, unknown>
+    settings: Record<string, unknown>,
+    image?: unknown[]
   ) {
-    await this._post.model.$transaction(async (tx) => {
-      await this.lockEditable(tx, orgId, [post.id]);
+    return this._post.model.$transaction(async (tx) => {
+      await this.lockEditable(
+        tx,
+        orgId,
+        [post.id],
+        image === undefined ? [post.group] : []
+      );
+      if (post.state === 'QUEUE' && !post.browserWorkflowId) {
+        const [clock] = await tx.$queryRaw<
+          { now: Date }[]
+        >`SELECT clock_timestamp() AS now`;
+        if (post.publishDate <= clock.now) return false;
+      }
       // Validation used this version of the content, settings and channel. A
       // concurrent edit, authorization or revocation must win before this write.
       const updated = await tx.post.updateMany({
@@ -586,12 +718,35 @@ export class PostsRepository {
           integration: postableChannel,
           browserWorkflowId: post.browserWorkflowId,
         },
-        data: { settings: JSON.stringify(settings) },
+        data: {
+          settings: JSON.stringify(settings),
+          ...(image !== undefined && {
+            image: JSON.stringify(image),
+            ...(post.state === 'DRAFT' &&
+              post.browserDraftEditor && {
+                browserDraftEditor: JSON.stringify({
+                  ...JSON.parse(post.browserDraftEditor),
+                  overridesShared: true,
+                }),
+              }),
+          }),
+        },
       });
-      if (!updated.count)
-        throw new ConflictException(
-          'Post or channel changed while updating settings'
-        );
+      if (updated.count && image === undefined) {
+        // The publisher reads routing settings from each reply (Slack/Discord).
+        await tx.post.updateMany({
+          where: {
+            organizationId: orgId,
+            integrationId: post.integrationId,
+            group: post.group,
+            parentPostId: { not: null },
+            deletedAt: null,
+            state: { in: ['DRAFT', 'QUEUE'] },
+          },
+          data: { settings: JSON.stringify(settings) },
+        });
+      }
+      return updated.count > 0;
     });
   }
 
@@ -670,33 +825,44 @@ export class PostsRepository {
     id: string,
     includeIntegration = false,
     orgId?: string,
-    isFirst?: boolean
+    isFirst?: boolean,
+    publishing = false
   ) {
-    const post = await this._post.model.post.findUnique({
-      where: {
-        id,
-        ...(orgId ? { organizationId: orgId } : {}),
-        deletedAt: null,
-      },
-      include: {
-        ...(includeIntegration
-          ? {
-              integration: true,
-              tags: {
-                where: {
-                  tag: {
-                    deletedAt: null,
+    const read = (db: Pick<Prisma.TransactionClient, 'post'>) =>
+      db.post.findUnique({
+        where: {
+          id,
+          ...(orgId ? { organizationId: orgId } : {}),
+          deletedAt: null,
+        },
+        include: {
+          ...(includeIntegration
+            ? {
+                integration: true,
+                tags: {
+                  where: {
+                    tag: {
+                      deletedAt: null,
+                    },
+                  },
+                  select: {
+                    tag: true,
                   },
                 },
-                select: {
-                  tag: true,
-                },
-              },
-            }
-          : {}),
-        childrenPost: true,
-      },
-    });
+              }
+            : {}),
+          childrenPost: true,
+        },
+      });
+
+    // An edit admitted before the deadline may still be committing when the
+    // workflow wakes. Wait for that writer before reading the publish snapshot.
+    const post = publishing
+      ? await this._post.model.$transaction(async (tx) => {
+          await tx.$queryRaw`SELECT id FROM "Post" WHERE id = ${id} AND "organizationId" = ${orgId} FOR SHARE`;
+          return read(tx);
+        })
+      : await read(this._post.model);
 
     return this.decryptIntegration(post);
   }
@@ -737,12 +903,14 @@ export class PostsRepository {
     id: string,
     orgId: string,
     releaseId: string,
-    releaseURL: string
+    releaseURL: string,
+    expected?: Pick<Post, 'releaseId' | 'releaseURL'>
   ) {
-    return this._post.model.post.update({
+    return this._post.model.post.updateMany({
       where: {
         id,
         organizationId: orgId,
+        ...expected,
       },
       data: {
         releaseId,
@@ -831,6 +999,44 @@ export class PostsRepository {
     });
   }
 
+  private movePublishedOccurrence(
+    tx: Prisma.TransactionClient,
+    postId: string,
+    workflowId: string,
+    calendarDate: Date
+  ) {
+    return tx.browserPostOccurrence.updateMany({
+      where: {
+        postId,
+        workflowId,
+        status: 'published',
+        settledAt: { not: null },
+      },
+      data: { calendarDate },
+    });
+  }
+
+  private async preservePublishedDate(
+    tx: Prisma.TransactionClient,
+    post: Post | null,
+    edit?: Date
+  ) {
+    if (post?.state !== 'PUBLISHED' || !post.browserWorkflowId) return;
+    // Older one-off posts recorded a display edit only on the Post row. Save
+    // that date on the receipt before a republish replaces the current row.
+    const legacy =
+      !post.intervalInDays &&
+      post.browserDueAt &&
+      +post.publishDate !== +post.browserDueAt;
+    if (edit || legacy)
+      await this.movePublishedOccurrence(
+        tx,
+        post.id,
+        post.browserWorkflowId,
+        edit ?? post.publishDate
+      );
+  }
+
   async changeDate(
     orgId: string,
     id: string,
@@ -838,7 +1044,8 @@ export class PostsRepository {
     isDraft: boolean,
     action: 'schedule' | 'update' = 'schedule',
     republish = false,
-    assertScheduleAllowed?: () => Promise<void>
+    assertScheduleAllowed?: () => Promise<void>,
+    workflowId?: string
   ) {
     return this._post.model.$transaction(async (tx) => {
       await this.lockEditable(tx, orgId, [id]);
@@ -847,19 +1054,36 @@ export class PostsRepository {
         include: { integration: { select: { providerIdentifier: true } } },
       });
       const browser = isBrowserChannel(current?.integration.providerIdentifier);
-      if (browser) {
-        isDraft = current.state === 'DRAFT';
-        if (!isDraft && (action === 'schedule' || current.state === 'QUEUE')) await assertScheduleAllowed?.();
-      }
       if (
         browser &&
-        action === 'schedule' &&
-        current.state === 'PUBLISHED' &&
-        !republish
+        action === 'update' &&
+        workflowId &&
+        workflowId !== current.browserWorkflowId
       ) {
-        throw new ConflictException('This post has already been published');
+        const moved = await this.movePublishedOccurrence(
+          tx,
+          id,
+          workflowId,
+          dayjs(date).toDate()
+        );
+        if (!moved.count)
+          throw new ConflictException(
+            'The selected publication is no longer editable'
+          );
+        return { post: current, startWorkflow: false };
       }
-      return tx.post.update({
+      if (browser) {
+        isDraft = current.state === 'DRAFT';
+        if (!isDraft && (action === 'schedule' || current.state === 'QUEUE'))
+          await assertScheduleAllowed?.();
+      }
+      if (browser)
+        await this.preservePublishedDate(
+          tx,
+          current,
+          action === 'update' ? dayjs(date).toDate() : undefined
+        );
+      const post = await tx.post.update({
         where: {
           organizationId: orgId,
           id,
@@ -889,6 +1113,12 @@ export class PostsRepository {
             : {}),
         },
       });
+      return {
+        post,
+        startWorkflow:
+          action === 'schedule' ||
+          (!!post.browserWorkflowId && post.state === 'QUEUE'),
+      };
     });
   }
 
@@ -1003,7 +1233,7 @@ export class PostsRepository {
     keepGroup: boolean,
     batchId: string
   ) {
-    const { type: state, tags, inter, republish } = submission;
+    const { type: state, tags, inter } = submission;
     const posts: Post[] = [];
     const uuid = uuidv4();
     const group = keepGroup && body.group ? body.group : uuid;
@@ -1012,22 +1242,24 @@ export class PostsRepository {
     // saved on its own or with a group that was rotated since
     const ids = body.value.map((value) => value.id).filter(Boolean);
     const isBrowser = isBrowserChannel(body.settings?.__type);
-    const date = state !== 'now' ? body.date || submission.date :
-      isBrowser ? submission.date : dayjs(submission.date).format('YYYY-MM-DDTHH:mm:00');
+    const date =
+      state !== 'now'
+        ? body.date || submission.date
+        : isBrowser
+        ? submission.date
+        : dayjs(submission.date).format('YYYY-MM-DDTHH:mm:00');
     const saveDate = dayjs(date).toDate();
     const prior = ids[0]
       ? await tx.post.findUnique({
           where: { id: ids[0], organizationId: orgId },
         })
       : null;
-    if (
-      isBrowser &&
-      prior?.state === 'PUBLISHED' &&
-      ['now', 'schedule'].includes(state) &&
-      !republish
-    ) {
-      throw new ConflictException('This post has already been published');
-    }
+    if (isBrowser)
+      await this.preservePublishedDate(
+        tx,
+        prior,
+        state === 'update' ? saveDate : undefined
+      );
     const sameDueAndChannel =
       prior?.publishDate.getTime() === saveDate.getTime() &&
       prior.integrationId === body.integration.id;
@@ -1082,6 +1314,12 @@ export class PostsRepository {
         : undefined;
 
     for (const value of body.value) {
+      // only the first post of the thread is commented on, it carries the
+      // automation. Left as it is when the caller doesn't send one.
+      const automation =
+        !posts.length && body.automationId !== undefined
+          ? { automationId: body.automationId || null }
+          : {};
       const updateData = (type: 'create' | 'update') => ({
         publishDate: saveDate,
         ...(!posts.length ? browserSchedule : {}),
@@ -1126,9 +1364,13 @@ export class PostsRepository {
           : {
               state:
                 state === 'draft' ? ('DRAFT' as const) : ('QUEUE' as const),
+              ...(type === 'update' && (state === 'schedule' || state === 'now')
+                ? { releaseId: null, releaseURL: null }
+                : {}),
             }),
         image: JSON.stringify(value.image),
         settings: JSON.stringify(body.settings),
+        ...automation,
         organization: {
           connect: {
             id: orgId,
@@ -1527,6 +1769,7 @@ export class PostsRepository {
     return this._tags.model.tags.update({
       where: {
         id,
+        orgId,
       },
       data: {
         name: body.name,
@@ -1628,6 +1871,45 @@ export class PostsRepository {
       },
       take: 1,
       select,
+    });
+  }
+
+  // The channel's latest published posts that are linked to their post on
+  // the platform, newest first
+  async getPublishedPostsByIntegration(
+    orgId: string,
+    integrationId: string,
+    since: Date,
+    take: number
+  ) {
+    return this._post.model.post.findMany({
+      where: {
+        organizationId: orgId,
+        integrationId,
+        state: 'PUBLISHED',
+        publishDate: {
+          gte: since,
+        },
+        deletedAt: null,
+        parentPostId: null,
+        releaseId: {
+          not: null,
+        },
+        NOT: {
+          releaseId: 'missing',
+        },
+      },
+      orderBy: {
+        publishDate: 'desc',
+      },
+      take,
+      select: {
+        id: true,
+        content: true,
+        image: true,
+        publishDate: true,
+        releaseURL: true,
+      },
     });
   }
 

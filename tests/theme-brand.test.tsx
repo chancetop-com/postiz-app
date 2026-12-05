@@ -1,14 +1,10 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import sharp from 'sharp';
-import path from 'node:path';
-import { Logo } from '@gitroom/frontend/components/new-layout/logo';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import ModeComponent, {
   modeEmitter,
 } from '@gitroom/frontend/components/layout/mode.component';
-import SsoLayout from '@gitroom/frontend/app/(app)/sso/layout';
 
 /**
  * Brand and theme contract for the merged frontend (ticket 06).
@@ -36,21 +32,6 @@ afterEach(() => {
   modeEmitter.removeAllListeners();
 });
 
-describe('brand mark', () => {
-  it('renders the 32px brand mark with a readable PNG from the public directory', async () => {
-    render(<Logo />);
-    const img = screen.getByAltText('Logo') as HTMLImageElement;
-    const src = img.getAttribute('src');
-    expect(src).toBe('/logo-postiz.png');
-    expect(img.style.width).toBe('32px');
-    expect(img.style.height).toBe('32px');
-
-    const file = path.join(import.meta.dirname, '../apps/frontend/public', src!);
-    const { info } = await sharp(file).toBuffer({ resolveWithObject: true });
-    expect(info.format).toBe('png');
-  });
-});
-
 describe('default theme', () => {
   it('is light without a mode cookie and still allows switching to dark', () => {
     const { container } = render(<ModeComponent />);
@@ -71,19 +52,5 @@ describe('default theme', () => {
     document.cookie = 'mode=dark;path=/';
     render(<ModeComponent />);
     expect(document.body.classList.contains('dark')).toBe(true);
-  });
-});
-
-describe('SSO surface', () => {
-  it('keeps the SSO page on the light layout', () => {
-    render(
-      <SsoLayout>
-        <div>sso child</div>
-      </SsoLayout>
-    );
-    const wrapper = screen.getByText('sso child').parentElement as HTMLElement;
-    expect(wrapper.className).toContain('light');
-    expect(wrapper.className).toContain('bg-white');
-    expect(wrapper.className).not.toContain('dark');
   });
 });

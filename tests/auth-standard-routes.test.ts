@@ -1,4 +1,25 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { UsersRepository } from '@gitroom/nestjs-libraries/database/prisma/users/users.repository';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const redis = vi.hoisted(() => {
+  const store = new Map<string, { value: string; ex?: string; ttl?: number }>();
+  return {
+    store,
+    get: vi.fn(async (key: string) => store.get(key)?.value ?? null),
+    set: vi.fn(
+      async (key: string, value: string, ex?: string, ttl?: number) => {
+        store.set(key, { value, ex, ttl });
+        return 'OK';
+      }
+    ),
+    del: vi.fn(async (key: string) => (store.delete(key) ? 1 : 0)),
+  };
+});
+
+vi.mock('@gitroom/nestjs-libraries/redis/redis.service', () => ({
+  ioRedis: redis,
+}));
+
 import { ValidationPipe } from '@nestjs/common';
 import { AuthController } from '@gitroom/backend/api/routes/auth.controller';
 import { AuthService } from '@gitroom/backend/services/auth/auth.service';
@@ -25,6 +46,7 @@ const recordedResponse = () => {
   const cookies: { name: string; value: string; options: any }[] = [];
   const state: {
     status: number;
+    contentType?: string;
     body?: unknown;
     sent?: string;
     redirect?: string;
@@ -40,6 +62,10 @@ const recordedResponse = () => {
     },
     status(code: number) {
       state.status = code;
+      return response;
+    },
+    type(contentType: string) {
+      state.contentType = contentType;
       return response;
     },
     json(body: unknown) {
@@ -64,6 +90,8 @@ const build = ({
   providerManager = {} as any,
 } = {}) => {
   const userService = {
+    storeProviderToken: UsersRepository.prototype.storeProviderToken,
+    loadProviderToken: UsersRepository.prototype.loadProviderToken,
     getUserByEmail: vi.fn().mockResolvedValue(user),
     getUserByProvider: vi.fn().mockResolvedValue(user),
   };
@@ -106,6 +134,10 @@ const localLogin = async (body: Record<string, unknown>) =>
 
 const localRegister = async (body: Record<string, unknown>) =>
   pipe.transform(body, { type: 'body', metatype: CreateOrgUserDto });
+
+beforeEach(() => {
+  redis.store.clear();
+});
 
 describe('email and password login', () => {
   it('starts a session with auth and reload headers', async () => {
@@ -199,6 +231,7 @@ describe('parent-managed registration', () => {
       );
 
       expect(state.status).toBe(403);
+    expect(state.contentType).toBe('text/plain');
       expect(state.sent).toContain('Register in the parent application');
       expect(headers).toEqual({});
       expect(userService.getUserByEmail).not.toHaveBeenCalled();
@@ -207,6 +240,7 @@ describe('parent-managed registration', () => {
   );
 
   it('refuses a new provider account at login and during the OAuth exchange', async () => {
+    redis.store.set('providerToken:GENERIC:token', { value: 'raw-oauth-token' });
     const { controller, organizationService } = build({
       providerManager: {
         getProvider: () => ({
@@ -229,6 +263,7 @@ describe('parent-managed registration', () => {
       'test'
     );
     expect(state.status).toBe(403);
+    expect(state.contentType).toBe('text/plain');
     await expect(
       controller.oauthExists(
         {
@@ -245,118 +280,37 @@ describe('parent-managed registration', () => {
     expect(headers).toEqual({});
     expect(organizationService.createOrgAndUser).not.toHaveBeenCalled();
   });
-});
 
-describe('when self-registration is enabled', () => {
-  beforeEach(() => {
-    vi.spyOn(AuthService.prototype, 'canRegister').mockResolvedValue(true);
-  });
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it('registers a local account and starts onboarding', async () => {
-    const { controller, organizationService } = build();
-    const body = await localRegister({
+  it('rejects a provider login whose Redis handoff token is missing or expired', async () => {
+    const { controller } = build({
+      providerManager: {
+        getProvider: () => ({
+          getToken: async () => 'token',
+          getUser: async () => ({ id: 'new-provider-user' }),
+        }),
+      },
+    });
+    const body = await localLogin({
       email: 'new@example.test',
-      password: 'a password',
-      company: 'New Co',
-      provider: 'LOCAL',
-      providerToken: '',
+      provider: 'GENERIC',
+      providerToken: 'missing-handoff-id',
     });
     const { response, headers, state } = recordedResponse();
-
-    await controller.register(
-      { cookies: {} } as never,
+    await controller.login(
+      { headers: {} } as never,
       body,
       response as never,
       '203.0.113.7',
-      'ticket-04'
+      'test'
     );
-
-    expect(organizationService.createOrgAndUser).toHaveBeenCalledTimes(1);
-    expect(state.body).toEqual({ register: true });
-    expect(headers.auth).toBeTruthy();
-    expect(headers.onboarding).toBe('true');
-    expect(headers.activate).toBeUndefined();
-  });
-
-  it('adds a matching invite to a new registration', async () => {
-    const { controller, organizationService } = build();
-    const body = await localRegister({
-      email: 'new@example.test',
-      password: 'a password',
-      company: 'New Co',
-      provider: 'LOCAL',
-      providerToken: '',
-    });
-    const { response, headers } = recordedResponse();
-
-    await controller.register(
-      {
-        cookies: {},
-        headers: { 'org-invite': inviteToken({ email: 'new@example.test' }) },
-      } as never,
-      body,
-      response as never,
-      '203.0.113.7',
-      'ticket-04'
-    );
-
-    expect(organizationService.addUserToOrg).toHaveBeenCalledTimes(1);
-    expect(headers.showorg).toBe('org-invited');
-  });
-
-  it('does not add a registration to an invitation for another email', async () => {
-    const { controller, organizationService } = build();
-    const body = await localRegister({
-      email: 'new@example.test',
-      password: 'a password',
-      company: 'New Co',
-      provider: 'LOCAL',
-      providerToken: '',
-    });
-    const { response, headers, state } = recordedResponse();
-
-    await controller.register(
-      {
-        cookies: {},
-        headers: { 'org-invite': inviteToken() },
-      } as never,
-      body,
-      response as never,
-      '203.0.113.7',
-      'ticket-04'
-    );
-
-    expect(state.body).toEqual({ register: true });
-    expect(organizationService.addUserToOrg).not.toHaveBeenCalled();
-    expect(headers.showorg).toBeUndefined();
+    expect(state.status).toBe(400);
+    expect(state.contentType).toBe('text/plain');
+    expect(state.sent).toBe('Invalid provider token');
+    expect(headers.auth).toBeUndefined();
   });
 });
 
 describe('account activation', () => {
-  it('activates an account with auth and onboarding headers', async () => {
-    const { controller } = build();
-    const authService = (controller as any)._authService;
-    vi.spyOn(authService, 'activate').mockResolvedValue({
-      jwt: 'jwt-activated',
-      addedOrg: false,
-    });
-    const { response, headers, state } = recordedResponse();
-
-    await controller.activate(
-      { cookies: {}, headers: {} } as never,
-      'activation-code',
-      undefined as never,
-      response as never
-    );
-
-    expect(state.body).toEqual({ can: true });
-    expect(headers.auth).toBe('jwt-activated');
-    expect(headers.onboarding).toBe('true');
-  });
-
   const activationService = (
     user: Record<string, unknown>,
     addUserToOrg = vi.fn().mockResolvedValue(false)
@@ -424,6 +378,7 @@ describe('account activation', () => {
       'USER'
     );
     expect(headers.auth).toBeTruthy();
+    expect(headers.onboarding).toBe('true');
     expect(headers.showorg).toBe('org-invited');
   });
 
@@ -514,75 +469,6 @@ describe('standard OAuth login state round trip', () => {
       expect.objectContaining({ state: headers['oauth-state'] })
     );
   });
-
-  it('switches the tab to the invited organization after the exchange', async () => {
-    const { controller } = build();
-    const authService = (controller as any)._authService;
-    vi.spyOn(authService, 'checkExists').mockResolvedValue({
-      jwt: 'jwt-oauth',
-      token: null,
-      addedOrg: { organizationId: 'org-invited' },
-    } as never);
-    const { response, cookies, headers, state } = recordedResponse();
-
-    await controller.oauthExists(
-      {
-        headers: { 'content-type': 'application/json' },
-        get: () => 'signed-state-token',
-        cookies: {},
-      } as never,
-      'provider-code',
-      'redirect-uri',
-      'login-abc',
-      'github',
-      response as never
-    );
-
-    expect(state.status).toBe(200);
-    expect(headers.auth).toBe('jwt-oauth');
-    expect(headers.showorg).toBe('org-invited');
-    expect(headers.reload).toBe('true');
-    expect(cookies).toHaveLength(0);
-  });
-
-  it.each([
-    ['a session proof header', 'signed-state-token', 'signed-state-token'],
-    ['a missing proof header', undefined, undefined],
-  ])(
-    'passes the state from %s into the callback exchange',
-    async (_label, stateToken, expected) => {
-      const { controller } = build();
-      const authService = (controller as any)._authService;
-      const checkExists = vi
-        .spyOn(authService, 'checkExists')
-        .mockResolvedValue({ jwt: 'jwt-oauth', token: null } as never);
-      const { response, headers, state } = recordedResponse();
-
-      await controller.oauthExists(
-        {
-          headers: { 'content-type': 'application/json' },
-          get: () => stateToken,
-          cookies: { oauth_state: 'ignored-cookie' },
-        } as never,
-        'provider-code',
-        'redirect-uri',
-        'login-abc',
-        'github',
-        response as never
-      );
-
-      expect(checkExists).toHaveBeenCalledWith(
-        'github',
-        'provider-code',
-        'redirect-uri',
-        'login-abc',
-        expected,
-        false
-      );
-      expect(state.status).toBe(200);
-      expect(headers.auth).toBe('jwt-oauth');
-    }
-  );
 
   it('rejects a non-JSON callback post before exchanging the code', async () => {
     const { controller } = build();

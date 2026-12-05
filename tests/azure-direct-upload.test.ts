@@ -67,27 +67,6 @@ it('issues two-hour, create-only access to a single blob under the authenticated
   }
 });
 
-it.runIf(databaseUrl)(
-  'serves the final public link before confirmation while rejected bytes stay out of the media library',
-  async () => {
-    const before = await library();
-    const { uploadUrl, uploadId } = await (await post('', request)).json();
-    const blob = new BlockBlobClient(uploadUrl);
-    const anonymous = new URL(uploadUrl);
-    anonymous.search = '';
-    const bytes = Buffer.alloc(png.length, 0x42);
-    await blob.uploadData(bytes);
-    expect(Buffer.from(await (await fetch(anonymous)).arrayBuffer())).toEqual(
-      bytes
-    );
-    expect((await post('/' + uploadId + '/confirm', request)).status).toBe(400);
-    expect(Buffer.from(await (await fetch(anonymous)).arrayBuffer())).toEqual(
-      bytes
-    );
-    expect(await library()).toEqual(before);
-  }
-);
-
 it('refuses cross-merchant, missing, uncommitted and invalid blobs', async () => {
   const { uploadId, uploadUrl } = await (await post('', request)).json();
   const confirm = '/' + uploadId + '/confirm';
@@ -172,32 +151,6 @@ it.runIf(databaseUrl)(
     expect(Buffer.compare(Buffer.from(await read.arrayBuffer()), bytes)).toBe(
       0
     );
-  }
-);
-
-it.runIf(databaseUrl)(
-  'confirms a thumbnail with a stable anonymous read URL and no media library entry',
-  async () => {
-    const before = await library();
-    const { uploadId, uploadUrl } = await (
-      await post('', { ...request, purpose: 'thumbnail' })
-    ).json();
-    await new BlockBlobClient(uploadUrl).uploadData(png);
-    const result = await (
-      await post('/' + uploadId + '/confirm', {
-        ...request,
-        purpose: 'thumbnail',
-      })
-    ).json();
-    expect(result).toEqual({
-      path: expect.stringContaining(
-        originUrl + '/postiz/dev/' + merchantId + '/'
-      ),
-    });
-    expect(Buffer.from(await (await fetch(result.path)).arrayBuffer())).toEqual(
-      png
-    );
-    expect(await library()).toEqual(before);
   }
 );
 

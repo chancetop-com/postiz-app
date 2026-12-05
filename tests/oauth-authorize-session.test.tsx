@@ -44,20 +44,35 @@ describe('OAuth consent with tab-scoped authentication', () => {
       window.sessionStorage.setItem('auth', 'session-jwt');
       window.sessionStorage.setItem('showorg', 'merchant-org');
       window.sessionStorage.setItem('impersonate', 'admin-target');
-      const fetchMock = vi.fn(
-        async (_url, options: RequestInit) =>
-          new Response(
-            JSON.stringify(
-              options.method === 'POST' ? {} : { app: { name: 'Test client' } }
-            )
+      const fetchMock = vi.fn(async (url: string, options: RequestInit) => {
+        if (url.endsWith('/user/self')) {
+          return new Response(JSON.stringify({ orgId: 'merchant-org' }));
+        }
+        if (url.endsWith('/user/organizations')) {
+          return new Response(
+            JSON.stringify([{ id: 'merchant-org', name: 'Merchant Org' }])
+          );
+        }
+        return new Response(
+          JSON.stringify(
+            options?.method === 'POST' ? {} : { app: { name: 'Test client' } }
           )
-      );
+        );
+      });
       vi.stubGlobal('fetch', fetchMock);
 
       render(<OAuthAuthorizePage />);
-      fireEvent.click(await screen.findByRole('button', { name: button }));
-      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-      const [, options] = fetchMock.mock.calls[1];
+      const actionButton = await screen.findByRole('button', { name: button });
+      await waitFor(() => expect((actionButton as HTMLButtonElement).disabled).toBe(false));
+      fireEvent.click(actionButton);
+      let postCall: [string, RequestInit] | undefined;
+      await waitFor(() => {
+        postCall = fetchMock.mock.calls.find(
+          ([, opts]) => opts?.method === 'POST'
+        ) as [string, RequestInit] | undefined;
+        expect(postCall).toBeDefined();
+      });
+      const [, options] = postCall!;
       expect(options.headers).toEqual(
         expect.objectContaining({
           auth: 'session-jwt',

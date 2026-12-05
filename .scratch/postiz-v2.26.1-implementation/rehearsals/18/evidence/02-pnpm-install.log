@@ -1,0 +1,53 @@
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"10.6.1"})
+Scope: all 7 workspace projects
+Lockfile is up to date, resolution step is skipped
+Packages: +3644
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 0, reused 1, downloaded 0, added 0
+Progress: resolved 0, reused 591, downloaded 0, added 0
+Progress: resolved 0, reused 1772, downloaded 0, added 0
+Progress: resolved 0, reused 3201, downloaded 0, added 23
+Progress: resolved 0, reused 3201, downloaded 0, added 137
+Progress: resolved 0, reused 3201, downloaded 0, added 314
+Progress: resolved 0, reused 3201, downloaded 0, added 406
+Progress: resolved 0, reused 3201, downloaded 0, added 588
+Progress: resolved 0, reused 3201, downloaded 0, added 806
+Progress: resolved 0, reused 3201, downloaded 0, added 959
+Progress: resolved 0, reused 3201, downloaded 0, added 1198
+Progress: resolved 0, reused 3201, downloaded 0, added 1280
+Progress: resolved 0, reused 3201, downloaded 0, added 1502
+Progress: resolved 0, reused 3201, downloaded 0, added 1890
+Progress: resolved 0, reused 3201, downloaded 0, added 2158
+Progress: resolved 0, reused 3201, downloaded 0, added 2425
+Progress: resolved 0, reused 3201, downloaded 0, added 2664
+Progress: resolved 0, reused 3201, downloaded 0, added 2681
+Progress: resolved 0, reused 3201, downloaded 0, added 2757
+Progress: resolved 0, reused 3201, downloaded 0, added 2878
+Progress: resolved 0, reused 3201, downloaded 0, added 2958
+Progress: resolved 0, reused 3201, downloaded 0, added 3011
+Progress: resolved 0, reused 3201, downloaded 0, added 3076
+Progress: resolved 0, reused 3201, downloaded 0, added 3159
+Progress: resolved 0, reused 3201, downloaded 0, added 3302
+Progress: resolved 0, reused 3201, downloaded 0, added 3445
+Progress: resolved 0, reused 3201, downloaded 0, added 3581
+Progress: resolved 0, reused 3201, downloaded 0, added 3639
+Progress: resolved 0, reused 3201, downloaded 0, added 3640
+Progress: resolved 0, reused 3201, downloaded 0, added 3644
+Progress: resolved 0, reused 3201, downloaded 0, added 3644, done
+
+╭ Warning ─────────────────────────────────────────────────────────────────────╮│                                                                              ││   Ignored build scripts: @parcel/watcher, @prisma/client, @prisma/engines,   ││   @scarf/scarf, @sentry-internal/node-cpu-profiler, @sentry/cli,             ││   @swc/core, bufferutil, canvas, core-js, core-js-pure, esbuild, prisma,     ││   protobufjs, unrs-resolver, utf-8-validate.                                 ││   Run "pnpm approve-builds" to pick which dependencies should be allowed     ││   to run scripts.                                                            ││                                                                              │╰──────────────────────────────────────────────────────────────────────────────╯
+
+apps/frontend postinstall$ node scripts/fetch-gtm.mjs
+apps/frontend postinstall: [fetch-gtm] NEXT_PUBLIC_GTM_ID not set, skipping
+apps/frontend postinstall: Done
+. postinstall$ pnpm run prisma-generate
+. postinstall:  WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"10.6.1"})
+. postinstall: > gitroom@1.0.0 prisma-generate /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean
+. postinstall: > prisma generate --schema ./libraries/nestjs-libraries/src/database/prisma/schema.prisma
+. postinstall: Prisma schema loaded from libraries/nestjs-libraries/src/database/prisma/schema.prisma
+. postinstall: ✔ Generated Prisma Client (v6.5.0) to ./node_modules/@prisma/client in 629ms
+. postinstall: Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+. postinstall: Tip: Easily identify and fix slow SQL queries in your app. Optimize helps you enhance your visibility: https://pris.ly/--optimize
+. postinstall: Done
+Done in 34.2s using pnpm v10.6.1
+INSTALL_EXIT=0

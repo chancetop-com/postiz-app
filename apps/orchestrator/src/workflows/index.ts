@@ -22,3 +22,6 @@ export * from './clipping.workflow';
 export * from './encrypt.tokens.workflow';
 export * from './browser-post.workflow';
 export * from './browser-publication-notification.workflow';
+export * from './automation.workflow';
+export * from './automation.cleanup.workflow';
+export * from './first-payment-attribution.workflow';

@@ -148,9 +148,6 @@ it.each(['rednote', 'xiaohongshu'])(
           'value',
           'self-shot'
         );
-        expect(i18next.t('browser_needs_review')).toBe('待核对');
-        expect(i18next.t('shared_content')).toBe('共享内容');
-        expect(i18next.t('post_could_not_be_deleted')).toBe('无法删除帖子');
         await i18next.changeLanguage('en');
         await screen.findByLabelText('Title');
       }

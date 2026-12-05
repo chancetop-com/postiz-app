@@ -25,6 +25,35 @@ export const removeAuth = (res: Response) => {
   res.header('logout', 'true');
 };
 
+// the selected org or impersonated user is gone: refuse the request instead
+// of running it elsewhere, and let the app reload without the stale cookie
+const refuseStaleSelection = (
+  req: Request,
+  res: Response,
+  cookie: 'showorg' | 'impersonate'
+) => {
+  const rejected = req.headers[cookie] || req.cookies[cookie];
+  if (typeof rejected === 'string') {
+    res.header('stale-selection-value', encodeURIComponent(rejected));
+  }
+  if (req.cookies[cookie] === rejected)
+    res.cookie(cookie, '', {
+      domain: getCookieUrlFromDomain(process.env.FRONTEND_URL!),
+      ...(!process.env.NOT_SECURED
+        ? {
+            secure: true,
+            httpOnly: true,
+            sameSite: 'none',
+          }
+        : {}),
+      expires: new Date(0),
+      maxAge: -1,
+    });
+  res.header('reload', 'true');
+  res.header('stale-selection', cookie);
+  res.status(403).send();
+};
+
 @Injectable()
 export class AuthMiddleware implements NestMiddleware {
   constructor(
@@ -89,20 +118,31 @@ export class AuthMiddleware implements NestMiddleware {
           next();
           return;
         }
+
+        refuseStaleSelection(req, res, 'impersonate');
+        return;
       }
 
       delete user.password;
       const organization = (
         await this._organizationService.getOrgsByUserId(user.id)
       ).filter((f) => !f.users[0].disabled);
+      const selectedOrg = orgHeader
+        ? organization.find((org) => org.id === orgHeader)
+        : undefined;
+
+      if (orgHeader && !selectedOrg) {
+        refuseStaleSelection(req, res, 'showorg');
+        return;
+      }
+
       // Keep the pre-upgrade attribution: the explicit selection wins and the
       // default is the first usable membership. Upstream's subscription-first
       // fallback is deliberately not adopted because it silently moves an
       // existing session to a different organisation.
-      const setOrg =
-        organization.find((org) => org.id === orgHeader) || organization[0];
+      const setOrg = selectedOrg || organization[0];
 
-      if (!organization) {
+      if (!setOrg) {
         throw new HttpForbiddenException();
       }
 

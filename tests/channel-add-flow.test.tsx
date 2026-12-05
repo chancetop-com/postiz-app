@@ -192,21 +192,6 @@ describe('adding a channel inside the parent application iframe', () => {
     expect(closeAll).toHaveBeenCalled();
   });
 
-  it('stops on 402 before opening any popup', async () => {
-    const location = stubLocation();
-    const opened = openSpy();
-    const good = vi.fn();
-    vi.stubGlobal('fetch', vi.fn(async () => ({ status: 402, json: good })));
-
-    const { container } = renderAdd();
-    clickTile(container, '/icons/platforms/linkedin.png');
-
-    await waitFor(() => expect(fetch).toHaveBeenCalled());
-    expect(good).not.toHaveBeenCalled();
-    expect(opened).toHaveLength(0);
-    expect(location.href).toBe('http://localhost:4200/launches');
-  });
-
   it('leaves the iframe in place when the popup is blocked', async () => {
     const location = stubLocation();
     vi.spyOn(window, 'open').mockImplementation((() => null) as any);

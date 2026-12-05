@@ -2,6 +2,9 @@ import {
   AttributionLead,
   AttributionProvider,
   AttributionProviderAbstract,
+  AttributionPurchase,
+  UnconfirmedPurchaseDelivery,
+  RejectedPurchaseDelivery,
 } from '@gitroom/nestjs-libraries/services/attribution/attribution.provider.interface';
 import { timer } from '@gitroom/helpers/utils/timer';
 
@@ -11,8 +14,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // LeadJourney's script stays on the website only: it reads every form on the
 // page, and the app's forms hold private data. LeadJourney decorates the
 // website's links to the app with lj_click_id ("link decoration", enabled by
-// them for the app domain) and every new account is sent as one "Lead"
-// postback.
+// them for the app domain), every new account is sent as one "Lead" postback
+// and the first charge of its subscription as one "WonClient" postback.
 // https://help.leadjourney.io/docs/integrations/send-events-custom-crm
 @AttributionProvider({ provider: 'leadjourney' })
 export class LeadJourneyProvider extends AttributionProviderAbstract {
@@ -32,7 +35,7 @@ export class LeadJourneyProvider extends AttributionProviderAbstract {
       return;
     }
 
-    const body = JSON.stringify({
+    await this.postback('lead', lead.id, {
       type: 'Lead',
       click_id,
       tag: 'signup',
@@ -40,6 +43,32 @@ export class LeadJourneyProvider extends AttributionProviderAbstract {
       firstname: lead.firstName,
       lastname: lead.lastName,
     });
+  }
+
+  // "WonClient" is the revenue event every LeadJourney workspace starts with.
+  // There is no currency field, LeadJourney shows the number in the currency
+  // of the workspace.
+  async purchase(lead: AttributionLead, purchase: AttributionPurchase) {
+    // nothing LeadJourney could match the account with
+    if (!lead.email) {
+      return;
+    }
+
+    await this.postback('purchase', lead.id, {
+      type: 'WonClient',
+      email: lead.email,
+      revenue: purchase.value,
+    });
+  }
+
+  private async postback(
+    event: 'lead' | 'purchase',
+    userId: string,
+    payload: Record<string, string | number>
+  ) {
+    const body = JSON.stringify(payload);
+    let uncertain = false;
+    let rateLimited = false;
 
     // One retry after a timeout or a 5xx (LeadJourney: a retry within 60s
     // doesn't create a duplicate). A 4xx means the request itself is wrong,
@@ -53,29 +82,34 @@ export class LeadJourneyProvider extends AttributionProviderAbstract {
             'Content-Type': 'application/json',
           },
           body,
-          // a shorter timeout loses leads
+          // a shorter timeout loses events
           signal: AbortSignal.timeout(15000),
         });
 
         // reading / dropping the body must not land in the catch below, it
-        // would send an accepted (or rejected) lead again
+        // would send an accepted (or rejected) event again
         if (response.ok) {
           await response.body?.cancel().catch(() => {});
           return;
         }
 
         console.error(
-          `LeadJourney rejected the lead of user ${lead.id}:`,
+          `LeadJourney rejected the ${event} of user ${userId}:`,
           response.status,
           await response.text().catch(() => '')
         );
 
-        if (response.status < 500) {
-          return;
+        if (response.status === 429 && !uncertain && event === 'purchase') {
+          // No postback was accepted. The durable activity can retry later.
+          rateLimited = true;
+          break;
         }
+        if (response.status < 500) break;
+        uncertain = true;
       } catch (err) {
+        uncertain = true;
         console.error(
-          `LeadJourney failed to send the lead of user ${lead.id}:`,
+          `LeadJourney failed to send the ${event} of user ${userId}:`,
           err
         );
       }
@@ -83,6 +117,14 @@ export class LeadJourneyProvider extends AttributionProviderAbstract {
       if (attempt === 1) {
         await timer(5000);
       }
+    }
+    if (event === 'purchase') {
+      if (uncertain)
+        throw new UnconfirmedPurchaseDelivery(
+          'LeadJourney purchase delivery is unconfirmed'
+        );
+      if (rateLimited) throw new Error('LeadJourney rate limited the purchase');
+      throw new RejectedPurchaseDelivery('LeadJourney rejected the purchase');
     }
   }
 }

@@ -32,25 +32,30 @@ export class RefreshIntegrationService {
       return false as const;
     }
 
-    await this._integrationService.createOrUpdateIntegration(
-      undefined,
-      !!socialProvider.oneTimeToken,
-      integration.organizationId,
-      integration.name,
-      integration.picture!,
-      'social',
-      integration.internalId,
-      integration.providerIdentifier,
-      refresh.accessToken,
-      refresh.refreshToken,
-      refresh.expiresIn
+    const winner = await this._integrationService.saveRefreshedCredentials(
+      integration,
+      refresh,
+      socialProvider
     );
-
-    return refresh;
+    if (
+      !isRefreshableRow(winner, integration.inBetweenSteps) ||
+      !winner.token ||
+      (winner.tokenExpiration && winner.tokenExpiration.getTime() <= Date.now())
+    )
+      return false;
+    return {
+      ...refresh,
+      accessToken: winner.token,
+      refreshToken: winner.refreshToken,
+      expiresIn: winner.tokenExpiration
+        ? Math.floor((winner.tokenExpiration.getTime() - Date.now()) / 1000)
+        : refresh.expiresIn,
+    };
   }
 
   public async setBetweenSteps(integration: Integration, cause = '') {
-    await this._integrationService.setBetweenRefreshSteps(integration.id);
+    if (!(await this._integrationService.setBetweenRefreshSteps(integration)))
+      return;
     await this._integrationService.informAboutRefreshError(
       integration.organizationId,
       integration,
@@ -96,7 +101,7 @@ export class RefreshIntegrationService {
           integration.organizationId,
           integration.id
         );
-        if (!isRefreshableRow(stored)) {
+        if (!isRefreshableRow(stored, integration.inBetweenSteps)) {
           break;
         }
         if (isReusableRefreshCredential(stored, integration)) {
@@ -134,7 +139,8 @@ export class RefreshIntegrationService {
       // so only the attempt that flagged it notifies.
       const flagged = await this._integrationService.refreshNeeded(
         integration.organizationId,
-        integration.id
+        integration.id,
+        integration
       );
 
       if (flagged) {
@@ -163,6 +169,17 @@ export class RefreshIntegrationService {
         refresh.accessToken
       );
     } catch (err: any) {
+      const current = await this._integrationService.getIntegrationById(
+        integration.organizationId,
+        integration.id
+      );
+      if (isReusableRefreshCredential(current, integration)) {
+        return {
+          ...refresh,
+          accessToken: current.token,
+          refreshToken: current.refreshToken,
+        };
+      }
       console.error(
         `Could not reconnect ${integration.providerIdentifier} integration ${integration.id} after a successful token refresh`,
         err?.response?.data || err?.message || err

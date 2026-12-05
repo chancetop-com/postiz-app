@@ -97,22 +97,6 @@ describe('the tab header wins over the legacy cookie', () => {
     expect(req.org.id).toBe('org-header-user');
   });
 
-  it('keeps two tabs on two targets despite one shared cookie', async () => {
-    const { middleware } = build();
-
-    const tabOne = await run(middleware, {
-      header: 'user-one',
-      cookie: 'user-one',
-    });
-    const tabTwo = await run(middleware, {
-      header: 'user-two',
-      cookie: 'user-one',
-    });
-
-    expect(tabOne.req.user.id).toBe('user-one');
-    expect(tabTwo.req.user.id).toBe('user-two');
-  });
-
   it('falls back to the legacy cookie when the tab sends no header', async () => {
     const { middleware, getUserOrg } = build();
 

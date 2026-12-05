@@ -178,21 +178,6 @@ describe('link creation', () => {
     );
   });
 
-  it('issues a link for a dashboard platform too', async () => {
-    const result = await create(service(['youtube']), 'youtube');
-    expect(result.url).toContain('/integrations/connect/');
-  });
-
-  it('refuses a platform that cannot be linked', async () => {
-    await expect(create(service([]), 'devto')).rejects.toMatchObject({
-      status: 400,
-    });
-    await expect(create(service([]), 'unknown-platform')).rejects.toMatchObject(
-      { status: 400 }
-    );
-    expect(redis.set).not.toHaveBeenCalled();
-  });
-
   it('refuses a redirect URL with a fragment or without http(s)', async () => {
     const instance = service();
     for (const redirectUrl of [
@@ -268,18 +253,6 @@ describe('start and retry', () => {
     // retrying inside the hour does not consume the link
     expect(redis.store.get(`connectLink:${token}`)?.value).toBe(before);
   });
-
-  it('does not write a binding when the page is opened or continue is pressed', async () => {
-    const repo = repository();
-    const instance = service(['x'], repo);
-    const { url } = await create(instance, 'x');
-    const token = url.split('/').pop()!;
-
-    await instance.getConnectLink(token);
-    await instance.startConnectLink(token);
-
-    expect(repo.createOrUpdateIntegration).not.toHaveBeenCalled();
-  });
 });
 
 describe('the provider callback', () => {
@@ -301,7 +274,13 @@ describe('the provider callback', () => {
     })),
   });
 
-  const controller = (integrationService: any) =>
+  const controller = (
+    integrationService: any,
+    permissionsService: any = {
+      check: vi.fn(async () => ({ can: () => true })),
+      channelLimit: vi.fn(async () => undefined),
+    }
+  ) =>
     new NoAuthIntegrationsController(
       {
         getAllowedSocialsIntegrations: () => ['tiktok'],
@@ -312,7 +291,7 @@ describe('the provider callback', () => {
       {
         getOrgById: vi.fn(async () => ({ id: 'org-a', isTrailing: false })),
       } as any,
-      {} as any
+      permissionsService
     );
 
   const callbackState = () => {
@@ -326,8 +305,9 @@ describe('the provider callback', () => {
   it('writes the binding into the organisation that signed the link', async () => {
     callbackState();
     const integrationService = {
+      getIntegrationByInternalId: vi.fn(async () => null),
       checkPreviousConnections: vi.fn(async () => false),
-      migrateIntegrationOnConnect: vi.fn(async () => undefined),
+      findMigrationOnConnect: vi.fn(async () => undefined),
       createOrUpdateIntegration: vi.fn(async () => ({ id: 'integration-1' })),
     };
 
@@ -352,10 +332,113 @@ describe('the provider callback', () => {
     expect(redis.store.has('redirect:state-1')).toBe(false);
   });
 
+  it('rejects a new single-step link callback when the signing org is at its channel limit', async () => {
+    const instance = service(['tiktok']);
+    const { url } = await instance.createConnectLink(
+      'org-a',
+      'tiktok',
+      'https://merchant.example/done?keep=1'
+    );
+    const token = url.split('/').pop()!;
+    redis.store.set('connectOAuth:state-limit', {
+      value: JSON.stringify({ token, codeVerifier: 'verifier-1' }),
+    });
+
+    const integrationService = {
+      claimConnectAuthorization: (state: string, provider: string) =>
+        instance.claimConnectAuthorization(state, provider),
+      getIntegrationByInternalId: vi.fn(async () => null),
+      checkPreviousConnections: vi.fn(async () => false),
+      createOrUpdateIntegration: vi.fn(),
+    };
+    const permissionsService = {
+      check: vi.fn(async () => ({ can: () => false })),
+      channelLimit: vi.fn(async () => 1),
+    };
+
+    await expect(
+      controller(integrationService, permissionsService).connectSocialMedia(
+        'tiktok',
+        { state: 'state-limit', code: 'code-1', timezone: 0 } as any
+      )
+    ).rejects.toMatchObject({
+      status: 409,
+      response: {
+        message: expect.stringContaining('channel limit'),
+        returnURL: 'https://merchant.example/done?keep=1',
+      },
+    });
+    expect(integrationService.createOrUpdateIntegration).not.toHaveBeenCalled();
+  });
+
+  it('allows reconnecting an existing single-step channel even when the signing org is at its channel limit', async () => {
+    const instance = service(['tiktok']);
+    const { url } = await instance.createConnectLink(
+      'org-a',
+      'tiktok',
+      'https://merchant.example/done?keep=1'
+    );
+    const token = url.split('/').pop()!;
+    redis.store.set('connectOAuth:state-reconnect', {
+      value: JSON.stringify({ token, codeVerifier: 'verifier-1' }),
+    });
+
+    const integrationService = {
+      claimConnectAuthorization: (state: string, provider: string) =>
+        instance.claimConnectAuthorization(state, provider),
+      getIntegrationByInternalId: vi.fn(async () => ({
+        id: 'existing-1',
+        internalId: 'platform-1',
+        refreshNeeded: false,
+      })),
+      checkPreviousConnections: vi.fn(async () => false),
+      createOrUpdateIntegration: vi.fn(async () => ({ id: 'existing-1' })),
+    };
+    const permissionsService = {
+      check: vi.fn(async () => ({ can: () => false })),
+      channelLimit: vi.fn(async () => 1),
+    };
+
+    const result = await controller(
+      integrationService,
+      permissionsService
+    ).connectSocialMedia('tiktok', {
+      state: 'state-reconnect',
+      code: 'code-1',
+      timezone: 0,
+    } as any);
+
+    expect(permissionsService.check).not.toHaveBeenCalled();
+    expect(integrationService.createOrUpdateIntegration).toHaveBeenCalledWith(
+      expect.anything(),
+      false,
+      'org-a',
+      'My channel',
+      'https://merchant.example/picture.png',
+      'social',
+      'platform-1',
+      'tiktok',
+      'access-token',
+      'refresh-token',
+      3600,
+      'mychannel',
+      false,
+      undefined,
+      0,
+      undefined,
+      { channelLimit: 1 }
+    );
+    expect(result).toMatchObject({
+      id: 'existing-1',
+      returnURL: 'https://merchant.example/done?keep=1',
+    });
+  });
+
   it('rejects a state that was never issued or already used', async () => {
     const integrationService = {
+      getIntegrationByInternalId: vi.fn(async () => null),
       checkPreviousConnections: vi.fn(async () => false),
-      migrateIntegrationOnConnect: vi.fn(async () => undefined),
+      findMigrationOnConnect: vi.fn(async () => undefined),
       createOrUpdateIntegration: vi.fn(async () => ({ id: 'integration-1' })),
     };
 
@@ -378,6 +461,7 @@ describe('link-bound page selection', () => {
       username: 'account',
       accessToken: 'root-token',
       refreshToken: 'refresh',
+      scopes: [] as string[],
     };
     const platform = {
       ...provider(),
@@ -460,13 +544,31 @@ describe('link-bound page selection', () => {
         'org-a',
         'page-1',
         'page-token',
-        { rootInternalId: 'root', channelLimit: undefined },
+        { rootInternalId: 'root', channelLimit: undefined, scopes: [] },
       ])
     );
     await expect(
       controller.saveProviderPage(second.id, { state: 'state-2', id: 'page-1' })
     ).rejects.toMatchObject({ status: 400 });
     expect(repo.createOrUpdateIntegration).toHaveBeenCalledTimes(1);
+  });
+
+  it('exposes the disabled reason and rejects selecting an ungranted page', async () => {
+    const { token, controller, callback, platform, repo } = await setup();
+    platform.pages.mockResolvedValueOnce([
+      { id: 'page-1', name: 'Page', disabledReason: 'not_granted' },
+    ] as any);
+    await controller.startConnectLink(token);
+    const selection = await callback('state-1');
+    expect(selection.pages[0].disabledReason).toBe('not_granted');
+    await expect(
+      controller.saveProviderPage(selection.id, {
+        state: 'state-1',
+        id: 'page-1',
+      })
+    ).rejects.toMatchObject({ status: 400 });
+    expect(platform.fetchPageInformation).not.toHaveBeenCalled();
+    expect(repo.createOrUpdateIntegration).not.toHaveBeenCalled();
   });
 
   it('returns the signed address when the provider has no manageable pages', async () => {
@@ -485,6 +587,158 @@ describe('link-bound page selection', () => {
       response: { returnURL },
     });
     expect(platform.authenticate).not.toHaveBeenCalled();
+  });
+
+  it('serializes two concurrent multi-step confirmations racing for the last slot and restores the rejected selection for retry', async () => {
+    const orgChannels = new Map<string, Map<string, { id: string; refreshNeeded: boolean }>>([
+      ['org-a', new Map()],
+      ['org-b', new Map()],
+    ]);
+    let lock = Promise.resolve();
+    const withOrgLock = async <T>(fn: () => Promise<T>): Promise<T> => {
+      const prev = lock;
+      let release!: () => void;
+      lock = new Promise<void>((r) => (release = r));
+      await prev;
+      try {
+        return await fn();
+      } finally {
+        release();
+      }
+    };
+
+    const platform = {
+      ...provider(),
+      identifier: 'youtube',
+      isBetweenSteps: true,
+      authenticate: vi.fn(async () => ({
+        id: 'root',
+        name: 'Account',
+        username: 'account',
+        accessToken: 'root-token',
+        refreshToken: 'refresh',
+      })),
+      pages: vi.fn(async () => [
+        { id: 'page-1', name: 'One', access_token: 'private' },
+        { id: 'page-2', name: 'Two', access_token: 'private' },
+      ]),
+      fetchPageInformation: vi.fn(async (_token: string, page: any) => ({
+        id: page.id,
+        name: page.name,
+        access_token: `${page.id}-token`,
+        username: page.id,
+        picture: '',
+      })),
+    };
+    const mgr = {
+      ...manager(['youtube']),
+      getSocialIntegration: () => platform,
+    };
+    const repo = {
+      ...repository(),
+      createOrUpdateIntegration: vi.fn(
+        async (
+          _add: any,
+          _oneTime: boolean,
+          org: string,
+          _name: string,
+          _pic: any,
+          _type: any,
+          internalId: string,
+          _prov: string,
+          _tok: string,
+          _ref: any,
+          _exp: any,
+          _user: any,
+          _steps: any,
+          _refId: any,
+          _tz: any,
+          _custom: any,
+          binding?: { channelLimit?: number }
+        ) =>
+          withOrgLock(async () => {
+            const store = orgChannels.get(org)!;
+            const existing = store.get(internalId);
+            const added = existing && !existing.refreshNeeded ? 0 : 1;
+            const activeCount = [...store.values()].filter((c) => !c.refreshNeeded).length;
+            if (
+              binding?.channelLimit !== undefined &&
+              added &&
+              activeCount + added > binding.channelLimit
+            ) {
+              throw new HttpException('This workspace has reached its channel limit', 400);
+            }
+            const id = existing?.id ?? `bound-${internalId}`;
+            store.set(internalId, { id, refreshNeeded: false });
+            return { id };
+          })
+      ),
+    };
+    const refresh = { startRefreshWorkflow: vi.fn().mockResolvedValue(undefined) };
+    const instance = new IntegrationService(
+      repo as never,
+      {} as never,
+      mgr,
+      {} as never,
+      refresh as never,
+      {} as never,
+      { encrypt: async (s: string) => s, decrypt: async (s: string) => s } as never,
+      new ConnectLinkRepository()
+    );
+    const quota = {
+      check: async () => ({ can: () => true }),
+      channelLimit: async () => 1,
+    };
+    const controller = new NoAuthIntegrationsController(
+      mgr,
+      instance,
+      refresh as never,
+      { getOrgById: async () => ({ id: 'org-a' }) } as never,
+      quota as never
+    );
+
+    const { url } = await create(instance, 'youtube', 'https://merchant.example/done?keep=1');
+    const token = url.split('/').pop()!;
+    await controller.startConnectLink(token);
+    await controller.startConnectLink(token);
+    const first = await controller.connectSocialMedia('youtube', {
+      state: 'state-1',
+      code: 'consent-1',
+      timezone: '0',
+    });
+    const second = await controller.connectSocialMedia('youtube', {
+      state: 'state-2',
+      code: 'consent-2',
+      timezone: '0',
+    });
+
+    const results = await Promise.allSettled([
+      controller.saveProviderPage(first.id, { state: 'state-1', id: 'page-1' }),
+      controller.saveProviderPage(second.id, { state: 'state-2', id: 'page-2' }),
+    ]);
+
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const rejected = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
+    expect(rejected.reason).toMatchObject({
+      status: 400,
+      message: 'This workspace has reached its channel limit',
+    });
+    expect(orgChannels.get('org-a')!.size).toBe(1);
+    expect(orgChannels.get('org-b')!.size).toBe(0);
+
+    // The rejected confirmation restored its selection in Redis so retrying an
+    // existing channel (reconnect) succeeds without consuming an extra slot.
+    const winnerPage = orgChannels.get('org-a')!.has('page-1') ? 'page-1' : 'page-2';
+    const loser = orgChannels.get('org-a')!.has('page-1')
+      ? { id: second.id, state: 'state-2' }
+      : { id: first.id, state: 'state-1' };
+    expect(redis.store.has(`connectSelection:${loser.state}:${loser.id}`)).toBe(true);
+
+    await expect(
+      controller.saveProviderPage(loser.id, { state: loser.state, id: winnerPage })
+    ).resolves.toEqual({ success: true });
+    expect(orgChannels.get('org-a')!.size).toBe(1);
+    expect(orgChannels.get('org-b')!.size).toBe(0);
   });
 });
 

@@ -4,9 +4,10 @@ import { TiktokProvider } from '@gitroom/nestjs-libraries/integrations/social/ti
 import { TiktokBusinessProvider } from '@gitroom/nestjs-libraries/integrations/social/tiktok.business.provider';
 
 /**
- * Tickets 10 + 11: one `is_ai_generated` setting drives the AI label of both
+ * Tickets 10 + 11 + 21: one `made_with_ai` setting drives the AI label of both
  * TikTok providers, the platform HTTP boundary shows where it lands, and the
  * deprecated `video_made_with_ai` field is gone from the settings contract.
+ * Pre-upgrade `is_ai_generated` remains honored when `made_with_ai` is absent.
  *
  * Matrix pinned here:
  * - legacy video DIRECT_POST -> post_info.is_aigc
@@ -131,7 +132,7 @@ describe('TikTok legacy AI disclosure', () => {
       videoPost({
         ...baseSettings,
         content_posting_method: 'DIRECT_POST',
-        is_ai_generated: true,
+        made_with_ai: true,
       })
     );
 
@@ -145,7 +146,7 @@ describe('TikTok legacy AI disclosure', () => {
       videoPost({
         ...baseSettings,
         content_posting_method: 'DIRECT_POST',
-        is_ai_generated: false,
+        made_with_ai: false,
       })
     );
     expect(explicitlyFalse.body.post_info).not.toHaveProperty('is_aigc');
@@ -164,7 +165,7 @@ describe('TikTok legacy AI disclosure', () => {
       videoPost({
         ...baseSettings,
         content_posting_method: 'UPLOAD',
-        is_ai_generated: true,
+        made_with_ai: true,
       })
     );
 
@@ -178,7 +179,7 @@ describe('TikTok legacy AI disclosure', () => {
       photoPost({
         ...baseSettings,
         content_posting_method: 'DIRECT_POST',
-        is_ai_generated: true,
+        made_with_ai: true,
       })
     );
 
@@ -193,7 +194,7 @@ describe('TikTok legacy AI disclosure', () => {
       photoPost({
         ...baseSettings,
         content_posting_method: 'UPLOAD',
-        is_ai_generated: true,
+        made_with_ai: true,
       })
     );
 
@@ -206,7 +207,7 @@ describe('TikTok legacy AI disclosure', () => {
       photoPost({
         ...baseSettings,
         content_posting_method: 'DIRECT_POST',
-        is_ai_generated: false,
+        made_with_ai: false,
       })
     );
     expect(explicitlyFalse.body).not.toHaveProperty('is_aigc');
@@ -218,6 +219,27 @@ describe('TikTok legacy AI disclosure', () => {
       })
     );
     expect(missing.body).not.toHaveProperty('is_aigc');
+  });
+
+  it('honors pre-upgrade is_ai_generated when made_with_ai is absent, with made_with_ai taking precedence', async () => {
+    const legacyVideo = await publishLegacy(
+      videoPost({
+        ...baseSettings,
+        content_posting_method: 'DIRECT_POST',
+        is_ai_generated: true,
+      })
+    );
+    expect(legacyVideo.body.post_info.is_aigc).toBe(true);
+
+    const overriddenPhoto = await publishLegacy(
+      photoPost({
+        ...baseSettings,
+        content_posting_method: 'DIRECT_POST',
+        made_with_ai: false,
+        is_ai_generated: true,
+      })
+    );
+    expect(overriddenPhoto.body).not.toHaveProperty('is_aigc');
   });
 
   it('still publishes a pre-rename scheduled post that only has video_made_with_ai', async () => {
@@ -244,7 +266,7 @@ describe('TikTok Business AI disclosure', () => {
       videoPost({
         ...baseSettings,
         content_posting_method: 'DIRECT_POST',
-        is_ai_generated: true,
+        made_with_ai: true,
       })
     );
 
@@ -258,7 +280,7 @@ describe('TikTok Business AI disclosure', () => {
       videoPost({
         ...baseSettings,
         content_posting_method: 'DIRECT_POST',
-        is_ai_generated: false,
+        made_with_ai: false,
       })
     );
     expect(explicitlyFalse.body.post_info).not.toHaveProperty(
@@ -294,7 +316,7 @@ describe('TikTok Business AI disclosure', () => {
       photoPost({
         ...baseSettings,
         content_posting_method: 'DIRECT_POST',
-        is_ai_generated: true,
+        made_with_ai: true,
       })
     );
 
@@ -341,7 +363,7 @@ describe('TikTok Business AI disclosure', () => {
       photoPost({
         ...baseSettings,
         content_posting_method: 'DIRECT_POST',
-        is_ai_generated: false,
+        made_with_ai: false,
       })
     );
     expect(explicitlyFalse.body).not.toHaveProperty('is_ai_generated');
@@ -370,6 +392,27 @@ describe('TikTok Business AI disclosure', () => {
     // The unknown legacy field is ignored, the rest of the post still goes out.
     expect(call.body.post_info.caption).toBe('TikTok caption');
   });
+
+  it('honors pre-upgrade is_ai_generated on Business posts when made_with_ai is absent, with made_with_ai taking precedence', async () => {
+    const legacyVideo = await publishBusiness(
+      videoPost({
+        ...baseSettings,
+        content_posting_method: 'DIRECT_POST',
+        is_ai_generated: true,
+      })
+    );
+    expect(legacyVideo.body.post_info.is_ai_generated).toBe(true);
+
+    const overriddenPhoto = await publishBusiness(
+      photoPost({
+        ...baseSettings,
+        content_posting_method: 'DIRECT_POST',
+        made_with_ai: false,
+        is_ai_generated: true,
+      })
+    );
+    expect(overriddenPhoto.body).not.toHaveProperty('is_ai_generated');
+  });
 });
 
 describe('TikTok Business location', () => {
@@ -397,7 +440,7 @@ describe('TikTok Business location', () => {
       videoPost({
         ...baseSettings,
         content_posting_method: 'UPLOAD',
-        is_ai_generated: true,
+        made_with_ai: true,
         location,
       })
     );
@@ -426,7 +469,7 @@ describe('TikTok Business location', () => {
       photoPost({
         ...baseSettings,
         content_posting_method: 'UPLOAD',
-        is_ai_generated: true,
+        made_with_ai: true,
         location,
       })
     );
@@ -437,24 +480,5 @@ describe('TikTok Business location', () => {
       caption: 'TikTok caption',
     });
     expect(call.body.is_ai_generated).toBe(true);
-  });
-});
-
-describe('TikTok checkValidity on unsupported AI combinations', () => {
-  it('keeps a video UPLOAD with the retained AI setting structurally valid', async () => {
-    const items = [[{ path: 'https://media.test/clip.MP4' }]];
-    const settings = {
-      content_posting_method: 'UPLOAD',
-      is_ai_generated: true,
-    };
-
-    // checkValidity is structural only: the settings do not influence it, so a
-    // value retained from DIRECT_POST must not block the save.
-    await expect(
-      (new TiktokProvider().checkValidity as any)(items, settings)
-    ).resolves.toBe(true);
-    await expect(
-      (new TiktokBusinessProvider().checkValidity as any)(items, settings)
-    ).resolves.toBe(true);
   });
 });

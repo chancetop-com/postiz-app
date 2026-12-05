@@ -11,23 +11,34 @@ import { Integration } from '@prisma/client';
  */
 export type RefreshAttempt = Pick<
   Integration,
-  'internalId' | 'providerIdentifier' | 'refreshToken' | 'token'
+  | 'internalId'
+  | 'providerIdentifier'
+  | 'refreshToken'
+  | 'token'
+  | 'inBetweenSteps'
+  | 'credentialRevision'
 >;
 
 export const isRefreshableRow = (
-  stored: Integration | null | undefined
+  stored: Integration | null | undefined,
+  allowPendingPage = false
 ): stored is Integration =>
-  !!stored && !stored.refreshNeeded && !stored.inBetweenSteps && !stored.deletedAt;
+  !!stored &&
+  !stored.refreshNeeded &&
+  (!stored.inBetweenSteps || allowPendingPage) &&
+  !stored.deletedAt;
 
 export const isReusableRefreshCredential = (
   stored: Integration | null | undefined,
   attempted: RefreshAttempt
 ): stored is Integration =>
-  isRefreshableRow(stored) &&
+  isRefreshableRow(stored, attempted.inBetweenSteps) &&
   stored.internalId === attempted.internalId &&
   stored.providerIdentifier === attempted.providerIdentifier &&
   !!stored.refreshToken &&
-  stored.refreshToken !== attempted.refreshToken &&
-  stored.token !== attempted.token &&
+  ((stored.credentialRevision &&
+    stored.credentialRevision !== attempted.credentialRevision) ||
+    (stored.refreshToken !== attempted.refreshToken &&
+      stored.token !== attempted.token)) &&
   !!stored.tokenExpiration &&
   stored.tokenExpiration.getTime() > Date.now();

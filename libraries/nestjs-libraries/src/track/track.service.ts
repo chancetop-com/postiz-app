@@ -91,12 +91,13 @@ export class TrackService {
           `Facebook pixel rejected ${TrackEnum[tt]}:`,
           await response.text()
         );
-        return;
+        return false;
       }
 
-      await response.body?.cancel();
+      await response.body?.cancel().catch(() => {});
     } catch (err) {
       console.error(`Facebook pixel failed to send ${TrackEnum[tt]}:`, err);
+      return false;
     }
   }
 }

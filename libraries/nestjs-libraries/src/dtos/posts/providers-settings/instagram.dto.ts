@@ -101,10 +101,10 @@ export class InstagramDto {
   @JSONSchema({
     description:
       'Labels the media as AI generated. Applies to a single image, a single ' +
-      'video/Reel, and the parent container of a carousel only. Ignored on a ' +
-      'Story and on carousel children. Available with both Instagram login types.',
+      'video/Reel, the parent container of a carousel, and Stories (image and ' +
+      'video). Ignored on carousel children. Available with both Instagram login types.',
   })
-  is_ai_generated?: boolean;
+  made_with_ai?: boolean;
 
   @IsIn(['MANUAL', 'SS_PERFORMANCE'])
   @IsOptional()

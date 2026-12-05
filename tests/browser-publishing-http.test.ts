@@ -19,8 +19,11 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PostsController } from '@gitroom/backend/api/routes/posts.controller';
 import { IntegrationsController } from '@gitroom/backend/api/routes/integrations.controller';
+import { AutomationService } from '@gitroom/nestjs-libraries/database/prisma/automations/automation.service';
 import { PublicIntegrationsController } from '@gitroom/backend/public-api/routes/v1/public.integrations.controller';
 import { PostsRepository } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.repository';
+import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
+import { MediaRepository } from '@gitroom/nestjs-libraries/database/prisma/media/media.repository';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import { IntegrationRepository } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.repository';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
@@ -158,6 +161,10 @@ describe.skipIf(!url)('browser publishing API', () => {
         NotificationService,
         NotificationsRepository,
         {
+          provide: AutomationService,
+          useValue: { channelActions: () => [] },
+        },
+        {
           provide: EmailService,
           useValue: {
             sendEmail: (...args: unknown[]) => {
@@ -170,6 +177,8 @@ describe.skipIf(!url)('browser publishing API', () => {
           },
         },
         PostActivity,
+        MediaRepository,
+        MediaService,
         PostsService,
         PostsRepository,
         EncryptionService,
@@ -1101,20 +1110,22 @@ describe.skipIf(!url)('browser publishing API', () => {
       fixture: Awaited<ReturnType<typeof deliveryFixture>>,
       orchestration: { stop: () => Promise<void>; start: () => Promise<void> }
     ) => Promise<void>,
-    fault?: ReportFault
+    fault?: ReportFault,
+    alias?: string
   ) {
     vi.stubEnv('BROWSER_RESULT_QUERY_WAIT_SECONDS', '1');
-    const fixture = await deliveryFixture(await callback.getUrl(), fault);
+    const fixture = await deliveryFixture(await callback.getUrl(), fault, alias);
     const activity = app.get(PostActivity);
     const native = await NativeConnection.connect({
       address: process.env.BROWSER_TRACER_TEMPORAL,
     });
-    const launch = () =>
+    const entry = 'tests/browser-recovery-workflows.ts';
+    const launch = (workflowsPath: string) =>
       Worker.create({
         connection: native,
         namespace: temporal!.options.namespace,
         taskQueue: 'main',
-        workflowsPath: resolve('tests/browser-recovery-workflows.ts'),
+        workflowsPath,
         activities: {
           searchForMissingThreeHoursPosts:
             activity.searchForMissingThreeHoursPosts.bind(activity),
@@ -1131,8 +1142,8 @@ describe.skipIf(!url)('browser publishing API', () => {
       });
     let worker: Worker | undefined;
     let running: Promise<void> | undefined;
-    const start = async () => {
-      worker = await launch();
+    const start = async (root = process.cwd()) => {
+      worker = await launch(resolve(root, entry));
       running = worker.run();
     };
     const stop = async () => {
@@ -1142,7 +1153,6 @@ describe.skipIf(!url)('browser publishing API', () => {
         worker = undefined;
       }
     };
-    await start();
     vi.stubEnv(
       'SAU_GATEWAY_URL',
       fault === 'gateway-offline'
@@ -1150,6 +1160,7 @@ describe.skipIf(!url)('browser publishing API', () => {
         : fixture.gateway
     );
     try {
+      await start();
       await run(fixture, { stop, start });
     } finally {
       await stop();
@@ -2727,6 +2738,8 @@ describe.skipIf(!url)('browser publishing API', () => {
           await eventually(async () => (await fixture.calls()).length === 1);
           const offline =
             fault === 'offline-orchestrator' || fault === 'late-while-offline';
+          const active = temporal!.workflow.getHandle(wf);
+          const beforeUpgrade = offline ? await active.describe() : undefined;
           if (offline) await orchestration.stop();
           if (fault === 'late-while-offline') {
             const { data } = await fixture.api('/internal/occurrences/' + wf);
@@ -2763,6 +2776,11 @@ describe.skipIf(!url)('browser publishing API', () => {
                 ? 'needs_review'
                 : 'published')
           );
+          if (beforeUpgrade) {
+            const resumed = await active.describe();
+            expect(resumed.runId).toBe(beforeUpgrade.runId);
+            expect(resumed.historyLength).toBeGreaterThan(beforeUpgrade.historyLength);
+          }
           if (fault === 'late-while-offline') {
             const { data } = await fixture.api('/internal/occurrences/' + wf);
             expect(data.overdueAt).toBeTruthy();

@@ -311,7 +311,8 @@ export class PostsController {
     // never requeue (and thereby republish) a post by accident
     @Body('action') action: 'schedule' | 'update' = 'update',
     @Body('republish') republish = false,
-    @BrowserScheduleCheck() assertScheduleAllowed: () => Promise<void>
+    @BrowserScheduleCheck() assertScheduleAllowed: () => Promise<void>,
+    @Body('workflowId') workflowId?: string
   ) {
     return this._postsService.changeDate(
       org.id,
@@ -319,7 +320,8 @@ export class PostsController {
       date,
       action,
       republish,
-      assertScheduleAllowed
+      assertScheduleAllowed,
+      workflowId
     );
   }
 

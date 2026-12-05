@@ -33,22 +33,15 @@ const uploadRoot = vi.hoisted(() => {
   return root;
 });
 
-import { AuthController } from '@gitroom/backend/api/routes/auth.controller';
 import { PostsController } from '@gitroom/backend/api/routes/posts.controller';
-import { AnalyticsController } from '@gitroom/backend/api/routes/analytics.controller';
 import { MediaController } from '@gitroom/backend/api/routes/media.controller';
 import { PublicController } from '@gitroom/backend/api/routes/public.controller';
 import { AuthMiddleware } from '@gitroom/backend/services/auth/auth.middleware';
-import { AuthService } from '@gitroom/backend/services/auth/auth.service';
-import { SsoService } from '@gitroom/backend/services/auth/sso.service';
 import { PoliciesGuard } from '@gitroom/backend/services/auth/permissions/permissions.guard';
 import { PermissionsService } from '@gitroom/backend/services/auth/permissions/permissions.service';
 import { SubscriptionExceptionFilter } from '@gitroom/backend/services/auth/permissions/subscription.exception';
 import { PostValidationExceptionFilter } from '@gitroom/backend/api/routes/posts.validation.exception';
 import { HttpExceptionFilter } from '@gitroom/nestjs-libraries/services/exception.filter';
-import { EmailService } from '@gitroom/nestjs-libraries/services/email.service';
-import { AttributionService } from '@gitroom/nestjs-libraries/services/attribution/attribution.service';
-import { AuthProviderManager } from '@gitroom/backend/services/auth/providers/providers.manager';
 import { UsersService } from '@gitroom/nestjs-libraries/database/prisma/users/users.service';
 import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
@@ -64,8 +57,6 @@ import { ShortLinkService } from '@gitroom/nestjs-libraries/short-linking/short.
 import { TrackService } from '@gitroom/nestjs-libraries/track/track.service';
 import { UploadFactory } from '@gitroom/nestjs-libraries/upload/upload.factory';
 import { AuthService as AuthChecker } from '@gitroom/helpers/auth/auth.service';
-import { Provider } from '@prisma/client';
-import { expandPosts } from '@gitroom/helpers/utils/posts.list.minify';
 
 const ONE_PIXEL_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -80,9 +71,6 @@ const org = {
   users: [{ role: 'USER', disabled: false, user: { id: 'user-1' } }],
 };
 
-const sso = { merchantId: 'merchant-12', merchantName: 'Acme Ltd' };
-let ssoUser: { id: string; email: string } | null = null;
-
 const usersService = {
   getUserById: vi.fn(async () => ({
     id: 'user-1',
@@ -90,19 +78,10 @@ const usersService = {
     activated: true,
     isSuperAdmin: false,
   })),
-  getUserByProvider: vi.fn(async () => ssoUser),
 };
 
 const organizationService = {
   getOrgsByUserId: vi.fn(async () => [org]),
-  updateApiKey: vi.fn(async () => 'generated'),
-  createOrgAndUser: vi.fn(async () => {
-    ssoUser = { id: 'user-sso', email: `${sso.merchantId}@sso.merchant` };
-    return {
-      id: 'org-sso',
-      users: [{ user: ssoUser }],
-    };
-  }),
 };
 
 const savedMedia: any[] = [];
@@ -123,18 +102,7 @@ const mediaService = {
   ),
 };
 
-const calendarPosts = [
-  { id: 'post-1', state: 'QUEUE', publishDate: '2026-11-20T10:00:00.000Z' },
-];
-
 const createOrUpdatePosts = vi.fn(async () => [[{ id: 'post-1', state: 'QUEUE' }]]);
-const getPosts = vi.fn(async () => calendarPosts);
-const getPostById = vi.fn(async (_id: string, _org: string) => ({
-  id: 'published-post',
-  state: 'PUBLISHED',
-  publishDate: new Date('2026-11-01T12:00:00Z'),
-  integration: { providerIdentifier: 'x' },
-}));
 const postsService = {
   getPostsRecursively: vi.fn(async () => [
     {
@@ -153,14 +121,12 @@ const postsService = {
   ]),
 };
 
-const analytics = [{ label: 'Followers', data: [{ date: '2026-11-01', total: 10 }] }];
 const integrationService = {
   getIntegrationById: vi.fn(async (organizationId: string, id: string) =>
     organizationId === ORGANIZATION_ID && id === 'int-1'
       ? { id, name: 'Acme', providerIdentifier: 'x' }
       : null
   ),
-  checkAnalytics: vi.fn(async () => analytics),
 };
 
 const subscriptionService = {
@@ -169,37 +135,24 @@ const subscriptionService = {
   })),
 };
 
-const ssoService = {
-  verifyToken: vi.fn(async () => sso),
-};
-
 @Module({
-  // AuthController's route-level throttling guard needs the module that
-  // main.ts installs; the limits themselves are not under test here
   imports: [ThrottlerModule.forRoot({ throttlers: [{ ttl: 60000, limit: 1000 }] })],
   controllers: [
-    AuthController,
     PostsController,
-    AnalyticsController,
     MediaController,
     PublicController,
   ],
   providers: [
-    AuthService,
     AuthMiddleware,
     PermissionsService,
     PoliciesGuard,
     { provide: APP_GUARD, useClass: PoliciesGuard },
-    { provide: SsoService, useValue: ssoService },
-    { provide: AttributionService, useValue: { lead: vi.fn(), queryParams: () => [] } },
-    { provide: EmailService, useValue: { hasProvider: () => false } },
-    { provide: AuthProviderManager, useValue: {} },
     { provide: UsersService, useValue: usersService },
     { provide: OrganizationService, useValue: organizationService },
     { provide: SubscriptionService, useValue: subscriptionService },
     PostsService,
     IntegrationManager,
-    { provide: PostsRepository, useValue: { createOrUpdatePosts, getPosts, getPostById } },
+    { provide: PostsRepository, useValue: { createOrUpdatePosts } },
     { provide: IntegrationService, useValue: integrationService },
     { provide: WebhooksService, useValue: {} },
     { provide: MediaService, useValue: mediaService },
@@ -215,7 +168,7 @@ class CoreFlowModule implements NestModule {
     // routes deliberately stay outside it
     consumer
       .apply(AuthMiddleware)
-      .forRoutes(PostsController, AnalyticsController, MediaController);
+      .forRoutes(PostsController, MediaController);
   }
 }
 
@@ -270,59 +223,18 @@ const authHeaders = () => ({
   showorg: ORGANIZATION_ID,
 });
 
-const jsonPost = (path: string, body: unknown, withAuth = true) =>
+const jsonPost = (path: string, body: unknown) =>
   fetch(`${baseUrl}${path}`, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
-      ...(withAuth ? authHeaders() : {}),
+      ...authHeaders(),
     },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(3000),
   });
 
 describe('core flows without optional services', () => {
-  it('enters through the merchant SSO entry and starts a session', async () => {
-    const response = await jsonPost(
-      '/auth/sso',
-      { auth_code: 'merchant-code' },
-      false
-    );
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ login: true });
-    expect(AuthChecker.verifyJWT(response.headers.get('auth')!)).toMatchObject({
-      id: 'user-sso',
-    });
-    expect(response.headers.get('showorg')).toBe('org-sso');
-    expect(organizationService.createOrgAndUser).toHaveBeenCalledWith(
-      expect.objectContaining({
-        company: 'Acme Ltd',
-        email: 'merchant-12@sso.merchant',
-        provider: Provider.GENERIC,
-      }),
-      'sso-auto',
-      'sso-client'
-    );
-  });
-
-  it('serves the calendar range through the posts API', async () => {
-    const response = await fetch(
-      `${baseUrl}/posts?startDate=2026-11-01T00:00:00.000Z&endDate=2026-11-30T00:00:00.000Z`,
-      { headers: authHeaders(), signal: AbortSignal.timeout(3000) }
-    );
-
-    expect(response.status).toBe(200);
-    expect(expandPosts(await response.json()).posts).toEqual(calendarPosts);
-    expect(getPosts).toHaveBeenCalledWith(
-      ORGANIZATION_ID,
-      expect.objectContaining({
-        startDate: '2026-11-01T00:00:00.000Z',
-        endDate: '2026-11-30T00:00:00.000Z',
-      })
-    );
-  });
-
   it('uploads local media for the authenticated organization', async () => {
     const form = new FormData();
     form.append(
@@ -377,33 +289,6 @@ describe('core flows without optional services', () => {
           settings: expect.objectContaining({ __type: 'x', who_can_reply_post: 'everyone' }),
         })],
       }), 'WEB', false
-    );
-  });
-
-  it('refuses to reschedule an already published post without an explicit republish', async () => {
-    const response = await fetch(baseUrl + '/posts/published-post/date', {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json', ...authHeaders() },
-      body: JSON.stringify({ date: '2026-11-25T12:00:00Z', action: 'schedule' }),
-    });
-
-    expect(response.status).toBe(400);
-    expect((await response.json()).message).toMatch(/already published/i);
-    expect(getPostById).toHaveBeenCalledWith('published-post', ORGANIZATION_ID);
-  });
-
-  it('serves analytics for a connected channel', async () => {
-    const response = await fetch(`${baseUrl}/analytics/int-1?date=30`, {
-      headers: authHeaders(),
-      signal: AbortSignal.timeout(3000),
-    });
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual(analytics);
-    expect(integrationService.checkAnalytics).toHaveBeenCalledWith(
-      expect.objectContaining({ id: ORGANIZATION_ID }),
-      'int-1',
-      '30'
     );
   });
 

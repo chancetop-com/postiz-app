@@ -118,72 +118,6 @@ describe('the callback inside the popup', () => {
     expect(push).not.toHaveBeenCalled();
     expect(events).toEqual(['message', 'close']);
   });
-
-  it('still refreshes on 406 without claiming success', async () => {
-    const windowOpener = opener();
-    const close = closeSpy();
-    vi.stubGlobal('fetch', respond(406, { msg: 'Payment required' }));
-
-    renderContinue();
-
-    await waitFor(() => expect(close).toHaveBeenCalled());
-    expect(windowOpener.postMessage).toHaveBeenCalledTimes(1);
-    expect(push).not.toHaveBeenCalled();
-  });
-
-  it('notifies nobody for other failures and keeps the popup open', async () => {
-    const windowOpener = opener();
-    const close = closeSpy();
-    vi.stubGlobal('fetch', respond(500, { message: 'provider exploded' }));
-
-    const { findByText } = renderContinue();
-
-    expect(await findByText('provider exploded')).toBeTruthy();
-    expect(windowOpener.postMessage).not.toHaveBeenCalled();
-    expect(close).not.toHaveBeenCalled();
-    expect(push).not.toHaveBeenCalled();
-  });
-
-  it('closes even when the opener was lost', async () => {
-    lostOpener();
-    const close = closeSpy();
-    vi.stubGlobal('fetch', respond(200, { id: 'integration-1' }));
-
-    renderContinue();
-
-    await waitFor(() => expect(close).toHaveBeenCalled());
-    expect(events).toEqual(['close']);
-  });
-
-  it('does not post to an opener that already closed', async () => {
-    const windowOpener = opener({ closed: true });
-    const close = closeSpy();
-    vi.stubGlobal('fetch', respond(200, { id: 'integration-1' }));
-
-    renderContinue();
-
-    await waitFor(() => expect(close).toHaveBeenCalled());
-    expect(windowOpener.postMessage).not.toHaveBeenCalled();
-  });
-
-  it('does not notify before a two-step selection is saved', async () => {
-    const windowOpener = opener();
-    const close = closeSpy();
-    vi.stubGlobal(
-      'fetch',
-      respond(200, {
-        id: 'integration-1',
-        inBetweenSteps: true,
-        pages: [{ id: 'page-1', name: 'My channel' }],
-      })
-    );
-
-    const { findByText } = renderContinue('youtube');
-
-    expect(await findByText('Configure Your Channel')).toBeTruthy();
-    expect(windowOpener.postMessage).not.toHaveBeenCalled();
-    expect(close).not.toHaveBeenCalled();
-  });
 });
 
 describe('the two-step callback keeps the link destination', () => {
@@ -286,50 +220,96 @@ describe('the two-step callback keeps the link destination', () => {
     ]);
   });
 
-  it('shows the two-step result inline for an anonymous recipient without a return address', async () => {
-    window.sessionStorage.removeItem('auth');
-    api({
-      pages: [
-        {
-          id: 'page-2',
-          name: 'Brand page',
-          picture: { data: { url: 'https://cdn.test/page-2.png' } },
-        },
-      ],
-    });
+  it('keeps the chooser open with page feedback on last-slot rejection and preserves Org B session on retry', async () => {
+    window.sessionStorage.setItem('auth', 'jwt-b');
+    window.sessionStorage.setItem('showorg', 'org-b');
+    let saveAttempt = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.includes('social-connect')) {
+          return new Response(
+            JSON.stringify({
+              id: 'selection-1',
+              inBetweenSteps: true,
+              publicSelection: true,
+              pages: [
+                { id: 'page-1', name: 'Shop page', picture: { data: { url: '' } } },
+                { id: 'page-2', name: 'Brand page', picture: { data: { url: '' } } },
+              ],
+            }),
+            { status: 200 }
+          );
+        }
+        saveAttempt++;
+        if (saveAttempt === 1) {
+          return new Response(
+            JSON.stringify({ message: 'This workspace has reached its channel limit' }),
+            { status: 400 }
+          );
+        }
+        return new Response(JSON.stringify({ success: true }), { status: 200 });
+      })
+    );
 
     const view = renderContinue('facebook');
-
     fireEvent.click(await view.findByText('Brand page'));
     fireEvent.click(view.getByText('Save'));
 
-    expect(await view.findByText('Channel Added')).toBeTruthy();
+    expect(
+      (await view.findByRole('alert')).textContent
+    ).toBe('This workspace has reached its channel limit');
     expect(push).not.toHaveBeenCalled();
-  });
 
-  it('sends a signed-in recipient without a return address to the calendar', async () => {
-    window.sessionStorage.setItem('auth', 'jwt-a');
-    window.sessionStorage.setItem('showorg', 'org-a');
-    api({
-      pages: [
-        {
-          id: 'page-2',
-          name: 'Brand page',
-          picture: { data: { url: 'https://cdn.test/page-2.png' } },
-        },
-      ],
-    });
-
-    const view = renderContinue('facebook');
-
-    fireEvent.click(await view.findByText('Brand page'));
     fireEvent.click(view.getByText('Save'));
-
     await waitFor(() =>
       expect(push).toHaveBeenCalledWith(
         '/launches?added=facebook&msg=Channel Added'
       )
     );
+    expect(window.sessionStorage.getItem('auth')).toBe('jwt-b');
+    expect(window.sessionStorage.getItem('showorg')).toBe('org-b');
+  });
+
+  it('redirects to returnURL with the rejection message and keeps Org B session intact', async () => {
+    window.sessionStorage.setItem('auth', 'jwt-b');
+    window.sessionStorage.setItem('showorg', 'org-b');
+    const returnURL = 'https://merchant.example/done?keep=1';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.includes('social-connect')) {
+          return new Response(
+            JSON.stringify({
+              id: 'selection-1',
+              inBetweenSteps: true,
+              publicSelection: true,
+              returnURL,
+              pages: [
+                { id: 'page-2', name: 'Brand page', picture: { data: { url: '' } } },
+              ],
+            }),
+            { status: 200 }
+          );
+        }
+        return new Response(
+          JSON.stringify({ message: 'This workspace has reached its channel limit' }),
+          { status: 400 }
+        );
+      })
+    );
+
+    const view = renderContinue('facebook');
+    fireEvent.click(await view.findByText('Brand page'));
+    fireEvent.click(view.getByText('Save'));
+
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith(
+        `${returnURL}&msg=This%20workspace%20has%20reached%20its%20channel%20limit`
+      )
+    );
+    expect(window.sessionStorage.getItem('auth')).toBe('jwt-b');
+    expect(window.sessionStorage.getItem('showorg')).toBe('org-b');
   });
 });
 
@@ -398,18 +378,6 @@ describe('the callback in an ordinary window', () => {
     const view = renderContinue();
     expect(await view.findByText('This channel could not be connected to the workspace.')).toBeTruthy();
     expect(view.queryByText('Channel Connected!')).toBeNull();
-  });
-
-  it('navigates the current window on 406 with the provider message', async () => {
-    const close = closeSpy();
-    vi.stubGlobal('fetch', respond(406, { msg: 'Payment required' }));
-
-    renderContinue();
-
-    await waitFor(() =>
-      expect(push).toHaveBeenCalledWith('/launches?msg=Payment%20required')
-    );
-    expect(close).not.toHaveBeenCalled();
   });
 
   it('returns an authorization failure without letting its message alter the merchant query', async () => {

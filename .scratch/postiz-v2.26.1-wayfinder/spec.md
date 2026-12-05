@@ -27,7 +27,7 @@ Created: 2026-12-04
 8. 作为新连 YouTube 的商户，我希望零频道时看到创建频道或更换账号的提示，以便准备好以后再绑定并使用一个渠道名额。
 9. 作为已有 YouTube 待选绑定的商户，我希望日历和发帖选择器保留原渠道和已有排期的关联，以便按渠道当前可用状态继续工作。
 10. 作为 Instagram 编辑，我希望普通帖和图片、视频 Story 都只有一个可操作的 AI 声明开关，以便在两种 Instagram 渠道上都能明确表达发布意图。
-11. 作为已有排期或使用公共 API、MCP 的商户，我希望原有 AI 字段在打开草稿、更新设置和到期发布时含义一致，以便保留历史声明和未修改的设置。
+11. 作为已有排期或使用公共 API、MCP 的商户，我希望原有 AI 字段在打开草稿、更新设置和到期发布时含义一致，新配置统一使用 `made_with_ai`，历史已保存的 `is_ai_generated` 记录仍被兼容读取，以便保留历史声明和未修改的设置。
 12. 作为使用 Azure 的商户，我希望旧媒体、已生成的旁白成片和引用它们的草稿仍可读取，以便继续发布已经准备好的内容。
 13. 作为视频编辑，我希望选择 MOV 时能看到当前实例支持的格式，以便选择转成 MP4 或使用已启用的 RunPod 转码。
 14. 作为管理多个渠道的编辑，我希望只替换选定主帖的附件，以便保留评论、其他账号的内容、封面、循环周期和原发布时间。
@@ -66,7 +66,7 @@ Created: 2026-12-04
 
 ### 编辑、排期与平台回执
 
-- **Instagram。** 两种授权方式统一用 `is_ai_generated` 贯穿编辑器、存储、公共 API、OpenAPI 和 MCP。仅按此字段决定是否声明，同时传两个名称也按此字段处理，`made_with_ai` 沿用 main 对未知字段的处理。旧草稿和旧 Story 按已保存的布尔值回显和发布，勾选时向 Meta 发送声明，关闭或缺省时省略。已有子容器的轮播从原中间状态续跑，在父容器保留 AI 声明及适用的 Facebook 地点，已有父容器 ID 时继续轮询。仅 Facebook 授权的普通单图、Reel 与轮播父容器可携带地点，Story、轮播子项及独立授权省略地点。[Story 开关与发布](issues/01-instagram-ai.md#answer) · [历史字段与轮播恢复](issues/10-instagram-ai-compatibility.md#answer)
+- **Instagram 与 AI 声明统一（`made_with_ai`）。** 经实施期补充决定，所有原内部使用 `is_ai_generated` 的渠道（Instagram Facebook Login、Instagram Standalone、TikTok 普通与 TikTok Business）在编辑器表单、DTO、持久化设置、公共 API、OpenAPI 和 MCP 统一迁移为上游字段名 `made_with_ai`（不再公开 `is_ai_generated` 或 `video_made_with_ai`）。外部平台发送契约保持不变：Meta Graph API 仍发送 `is_ai_generated=true`（普通帖与图片、视频 Story），旧 TikTok 仍发送 `is_aigc: true`，TikTok Business 仍发送 `is_ai_generated: true`（保留完整视频与图片 AI 矩阵）。对升级前已保存含 `is_ai_generated` 的草稿、排期、Story 及在途轮播中间状态 `pendingData.isAiGenerated`，在打开编辑、局部更新和到期发布时兼容读取（`made_with_ai` 优先，缺省回退 `is_ai_generated`）；重新保存后写入 `made_with_ai` 并移除旧 `is_ai_generated` 键。已有子容器的轮播从原中间状态续跑，在父容器保留 AI 声明及适用的 Facebook 地点，已有父容器 ID 时继续轮询。仅 Facebook 授权的普通单图、Reel 与轮播父容器可携带地点，Story、轮播子项及独立授权省略地点。[Story 开关与发布](issues/01-instagram-ai.md#answer) · [历史字段与轮播恢复](issues/10-instagram-ai-compatibility.md#answer)
 - **媒体与替换附件。** Azure 继续存储、读取旧 Blob 和已生成的成片。在 Azure 配置下隐藏图片文字旁白幻灯片，直接生成请求也无法启动新渲染。已受理旧任务在候选上盘点并验证结果。Cloudflare 仅配置旧 Transloadit 时，编辑器在拖放、粘贴与选择附件时提示允许格式，拦下新导入的 MOV，继续接受符合要求的 MP4。Cloudflare 启用 RunPod 时可转码 MOV。旧成品可直接复用。[Azure 旁白生成](issues/11-azure-narrated-slides.md#answer) · [编辑器导入 MOV](issues/17-editor-video-import.md#answer)
 - **发帖 API 与 MCP。** 编辑、排期和删除按当前组织和勾选渠道生效。替换未发布主帖附件时校验组织、帖子状态及渠道，保留原帖 ID、精确发布时间、循环周期、评论、自动化关联及账号覆写。普通渠道到期重读媒体。SAU 预下载后仍可换附件，桌面正式上传前用当前组织的有效媒体重新核对顺序、封面和设置，获取上传锁后拒绝修改。TikTok Business 收件箱草稿、Instagram 地点、YouTube 续传和封面、Pinterest 替代文字沿用各自渠道契约及已取得的平台 ID。[Azure 媒体与在途发布](issues/05-publishing.md#answer)
 - **发帖结果和再次排期。** 对已确认成功、已解锁的帖子，明确选择重新排期或立即发布即可用原帖 ID 再发一次，包括升级前已发布的普通渠道和 SAU 帖子。日期接口默认仅更新，显式重新排期才清除上次发布资料并入队。公共创建入口复用原 ID 时按 `schedule`、`now` 或 `update` 处理，兼容字段 `republish` 不改变结果。SAU 的新一次发布分配新工作流 ID，保留上次回执。上传中及待复核时继续持锁，先查原回执再登记结果。普通 API 的不确定结果提示商户先查平台，分别记录平台受理次数、最终状态和通知。[决定已发布帖子再次排期时是否需要显式确认](issues/16-published-post-reschedule.md#answer)

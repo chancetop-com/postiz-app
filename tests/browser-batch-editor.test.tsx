@@ -844,3 +844,62 @@ it.each([
     }
   }
 );
+
+it('preserves the newly replaced attachment after opening and saving an inherited SAU draft', async () => {
+  const channels = [webChannel, apiChannel];
+  const submissions = mockEditorApi(channels);
+  const date = dayjs().add(1, 'day');
+  const oldMedia = { id: 'before', path: '/before.jpg' };
+  const newMedia = { id: 'after', path: '/after.jpg' };
+  const shared = [{ content: '<p>Main</p>', image: [oldMedia], delay: 0 }];
+  const row = {
+    ...shared[0],
+    id: 'web-main',
+    image: [newMedia],
+    state: 'DRAFT',
+    publishDate: date.toISOString(),
+  };
+  render(
+    <ExistingDataContextProvider
+      value={{
+        integration: 'web',
+        group: 'web-group',
+        settings: {},
+        posts: [row],
+        draftEditor: { overridesShared: false, shared },
+        siblings: [
+          {
+            integration: 'api',
+            group: 'api-group',
+            settings: {},
+            posts: [{ ...row, id: 'api-main', image: [oldMedia] }],
+            draftEditor: { overridesShared: false, shared },
+          },
+        ],
+      }}
+    >
+      <AddEditModal
+        allIntegrations={channels}
+        integrations={channels}
+        date={date}
+        mutate={() => {}}
+        reopenModal={() => {}}
+      />
+      <ModalManagerInner />
+    </ExistingDataContextProvider>
+  );
+  fireEvent.click(
+    (await screen.findAllByRole('button', { name: /save as draft/i })).at(-1)!
+  );
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Just update the post details' })
+  );
+  await waitFor(() => expect(submissions).toHaveLength(1));
+  const selected = submissions[0].posts;
+  expect(
+    selected.find((p) => p.integration.id === 'web').value[0].image
+  ).toEqual([{ id: 'after', path: '/after.jpg' }]);
+  expect(
+    selected.find((p) => p.integration.id === 'api').value[0].image
+  ).toEqual([{ id: 'before', path: '/before.jpg' }]);
+});

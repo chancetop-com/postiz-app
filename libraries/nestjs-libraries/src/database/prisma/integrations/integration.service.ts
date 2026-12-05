@@ -1,3 +1,5 @@
+import { analyticsPeriodTotal } from '@gitroom/helpers/utils/analytics-period-total';
+import { TelegramProvider } from '@gitroom/nestjs-libraries/integrations/social/telegram.provider';
 import { browserIntegrationName } from '@gitroom/helpers/utils/browser-publishing';
 import {
   forwardRef,
@@ -22,6 +24,7 @@ import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/n
 import dayjs from 'dayjs';
 import { timer } from '@gitroom/helpers/utils/timer';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
+import { automationsEnabled } from '@gitroom/helpers/utils/automations.enabled';
 import {
   NotEnoughScopes,
   RefreshToken,
@@ -52,6 +55,7 @@ interface ConnectPage {
   picture?: string | { data: { url: string } };
   address?: string;
   subscriberCount?: string;
+  disabledReason?: string;
 }
 
 interface PendingConnectSelection {
@@ -182,8 +186,12 @@ export class IntegrationService {
     refresh?: string,
     timezone?: number,
     customInstanceDetails?: string,
-    binding?: ConnectLinkBinding
+    bindingOrRoot?: ConnectLinkBinding | string
   ) {
+    const binding: ConnectLinkBinding | undefined =
+      typeof bindingOrRoot === 'string'
+        ? { rootInternalId: bindingOrRoot }
+        : bindingOrRoot;
     const uploadedPicture = await this.storeProfilePicture(org, picture).catch(
       (err) => {
         console.log('Failed to upload profile picture:', err);
@@ -192,7 +200,10 @@ export class IntegrationService {
     );
 
     const migration =
-      binding && !binding.rootInternalId
+      binding &&
+      !binding.migration &&
+      !binding.dashboard &&
+      !binding.rootInternalId
         ? await this.findMigrationOnConnect(org, provider, {
             id: internalId,
             username: username || '',
@@ -228,6 +239,82 @@ export class IntegrationService {
     );
   }
 
+  // Channels connected before their permissions were saved: the platform is
+  // asked what their token has, in the background and once a day at most per
+  // channel, so a channel that already has a permission is not asked to
+  // reconnect for it. Only when a feature needs them (automations).
+  async fillMissingScopes(
+    org: string,
+    integrations: Pick<
+      Integration,
+      'id' | 'scopes' | 'providerIdentifier' | 'disabled' | 'refreshNeeded'
+    >[]
+  ) {
+    if (!automationsEnabled()) {
+      return;
+    }
+
+    for (const integration of integrations) {
+      if (
+        integration.scopes ||
+        integration.disabled ||
+        integration.refreshNeeded ||
+        !this._integrationManager.getSocialIntegration(
+          integration.providerIdentifier
+        )?.grantedScopes
+      ) {
+        continue;
+      }
+
+      try {
+        if (
+          !(await this._integrationRepository.claimScopeProbe(integration.id))
+        ) {
+          continue;
+        }
+
+        const full = await this._integrationRepository.getIntegrationById(
+          org,
+          integration.id
+        );
+        if (!full || full.scopes || full.deletedAt) {
+          continue;
+        }
+
+        const scopes = await this._integrationManager.getSocialIntegration(
+          full.providerIdentifier
+        ).grantedScopes!(full);
+        if (scopes?.length) {
+          await this._integrationRepository.fillScopes(org, full.id, scopes);
+        }
+      } catch (err) {
+        /** tried again tomorrow **/
+      }
+    }
+  }
+
+  // The permissions a channel has: the ones it was connected with, or for
+  // channels connected before they were saved, the required ones (a connect
+  // without them fails)
+  getGrantedScopes(
+    integration: Pick<Integration, 'scopes' | 'providerIdentifier'>
+  ) {
+    try {
+      const scopes = JSON.parse(integration.scopes || 'null');
+      if (Array.isArray(scopes)) {
+        return scopes as string[];
+      }
+    } catch (err) {
+      /** saved before **/
+    }
+
+    return (
+      this._integrationManager.getSocialIntegration(
+        integration.providerIdentifier
+      )?.scopes || []
+    );
+  }
+
   updateIntegrationGroup(org: string, id: string, group: string) {
     return this._integrationRepository.updateIntegrationGroup(org, id, group);
   }
@@ -249,6 +336,26 @@ export class IntegrationService {
 
   getChannelHealth(org: string, includeDeleted = false) {
     return this._integrationRepository.getChannelHealth(org, includeDeleted);
+  }
+
+  // Only for providers that cannot post without a selected page: the channel
+  // is still in between steps, or its internalId still equals the account id
+  // because a token refresh flipped inBetweenSteps off
+  needsPageSelection(
+    integration: Pick<
+      Integration,
+      'inBetweenSteps' | 'internalId' | 'rootInternalId'
+    >,
+    provider: SocialProvider
+  ) {
+    return (
+      (provider?.identifier === 'tumblr' && integration.inBetweenSteps) ||
+      (!!provider?.pageRequiredToPost &&
+        (integration.inBetweenSteps ||
+          (!!integration.rootInternalId &&
+            integration.internalId === integration.rootInternalId &&
+            !provider.isPageId?.(integration.internalId))))
+    );
   }
 
   getIntegrationForOrder(id: string, order: string, user: string, org: string) {
@@ -304,16 +411,17 @@ export class IntegrationService {
   // in place, so scheduled posts, settings and customers survive. Throws the
   // same error as a mismatched reconnect when the migration is not configured
   // or the user connected a different account.
-  async migrateIntegration(
+  async findReconnectMigration(
     org: string,
     oldInternalId: string,
     newProvider: string,
     auth: { id: string; username: string }
   ) {
-    const existing = await this._integrationRepository.getIntegrationByInternalId(
-      org,
-      oldInternalId
-    );
+    const existing =
+      await this._integrationRepository.getIntegrationByInternalId(
+        org,
+        oldInternalId
+      );
 
     if (
       !existing ||
@@ -344,44 +452,10 @@ export class IntegrationService {
       );
     }
 
-    return this._integrationRepository.migrateIntegration(
-      org,
-      existing.id,
-      auth.id,
-      newProvider,
-      existing.rootInternalId === existing.internalId
-        ? auth.id
-        : existing.rootInternalId
-    );
+    return existing;
   }
 
-  // A fresh connect of a migration target (MIGRATE_PROVIDERS) for an account
-  // the org already has on the source provider: adopt that channel instead of
-  // creating a confusing duplicate - the channel is migrated in place exactly
-  // like a reconnect, and the follow-up upsert stores the fresh tokens. A no-op
-  // when nothing matches, so a genuinely new account still creates a channel.
-  async migrateIntegrationOnConnect(
-    org: string,
-    newProvider: string,
-    auth: { id: string; username: string }
-  ) {
-    const existing = await this.findMigrationOnConnect(org, newProvider, auth);
-    if (!existing) {
-      return;
-    }
-
-    return this._integrationRepository.migrateIntegration(
-      org,
-      existing.id,
-      auth.id,
-      newProvider,
-      existing.rootInternalId === existing.internalId
-        ? auth.id
-        : existing.rootInternalId
-    );
-  }
-
-  private async findMigrationOnConnect(
+  async findMigrationOnConnect(
     org: string,
     newProvider: string,
     auth: { id: string; username: string }
@@ -426,12 +500,12 @@ export class IntegrationService {
     );
   }
 
-  async refreshNeeded(org: string, id: string) {
-    return this._integrationRepository.refreshNeeded(org, id);
+  async refreshNeeded(org: string, id: string, attempted?: Integration) {
+    return this._integrationRepository.refreshNeeded(org, id, attempted);
   }
 
-  async setBetweenRefreshSteps(id: string) {
-    return this._integrationRepository.setBetweenRefreshSteps(id);
+  async setBetweenRefreshSteps(attempted: Integration) {
+    return this._integrationRepository.setBetweenRefreshSteps(attempted);
   }
 
   async refreshTokens() {
@@ -454,7 +528,8 @@ export class IntegrationService {
 
         const flagged = await this._integrationRepository.refreshNeeded(
           integration.organizationId,
-          integration.id
+          integration.id,
+          integration
         );
         // One revoked channel must not stop the batch: the remaining rows are
         // unrelated accounts (and providers) that still need their rotate.
@@ -469,22 +544,23 @@ export class IntegrationService {
         continue;
       }
 
-      const { refreshToken, accessToken, expiresIn } = data;
-
-      await this.createOrUpdateIntegration(
-        undefined,
-        !!provider.oneTimeToken,
-        integration.organizationId,
-        integration.name,
-        undefined,
-        'social',
-        integration.internalId,
-        integration.providerIdentifier,
-        accessToken,
-        refreshToken,
-        expiresIn
-      );
+      await this.saveRefreshedCredentials(integration, data, provider);
     }
+  }
+
+  saveRefreshedCredentials(
+    integration: Integration,
+    data: Pick<AuthTokenDetails, 'accessToken' | 'refreshToken' | 'expiresIn'>,
+    provider: SocialProvider
+  ) {
+    const shareLogin =
+      !!provider.oneTimeToken &&
+      !provider.isPageId?.(integration.rootInternalId || '');
+    return this._integrationRepository.saveRefreshedCredentials(
+      integration,
+      data,
+      shareLogin
+    );
   }
 
   // Same reuse rule as the per-channel refresh: wait briefly for the parallel
@@ -545,10 +621,6 @@ export class IntegrationService {
     return this._integrationRepository.enableAllIntegrations(org);
   }
 
-  async checkForDeletedOnceAndUpdate(org: string, page: string) {
-    return this._integrationRepository.checkForDeletedOnceAndUpdate(org, page);
-  }
-
   async saveProviderPage(org: string, id: string, data: any) {
     const getIntegration = await this._integrationRepository.getIntegrationById(
       org,
@@ -557,13 +629,22 @@ export class IntegrationService {
     if (!getIntegration) {
       throw new HttpException('Integration not found', HttpStatus.NOT_FOUND);
     }
-    if (!getIntegration.inBetweenSteps) {
-      throw new HttpException('Invalid request', HttpStatus.BAD_REQUEST);
+    if (getIntegration.refreshNeeded) {
+      throw new HttpException(
+        'Reconnect this channel before selecting a page.',
+        HttpStatus.CONFLICT
+      );
     }
-
     const provider = this._integrationManager.getSocialIntegration(
       getIntegration.providerIdentifier
     );
+
+    if (
+      !getIntegration.inBetweenSteps &&
+      !this.needsPageSelection(getIntegration, provider)
+    ) {
+      throw new HttpException('Invalid request', HttpStatus.BAD_REQUEST);
+    }
 
     if (!provider.fetchPageInformation) {
       throw new HttpException(
@@ -572,28 +653,53 @@ export class IntegrationService {
       );
     }
 
+    const pageId = String(data.page ?? data.id);
+    const connected =
+      await this._integrationRepository.getIntegrationByInternalId(org, pageId);
+    if (
+      connected &&
+      connected.id !== id &&
+      connected.providerIdentifier !== getIntegration.providerIdentifier
+    ) {
+      throw new HttpException(
+        'This account is already connected as another channel, please delete one of them first',
+        HttpStatus.BAD_REQUEST
+      );
+    }
+
     const getIntegrationInformation = await provider.fetchPageInformation(
       getIntegration.token,
       data
     );
+    if (String(getIntegrationInformation.id) !== pageId) {
+      throw new HttpException(
+        'The selected page changed. Please select it again.',
+        HttpStatus.CONFLICT
+      );
+    }
 
-    await this.checkForDeletedOnceAndUpdate(
-      org,
-      String(getIntegrationInformation.id)
+    const saved = await this._integrationRepository.updateIntegration(
+      id,
+      {
+        picture: await this.storeProfilePicture(
+          org,
+          getIntegrationInformation.picture,
+          getIntegration.picture
+        ),
+        internalId: String(getIntegrationInformation.id),
+        organizationId: org,
+        name: getIntegrationInformation.name,
+        inBetweenSteps: false,
+        token: getIntegrationInformation.access_token,
+        profile: getIntegrationInformation.username,
+      },
+      getIntegration,
+      connected && connected.id !== id ? connected : null
     );
-    await this._integrationRepository.updateIntegration(id, {
-      picture: await this.storeProfilePicture(
-        org,
-        getIntegrationInformation.picture,
-        getIntegration.picture
-      ),
-      internalId: String(getIntegrationInformation.id),
-      organizationId: org,
-      name: getIntegrationInformation.name,
-      inBetweenSteps: false,
-      token: getIntegrationInformation.access_token,
-      profile: getIntegrationInformation.username,
-    });
+
+    if (!saved) {
+      throw new HttpException('Invalid request', HttpStatus.BAD_REQUEST);
+    }
 
     return { success: true };
   }
@@ -740,6 +846,7 @@ export class IntegrationService {
         picture,
         address,
         subscriberCount,
+        disabledReason,
       }) => ({
         id,
         name,
@@ -750,6 +857,7 @@ export class IntegrationService {
         picture,
         address,
         subscriberCount,
+        disabledReason,
       })
     );
   }
@@ -797,7 +905,7 @@ export class IntegrationService {
       link.integration
     );
     const page = pending.pages.find((item) => String(item.id) === selectedId);
-    if (!page || !provider.fetchPageInformation)
+    if (!page || page.disabledReason || !provider.fetchPageInformation)
       throw new HttpException('Select an available page', 400);
 
     // Only pass the page metadata originally returned by this provider.
@@ -833,7 +941,7 @@ export class IntegrationService {
         undefined,
         timezone,
         undefined,
-        { rootInternalId: String(auth.id), channelLimit }
+        { rootInternalId: String(auth.id), channelLimit, scopes: auth.scopes }
       );
       this._refreshIntegrationService
         .startRefreshWorkflow(link.org, bound.id, provider)
@@ -844,6 +952,28 @@ export class IntegrationService {
       throw err;
     }
     return { success: true };
+  }
+
+  telegramUpdates(query: { word: string; id?: number }) {
+    const telegram = this._integrationManager.getSocialIntegration(
+      'telegram'
+    ) as TelegramProvider;
+    return telegram.getBotId(query);
+  }
+
+  telegramCallbackState(state: string) {
+    return this._integrationRepository.telegramCallbackState(state);
+  }
+
+  completeTelegramCallback(state: string) {
+    return this._integrationRepository.completeTelegramCallback(state);
+  }
+
+  authenticateTelegram(codeVerifier: string, state?: string) {
+    const telegram = this._integrationManager.getSocialIntegration(
+      'telegram'
+    ) as TelegramProvider;
+    return telegram.authenticateForCallback(codeVerifier, state);
   }
 
   async checkAnalytics(
@@ -868,8 +998,14 @@ export class IntegrationService {
       getIntegration.providerIdentifier
     );
 
+    // A deleted channel is neither refreshed nor called
+    if (!integrationProvider?.analytics || getIntegration.deletedAt) {
+      return [];
+    }
+
     if (
-      dayjs(getIntegration?.tokenExpiration).isBefore(dayjs()) ||
+      (dayjs(getIntegration?.tokenExpiration).isBefore(dayjs()) &&
+        !integrationProvider.noRefreshBeforeCall) ||
       forceRefresh
     ) {
       const data = await this._refreshIntegrationService.refresh(
@@ -907,15 +1043,39 @@ export class IntegrationService {
           getIntegration.token,
           days
         );
+
+        // The same window one period earlier, for the comparison, when the
+        // provider can load it, for the ranges the app offers and only when
+        // there is something to compare. Otherwise no comparison.
+        const previousAnalytics =
+          integrationProvider.analyticsPreviousPeriod &&
+          loadAnalytics?.length &&
+          integrationProvider.analyticsDays?.().includes(days)
+            ? await integrationProvider
+                .analytics(
+                  getIntegration.internalId,
+                  getIntegration.token,
+                  days,
+                  days
+                )
+                .catch((): AnalyticsData[] => [])
+            : [];
+
+        const analytics = this.withPeriodTotals(
+          loadAnalytics,
+          previousAnalytics,
+          days
+        );
+
         await ioRedis.set(
           `integration:${org.id}:${integration}:${days}`,
-          JSON.stringify(loadAnalytics),
+          JSON.stringify(analytics),
           'EX',
           !process.env.NODE_ENV || process.env.NODE_ENV === 'development'
             ? 1
             : 3600
         );
-        return loadAnalytics;
+        return analytics;
       } catch (e) {
         if (e instanceof RefreshToken) {
           return this.checkAnalytics(org, integration, date, true);
@@ -924,6 +1084,48 @@ export class IntegrationService {
     }
 
     return [];
+  }
+
+  // Each metric's value for the whole period (the sum of its points, their
+  // average or the latest one, as the provider says), and the same value one
+  // period earlier when it was loaded
+  withPeriodTotals(
+    analytics: AnalyticsData[],
+    previous: AnalyticsData[] = [],
+    days = 0
+  ): AnalyticsData[] {
+    return (analytics || []).map((metric) => {
+      const total = analyticsPeriodTotal(metric);
+      const current =
+        total === undefined ? metric : { ...metric, total: String(total) };
+      const earlier = previous.find((p) => p.label === metric.label);
+      if (!days || total === undefined || !earlier?.data?.length)
+        return current;
+
+      // Compare the corresponding reported days, including sparse or delayed
+      // series. A period-wide total already represents the complete window.
+      let points = earlier.data;
+      if (!metric.notDaily && !earlier.notDaily) {
+        const dates = new Set(
+          metric.data.map((p) =>
+            dayjs(p.date).subtract(days, 'day').format('YYYY-MM-DD')
+          )
+        );
+        points = points.filter((p) => dates.has(p.date));
+        if (new Set(points.map((p) => p.date)).size !== dates.size)
+          return current;
+      }
+      const before = analyticsPeriodTotal({ ...earlier, data: points });
+      if (before === undefined) return current;
+      const dates = points.map((p) => p.date).sort();
+      const to = dates[dates.length - 1];
+      const from = earlier.notDaily
+        ? dayjs(to)
+            .subtract(days - 1, 'day')
+            .format('YYYY-MM-DD')
+        : dates[0];
+      return { ...current, previous: { total: String(before), from, to } };
+    });
   }
 
   customers(orgId: string) {

@@ -2,12 +2,13 @@ import {
   IsIn, Validate, ValidationArguments, ValidatorConstraint, ValidatorConstraintInterface
 } from 'class-validator';
 import { VideoAbstract } from '@gitroom/nestjs-libraries/videos/video.interface';
+import { isVideoAvailable } from '@gitroom/nestjs-libraries/videos/video.manager';
 
 @ValidatorConstraint({ name: 'checkInRuntime', async: false })
 export class ValidIn implements ValidatorConstraintInterface {
   private _load() {
     return (Reflect.getMetadata('video', VideoAbstract) || [])
-      .filter((f: any) => f.available)
+      .filter((f: any) => isVideoAvailable(f))
       .map((p: any) => p.identifier);
   }
 

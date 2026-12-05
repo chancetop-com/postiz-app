@@ -28,3 +28,7 @@ Blocked by: 01
 1. **已有草稿和排期**。从日历打开已存 `is_ai_generated: true` 的普通帖和 Story，唯一开关回显勾选。原样到点发布或重新保存后发布，均在对应容器创建时发送 `is_ai_generated=true`。历史 Story 即使在旧编辑器里曾隐藏开关也按此处理。关闭、缺省时省略参数。无需数据迁移、创建时间分支或重新确认。[Story 产品决定](01-instagram-ai.md#answer)
 2. **API 与工具**。普通帖和 Story 的创建、设置更新、工具提示与字段说明只公开 main 的字段。沿用 main 的布尔值校验和局部更新语义。只提交 `made_with_ai: true` 不能让一条原本没标记的帖子打标，局部更新中只传这个名字也不能覆盖已保存的 `is_ai_generated`。两个字段相反时，验收断言以 main 字段为准。[公共 API 用例](../../../tests/publish-options-public-api.test.ts#L123)
 3. **发布中断后恢复**。以已创建子容器、尚未创建父容器的旧普通轮播恢复 Temporal 任务，沿用中间状态中的 `isAiGenerated`；如 Facebook Login 原有 `locationId`，在同一个父容器请求中同时保留 AI 声明和完整地点 ID。子容器不带这两项，Instagram Login 沿用仅支持 AI 声明的规则。有 `carouselId` 时继续轮询该容器，避免因升级重建或重复发布已发布的轮播。[旧发布器状态分支](../../../libraries/nestjs-libraries/src/integrations/social/instagram.provider.ts#L948) · [轮播 AI 用例](../../../tests/instagram-ai-disclosure.test.ts#L124) · [轮播地点用例](../../../tests/instagram-location.test.ts#L321)
+
+### 2026-12-04 补充决定：统一迁移为上游 `made_with_ai`
+
+实施阶段用户补充决定：不再保留 `is_ai_generated` 作为产品对外与持久化主字段，将此前使用 `is_ai_generated` 的渠道（Instagram Facebook Login、Instagram Standalone、TikTok 普通与 TikTok Business）统一迁移为上游 `made_with_ai`，覆盖编辑器、DTO、持久化设置、公共 API、OpenAPI 和 MCP（由实现工单 `21-unify-made-with-ai.md` 落地）。平台侧实际发出的协议字段保持不变（Meta 仍发 `is_ai_generated=true`，旧 TikTok 仍发 `is_aigc`，TikTok Business 仍发 `is_ai_generated`）；历史已保存的 `is_ai_generated` 草稿、排期及在途轮播 `pendingData.isAiGenerated` 在未设置 `made_with_ai` 时仍兼容读取与发布，重新保存时迁移写入 `made_with_ai` 并清理旧键。

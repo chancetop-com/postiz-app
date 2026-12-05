@@ -6,6 +6,7 @@ import {
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
+import { TelegramPairingRepository } from '@gitroom/nestjs-libraries/database/prisma/integrations/telegram-pairing.repository';
 import dayjs from 'dayjs';
 import {
   BadBody,
@@ -23,6 +24,8 @@ const frontendURL = process.env.FRONTEND_URL || 'http://localhost:5000';
 const mediaStorage = process.env.STORAGE_PROVIDER || 'local';
 
 export class TelegramProvider extends SocialAbstract implements SocialProvider {
+  private readonly pairings = new TelegramPairingRepository();
+
   override maxConcurrentJob = 3; // Telegram has moderate bot API limits
   identifier = 'telegram';
   name = 'Telegram';
@@ -48,9 +51,10 @@ export class TelegramProvider extends SocialAbstract implements SocialProvider {
 
   async generateAuthUrl() {
     const state = makeSecureId(17);
+    const word = makeSecureId(10);
     return {
-      url: state,
-      codeVerifier: makeSecureId(10),
+      url: `${word}||${state}`,
+      codeVerifier: word,
       state,
     };
   }
@@ -60,9 +64,23 @@ export class TelegramProvider extends SocialAbstract implements SocialProvider {
     codeVerifier: string;
     refresh?: string;
   }) {
-    const chat = await telegramBot.getChat(params.code);
+    return this.authenticateForCallback(params.codeVerifier);
+  }
 
-    console.log(JSON.stringify(chat));
+  async authenticateForCallback(
+    codeVerifier: string,
+    callbackState?: string
+  ): Promise<AuthTokenDetails | string> {
+    const pairedChatId = await this.pairings.pending(
+      codeVerifier,
+      callbackState
+    );
+    if (!pairedChatId) {
+      return 'No chat found';
+    }
+
+    const chat = await telegramBot.getChat(pairedChatId);
+
     if (!chat?.id) {
       return 'No chat found';
     }
@@ -70,6 +88,12 @@ export class TelegramProvider extends SocialAbstract implements SocialProvider {
     const photo = !chat?.photo?.big_file_id
       ? ''
       : await telegramBot.getFileLink(chat.photo.big_file_id);
+
+    if (
+      !(await this.pairings.claim(codeVerifier, pairedChatId, callbackState))
+    ) {
+      return 'No chat found';
+    }
 
     // Modified id to work with chat.username (public groups/channels) or chat.id (private groups/channels) when chat.username is not available
     return {
@@ -102,6 +126,7 @@ export class TelegramProvider extends SocialAbstract implements SocialProvider {
 
     // prevents the code from running while chatId is still undefined to avoid the error 'ETELEGRAM: 400 Bad Request: chat_id is empty'. the code would still work eventually but console spam is not pretty
     if (chatId) {
+      await this.pairings.remember(query.word, chatId);
       //get the numberic ID of the bot
       const botId = (await telegramBot.getMe()).id;
       // check if the bot is an admin in the chat
@@ -219,10 +244,11 @@ export class TelegramProvider extends SocialAbstract implements SocialProvider {
   ): Promise<number | null> {
     let messageId: number | null = null;
     const mediaFiles = message.media || [];
-    const text = striptags(message.message || '', ['u', 'strong', 'p'])
+    const text = striptags(message.message || '', ['u', 'strong', 'p', 'br'])
       .replace(/<strong>/g, '<b>')
       .replace(/<\/strong>/g, '</b>')
-      .replace(/<p>(.*?)<\/p>/g, '$1\n');
+      .replace(/<p>(.*?)<\/p>/g, '$1\n')
+      .replace(/<br[^>]*>/gi, '\n');
 
     const processedMedia = this.processMedia(mediaFiles);
 
@@ -332,7 +358,11 @@ export class TelegramProvider extends SocialAbstract implements SocialProvider {
     const [commentPost] = postDetails;
     const replyToId = Number(lastCommentId || postId);
 
-    const messageId = await this.sendMessage(accessToken, commentPost, replyToId);
+    const messageId = await this.sendMessage(
+      accessToken,
+      commentPost,
+      replyToId
+    );
 
     if (messageId) {
       return [

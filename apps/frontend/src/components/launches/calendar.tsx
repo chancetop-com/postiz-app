@@ -748,7 +748,7 @@ export const ListView = () => {
             <div className="flex flex-col gap-[10px] mb-[20px] px-[10px]">
               {datePosts.map((post) => (
                 <CalendarItem
-                  key={post.id}
+                  key={post.browserWorkflowId || post.id}
                   display="day"
                   isBeforeNow={false}
                   date={fromUtc(post.publishDate)}
@@ -795,6 +795,7 @@ export const CalendarColumn: FC<{
 }> = memo((props) => {
   const t = useT();
 
+  const toaster = useToaster();
   const { getDate, randomHour } = props;
   const user = useUser();
   const {
@@ -856,7 +857,7 @@ export const CalendarColumn: FC<{
       if (isBeforeNow) return;
 
       // Find the post to check its state
-      const post = posts.find((p) => p.id === item.id);
+      const post = item.post;
       let action: 'schedule' | 'update' = 'schedule';
 
       // Check if post is already published or queued in the past
@@ -926,31 +927,27 @@ export const CalendarColumn: FC<{
         action = whatToDo;
       }
 
-      if (!item.interval) {
-        changeDate(item.id, getDate);
-      }
-      const { status } = await fetch(`/posts/${item.id}/date`, {
+      const response = await fetch(`/posts/${item.id}/date`, {
         method: 'PUT',
         body: JSON.stringify({
           date: getDate.utc().format('YYYY-MM-DDTHH:mm:ss'),
           action,
-          // published posts always confirm via the modal before reaching here;
-          // for QUEUE posts the flag is a no-op on the server
-          ...(action === 'schedule' ? { republish: true } : {}),
+          workflowId: item.workflowId,
         }),
       });
-      if (status !== 500) {
-        if (item.interval || action === 'schedule') {
-          reloadCalendarView();
-          return;
-        }
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        toaster.show(typeof error.message === 'string' ? error.message :
+          t('could_not_move_post', 'Could not change the post date'), 'warning');
         return;
       }
+      if (item.interval || item.workflowId || action === 'schedule') reloadCalendarView();
+      else changeDate(item.id, getDate);
     },
     collect: (monitor) => ({
       canDrop: isBeforeNow ? false : !!monitor.canDrop() && !!monitor.isOver(),
     }),
-  }), [posts, isBeforeNow]);
+  }), [isBeforeNow, getDate, modal, fetch, t, toaster, reloadCalendarView, changeDate]);
 
   const addModal = useCallback(async () => {
     const set: any = !sets.length
@@ -1080,7 +1077,7 @@ export const CalendarColumn: FC<{
           )}
           {list.map((post) => (
             <div
-              key={post.id}
+              key={post.browserWorkflowId || post.id}
               className={clsx(
                 'text-textColor p-[2.5px] relative flex flex-col justify-center items-center'
               )}
@@ -1285,6 +1282,8 @@ const CalendarItem: FC<{
       canDrag: !locked,
       item: {
         id: post.id,
+        workflowId: post.browserWorkflowId,
+        post,
         interval: !!post.intervalInDays,
         date,
       },
@@ -1292,7 +1291,7 @@ const CalendarItem: FC<{
         opacity: monitor.isDragging() ? 0 : 1,
       }),
     }),
-    [locked, post.id, post.intervalInDays, date]
+    [locked, post, date]
   );
   return (
     <div
@@ -1396,8 +1395,7 @@ const CalendarItem: FC<{
               <OpenPost />
             </div>
           )}{' '}
-        {(post.integration.providerIdentifier === 'x' && disableXAnalytics) ||
-        !post.releaseId ? (
+        {(isBrowserChannel(post.integration.providerIdentifier) || (post.integration.providerIdentifier === 'x' && disableXAnalytics) || !post.releaseId || (state !== 'PUBLISHED' && state !== 'ERROR')) ? (
           <></>
         ) : post.releaseId === 'missing' && missingRelease ? (
           <div

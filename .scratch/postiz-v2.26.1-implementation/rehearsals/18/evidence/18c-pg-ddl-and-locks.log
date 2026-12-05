@@ -1,0 +1,38 @@
+2026-12-04 15:54:39.999 UTC [135] LOG:  duration: 0.604 ms  statement: CREATE TYPE "AutomationRunStatus" AS ENUM ('QUEUED', 'SENT', 'SKIPPED', 'FAILED')
+2026-12-04 15:54:40.000 UTC [135] LOG:  duration: 0.725 ms  statement: DROP INDEX "Media_name_idx"
+2026-12-04 15:54:40.001 UTC [135] LOG:  duration: 0.291 ms  statement: DROP INDEX "Media_organizationId_idx"
+2026-12-04 15:54:40.001 UTC [135] LOG:  duration: 0.318 ms  statement: DROP INDEX "Media_type_idx"
+2026-12-04 15:54:40.001 UTC [135] LOG:  duration: 0.287 ms  statement: DROP INDEX "Notifications_deletedAt_idx"
+2026-12-04 15:54:40.205 UTC [135] LOG:  process 135 still waiting for AccessExclusiveLock on relation 16732 of database 16384 after 203.926 ms
+2026-12-04 15:54:42.721 UTC [135] LOG:  duration: 2719.275 ms  statement: DROP INDEX "Post_approvedSubmitForOrder_idx"
+2026-12-04 15:54:42.721 UTC [135] LOG:  duration: 0.530 ms  statement: DROP INDEX "Post_creationMethod_idx"
+2026-12-04 15:54:42.723 UTC [135] LOG:  duration: 1.116 ms  statement: DROP INDEX "Post_deletedAt_idx"
+2026-12-04 15:54:42.724 UTC [135] LOG:  duration: 0.807 ms  statement: DROP INDEX "Post_organizationId_publishDate_idx"
+2026-12-04 15:54:42.724 UTC [135] LOG:  duration: 0.499 ms  statement: DROP INDEX "Post_releaseURL_idx"
+2026-12-04 15:54:42.725 UTC [135] LOG:  duration: 0.317 ms  statement: DROP INDEX "Post_updatedAt_idx"
+2026-12-04 15:54:42.726 UTC [135] LOG:  duration: 0.741 ms  statement: ALTER TABLE "Integration" ADD COLUMN     "scopes" TEXT
+2026-12-04 15:54:42.726 UTC [135] LOG:  duration: 0.260 ms  statement: ALTER TABLE "Post" ADD COLUMN     "automationId" TEXT
+2026-12-04 15:54:42.728 UTC [135] LOG:  duration: 1.757 ms  statement: CREATE TABLE "Automation" (
+2026-12-04 15:54:42.729 UTC [135] LOG:  duration: 1.538 ms  statement: CREATE TABLE "AutomationRun" (
+2026-12-04 15:54:42.731 UTC [135] LOG:  duration: 1.088 ms  statement: CREATE TABLE "AutomationOptOut" (
+2026-12-04 15:54:42.731 UTC [135] LOG:  duration: 0.397 ms  statement: CREATE INDEX "Automation_organizationId_idx" ON "Automation"("organizationId")
+2026-12-04 15:54:42.732 UTC [135] LOG:  duration: 0.576 ms  statement: CREATE INDEX "Automation_deletedAt_idx" ON "Automation"("deletedAt")
+2026-12-04 15:54:42.732 UTC [135] LOG:  duration: 0.568 ms  statement: CREATE INDEX "AutomationRun_organizationId_status_createdAt_idx" ON "AutomationRun"("organizationId", "status", "createdAt")
+2026-12-04 15:54:42.733 UTC [135] LOG:  duration: 0.600 ms  statement: CREATE INDEX "AutomationRun_organizationId_senderId_createdAt_idx" ON "AutomationRun"("organizationId", "senderId", "createdAt")
+2026-12-04 15:54:42.734 UTC [135] LOG:  duration: 0.606 ms  statement: CREATE INDEX "AutomationRun_integrationId_status_createdAt_idx" ON "AutomationRun"("integrationId", "status", "createdAt")
+2026-12-04 15:54:42.734 UTC [135] LOG:  duration: 0.374 ms  statement: CREATE INDEX "AutomationRun_automationId_senderId_createdAt_idx" ON "AutomationRun"("automationId", "senderId", "createdAt")
+2026-12-04 15:54:42.735 UTC [135] LOG:  duration: 0.373 ms  statement: CREATE INDEX "AutomationRun_platform_accountId_senderId_idx" ON "AutomationRun"("platform", "accountId", "senderId")
+2026-12-04 15:54:42.735 UTC [135] LOG:  duration: 0.364 ms  statement: CREATE INDEX "AutomationRun_platform_accountId_recipientId_idx" ON "AutomationRun"("platform", "accountId", "recipientId")
+2026-12-04 15:54:42.736 UTC [135] LOG:  duration: 0.326 ms  statement: CREATE INDEX "AutomationRun_postId_idx" ON "AutomationRun"("postId")
+2026-12-04 15:54:42.736 UTC [135] LOG:  duration: 0.284 ms  statement: CREATE INDEX "AutomationRun_createdAt_idx" ON "AutomationRun"("createdAt")
+2026-12-04 15:54:42.736 UTC [135] LOG:  duration: 0.527 ms  statement: CREATE UNIQUE INDEX "AutomationRun_integrationId_eventId_key" ON "AutomationRun"("integrationId", "eventId")
+2026-12-04 15:54:42.737 UTC [135] LOG:  duration: 0.347 ms  statement: CREATE UNIQUE INDEX "AutomationRun_automationId_releaseId_senderId_key" ON "AutomationRun"("automationId", "releaseId", "senderId")
+2026-12-04 15:54:42.737 UTC [135] LOG:  duration: 0.338 ms  statement: CREATE UNIQUE INDEX "AutomationOptOut_platform_accountId_senderId_key" ON "AutomationOptOut"("platform", "accountId", "senderId")
+2026-12-04 15:54:42.738 UTC [135] LOG:  duration: 0.411 ms  statement: CREATE INDEX "Integration_internalId_idx" ON "Integration"("internalId")
+2026-12-04 15:54:42.738 UTC [135] LOG:  duration: 0.436 ms  statement: CREATE INDEX "Media_organizationId_createdAt_deletedAt_status_idx" ON "Media"("organizationId", "createdAt", "deletedAt", "status")
+2026-12-04 15:54:42.739 UTC [135] LOG:  duration: 0.877 ms  statement: CREATE INDEX "Post_organizationId_publishDate_state_deletedAt_idx" ON "Post"("organizationId", "publishDate", "state", "deletedAt")
+2026-12-04 15:54:42.740 UTC [135] LOG:  duration: 0.423 ms  statement: CREATE INDEX "Post_organizationId_intervalInDays_idx" ON "Post"("organizationId", "intervalInDays")
+2026-12-04 15:54:42.740 UTC [135] LOG:  duration: 0.395 ms  statement: CREATE INDEX "Post_releaseId_idx" ON "Post"("releaseId")
+2026-12-04 15:54:42.742 UTC [135] LOG:  duration: 1.820 ms  statement: ALTER TABLE "Automation" ADD CONSTRAINT "Automation_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE RESTRICT ON UPDATE CASCADE
+2026-12-04 15:54:42.743 UTC [135] LOG:  duration: 0.996 ms  statement: ALTER TABLE "AutomationRun" ADD CONSTRAINT "AutomationRun_automationId_fkey" FOREIGN KEY ("automationId") REFERENCES "Automation"("id") ON DELETE RESTRICT ON UPDATE CASCADE
+2026-12-04 15:54:42.744 UTC [135] LOG:  duration: 0.748 ms  statement: ALTER TABLE "AutomationRun" ADD CONSTRAINT "AutomationRun_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE RESTRICT ON UPDATE CASCADE

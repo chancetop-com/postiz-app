@@ -313,6 +313,11 @@ export const AddEditModalInnerInner: FC<AddEditModalProps> = (props) => {
         );
         const inheritsShared = channel.draftEditor
           ? !channel.draftEditor.overridesShared &&
+            // Older attachment edits may have changed the row without updating its draft snapshot.
+            rows[0]?.media.length === shared[0]?.media.length &&
+            rows[0]?.media.every(
+              (media, index) => media.id === shared[0].media[index].id
+            ) &&
             JSON.stringify(channel.draftEditor.shared) ===
               JSON.stringify(defaults)
           : !!defaults?.length &&

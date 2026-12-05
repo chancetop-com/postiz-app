@@ -6,12 +6,21 @@ class MockRedis {
 
   private expires = new Map<string, number>();
 
+  private expireKey(key: string) {
+    if ((this.expires.get(key) ?? Infinity) <= Date.now()) {
+      this.data.delete(key);
+      this.expires.delete(key);
+    }
+  }
+
   async get(key: string) {
-    if ((this.expires.get(key) ?? Infinity) <= Date.now()) await this.del(key);
+    this.expireKey(key);
     return this.data.get(key);
   }
 
-  async set(key: string, value: any, mode?: string, ttl?: number) {
+  async set(key: string, value: any, mode?: string, ttl?: number, nx?: string) {
+    this.expireKey(key);
+    if (nx === 'NX' && this.data.has(key)) return null;
     this.expires.delete(key);
     if (mode === 'EX' && ttl !== undefined)
       this.expires.set(key, Date.now() + ttl * 1000);
@@ -19,9 +28,20 @@ class MockRedis {
     return 'OK';
   }
 
-  async del(key: string) {
-    this.expires.delete(key);
-    return this.data.delete(key) ? 1 : 0;
+  async replaceIfEqual(key: string, expected: string, replacement: string) {
+    this.expireKey(key);
+    if (this.data.get(key) !== expected) return 0;
+    this.data.set(key, replacement);
+    return 1;
+  }
+
+  async del(...keys: string[]) {
+    let deleted = 0;
+    for (const key of keys) {
+      this.expires.delete(key);
+      if (this.data.delete(key)) deleted++;
+    }
+    return deleted;
   }
 
   async rpush(key: string, value: any) {
@@ -42,9 +62,21 @@ class MockRedis {
 }
 
 // Use real Redis if REDIS_URL is defined, otherwise use MockRedis
+type RedisClient = Redis & {
+  replaceIfEqual(key: string, expected: string, replacement: string): Promise<number>;
+};
+
+function createRedisClient(url: string): RedisClient {
+  const client = new Redis(url, { maxRetriesPerRequest: null, connectTimeout: 10000 });
+  client.defineCommand('replaceIfEqual', {
+    numberOfKeys: 1,
+    lua: `if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+          redis.call('SET', KEYS[1], ARGV[2], 'KEEPTTL')
+          return 1`,
+  });
+  return client as RedisClient;
+}
+
 export const ioRedis = process.env.REDIS_URL
-  ? new Redis(process.env.REDIS_URL, {
-      maxRetriesPerRequest: null,
-      connectTimeout: 10000,
-    })
-  : (new MockRedis() as unknown as Redis); // Type cast to Redis to maintain interface compatibility
+  ? createRedisClient(process.env.REDIS_URL)
+  : (new MockRedis() as unknown as RedisClient);

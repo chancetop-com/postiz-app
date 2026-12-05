@@ -1,3 +1,4 @@
+import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import {
   PrismaRepository,
   PrismaTransaction,
@@ -13,6 +14,14 @@ import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 
 @Injectable()
 export class UsersRepository {
+  storeProviderToken(provider: string, id: string, token: string) {
+    return ioRedis.set(`providerToken:${provider}:${id}`, token, 'EX', 3600);
+  }
+
+  loadProviderToken(provider: string, id: string) {
+    return ioRedis.get(`providerToken:${provider}:${id}`);
+  }
+
   constructor(
     private _user: PrismaRepository<'user'>,
     private _transaction: PrismaTransaction

@@ -1,5 +1,4 @@
 import { endDirectoryTiff } from './azure-tiff.fixture';
-import { readFileSync } from 'node:fs';
 import type { INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { startAzureMediaStorage } from './azure-media-storage.fixture';
@@ -12,7 +11,6 @@ const source = 'https://203.0.113.30';
 const remote = new Map<string, () => Response>();
 const owners = new Map<string, string>();
 let storage: Awaited<ReturnType<typeof startAzureMediaStorage>>;
-let video: import('../apps/orchestrator/src/activities/video.activity').VideoActivity;
 let app: INestApplication;
 let baseUrl: string;
 
@@ -102,17 +100,6 @@ beforeAll(async () => {
       generate: () => Promise<any>
     ) => generate(),
   };
-  const { ImagesSlides } = await import(
-    '@gitroom/nestjs-libraries/videos/images-slides/images.slides'
-  );
-  const slides = new ImagesSlides(
-    {
-      generateSlidesFromText: async () => [
-        { imagePrompt: 'sailboat', voiceText: 'A sailboat' },
-      ],
-    } as any,
-    { generateImageFromText: async () => source + '/slide.jpg' } as any
-  );
   const media = new MediaService(
     repository,
     {
@@ -120,15 +107,9 @@ beforeAll(async () => {
       generateImage: async () => png.toString('base64'),
     } as any,
     credits as any,
-    { getVideoByName: () => ({ instance: slides, trial: true }) } as any,
+    { getVideoByName: () => undefined } as any,
     { client: { getRawClient: () => undefined } } as any
   );
-  const { VideoActivity } = await import(
-    '../apps/orchestrator/src/activities/video.activity'
-  );
-  video = new VideoActivity(media, {
-    getOrgByIdWithSubscription: async (id: string) => ({ id }),
-  } as any);
   const module = await Test.createTestingModule({
     controllers: [
       PublicIntegrationsController,
@@ -282,50 +263,6 @@ it('saves the generated image under the requesting organization', async () => {
   await checkMedia(await response.json(), 'org-api', png, 'image/png');
 });
 
-it('renders narrated slides with a readable MP3 and registers the finished MP4 for the workflow organization', async () => {
-  const mp3 = readFileSync(
-    new URL('./fixtures/short-silence.mp3', import.meta.url)
-  );
-  const mp4 = readFileSync(
-    new URL('./fixtures/one-frame.mp4', import.meta.url)
-  );
-  remote.set(
-    '/v1/text-to-speech/voice-1',
-    () => new Response(new Uint8Array(mp3))
-  );
-  remote.set('/render.mp4', () => new Response(new Uint8Array(mp4)));
-  const { default: Transloadit } = await import('transloadit');
-  const render = vi
-    .spyOn(Transloadit.prototype, 'createAssembly')
-    .mockImplementation(async (options: any) => {
-      const url = new URL(options.params.steps.audio0.url);
-      expect(url.origin).toBe(storage.origin);
-      expect(url.pathname).toMatch(/^\/postiz\/dev\/org-video\/[\w-]+\.mp3$/);
-      expect(url.search).toBe('');
-      const audio = await fetch(url);
-      expect(audio.headers.get('content-type')).toBe('audio/mpeg');
-      expect(Buffer.from(await audio.arrayBuffer())).toEqual(mp3);
-      return {
-        results: { subtitled: [{ url: source + '/render.mp4' }] },
-      } as any;
-    });
-  try {
-    const record = await video.generateVideo('org-video', {
-      type: 'image-text-slides',
-      output: 'vertical',
-      customParams: {
-        voice: 'voice-1',
-        prompt: 'sailboat',
-        merchantId: 'another-merchant',
-      },
-    });
-    expect(render).toHaveBeenCalledOnce();
-    await checkMedia(record, 'org-video', mp4, 'video/mp4');
-  } finally {
-    render.mockRestore();
-  }
-});
-
 it('keeps copied channel avatars under the connected organization during login and page selection', async () => {
   const { IntegrationService } = await import(
     '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service'
@@ -347,12 +284,24 @@ it('keeps copied channel avatars under the connected organization during login a
   const repository = new IntegrationRepository(
     {
       model: {
+        $transaction: async function (work) {
+          return work({ integration: this.integration, $queryRaw: async () => [{ id: data.organizationId }] });
+        },
         integration: {
-          findFirst: async () => current,
+          findFirst: async ({ where }: any) =>
+            where?.internalId && where.internalId !== current?.internalId
+              ? null
+              : current,
           findUnique: async () => null,
           upsert: async ({ create }: any) => (current = { ...data, ...create }),
           update: async ({ data }: any) => (current = { ...current, ...data }),
-          updateMany: async () => ({ count: 0 }),
+          updateMany: async ({ where, data }: any) => {
+            if (where?.id && where.id === current?.id) {
+              current = { ...current, ...data };
+              return { count: 1 };
+            }
+            return { count: 0 };
+          },
         },
       },
     } as any,

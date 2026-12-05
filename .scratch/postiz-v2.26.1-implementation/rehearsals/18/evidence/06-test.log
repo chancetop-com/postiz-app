@@ -1,0 +1,1113 @@
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"10.6.1"})
+
+> gitroom@1.0.0 test /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean
+> vitest run
+
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean
+
+stdout | tests/auth-standard-routes.test.ts > account activation > answers showorg when the activation tab presents the accepted invitation
+Could have registered to newsletter: merchant@example.test
+
+stdout | tests/auth-standard-routes.test.ts > account activation > restores only an active accepted membership in a fresh activation tab (active=true)
+Could have registered to newsletter: merchant@example.test
+
+stdout | tests/auth-standard-routes.test.ts > account activation > restores only an active accepted membership in a fresh activation tab (active=false)
+Could have registered to newsletter: merchant@example.test
+
+stdout | tests/auth-standard-routes.test.ts > account activation > lets an upgraded account choose among active legacy memberships when the invite has no stored target
+Could have registered to newsletter: merchant@example.test
+
+stdout | tests/auth-standard-routes.test.ts > account activation > does not emit showorg on activation for another recipient
+Could have registered to newsletter: other@example.test
+
+ ✓ tests/azure-youtube-reddit-pinterest.test.ts (21 tests) 941ms
+ ✓ tests/auth-standard-routes.test.ts (38 tests) 2429ms
+stdout | tests/security-psa-v2261.test.ts > PSA-2026-AD91TP: WordPress post type validation on PostActivity -> WordpressProvider > publishes when the declared WordPress post type is present on the connected site
+Uploading image to WordPress https://fixtureaccount.blob.core.windows.net/postiz/dev/org-1/cover.png
+
+stdout | tests/security-psa-v2261.test.ts > PSA-2026-X4710P & PSA-2026-6B4FK5: Auth plain-text errors, Redis OAuth handoff ref, and merchant SSO > PSA-2026-6B4FK5: enforces server-side Redis handoff ref (rejects raw/expired/cross-provider tokens) and keeps production self-registration closed
+Could have registered to newsletter: oauth@example.test
+
+stdout | tests/security-psa-v2261.test.ts > PSA-2026-2EAZAA: Telegram server-confirmed pairing isolation > binds org A and org B to their respective server-paired chats and rejects expired/unpaired codes
+{"id":-100111,"title":"Org A Channel","username":"org_a_chat"}
+
+stdout | tests/security-psa-v2261.test.ts > PSA-2026-2EAZAA: Telegram server-confirmed pairing isolation > binds org A and org B to their respective server-paired chats and rejects expired/unpaired codes
+{"id":-100222,"title":"Org B Channel","username":"org_b_chat"}
+
+stderr | tests/security-psa-v2261.test.ts > PSA-2026-AE19ST: AI image monthly quota concurrency across Dashboard & MCP > allows only 1 generation when Dashboard and MCP race for the last credit, refunds on error, and isolates org B
+AI generation failed: OpenAI 500
+
+ ✓ tests/security-psa-v2261.test.ts (8 tests) 257ms
+stdout | tests/channel-credentials.test.ts > rotating credentials of already-bound channels > keeps refreshing the remaining channels when one refresh fails
+Encryption provider: no provider
+
+ ✓ tests/replace-scheduled-attachments.test.ts (6 tests) 110ms
+stdout | tests/browser-batch-editor.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | tests/meta-automation.test.ts > Ticket 13: Meta Comment Automation & Legacy Channel Permissions
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > rotating credentials of already-bound channels > treats an empty refreshed token as a failure, never as success
+Encryption provider: no provider
+
+stdout | tests/browser-publishing-http.test.ts > browser publishing API
+Encryption provider: no provider
+
+stderr | tests/meta-automation.test.ts > Ticket 13: Meta Comment Automation & Legacy Channel Permissions > 1. Three server-configured modes > (b) Webhook-only: types=[], rule create 403, GET challenge 200, signed STOP persists optOut, regular comment does not trigger
+[automations] rejected an unsigned webhook
+
+ ✓ tests/meta-automation.test.ts (8 tests) 228ms
+ ✓ tests/channel-public-connect-link.test.ts (22 tests) 37ms
+ ✓ tests/channel-multistep-selection.test.tsx (25 tests) 510ms
+stdout | tests/channel-credentials.test.ts > rotating credentials of already-bound channels > rotates LinkedIn credentials only for live siblings in the same organization
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > rotating credentials of already-bound channels > keeps the same account on another organization untouched
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > rotating credentials of already-bound channels > keeps non-whitelisted bindings queryable and settable
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > concurrent refresh of one channel > keeps the winning credentials when a batch refresh races a single refresh
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > concurrent refresh of one channel > notifies only the attempt that first flags a broken channel
+Encryption provider: no provider
+
+ ✓ tests/linkedin-bluesky-media.test.ts (24 tests) 1015ms
+time=2026-12-04T20:43:20.393 level=WARN msg="Cluster Id in Cluster Metadata config is not a valid uuid. Generating a new Cluster Id" component=metadata-initializer
+time=2026-12-04T20:43:20.470 level=ERROR msg="Queue reader unable to retrieve tasks" shard-id=1 address=127.0.0.1:50742 component=timer-queue-processor queue-reader-id=0 error="shard status unknown"
+time=2026-12-04T20:43:20.470 level=ERROR msg="Queue reader unable to retrieve tasks" shard-id=1 address=127.0.0.1:50742 component=visibility-queue-processor queue-reader-id=0 error="shard status unknown"
+time=2026-12-04T20:43:20.470 level=ERROR msg="Queue reader unable to retrieve tasks" shard-id=1 address=127.0.0.1:50742 component=outbound-queue-processor queue-reader-id=0 error="shard status unknown"
+Temporal CLI 1.10.1 (Server 1.32.2, UI 2.56.4)
+
+Temporal Server:      localhost:50734
+Temporal Persistence: in-memory
+Temporal Metrics:     http://localhost:50740/metrics
+ ✓ tests/mastodon-delivery.test.ts (54 tests) 900ms
+stderr | tests/channel-credentials.test.ts > concurrent refresh of one channel > notifies only the attempt that first flags a broken channel
+Could not refresh facebook integration integration-1 revoked
+
+stderr | tests/channel-credentials.test.ts > concurrent refresh of one channel > notifies only the attempt that first flags a broken channel
+Could not refresh facebook integration integration-1 revoked
+
+stdout | tests/channel-credentials.test.ts > pages and shared accounts keep their exact associations > refreshes a root and two pages of one account without mixing their tokens
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > pages and shared accounts keep their exact associations > refreshing one organization leaves the same account in another byte-identical
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > encryption provider configuration > keeps synthetic legacy tokens in their original form through a write and read
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > refresh with grouped pages of the same account > flags the channel when the token refresh itself fails
+Encryption provider: no provider
+
+ ✓ tests/published-post-reschedule.test.ts (2 tests) 186ms
+ ✓ tests/password-reset-token.test.ts (63 tests) 1079ms
+ ✓ tests/azure-channel-attachments.test.ts (15 tests) 509ms
+2026-12-04T12:43:23.257Z [INFO] asset workflow-bundle-8350f48bd6f6e443ef6d.js 3.59 MiB [emitted] [immutable] (name: main)
+runtime modules 1.25 KiB 6 modules
+modules by path ./node_modules/ 957 KiB 90 modules
+modules by path ./apps/orchestrator/src/ 281 KiB
+  modules by path ./apps/orchestrator/src/workflows/ 280 KiB 28 modules
+  modules by path ./apps/orchestrator/src/signals/*.ts 656 bytes
+    ./apps/orchestrator/src/signals/email.signal.ts 320 bytes [built] [code generated]
+    ./apps/orchestrator/src/signals/send.email.signal.ts 336 bytes [built] [code generated]
+modules by path ./libraries/nestjs-libraries/src/ 1.24 KiB
+  ./libraries/nestjs-libraries/src/services/make.is.ts 284 bytes [built] [code generated]
+  ./libraries/nestjs-libraries/src/temporal/temporal.search.attribute.ts 268 bytes [built] [code generated]
+  ./libraries/nestjs-libraries/src/temporal/email.queues.ts 720 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 2373 ms
+2026-12-04T12:43:23.263Z [INFO] Workflow bundle created { size: '3.59MB' }
+2026-12-04T12:43:23.503Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-sleeping-delayed-1796388203269',
+  state: 'RUNNING'
+}
+2026-12-04T12:43:23.504Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-sleeping-delayed-1796388203269'
+}
+ ✓ tests/browser-publishing-http.test.ts (32 tests | 17 skipped) 6148ms
+     ✓ accepts incomplete browser drafts through both posting APIs and rejects unassigned targets before saving siblings  655ms
+     ✓ reopens shared media and account overrides on the originally selected TikTok profiles  359ms
+     ✓ validates Rednote and Xiaohongshu declarations on the selected channel before scheduling  908ms
+     ✓ records terminal notices once and delivers an occurrence snapshot with a usable URL  462ms
+     ✓ keeps a prepared occurrence editable until the approved 09:50 upload, including cancellation and rescheduling  912ms
+     ✓ keeps a scheduled channel when discovery closes and checks posting permission before rescheduling  574ms
+2026-12-04T12:43:23.766Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-sleeping-delayed-1796388203269',
+  state: 'STOPPING'
+}
+2026-12-04T12:43:23.766Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-sleeping-delayed-1796388203269',
+  state: 'DRAINING'
+}
+2026-12-04T12:43:23.770Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-sleeping-delayed-1796388203269',
+  state: 'DRAINED'
+}
+2026-12-04T12:43:23.770Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-sleeping-delayed-1796388203269',
+  state: 'STOPPED'
+}
+2026-12-04T12:43:24.014Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-awaiting-1796388203780',
+  state: 'RUNNING'
+}
+2026-12-04T12:43:24.015Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'tq-awaiting-1796388203780' }
+2026-12-04T12:43:24.207Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-awaiting-1796388203780',
+  state: 'STOPPING'
+}
+2026-12-04T12:43:24.209Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-awaiting-1796388203780',
+  state: 'DRAINING'
+}
+2026-12-04T12:43:24.210Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-awaiting-1796388203780',
+  state: 'DRAINED'
+}
+2026-12-04T12:43:24.211Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-awaiting-1796388203780',
+  state: 'STOPPED'
+}
+2026-12-04T12:43:24.464Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-sau-1796388204222',
+  state: 'RUNNING'
+}
+2026-12-04T12:43:24.464Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'tq-sau-1796388204222' }
+stderr | tests/channel-credentials.test.ts > refresh with grouped pages of the same account > flags the channel when the token refresh itself fails
+Could not refresh paged-provider integration integration-1 invalid grant
+
+stdout | tests/channel-credentials.test.ts > reconnect persistence > stores the freshly authenticated refresh token and expiration
+reconnect
+
+stdout | tests/channel-credentials.test.ts > reconnect persistence > does not persist anything when the reauthorised account is rejected
+reconnect
+
+stdout | tests/channel-credentials.test.ts > old root lookup > still finds a root id that a deleted account stored as md5
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > old root lookup > still finds a root id that a deleted account stored as md5
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > old root lookup > does not invent an underscore-suffixed root id
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > real PostgreSQL credential matrix
+Encryption provider: no provider
+
+2026-12-04T12:43:24.757Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-sau-1796388204222',
+  state: 'STOPPING'
+}
+2026-12-04T12:43:24.758Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-sau-1796388204222',
+  state: 'DRAINING'
+}
+2026-12-04T12:43:24.761Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-sau-1796388204222',
+  state: 'DRAINED'
+}
+2026-12-04T12:43:24.763Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-sau-1796388204222',
+  state: 'STOPPED'
+}
+2026-12-04T12:43:24.997Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-success-1796388204780',
+  state: 'RUNNING'
+}
+2026-12-04T12:43:24.997Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-success-1796388204780'
+}
+2026-12-04T12:43:25.177Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-success-1796388204780',
+  state: 'STOPPING'
+}
+2026-12-04T12:43:25.178Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-success-1796388204780',
+  state: 'DRAINING'
+}
+2026-12-04T12:43:25.179Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-success-1796388204780',
+  state: 'DRAINED'
+}
+2026-12-04T12:43:25.179Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-success-1796388204780',
+  state: 'STOPPED'
+}
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: YouTube 0-channel OAuth > rejects 0-channel YouTube OAuth without creating a row or consuming a slot, then succeeds on retry when channel exists
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: YouTube 0-channel OAuth > rejects 0-channel YouTube OAuth without creating a row or consuming a slot, then succeeds on retry when channel exists
+Failed to fetch pages: NotEnoughScopes {
+  message: 'This Google account has no YouTube channel, please create one or connect the Google account that owns your channel'
+}
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: YouTube 0-channel OAuth > rejects 0-channel YouTube OAuth without creating a row or consuming a slot, then succeeds on retry when channel exists
+Failed to upload profile picture: Error: Unsafe URL
+    at LocalStorage.uploadSimple (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/libraries/nestjs-libraries/src/upload/local.storage.ts:61:15)
+    at IntegrationService.createOrUpdateIntegration (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/libraries/nestjs-libraries/src/database/prisma/integrations/integration.service.ts:193:29)
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'youtube' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'youtube' callback to initiating org-a even after switching to org-b mid-flow
+Failed to upload profile picture: Error: Unsafe URL
+    at LocalStorage.uploadSimple (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/libraries/nestjs-libraries/src/upload/local.storage.ts:61:15)
+    at IntegrationService.createOrUpdateIntegration (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/libraries/nestjs-libraries/src/database/prisma/integrations/integration.service.ts:193:29)
+    at NoAuthIntegrationsController.finishOAuth (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/apps/backend/src/api/routes/no.auth.integrations.controller.ts:354:7)
+    at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/tests/dashboard-channel-reconnect.test.ts:363:21
+    at async file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'linkedin' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'linkedin' callback to initiating org-a even after switching to org-b mid-flow
+Failed to upload profile picture: Error: Unsafe URL
+    at LocalStorage.uploadSimple (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/libraries/nestjs-libraries/src/upload/local.storage.ts:61:15)
+    at IntegrationService.createOrUpdateIntegration (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/libraries/nestjs-libraries/src/database/prisma/integrations/integration.service.ts:193:29)
+    at NoAuthIntegrationsController.finishOAuth (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/apps/backend/src/api/routes/no.auth.integrations.controller.ts:354:7)
+    at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/tests/dashboard-channel-reconnect.test.ts:363:21
+    at async file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'tiktok' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'tiktok' callback to initiating org-a even after switching to org-b mid-flow
+Failed to upload profile picture: Error: Unsafe URL
+    at LocalStorage.uploadSimple (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/libraries/nestjs-libraries/src/upload/local.storage.ts:61:15)
+    at IntegrationService.createOrUpdateIntegration (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/libraries/nestjs-libraries/src/database/prisma/integrations/integration.service.ts:193:29)
+    at NoAuthIntegrationsController.finishOAuth (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/apps/backend/src/api/routes/no.auth.integrations.controller.ts:354:7)
+    at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/tests/dashboard-channel-reconnect.test.ts:363:21
+    at async file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'facebook' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+2026-12-04T12:43:25.400Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-failure-1796388205193',
+  state: 'RUNNING'
+}
+2026-12-04T12:43:25.400Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-failure-1796388205193'
+}
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'facebook' callback to initiating org-a even after switching to org-b mid-flow
+Failed to upload profile picture: Error: Unsafe URL
+    at LocalStorage.uploadSimple (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/libraries/nestjs-libraries/src/upload/local.storage.ts:61:15)
+    at IntegrationService.createOrUpdateIntegration (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/libraries/nestjs-libraries/src/database/prisma/integrations/integration.service.ts:193:29)
+    at NoAuthIntegrationsController.finishOAuth (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/apps/backend/src/api/routes/no.auth.integrations.controller.ts:354:7)
+    at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/tests/dashboard-channel-reconnect.test.ts:363:21
+    at async file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'instagram' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'instagram' callback to initiating org-a even after switching to org-b mid-flow
+Failed to upload profile picture: Error: Unsafe URL
+    at LocalStorage.uploadSimple (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/libraries/nestjs-libraries/src/upload/local.storage.ts:61:15)
+    at IntegrationService.createOrUpdateIntegration (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/libraries/nestjs-libraries/src/database/prisma/integrations/integration.service.ts:193:29)
+    at NoAuthIntegrationsController.finishOAuth (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/apps/backend/src/api/routes/no.auth.integrations.controller.ts:354:7)
+    at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/tests/dashboard-channel-reconnect.test.ts:363:21
+    at async file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'instagram-standalone' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'instagram-standalone' callback to initiating org-a even after switching to org-b mid-flow
+Failed to upload profile picture: Error: Unsafe URL
+    at LocalStorage.uploadSimple (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/libraries/nestjs-libraries/src/upload/local.storage.ts:61:15)
+    at IntegrationService.createOrUpdateIntegration (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/libraries/nestjs-libraries/src/database/prisma/integrations/integration.service.ts:193:29)
+    at NoAuthIntegrationsController.finishOAuth (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/apps/backend/src/api/routes/no.auth.integrations.controller.ts:354:7)
+    at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/tests/dashboard-channel-reconnect.test.ts:363:21
+    at async file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves integration id and scheduled posts, and rejects stale refresh after root move
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves integration id and scheduled posts, and rejects stale refresh after root move
+reconnect
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves integration id and scheduled posts, and rejects stale refresh after root move
+Failed to upload profile picture: Error: Unsafe URL
+    at LocalStorage.uploadSimple (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/libraries/nestjs-libraries/src/upload/local.storage.ts:61:15)
+    at IntegrationService.createOrUpdateIntegration (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/libraries/nestjs-libraries/src/database/prisma/integrations/integration.service.ts:193:29)
+    at NoAuthIntegrationsController.finishOAuth (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/apps/backend/src/api/routes/no.auth.integrations.controller.ts:354:7)
+    at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/tests/dashboard-channel-reconnect.test.ts:493:5
+    at async file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves integration id and scheduled posts, and rejects stale refresh after root move
+Failed to upload profile picture: Error: Unsafe URL
+    at LocalStorage.uploadSimple (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/libraries/nestjs-libraries/src/upload/local.storage.ts:61:15)
+    at IntegrationService.createOrUpdateIntegration (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/libraries/nestjs-libraries/src/database/prisma/integrations/integration.service.ts:193:29)
+    at RefreshIntegrationService.refresh (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/libraries/nestjs-libraries/src/integrations/refresh.integration.service.ts:35:5)
+    at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/tests/dashboard-channel-reconnect.test.ts:508:5
+    at async file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Historical YouTube pending-selection rows > classifies legacy YouTube inBetweenSteps=true row as non-pending while preserving name, picture, id, and refreshNeeded
+Encryption provider: no provider
+Encryption provider: no provider
+
+ ✓ tests/dashboard-channel-reconnect.test.ts (9 tests) 118ms
+2026-12-04T12:43:25.505Z [WARN] Activity failed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-failure-1796388205193',
+  isLocal: false,
+  attempt: 1,
+  namespace: 'default',
+  taskToken: 'CiQwMWEyNDExNC05ZmFjLTcxNDAtOWU3OC0yYWFlZmFhNzJlZGYSK3Bvc3Rfb3V0Y29tZV9leHBsaWNpdC1mYWlsdXJlXzE3OTYzODgyMDU0MDEaJDAxYTI0MTE0LWIzNWUtNzA0ZS1iYzlmLTE5Zjg3ZmYyZDk0MiARKAEyATNCEXBvc3RTb2NpYWxQZW5kaW5nSggIARDLhUAYAQ==',
+  workflowId: 'post_outcome_explicit-failure_1796388205401',
+  workflowRunId: '01a24114-b35e-704e-bc9f-19f87ff2d942',
+  workflowType: 'postWorkflowV112',
+  activityId: '3',
+  activityType: 'postSocialPending',
+  error: ApplicationFailure: Invalid media
+      at ApplicationFailure.nonRetryable (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/common/lib/failure.js:207:16)
+      at postSocialPending (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/tests/inflight-workflow-receipts.test.ts:471:38)
+      at executeNextHandler (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/activity.js:99:54)
+      at Activity.execute (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/activity.js:101:26)
+      at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/activity.js:149:29
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:91:14)
+      at NativeConnection.withAbortSignal (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/connection.js:172:46)
+      at Client.withAbortSignal (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/client/lib/base-client.js:65:38)
+      at Activity.executeWithClient (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/activity.js:148:33)
+      at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/activity.js:161:43
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:91:14)
+      at Activity.run (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/activity.js:157:45)
+      at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/worker.js:776:52
+      at doInnerSub (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/operators/mergeInternals.js:22:31)
+      at outerNext (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/operators/mergeInternals.js:17:70)
+      at OperatorSubscriber._this._next (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/operators/OperatorSubscriber.js:33:21)
+      at Subscriber.next (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/Subscriber.js:51:18)
+      at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/operators/map.js:10:24
+      at OperatorSubscriber._this._next (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/operators/OperatorSubscriber.js:33:21)
+      at Subscriber.next (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/Subscriber.js:51:18)
+      at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/operators/mergeInternals.js:28:28
+      at OperatorSubscriber._this._next (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/operators/OperatorSubscriber.js:33:21) {
+    cause: undefined,
+    failure: undefined,
+    type: 'bad_body',
+    nonRetryable: true,
+    details: [ '{}' ],
+    nextRetryDelay: undefined,
+    category: undefined
+  },
+  durationMs: 0
+}
+2026-12-04T12:43:25.569Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-failure-1796388205193',
+  state: 'STOPPING'
+}
+2026-12-04T12:43:25.569Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-failure-1796388205193',
+  state: 'DRAINING'
+}
+2026-12-04T12:43:25.572Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-failure-1796388205193',
+  state: 'DRAINED'
+}
+2026-12-04T12:43:25.572Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-failure-1796388205193',
+  state: 'STOPPED'
+}
+2026-12-04T12:43:25.776Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-unknown-outcome-1796388205579',
+  state: 'RUNNING'
+}
+2026-12-04T12:43:25.776Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-unknown-outcome-1796388205579'
+}
+2026-12-04T12:43:25.862Z [WARN] Activity failed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-unknown-outcome-1796388205579',
+  isLocal: false,
+  attempt: 1,
+  namespace: 'default',
+  taskToken: 'CiQwMWEyNDExNC05ZmFjLTcxNDAtOWU3OC0yYWFlZmFhNzJlZGYSKnBvc3Rfb3V0Y29tZV91bmtub3duLW91dGNvbWVfMTc5NjM4ODIwNTc3NxokMDFhMjQxMTQtYjRkMy03NDNhLTk5NTktZjYzYmFlZjJlZjMwIBEoATIBM0IRcG9zdFNvY2lhbFBlbmRpbmdKCAgBEKeGQBgB',
+  workflowId: 'post_outcome_unknown-outcome_1796388205777',
+  workflowRunId: '01a24114-b4d3-743a-9959-f63baef2ef30',
+  workflowType: 'postWorkflowV112',
+  activityId: '3',
+  activityType: 'postSocialPending',
+  error: ApplicationFailure: Post outcome unconfirmed
+      at ApplicationFailure.nonRetryable (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/common/lib/failure.js:207:16)
+      at postSocialPending (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/tests/inflight-workflow-receipts.test.ts:478:38)
+      at executeNextHandler (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/activity.js:99:54)
+      at Activity.execute (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/activity.js:101:26)
+      at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/activity.js:149:29
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:91:14)
+      at NativeConnection.withAbortSignal (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/connection.js:172:46)
+      at Client.withAbortSignal (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/client/lib/base-client.js:65:38)
+      at Activity.executeWithClient (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/activity.js:148:33)
+      at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/activity.js:161:43
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:91:14)
+      at Activity.run (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/activity.js:157:45)
+      at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/worker.js:776:52
+      at doInnerSub (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/operators/mergeInternals.js:22:31)
+      at outerNext (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/operators/mergeInternals.js:17:70)
+      at OperatorSubscriber._this._next (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/operators/OperatorSubscriber.js:33:21)
+      at Subscriber.next (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/Subscriber.js:51:18)
+      at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/operators/map.js:10:24
+      at OperatorSubscriber._this._next (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/operators/OperatorSubscriber.js:33:21)
+      at Subscriber.next (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/Subscriber.js:51:18)
+      at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/operators/mergeInternals.js:28:28
+      at OperatorSubscriber._this._next (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/operators/OperatorSubscriber.js:33:21) {
+    cause: undefined,
+    failure: undefined,
+    type: 'bad_body',
+    nonRetryable: true,
+    details: [ [Object] ],
+    nextRetryDelay: undefined,
+    category: undefined
+  },
+  durationMs: 0
+}
+stdout | tests/tiktok-azure-publish.test.ts > records TikTok Business inbox receipt with missing releaseId and keeps resolveReleaseId safe when later FAILED without public ID
+TikTok inbox upload v_inbox_1 failed later: {"code":0,"data":{"status":"FAILED","reason":"user_cancelled_inbox"}}
+
+ ✓ tests/tiktok-azure-publish.test.ts (25 tests) 291ms
+2026-12-04T12:43:25.909Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-unknown-outcome-1796388205579',
+  state: 'STOPPING'
+}
+2026-12-04T12:43:25.910Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-unknown-outcome-1796388205579',
+  state: 'DRAINING'
+}
+2026-12-04T12:43:25.910Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-unknown-outcome-1796388205579',
+  state: 'DRAINED'
+}
+2026-12-04T12:43:25.910Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-unknown-outcome-1796388205579',
+  state: 'STOPPED'
+}
+stdout | tests/azure-article-email-text.test.ts > publishes a WordPress article with a Blob image in HTML and the uploaded featured image ID
+Uploading image to WordPress https://fixtureaccount.blob.core.windows.net/postiz/dev/org-1/cover.png
+
+stdout | tests/azure-article-email-text.test.ts > stops before creating the WordPress article when the featured image upload is refused
+Uploading image to WordPress https://fixtureaccount.blob.core.windows.net/postiz/dev/org-1/cover.png
+
+ ✓ tests/azure-article-email-text.test.ts (18 tests) 56ms
+2026-12-04T12:43:26.131Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-writeback-failed-after-accept-1796388205917',
+  state: 'RUNNING'
+}
+2026-12-04T12:43:26.132Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-writeback-failed-after-accept-1796388205917'
+}
+2026-12-04T12:43:26.223Z [WARN] Activity failed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-writeback-failed-after-accept-1796388205917',
+  isLocal: false,
+  attempt: 1,
+  namespace: 'default',
+  taskToken: 'CiQwMWEyNDExNC05ZmFjLTcxNDAtOWU3OC0yYWFlZmFhNzJlZGYSOHBvc3Rfb3V0Y29tZV93cml0ZWJhY2stZmFpbGVkLWFmdGVyLWFjY2VwdF8xNzk2Mzg4MjA2MTM5GiQwMWEyNDExNC1iNjNmLTcyODgtOTkyNS00MDc4NzA3MDg3YWUgFygBMgE0Qgp1cGRhdGVQb3N0SggIARCVh0AYAQ==',
+  workflowId: 'post_outcome_writeback-failed-after-accept_1796388206139',
+  workflowRunId: '01a24114-b63f-7288-9925-4078707087ae',
+  workflowType: 'postWorkflowV112',
+  activityId: '4',
+  activityType: 'updatePost',
+  error: ApplicationFailure: DB connection lost during writeback
+      at ApplicationFailure.nonRetryable (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/common/lib/failure.js:207:16)
+      at updatePost (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/tests/inflight-workflow-receipts.test.ts:495:38)
+      at executeNextHandler (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/activity.js:99:54)
+      at Activity.execute (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/activity.js:101:26)
+      at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/activity.js:149:29
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:91:14)
+      at NativeConnection.withAbortSignal (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/connection.js:172:46)
+      at Client.withAbortSignal (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/client/lib/base-client.js:65:38)
+      at Activity.executeWithClient (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/activity.js:148:33)
+      at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/activity.js:161:43
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:91:14)
+      at Activity.run (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/activity.js:157:45)
+      at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@temporalio/worker/lib/worker.js:776:52
+      at doInnerSub (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/operators/mergeInternals.js:22:31)
+      at outerNext (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/operators/mergeInternals.js:17:70)
+      at OperatorSubscriber._this._next (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/operators/OperatorSubscriber.js:33:21)
+      at Subscriber.next (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/Subscriber.js:51:18)
+      at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/operators/map.js:10:24
+      at OperatorSubscriber._this._next (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/operators/OperatorSubscriber.js:33:21)
+      at Subscriber.next (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/Subscriber.js:51:18)
+      at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/operators/mergeInternals.js:28:28
+      at OperatorSubscriber._this._next (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/rxjs/dist/cjs/internal/operators/OperatorSubscriber.js:33:21) {
+    cause: undefined,
+    failure: undefined,
+    type: 'writeback_error',
+    nonRetryable: true,
+    details: [],
+    nextRetryDelay: undefined,
+    category: undefined
+  },
+  durationMs: 0
+}
+2026-12-04T12:43:26.268Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-writeback-failed-after-accept-1796388205917',
+  state: 'STOPPING'
+}
+2026-12-04T12:43:26.268Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-writeback-failed-after-accept-1796388205917',
+  state: 'DRAINING'
+}
+2026-12-04T12:43:26.270Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-writeback-failed-after-accept-1796388205917',
+  state: 'DRAINED'
+}
+2026-12-04T12:43:26.271Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-writeback-failed-after-accept-1796388205917',
+  state: 'STOPPED'
+}
+ ✓ tests/inflight-workflow-receipts.test.ts (8 tests) 6326ms
+     ✓ rehearses Ticket 02 sleeping-delayed fixture on candidate postWorkflowV112 with 1 root + 1 delayed comment  512ms
+     ✓ rehearses Ticket 02 awaiting-platform fixture (V112 pending media -> poll -> receipt) with 1 platform submission  442ms
+     ✓ rehearses Ticket 02 SAU fixtures (sau-pre-downloaded, sau-handed-off, sau-needs-review) on browserPostWorkflow with zero extra publishes  559ms
+     ✓ handles normal API outcome: explicit-success without duplicate platform submissions  412ms
+     ✓ handles normal API outcome: explicit-failure without duplicate platform submissions  386ms
+     ✓ handles normal API outcome: unknown-outcome without duplicate platform submissions  338ms
+     ✓ handles normal API outcome: writeback-failed-after-accept without duplicate platform submissions  375ms
+stderr | tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > uses the signed link state for a signed-in recipient
+An empty string ("") was passed to the src attribute. This may cause the browser to download the whole page again over the network. To fix this, either do not render the element at all or pass null to src instead of an empty string.
+
+stderr | tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > keeps the chooser open with page feedback on last-slot rejection and preserves Org B session on retry
+An empty string ("") was passed to the src attribute. This may cause the browser to download the whole page again over the network. To fix this, either do not render the element at all or pass null to src instead of an empty string.
+An empty string ("") was passed to the src attribute. This may cause the browser to download the whole page again over the network. To fix this, either do not render the element at all or pass null to src instead of an empty string.
+
+stdout | tests/channel-credentials.test.ts > real PostgreSQL credential matrix > persists a reconnect of an old page into PostgreSQL without moving the root
+reconnect
+
+stderr | tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > redirects to returnURL with the rejection message and keeps Org B session intact
+An empty string ("") was passed to the src attribute. This may cause the browser to download the whole page again over the network. To fix this, either do not render the element at all or pass null to src instead of an empty string.
+
+ ✓ tests/azure-meta-google-media.test.ts (32 tests) 25ms
+ ✓ tests/azure-community-attachments.test.ts (18 tests) 65ms
+ ✓ tests/channel-connect-callback.test.tsx (23 tests) 1110ms
+ ✓ tests/channel-credentials.test.ts (34 tests) 11019ms
+     ✓ keeps refreshing the remaining channels when one refresh fails  759ms
+     ✓ treats an empty refreshed token as a failure, never as success  753ms
+     ✓ notifies only the attempt that first flags a broken channel  3006ms
+     ✓ flags the channel when the token refresh itself fails  3005ms
+     ✓ refreshes the six dashboard channels, pages and history, and keeps going after a failure  1701ms
+     ✓ reuses the winning concurrent rotation and publishes the next Tumblr post with it  1059ms
+ ✓ tests/optional-services-core-flows.test.ts (11 tests) 202ms
+ ✓ tests/instagram-location.test.ts (28 tests) 22ms
+ ✓ tests/azure-message-media.test.ts (13 tests) 676ms
+ ✓ tests/instagram-ai-disclosure.test.ts (16 tests) 11ms
+ ✓ tests/merchant-sso-http.test.ts (13 tests) 250ms
+stdout | tests/media-library.test.tsx > media library uploads and deletes > uploads through the real local uploader and selects the saved record
+{
+  successful: [
+    {
+      source: '',
+      id: 'uppy-fresh/png-1e-image/png-5-1796388209691',
+      name: 'fresh.png',
+      extension: 'png',
+      meta: [Object],
+      type: 'image/png',
+      data: File {},
+      progress: [Object],
+      size: 5,
+      isGhost: false,
+      isRemote: false,
+      remote: undefined,
+      preview: undefined,
+      response: [Object],
+      uploadURL: undefined,
+      isPaused: false
+    }
+  ],
+  failed: [],
+  uploadID: 'fwKHwQ0tPjSABUIHG2FeQ'
+}
+
+ ✓ tests/browser-batch-editor.test.tsx (25 tests) 9363ms
+   ✓ sends shared follow-ups only to the supported channel on schedule  1219ms
+   ✓ sends shared follow-ups only to the supported channel on draft  866ms
+   ✓ restores a mixed draft with a legacy Bluesky sibling and keeps its saved IDs  527ms
+   ✓ restores a mixed draft with a inherited Bluesky sibling and keeps its saved IDs  517ms
+   ✓ restores a mixed draft with a customized Bluesky sibling and keeps its saved IDs  488ms
+   ✓ preserves reply IDs after a middle insertion (inherited, undo=false) when the Web sibling is gone  703ms
+   ✓ preserves reply IDs after a middle insertion (customized, undo=false) when the Web sibling is gone  539ms
+   ✓ preserves reply IDs after a middle insertion (inherited, undo=true) when the Web sibling is gone  444ms
+   ✓ preserves reply IDs after a middle insertion (customized, undo=true) when the Web sibling is gone  337ms
+   ✓ keeps every saved row when updating a legacy Pinterest draft (mixed=true)  813ms
+   ✓ sends only the root to Web and WordPress on draft  323ms
+   ✓ sends only the root to Web and WordPress on schedule  409ms
+   ✓ reopens two named TikTok accounts and lets the author change their shared content or customize one  571ms
+   ✓ submits shared media and per-account drafts using both selected profile IDs  384ms
+ ✓ tests/media-library.test.tsx (8 tests) 302ms
+ ✓ tests/tiktok-ai-disclosure.test.ts (22 tests) 20ms
+stdout | tests/selected-channel-posts.test.ts > selected-channel posts
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > YouTube > binds the picked channel instead of the first one in the list
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Facebook Page > binds the picked page with that page token
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Facebook Page > leaves a different existing binding in the same organisation alone
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Facebook Page > reuses the existing row when the same page is bound again
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Instagram (Facebook Business) > binds the picked Instagram account on top of its page token
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Instagram (Facebook Business) > does not write another organisation’s row
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects a selection for another organisation
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects an integration that is already bound
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects an unknown integration
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects a provider that cannot resolve a page, and writes nothing
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > propagates a platform refusal without touching the row
+Encryption provider: no provider
+
+ ✓ tests/channel-multistep-binding.test.ts (11 tests) 15ms
+ ✓ tests/selected-channel-posts.test.ts (7 tests) 691ms
+ ✓ tests/first-payment-attribution.test.ts (5 tests) 292ms
+stdout | tests/media-editor.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stderr | tests/media-editor.test.tsx > single media field > only captures the decoded frame at the selected video time
+Received `true` for a non-boolean attribute `jsx`.
+
+If you want to write it to the DOM, pass a string instead: jsx="true" or jsx={value.toString()}.
+
+ ✓ tests/media-editor.test.tsx (8 tests) 196ms
+ ✓ tests/session-recovery.test.tsx (9 tests) 62ms
+ ✓ tests/x-publish-image-processing.test.ts (17 tests) 207ms
+ ✓ tests/sau-review-and-uncertain-outcome.test.ts (3 tests) 228ms
+stdout | tests/azure-generated-media.test.ts > saves the generated image under the requesting organization
+Prompt: A sailboat
+
+stdout | tests/editor-mov-import.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stderr | tests/editor-mov-import.test.tsx > Cloudflare + legacy Transloadit (no RunPod) > rejects MOV (video/quicktime) on drop, paste, and file-picker with allowed formats toast and adds nothing to media library
+[Uppy] [20:43:33] File type "video/quicktime" is not allowed for file "clip.mov". Allowed types: image/*,video/mp4
+
+stderr | tests/editor-mov-import.test.tsx > Cloudflare + legacy Transloadit (no RunPod) > rejects MOV (video/quicktime) on drop, paste, and file-picker with allowed formats toast and adds nothing to media library
+[Uppy] [20:43:33] Error: File type "video/quicktime" is not allowed for file "clip.mov". Allowed types: image/*,video/mp4
+    at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/apps/frontend/src/components/media/new.uploader.tsx:128:29
+    at new Promise (<anonymous>)
+    at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/apps/frontend/src/components/media/new.uploader.tsx:80:14
+    at #runUpload (file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@uppy/core/lib/Uppy.js:1405:23)
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@uppy/core/lib/Uppy.js:1525:49
+
+ ✓ tests/publish-options-public-api.test.ts (49 tests) 223ms
+stderr | tests/editor-mov-import.test.tsx > Cloudflare + legacy Transloadit (no RunPod) > rejects MOV (video/quicktime) on drop, paste, and file-picker with allowed formats toast and adds nothing to media library
+[Uppy] [20:43:34] File type "video/quicktime" is not allowed for file "clip.mov". Allowed types: image/*,video/mp4
+
+stderr | tests/editor-mov-import.test.tsx > Cloudflare + legacy Transloadit (no RunPod) > rejects MOV (video/quicktime) on drop, paste, and file-picker with allowed formats toast and adds nothing to media library
+[Uppy] [20:43:34] Error: File type "video/quicktime" is not allowed for file "clip.mov". Allowed types: image/*,video/mp4
+    at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/apps/frontend/src/components/media/new.uploader.tsx:128:29
+    at new Promise (<anonymous>)
+    at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/apps/frontend/src/components/media/new.uploader.tsx:80:14
+    at #runUpload (file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@uppy/core/lib/Uppy.js:1405:23)
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@uppy/core/lib/Uppy.js:1525:49
+
+stderr | tests/editor-mov-import.test.tsx > Cloudflare + legacy Transloadit (no RunPod) > rejects MOV (video/quicktime) on drop, paste, and file-picker with allowed formats toast and adds nothing to media library
+[Uppy] [20:43:34] File type "video/quicktime" is not allowed for file "clip.mov". Allowed types: image/*,video/mp4
+
+stderr | tests/editor-mov-import.test.tsx > Cloudflare + legacy Transloadit (no RunPod) > rejects MOV (video/quicktime) on drop, paste, and file-picker with allowed formats toast and adds nothing to media library
+[Uppy] [20:43:34] Error: File type "video/quicktime" is not allowed for file "clip.mov". Allowed types: image/*,video/mp4
+    at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/apps/frontend/src/components/media/new.uploader.tsx:128:29
+    at new Promise (<anonymous>)
+    at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/apps/frontend/src/components/media/new.uploader.tsx:80:14
+    at #runUpload (file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@uppy/core/lib/Uppy.js:1405:23)
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@uppy/core/lib/Uppy.js:1525:49
+
+ ✓ tests/azure-direct-upload.test.ts (11 tests | 6 skipped) 3243ms
+stdout | tests/editor-mov-import.test.tsx > Cloudflare + legacy Transloadit (no RunPod) > uploads MP4 normally and allows reusing existing Transloadit-generated MP4 from media library
+{
+  successful: [
+    {
+      source: '',
+      id: 'uppy-clip/mp4-1e-video/mp4-4-1796388214131',
+      name: 'clip.mp4',
+      extension: 'mp4',
+      meta: [Object],
+      type: 'video/mp4',
+      data: File {},
+      progress: [Object],
+      size: 4,
+      isGhost: false,
+      isRemote: false,
+      remote: undefined,
+      preview: undefined,
+      s3Multipart: [Object],
+      response: [Object],
+      uploadURL: undefined,
+      isPaused: false
+    }
+  ],
+  failed: [],
+  uploadID: 'UEoo8ouYbvKJcEA6sQr8q'
+}
+
+ ✓ tests/session-org-flow.test.ts (18 tests) 13ms
+ ✓ tests/channel-add-flow.test.tsx (7 tests) 413ms
+ ✓ tests/session-org-invite.test.tsx (10 tests) 431ms
+ ✓ tests/session-lifecycle.test.tsx (9 tests) 154ms
+ ✓ tests/analytics-surface.test.tsx (3 tests) 238ms
+ ✓ tests/merchant-sso-routes.test.ts (8 tests) 35ms
+stdout | tests/editor-mov-import.test.tsx > Cloudflare + RunPod enabled > accepts MOV (video/quicktime), polls processing status, and returns transcoded MP4 attachment
+{
+  successful: [
+    {
+      source: '',
+      id: 'uppy-clip/mov-1e-video/quicktime-4-1796388214226',
+      name: 'clip.mov',
+      extension: 'mov',
+      meta: [Object],
+      type: 'video/quicktime',
+      data: File {},
+      progress: [Object],
+      size: 4,
+      isGhost: false,
+      isRemote: false,
+      remote: undefined,
+      preview: undefined,
+      s3Multipart: [Object],
+      response: [Object],
+      uploadURL: undefined,
+      isPaused: false
+    }
+  ],
+  failed: [],
+  uploadID: 'xsITvvjL8haIlDhdy75dD'
+}
+
+ ✓ tests/editor-mov-import.test.tsx (3 tests) 2349ms
+     ✓ accepts MOV (video/quicktime), polls processing status, and returns transcoded MP4 attachment  2049ms
+stdout | tests/browser-publishing-editor.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | tests/meta-automation-ui.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/optional-services-copilot.test.ts (11 tests) 131ms
+ ✓ tests/meta-automation-ui.test.tsx (5 tests) 148ms
+ ✓ tests/session-oauth-state.test.ts (14 tests) 20ms
+ ✓ tests/dashboard-channel-ui.test.tsx (7 tests) 823ms
+stderr | tests/browser-publishing-editor.test.tsx
+Lit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information.
+
+stdout | tests/azure-generated-media.test.ts > keeps copied channel avatars under the connected organization during login and page selection
+Encryption provider: no provider
+
+ ✓ tests/azure-generated-media.test.ts (9 tests) 11642ms
+   ✓ imports an uncompressed TIFF and serves its complete original bytes  1923ms
+   ✓ renders narrated slides with a readable MP3 and registers the finished MP4 for the workflow organization  5045ms
+ ✓ tests/account-surfaces.test.tsx (6 tests) 54ms
+stderr | tests/media-upload-server.test.ts > local upload writes > rejects an image over the 10 MB limit and leaves no file behind
+Error streaming file to Local Storage: BadRequestException: File is too large.
+    at Transform.transform [as _transform] (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/libraries/nestjs-libraries/src/upload/custom.upload.validation.ts:34:25)
+    at Transform._write (node:internal/streams/transform:171:8)
+    at writeOrBuffer (node:internal/streams/writable:572:12)
+    at _write (node:internal/streams/writable:501:10)
+    at Writable.write (node:internal/streams/writable:510:10)
+    at Readable.ondata (node:internal/streams/readable:1009:22)
+    at Readable.emit (node:events:519:28)
+    at addChunk (node:internal/streams/readable:561:12)
+    at readableAddChunkPushByteMode (node:internal/streams/readable:512:3)
+    at Readable.push (node:internal/streams/readable:392:5)
+    at node:internal/webstreams/adapters:552:22
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  response: {
+    message: 'File is too large.',
+    error: 'Bad Request',
+    statusCode: 400
+  },
+  status: 400,
+  options: {}
+}
+
+ ✓ tests/media-upload-server.test.ts (7 tests) 54ms
+ ✓ tests/azure-narrated-slides.test.ts (5 tests) 5030ms
+     ✓ preserves Cloudflare + RunPod image-text-slides generation when configured  5011ms
+stdout | tests/session-copilot-headers.test.tsx > main layout Copilot > passes auth/showorg headers and leaves impersonate to the request fetch
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/azure-public-api-upload.test.ts (12 tests | 1 skipped) 3997ms
+ ✓ tests/merchant-account-org.test.ts (9 tests) 21ms
+ ✓ tests/analytics-org-switching.test.ts (3 tests) 213ms
+stdout | tests/tiktok-ai-settings.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/browser-publishing-editor.test.tsx (6 tests) 1629ms
+   ✓ shows an original link only on official calendar cards and allows removing a published browser record  1303ms
+ ✓ tests/media-processing.test.ts (5 tests) 27ms
+stdout | tests/instagram-location-settings.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/session-copilot-headers.test.tsx (4 tests) 1792ms
+     ✓ passes auth/showorg headers and leaves impersonate to the request fetch  1601ms
+ ✓ tests/channel-connect-consent.test.tsx (6 tests) 334ms
+stderr | tests/tiktok-ai-settings.test.tsx
+Lit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information.
+
+stderr | tests/layout-navigation.test.tsx > menu entries > keeps Agent and Settings out of the rendered menu
+Received `true` for a non-boolean attribute `prefetch`.
+
+If you want to write it to the DOM, pass a string instead: prefetch="true" or prefetch={value.toString()}.
+
+ ✓ tests/layout-navigation.test.tsx (3 tests) 73ms
+ ✓ tests/tiktok-ai-settings.test.tsx (10 tests) 297ms
+stderr | tests/instagram-location-settings.test.tsx
+Lit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information.
+
+stdout | tests/browser-notification-workflow.test.ts > uses failure preferences and plain subjects for a fail browser failure
+undefined
+
+stdout | tests/browser-notification-workflow.test.ts > uses failure preferences and plain subjects for a info browser failure
+undefined
+
+ ✓ tests/browser-notification-workflow.test.ts (5 tests | 1 skipped) 40ms
+stdout | tests/oauth-register-session.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | tests/security-psa-v2261-ui.test.tsx > PSA-2026-5N2BTF: Public post preview HTML sanitization (/p/[id]) > strips arbitrary data-editor-note, script, and data: img while preserving mention attrs, links, formatting, and media
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/merchant-sso-session.test.tsx (5 tests) 89ms
+ ✓ tests/security-psa-v2261-ui.test.tsx (8 tests) 1015ms
+     ✓ strips arbitrary data-editor-note, script, and data: img while preserving mention attrs, links, formatting, and media  966ms
+ ✓ tests/oauth-register-session.test.tsx (8 tests) 189ms
+ ✓ tests/oauth-session-roundtrip.test.ts (4 tests) 14ms
+stderr | tests/media-api-upload.test.ts > POST /media/upload-server > rejects an image over the 10 MB cap before saving it
+Error streaming file to Local Storage: BadRequestException: File is too large.
+    at Transform.transform [as _transform] (/Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/libraries/nestjs-libraries/src/upload/custom.upload.validation.ts:34:25)
+    at Transform._write (node:internal/streams/transform:171:8)
+    at writeOrBuffer (node:internal/streams/writable:572:12)
+    at _write (node:internal/streams/writable:501:10)
+    at Writable.write (node:internal/streams/writable:510:10)
+    at Readable.ondata (node:internal/streams/readable:1009:22)
+    at Readable.emit (node:events:519:28)
+    at Readable.read (node:internal/streams/readable:782:10)
+    at flow (node:internal/streams/readable:1283:53)
+    at resume_ (node:internal/streams/readable:1262:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:89:21) {
+  response: {
+    message: 'File is too large.',
+    error: 'Bad Request',
+    statusCode: 400
+  },
+  status: 400,
+  options: {}
+}
+
+ ✓ tests/media-api-upload.test.ts (5 tests) 2957ms
+ ✓ tests/browser-media-schedule.test.ts (4 tests) 8ms
+ ✓ tests/sso-cookie-gate.test.ts (19 tests) 23ms
+stdout | tests/preview-auth.test.tsx > main layout user check > keeps the rejected /user/self redirect that the preview must not copy
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/instagram-location-settings.test.tsx (6 tests) 1754ms
+     ✓ stores the location picked from the search results  539ms
+     ✓ refreshes the same search when the active channel changes  536ms
+     ✓ shows No location found when the search fails  528ms
+ ✓ tests/startup-sync.test.ts (11 tests) 4687ms
+     ✓ runs the official root sync before starting the application  1162ms
+     ✓ stops the container without starting the application when the sync fails  761ms
+     ✓ serves the deployed GTM script and clears stale assets on failure or disablement  1484ms
+     ✓ passes the exit code of the application command through  962ms
+     ✓ refuses to run without a command instead of exiting zero  316ms
+ ✓ tests/build-config.test.ts (9 tests) 765ms
+stdout | tests/instagram-ai-settings.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | tests/browser-tiktok-instagram-editor.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | tests/public-preview-route.test.tsx > public preview route > renders the posts returned for the requested preview in order
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | tests/public-preview-route.test.tsx > public preview route > renders the inline comment panel of a valid preview
+2026-11-01T10:00:00.000Z
+
+stdout | tests/public-preview-route.test.tsx > public preview route > renders the media of a valid preview
+2026-11-01T10:00:00.000Z
+
+stdout | tests/public-preview-route.test.tsx > public preview route > sanitises the post content the backend returned
+2026-11-01T10:00:00.000Z
+
+ ✓ tests/public-preview-route.test.tsx (9 tests) 1294ms
+     ✓ renders the posts returned for the requested preview in order  1210ms
+ ✓ tests/preview-auth.test.tsx (5 tests) 1983ms
+     ✓ keeps the rejected /user/self redirect that the preview must not copy  1722ms
+ ✓ tests/media-upload-route.test.ts (5 tests) 85ms
+ ✓ tests/merchant-sso-entry.test.tsx (9 tests) 159ms
+ ✓ tests/oauth-authorize-session.test.tsx (3 tests) 163ms
+ ✓ tests/impersonation-precedence.test.ts (6 tests) 11ms
+stderr | tests/instagram-ai-settings.test.tsx
+Lit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information.
+
+ ✓ tests/optional-services-mcp.test.ts (3 tests) 4300ms
+     ✓ logs a rejected startMcp and still listens for API requests  4209ms
+ ✓ tests/sso-light-theme.test.tsx (4 tests) 225ms
+stderr | tests/browser-tiktok-instagram-editor.test.tsx
+Lit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information.
+
+ ✓ tests/instagram-ai-settings.test.tsx (3 tests) 180ms
+ ✓ tests/app-shell.test.tsx (4 tests) 13ms
+stdout | tests/surface-theme.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/channel-connect-timezone.test.tsx (2 tests) 104ms
+ ✓ tests/surface-theme.test.tsx (2 tests) 47ms
+ ✓ tests/session-popup.test.tsx (3 tests) 31ms
+ ✓ tests/channel-add-entries.test.tsx (4 tests) 48ms
+ ✓ tests/browser-tiktok-instagram-editor.test.tsx (2 tests) 260ms
+stdout | tests/channel-list-refresh.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/theme-brand.test.tsx (4 tests) 92ms
+ ✓ tests/channel-list-refresh.test.tsx (1 test) 129ms
+ ✓ tests/azure-blob-origin.test.ts (4 tests) 241ms
+ ✓ tests/temporal-continuity.test.ts (52 tests) 44ms
+ ✓ tests/schema-upgrade-contract.test.ts (6 tests) 5ms
+ ✓ tests/channel-popup-contract.test.tsx (4 tests) 5ms
+ ✓ tests/forgot-return.test.tsx (2 tests) 94ms
+ ✓ tests/session-upload-headers.test.ts (3 tests) 11ms
+ ✓ tests/sso-exchange.test.ts (4 tests) 4ms
+ ✓ tests/recurring-maintenance-workers.test.ts (1 test) 5ms
+ ✓ tests/i18n-made-with-ai.test.ts (17 tests) 25ms
+stdout | tests/publish-options-preview.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/toolchain-contract.test.ts (2 tests) 5ms
+ ✓ tests/accepted-invitations.test.ts (2 tests) 3129ms
+stdout | tests/fault-recovery.test.ts > stops after three mail provider failures and lets the caller continue
+Email service provider: no provider
+
+stdout | tests/fault-recovery.test.ts > stops after three mail provider failures and lets the caller continue
+Email attempt 1/3 failed: Error: provider outage
+    at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/tests/fault-recovery.test.ts:12:47
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:2956:64
+
+ ✓ tests/channel-identifiers.test.ts (3 tests) 3ms
+stderr | tests/publish-options-preview.test.tsx
+Lit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information.
+
+stdout | tests/fault-recovery.test.ts > stops after three mail provider failures and lets the caller continue
+Email attempt 2/3 failed: Error: provider outage
+    at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/tests/fault-recovery.test.ts:12:47
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:2956:64
+
+ ✓ tests/publish-options-preview.test.tsx (4 tests) 84ms
+stdout | tests/fault-recovery.test.ts > stops after three mail provider failures and lets the caller continue
+Email attempt 3/3 failed: Error: provider outage
+    at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/tests/fault-recovery.test.ts:12:47
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:2956:64
+Email to somebody@synthetic.invalid failed after 3 attempts: Error: provider outage
+    at /Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/tests/fault-recovery.test.ts:12:47
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+    at file:///Users/chancetio/.gemini/antigravity/brain/97c5b793-3a73-4176-ae16-ef003bbd4fc6/scratch/worktrees/wt-18-clean/node_modules/@vitest/runner/dist/chunk-artifact.js:2956:64
+
+ ✓ tests/fault-recovery.test.ts (1 test) 1408ms
+   ✓ stops after three mail provider failures and lets the caller continue  1407ms
+ ✓ tests/temporal-fault-recovery.test.ts (1 test) 3ms
+
+ Test Files  105 passed (105)
+      Tests  1155 passed | 25 skipped (1180)
+   Start at  20:43:10
+   Duration  43.24s (transform 11.54s, setup 0ms, import 157.76s, tests 105.01s, environment 14.15s)
+
+TEST_EXIT=0

@@ -5,7 +5,7 @@ import {
   ToolMessage,
 } from '@langchain/core/messages';
 import { END, START, StateGraph } from '@langchain/langgraph';
-import { ChatOpenAI, DallEAPIWrapper } from '@langchain/openai';
+import { ChatOpenAI } from '@langchain/openai';
 import { TavilySearch } from '@langchain/tavily';
 import { ToolNode } from '@langchain/langgraph/prebuilt';
 import { ChatPromptTemplate } from '@langchain/core/prompts';
@@ -15,6 +15,7 @@ import { z } from 'zod';
 import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
 import { GeneratorDto } from '@gitroom/nestjs-libraries/dtos/generator/generator.dto';
 import { generationError } from '@gitroom/nestjs-libraries/openai/generation.error';
+import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
 
 const tools = !process.env.TAVILY_API_KEY
   ? []
@@ -23,13 +24,9 @@ const toolNode = new ToolNode(tools);
 
 const model = new ChatOpenAI({
   apiKey: process.env.OPENAI_API_KEY || 'sk-proj-',
-  model: 'gpt-4.1',
-  temperature: 0.7,
-});
-
-const dalle = new DallEAPIWrapper({
-  apiKey: process.env.OPENAI_API_KEY || 'sk-proj-',
-  model: 'chatgpt-image-latest',
+  model: 'gpt-6.2-sol',
+  // gpt-6 models only call tools (the research step) through the Responses API
+  useResponsesApi: true,
 });
 
 interface WorkflowChannelsState {
@@ -47,7 +44,7 @@ interface WorkflowChannelsState {
     content: string;
     website?: string;
     prompt?: string;
-    image?: string;
+    image?: string | Awaited<ReturnType<MediaService['storeMedia']>>;
   }[];
   isPicture?: boolean;
   popularPosts?: { content: string; hook: string }[];
@@ -105,7 +102,8 @@ const contentZod = (
 export class AgentGraphService {
   constructor(
     private _postsService: PostsService,
-    private _mediaService: MediaService
+    private _mediaService: MediaService,
+    private _openaiService: OpenaiService
   ) {}
   static state = () =>
     new StateGraph<WorkflowChannelsState>({
@@ -320,10 +318,15 @@ export class AgentGraphService {
     try {
       const newContent = await Promise.all(
         (state.content || []).map(async (p) => {
-          const image = await dalle.invoke(p.prompt!);
+          // stored right away: the state is streamed to the client on every step
+          const generated = await this._mediaService.storeMedia(
+            state.orgId,
+            'data:image/png;base64,' +
+              (await this._openaiService.generateImage(p.prompt!))
+          );
           return {
             ...p,
-            image,
+            image: generated,
           };
         })
       );
@@ -339,7 +342,7 @@ export class AgentGraphService {
   async uploadPictures(state: WorkflowChannelsState) {
     const all = await Promise.all(
       (state.content || []).map(async (p) => {
-        if (p.image) {
+        if (typeof p.image === 'string' && p.image) {
           const uploadWithId = await this._mediaService.storeMedia(
             state.orgId,
             p.image

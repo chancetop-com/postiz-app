@@ -10,10 +10,6 @@ import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integration
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import { BadBody } from '@gitroom/nestjs-libraries/integrations/social.abstract';
 import { InstagramProvider } from '@gitroom/nestjs-libraries/integrations/social/instagram.provider';
-import { InstagramStandaloneProvider } from '@gitroom/nestjs-libraries/integrations/social/instagram.standalone.provider';
-import { LinkedinProvider } from '@gitroom/nestjs-libraries/integrations/social/linkedin.provider';
-import { LinkedinPageProvider } from '@gitroom/nestjs-libraries/integrations/social/linkedin.page.provider';
-import { TiktokProvider } from '@gitroom/nestjs-libraries/integrations/social/tiktok.provider';
 import { TumblrProvider } from '@gitroom/nestjs-libraries/integrations/social/tumblr.provider';
 import { SkoolProvider } from '@gitroom/nestjs-libraries/integrations/social/skool.provider';
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
@@ -177,7 +173,16 @@ const makeService = (
 ) => {
   const notifications: Array<{ orgId: string; message: string }> = [];
   const repository = new IntegrationRepository(
-    { model: { integration: store.integration } } as any,
+    {
+      model: {
+        integration: store.integration,
+        $transaction: (work) =>
+          work({
+            integration: store.integration,
+            $queryRaw: async () => [{ id: 'org-1' }],
+          }),
+      },
+    } as any,
     {} as any,
     {} as any,
     {} as any,
@@ -332,92 +337,44 @@ describe('rotating credentials of already-bound channels', () => {
       'old-access-token',
     ]);
   });
-
-  it('keeps the same account on another organization untouched', async () => {
-    const store = createStore();
-    const mine = row({
-      organizationId: 'org-1',
-      internalId: 'shared-account',
-      rootInternalId: 'shared-account',
-      providerIdentifier: 'tumblr',
-      token: 'mine-old',
-      refreshToken: 'mine-refresh-old',
-    });
-    const theirs = row({
-      organizationId: 'org-2',
-      internalId: 'shared-account',
-      rootInternalId: 'shared-account',
-      providerIdentifier: 'tumblr',
-      token: 'theirs-old',
-      refreshToken: 'theirs-refresh-old',
-    });
-    store.rows.push(mine, theirs);
-
-    const providers = {
-      tumblr: {
-        refreshToken: async (refreshToken: string) =>
-          refreshToken === 'mine-refresh-old'
-            ? {
-                accessToken: 'mine-new',
-                refreshToken: 'mine-refresh-new',
-                expiresIn: 3600,
-              }
-            : {
-                accessToken: 'theirs-new',
-                refreshToken: 'theirs-refresh-new',
-                expiresIn: 3600,
-              },
-      },
-    };
-    const { service } = makeService(store, providers);
-
-    await service.refreshTokens();
-
-    // Both organizations keep their own row: same account, same internal id,
-    // but the refresh writes only the org-scoped row it was started for.
-    expect(mine.organizationId).toBe('org-1');
-    expect(mine.token).toBe('mine-new');
-    expect(mine.refreshToken).toBe('mine-refresh-new');
-    expect(theirs.organizationId).toBe('org-2');
-    expect(theirs.token).toBe('theirs-new');
-    expect(theirs.refreshToken).toBe('theirs-refresh-new');
-  });
-
-  it('keeps non-whitelisted bindings queryable and settable', async () => {
-    const store = createStore();
-    const tumblr = row({ providerIdentifier: 'tumblr' });
-    const linkedinPage = row({ providerIdentifier: 'linkedin-page' });
-    const removed = row({
-      providerIdentifier: 'tumblr',
-      deletedAt: new Date(),
-    });
-    const otherOrg = row({
-      organizationId: 'org-2',
-      providerIdentifier: 'linkedin-page',
-    });
-    store.rows.push(tumblr, linkedinPage, removed, otherOrg);
-
-    const { service } = makeService(store, {});
-
-    const list = await service.getIntegrationsList('org-1');
-    expect(list.map((candidate: Row) => candidate.providerIdentifier)).toEqual([
-      'tumblr',
-      'linkedin-page',
-    ]);
-
-    await service.updateProviderSettings(
-      'org-1',
-      linkedinPage.id,
-      '["settings"]'
-    );
-
-    expect(linkedinPage.additionalSettings).toBe('["settings"]');
-    expect(tumblr.additionalSettings).toBe('[]');
-    expect(otherOrg.additionalSettings).toBe('[]');
-  });
 });
 
 describe('concurrent refresh of one channel', () => {
+  it('renews a pending page without completing selection or reconnecting a disconnected sibling', async () => {
+    const store = createStore();
+    const pending = row({
+      providerIdentifier: 'linkedin-page',
+      rootInternalId: 'login',
+      inBetweenSteps: true,
+    });
+    const sibling = row({
+      providerIdentifier: 'linkedin-page',
+      rootInternalId: 'login',
+      refreshNeeded: true,
+    });
+    store.rows.push(pending, sibling);
+    const { refresh, notifications } = makeRefresh(store, {
+      'linkedin-page': {
+        oneTimeToken: true,
+        refreshToken: async () => ({
+          accessToken: 'renewed',
+          refreshToken: 'rotated',
+          expiresIn: 3600,
+        }),
+      },
+    });
+    const old = { ...pending };
+    expect(await refresh.refresh(old as any)).toMatchObject({
+      accessToken: 'renewed',
+    });
+    expect(pending.inBetweenSteps).toBe(true);
+    expect(sibling.refreshNeeded).toBe(true);
+    pending.inBetweenSteps = false;
+    await refresh.setBetweenSteps(old as any);
+    expect(pending.inBetweenSteps).toBe(false);
+    expect(notifications).toHaveLength(0);
+  });
+
   it('keeps the winning credentials when a batch refresh races a single refresh', async () => {
     const store = createStore();
     const stored = row({
@@ -1071,8 +1028,9 @@ describe('reconnect persistence', () => {
         claimConnectAuthorization: async () => undefined,
         createOrUpdateIntegration,
         checkPreviousConnections: vi.fn(async () => false),
-        migrateIntegration: vi.fn(),
-        migrateIntegrationOnConnect: vi.fn(),
+        getIntegrationByInternalId: vi.fn(async () => ({ id: 'integration-1' })),
+        findReconnectMigration: vi.fn(),
+        findMigrationOnConnect: vi.fn(),
       } as any,
       { startRefreshWorkflow: vi.fn(async () => true) } as any,
       {
@@ -1081,6 +1039,10 @@ describe('reconnect persistence', () => {
           isTrailing: false,
           apiKey: 'org-key',
         })),
+      } as any,
+      {
+        channelLimit: async () => undefined,
+        check: vi.fn(async () => ({ can: () => true })),
       } as any
     );
 
@@ -1725,10 +1687,19 @@ databaseSuite('real PostgreSQL credential matrix', () => {
     }
   });
 
-  it('serializes public bindings competing for the final channel slot', async () => {
+  it.each([false, true])('serializes bindings competing for the final channel slot (dashboard contender=%s)', async (dashboard) => {
     const org = 'ticket11-quota-' + pid;
     await prisma.organization.create({ data: { id: org, name: 'Quota test' } });
     try {
+      // Browser profiles do not use the native channel allowance.
+      await prisma.browserPublishingMerchant.create({ data: { organizationId: org, merchantId: org } });
+      const binding = await prisma.browserProfileBinding.create({ data: {
+        organizationId: org, provider: 'sau', profileId: 'browser-profile', name: 'SAU',
+      } });
+      await prisma.integration.create({ data: {
+        organizationId: org, internalId: 'sau-profile', providerIdentifier: 'browser-instagram',
+        browserBindingId: binding.id, type: 'social', name: 'Browser profile', token: '',
+      } });
       const bind = (id: string) =>
         repository.createOrUpdateIntegration(
           undefined,
@@ -1747,7 +1718,7 @@ databaseSuite('real PostgreSQL credential matrix', () => {
           undefined,
           undefined,
           undefined,
-          { rootInternalId: 'root', channelLimit: 1 }
+          { rootInternalId: 'root', channelLimit: 1, dashboard: id === 'second' && dashboard }
         );
       const results = await Promise.allSettled([bind('first'), bind('second')]);
       expect(
@@ -1757,7 +1728,7 @@ databaseSuite('real PostgreSQL credential matrix', () => {
         { reason: { status: 400 } }
       );
       expect(
-        await prisma.integration.count({ where: { organizationId: org } })
+        await prisma.integration.count({ where: { organizationId: org, browserBindingId: null } })
       ).toBe(1);
     } finally {
       await prisma.integration.deleteMany({ where: { organizationId: org } });
@@ -1811,7 +1782,8 @@ databaseSuite('real PostgreSQL credential matrix', () => {
       manager,
       service,
       {} as any,
-      refresh
+      refresh,
+      { channelActions: () => [] } as any
     );
     const dashboardList = await dashboard.getIntegrationList({
       id: orgA,
@@ -1967,7 +1939,7 @@ databaseSuite('real PostgreSQL credential matrix', () => {
           apiKey: 'synthetic-key',
         }),
       } as any,
-      {} as any
+      { channelLimit: async () => undefined } as any
     );
 
     await controller.connectSocialMedia('instagram', {
@@ -2076,104 +2048,6 @@ databaseSuite('real PostgreSQL credential matrix', () => {
     )!;
     expect(postCall.authorization).toBe(
       'Bearer synthetic-tumblr-winner-access'
-    );
-  });
-
-  it('publishes the old Instagram combined token and the old Skool JWT through the provider', async () => {
-    await prisma.integration.update({
-      where: { id: ids.instagramPageOne },
-      data: {
-        token:
-          'synthetic-instagram-page-one-token___synthetic-instagram-user-token',
-        refreshToken: 'synthetic-instagram-user-refresh',
-        tokenExpiration: future(),
-        refreshNeeded: false,
-      },
-    });
-    const calls = installPlatformDouble();
-    const instagram = await raw(ids.instagramPageOne);
-    const provider = new InstagramProvider();
-
-    const [pending] = await provider.postPending(
-      instagram.internalId,
-      instagram.token,
-      [
-        {
-          id: 'ticket11-instagram-post',
-          message: 'synthetic instagram publish',
-          settings: { post_type: 'post' },
-          media: [{ path: 'https://media.invalid/ticket11.jpg' }],
-        } as any,
-      ],
-      instagram as any
-    );
-    const checked = await provider.checkPostStatus(
-      instagram.token,
-      pending.pendingData,
-      instagram as any
-    );
-    const finalized = await provider.finalizePost(
-      instagram.token,
-      checked.pendingData,
-      instagram as any
-    );
-    expect(finalized).toMatchObject({
-      status: 'completed',
-      postId: 'synthetic-instagram-media',
-    });
-
-    const mediaCreate = calls.find(
-      (call) =>
-        call.host === 'graph.facebook.com' &&
-        call.path.includes('/synthetic-instagram-page-one/media')
-    )!;
-    expect(mediaCreate.method).toBe('POST');
-    expect(mediaCreate.path).toContain('/synthetic-instagram-page-one/media');
-    const [pageHalf, userHalf] = instagram.token.split('___');
-    expect(pageHalf).toBeTruthy();
-    // the double saw the page half when it created the container
-    expect(mediaCreate.search).toContain(`access_token=${pageHalf}`);
-    expect(mediaCreate.search).not.toContain('___');
-    expect(mediaCreate.search).not.toContain(userHalf);
-
-    const containerStatus = calls.find(
-      (call) =>
-        call.host === 'graph.facebook.com' &&
-        call.path.endsWith('/synthetic-instagram-container')
-    )!;
-    // reading the container is an account-level operation: user half only
-    expect(containerStatus.search).toContain(`access_token=${userHalf}`);
-
-    const publish = calls.find(
-      (call) =>
-        call.host === 'graph.facebook.com' &&
-        call.path.includes('/synthetic-instagram-page-one/media_publish')
-    )!;
-    expect(publish.search).toContain(`access_token=${pageHalf}`);
-    expect(publish.search).not.toContain('___');
-
-    const skoolRow = await raw(ids.skool);
-    const skool = new SkoolProvider();
-    const [skoolPost] = await skool.post(
-      skoolRow.internalId,
-      'unused',
-      [
-        {
-          id: 'ticket11-skool-post',
-          message: 'synthetic skool publish',
-          settings: { group: 'synthetic-group', title: 'Synthetic', label: 'none' },
-          media: [],
-        } as any,
-      ],
-      skoolRow as any
-    );
-    expect(skoolPost).toMatchObject({
-      postId: 'synthetic-skool-post',
-      releaseURL: 'https://www.skool.com/synthetic-group/welcome',
-    });
-    const skoolCall = calls.find((call) => call.host === 'api2.skool.com')!;
-    expect(skoolCall.cookie).toBe(
-      'auth_token=synthetic-skool-legacy-token; client_id=synthetic-skool-client'
     );
   });
 });

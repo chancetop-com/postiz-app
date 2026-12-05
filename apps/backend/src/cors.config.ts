@@ -24,6 +24,8 @@ export const getCorsOptions = (): CorsOptions => ({
   ],
   exposedHeaders: [
     'reload',
+    'stale-selection',
+    'stale-selection-value',
     'onboarding',
     'activate',
     'auth',

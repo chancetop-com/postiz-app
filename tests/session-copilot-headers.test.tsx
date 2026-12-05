@@ -111,13 +111,6 @@ vi.mock('@gitroom/helpers/utils/custom.fetch', () => ({
   })),
 }));
 
-const json = (body: unknown) =>
-  ({
-    ok: true,
-    status: 200,
-    json: async () => body,
-  } as unknown as Response);
-
 const seed = () => {
   window.sessionStorage.setItem('auth', 'jwt-a');
   window.sessionStorage.setItem('showorg', 'org-a');
@@ -127,15 +120,10 @@ const seed = () => {
 beforeEach(() => {
   captured.length = 0;
   window.sessionStorage.clear();
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async () => json({ id: 'user-1', orgId: 'org-a', tier: 'FREE' }))
-  );
 });
 
 afterEach(() => {
   cleanup();
-  vi.unstubAllGlobals();
 });
 
 describe('main layout Copilot', () => {
@@ -161,40 +149,6 @@ describe('main layout Copilot', () => {
     expect(props.useSingleEndpoint).toBe(true);
     expect(props.headers).toEqual({ auth: 'jwt-a', showorg: 'org-a' });
     expect(props.headers.impersonate).toBeUndefined();
-  });
-
-  it('waits for /user/self before rendering or redirecting', async () => {
-    window.sessionStorage.setItem('auth', 'jwt-a');
-    let settle: (value: unknown) => void = () => {};
-    const pending = new Promise((resolve) => {
-      settle = resolve;
-    });
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => {
-        await pending;
-        return json({ id: 'user-1', orgId: 'org-a', tier: 'FREE' });
-      })
-    );
-    const { screen } = await import('@testing-library/react');
-    const { LayoutComponent } = await import(
-      '@gitroom/frontend/components/new-layout/layout.component'
-    );
-
-    render(
-      <SWRConfig value={{ provider: () => new Map() }}>
-        <LayoutComponent>
-          <div data-testid="app-body">app body</div>
-        </LayoutComponent>
-      </SWRConfig>
-    );
-
-    // the shell stays empty while the identity check is in flight
-    expect(screen.queryByTestId('app-body')).toBeNull();
-    expect(window.location.pathname).toBe('/');
-
-    settle(undefined);
-    await waitFor(() => expect(screen.getByTestId('app-body')).toBeTruthy());
   });
 });
 

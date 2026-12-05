@@ -42,7 +42,7 @@ export const customFetch = (
         ? window.sessionStorage.getItem(oauthStateKey)
         : null;
 
-    const fetchRequest = await fetch(params.baseUrl + url, {
+    const requestInit: RequestInit = {
       ...(newRequestObject || options),
       headers: {
         ...(showorg
@@ -70,7 +70,9 @@ export const customFetch = (
       ...(!options.next && options.cache !== 'force-cache'
         ? { cache: options.cache || 'no-store' }
         : {}),
-    });
+    };
+
+    const fetchRequest = await fetch(params.baseUrl + url, requestInit);
 
     if (oauthStateKey && typeof window !== 'undefined' && fetchRequest.ok) {
       if (oauthRoute?.[2]) {
@@ -85,7 +87,7 @@ export const customFetch = (
 
     if (
       !params?.afterRequest ||
-      (await params?.afterRequest?.(url, options, fetchRequest))
+      (await params?.afterRequest?.(url, requestInit, fetchRequest))
     ) {
       return fetchRequest;
     }

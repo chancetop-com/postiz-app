@@ -4,6 +4,7 @@ import {
   FC,
   useMemo,
 } from 'react';
+import { useSyncLegacyAiDisclosure } from '@gitroom/frontend/components/new-launch/providers/use.sync.legacy.ai.disclosure';
 import {
   PostComment,
   withProvider,
@@ -27,6 +28,7 @@ const TikTokSettings: FC<{
   const { watch, register } = useSettings();
   const { value, integration } = useIntegration();
   const t = useT();
+  useSyncLegacyAiDisclosure();
 
   // Music and location come from the Business API (v1.3) - the legacy Content
   // Posting API used by the "tiktok" identifier has no such fields.
@@ -264,7 +266,7 @@ const TikTokSettings: FC<{
         <Checkbox
           label={t('made_with_ai', 'Made with AI')}
           variant="hollow"
-          {...register('is_ai_generated', {
+          {...register('made_with_ai', {
             value: false,
           })}
         />

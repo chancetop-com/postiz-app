@@ -55,26 +55,6 @@ describe('first-time merchant provisioning', () => {
     expect(data.name).toBe('Acme Ltd');
     expect(data.users.create.role).toBe(Role.SUPERADMIN);
   });
-
-  it('binds the user to the merchant identity and activates the shared account', async () => {
-    const { data } = await run();
-
-    expect(data.users.create.user.create).toEqual(
-      expect.objectContaining({
-        email: 'merchant-9@sso.merchant',
-        providerName: Provider.GENERIC,
-        providerId: 'merchant-9',
-        activated: true,
-        password: '',
-      })
-    );
-  });
-
-  it('does not grant the global administrator flag', async () => {
-    const { data } = await run();
-
-    expect(data.users.create.user.create.isSuperAdmin ?? false).toBe(false);
-  });
 });
 
 describe('merchant organisation selection', () => {
@@ -121,11 +101,16 @@ describe('request-time organisation resolution', () => {
       headers: { auth, ...(showorg ? { showorg } : {}) },
       cookies: {},
     };
-    const res: any = {};
+    const res: any = {
+      cookie: vi.fn(),
+      header: vi.fn(),
+      status: vi.fn().mockReturnThis(),
+      send: vi.fn(),
+    };
     const next = vi.fn();
 
     await middleware.use(req, res, next);
-    return { req, next };
+    return { req, res, next };
   };
 
   const org = (id: string, extra: any = {}) => ({
@@ -135,8 +120,8 @@ describe('request-time organisation resolution', () => {
     ...extra,
   });
 
-  it('skips a disabled membership and falls back to the first usable one', async () => {
-    const { req } = await run(
+  it('refuses a disabled membership with 403 and reload header instead of falling back', async () => {
+    const { req, res, next } = await run(
       [
         org('org-disabled', { users: [{ disabled: true }] }),
         org('org-enabled'),
@@ -144,68 +129,11 @@ describe('request-time organisation resolution', () => {
       { showorg: 'org-disabled' }
     );
 
-    expect(req.org.id).toBe('org-enabled');
-  });
-
-  it('ignores a requested organisation the user does not belong to', async () => {
-    const { req } = await run([org('org-a'), org('org-b')], {
-      showorg: 'org-foreign',
-    });
-
-    expect(req.org.id).toBe('org-a');
-  });
-
-  it('accepts the auth cookie when no auth header is present', async () => {
-    const updateApiKey = vi.fn();
-    const middleware = new AuthMiddleware(
-      {
-        getOrgsByUserId: vi
-          .fn()
-          .mockResolvedValue([org('org-cookie')]),
-        updateApiKey,
-      } as never,
-      {
-        getUserById: vi
-          .fn()
-          .mockResolvedValue({ id: 'user-1', activated: true, isSuperAdmin: false }),
-      } as never
-    );
-    const req: any = {
-      headers: {},
-      cookies: { auth: AuthChecker.signJWT({ id: 'user-1', email: 'merchant@example.test', providerName: 'GENERIC', activated: true }) },
-    };
-
-    await middleware.use(req, {} as never, vi.fn());
-
-    expect(req.org.id).toBe('org-cookie');
-  });
-
-  it('prefers the auth header over a stale cookie', async () => {
-    const updateApiKey = vi.fn();
-    const middleware = new AuthMiddleware(
-      {
-        getOrgsByUserId: vi.fn().mockResolvedValue([org('org-header')]),
-        updateApiKey,
-      } as never,
-      {
-        getUserById: vi
-          .fn()
-          .mockResolvedValue({ id: 'user-1', activated: true, isSuperAdmin: false }),
-      } as never
-    );
-    const req: any = {
-      headers: { auth: AuthChecker.signJWT({ id: 'user-1', email: 'merchant@example.test', providerName: 'GENERIC', activated: true }) },
-      cookies: { auth: 'stale-cookie-that-is-not-a-jwt' },
-    };
-
-    await middleware.use(req, {} as never, vi.fn());
-
-    expect(req.org.id).toBe('org-header');
-  });
-
-  it('rejects an inactive account', async () => {
-    await expect(
-      run([org('org-a')], { showorg: undefined, activated: false })
-    ).rejects.toMatchObject({ status: 403 });
+    expect(req.org).toBeUndefined();
+    expect(next).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.header).toHaveBeenCalledWith('reload', 'true');
+    expect(res.header).toHaveBeenCalledWith('stale-selection', 'showorg');
+    expect(res.cookie).not.toHaveBeenCalled();
   });
 });

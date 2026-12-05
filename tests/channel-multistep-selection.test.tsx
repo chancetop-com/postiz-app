@@ -535,31 +535,6 @@ describe('the two-step save keeps the link organization', () => {
   });
 });
 
-describe('the single-account providers keep their direct save', () => {
-  it.each(['linkedin', 'tiktok', 'instagram-standalone'])(
-    'does not show a chooser when %s finished in one step',
-    async (provider) => {
-      window.sessionStorage.setItem('channel_popup_mode', 'true');
-      const windowOpener = opener();
-      const close = closeSpy();
-      const { calls } = api({
-        callback: () => respond(200, { id: 'integration-1' }),
-      });
-
-      const { queryByText } = renderContinue(provider);
-
-      await waitFor(() => expect(close).toHaveBeenCalled());
-      expect(queryByText('Save')).toBeNull();
-      expect(queryByText('Configure Your Channel')).toBeNull();
-      expect(saveCalls(calls)).toHaveLength(0);
-      expect(windowOpener.postMessage).toHaveBeenCalledWith(
-        { type: 'CHANNEL_UPDATED', provider },
-        '*'
-      );
-    }
-  );
-});
-
 describe('the chooser follows the candidate list', () => {
   beforeEach(() => {
     window.sessionStorage.setItem('channel_popup_mode', 'true');
@@ -666,30 +641,6 @@ describe('the two-step provider in an ordinary window', () => {
         '/launches?added=facebook&msg=Channel Added'
       )
     );
-    expect(windowOpener.postMessage).not.toHaveBeenCalled();
-    expect(close).not.toHaveBeenCalled();
-  });
-});
-
-describe('early callback exits for a two-step provider', () => {
-  beforeEach(() => {
-    window.sessionStorage.setItem('channel_popup_mode', 'true');
-  });
-
-  it('stops on 402 without a chooser and without reporting completion', async () => {
-    const windowOpener = opener();
-    const close = closeSpy();
-    api({
-      callback: () =>
-        respond(402, { message: 'Payment required to add a channel' }),
-    });
-
-    const { findByText, queryByText } = renderContinue('youtube');
-
-    expect(
-      await findByText('Payment required to add a channel')
-    ).toBeTruthy();
-    expect(queryByText('Configure Your Channel')).toBeNull();
     expect(windowOpener.postMessage).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
   });

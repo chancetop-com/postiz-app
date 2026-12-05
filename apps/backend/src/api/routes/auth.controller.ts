@@ -111,6 +111,7 @@ export class AuthController {
     } catch (e: any) {
       response
         .status(e instanceof ForbiddenException ? e.getStatus() : 400)
+        .type('text/plain')
         .send(e.message);
     }
   }
@@ -147,6 +148,7 @@ export class AuthController {
     } catch (e: any) {
       response
         .status(e instanceof ForbiddenException ? e.getStatus() : 400)
+        .type('text/plain')
         .send(e.message);
     }
   }

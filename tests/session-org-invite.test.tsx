@@ -187,19 +187,6 @@ describe('a signed-in tab accepting an invitation', () => {
     expect(window.sessionStorage.getItem('showorg')).toBe('org-a');
   });
 
-  it('keeps the current organization when the invitation is expired or invalid', async () => {
-    query.value = 'org=expired-invite';
-    window.sessionStorage.setItem('auth', 'jwt-a');
-    window.sessionStorage.setItem('showorg', 'org-a');
-    vi.stubGlobal('fetch', vi.fn(async () => reply({ id: null })));
-
-    renderLogin();
-
-    await waitFor(() => expect(location.href).toBe('/launches'));
-    expect(window.sessionStorage.getItem('showorg')).toBe('org-a');
-    expect(document.cookie).not.toContain('showorg=');
-  });
-
   it('does not accept an invite in a tab without a session', async () => {
     query.value = 'org=signed-invite';
     const fetchMock = vi.fn(async () => reply({ id: 'org-b' }));

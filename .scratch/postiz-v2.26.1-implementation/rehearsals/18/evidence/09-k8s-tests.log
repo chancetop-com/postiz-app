@@ -1,0 +1,354 @@
+k8s/lib/build-cache.sh (public CLI contract)
+  ok   build-cache.sh exists
+  ok   base-tag exits 0 on valid fixture
+  ok   base-tag is deterministic across repeated calls
+  ok   base-tag incorporates Node version, pnpm version, and 12-hex Dockerfile digest (node22.23.4-pnpm10.6.1-2a3962756279)
+  ok   mutating pinned Node version changes base-tag
+  ok   mutating pinned pnpm version changes base-tag
+  ok   mutating k8s/Dockerfile changes base-tag
+  ok   mutating unrelated app source leaves base-tag unchanged
+  ok   deps-hash exits 0 on valid fixture
+  ok   deps-hash is deterministic across repeated calls
+  ok   deps-hash is a 16-char lowercase hex digest (ef2e7f65c4db19a6)
+  ok   mutating .npmrc changes deps-hash
+  ok   mutating package.json changes deps-hash
+  ok   mutating pnpm-lock.yaml changes deps-hash
+  ok   mutating pnpm-workspace.yaml changes deps-hash
+  ok   mutating apps/backend/package.json changes deps-hash
+  ok   mutating apps/commands/package.json changes deps-hash
+  ok   mutating apps/extension/package.json changes deps-hash
+  ok   mutating apps/frontend/package.json changes deps-hash
+  ok   mutating apps/frontend/scripts/fetch-gtm.mjs changes deps-hash
+  ok   mutating apps/orchestrator/package.json changes deps-hash
+  ok   mutating apps/sdk/package.json changes deps-hash
+  ok   mutating libraries/nestjs-libraries/src/database/prisma/schema.prisma changes deps-hash
+  ok   mutating .dockerignore changes deps-hash
+  ok   runtime healthcheck leaves base tag unchanged
+  ok   runtime healthcheck leaves builder deps unchanged
+  ok   runtime healthcheck leaves runtime deps unchanged
+  ok   prune recipe leaves builder deps unchanged
+  ok   prune recipe invalidates runtime deps for unchanged parent IDs
+  ok   install recipe leaves base tag unchanged
+  ok   install recipe changes builder deps
+  ok   passing a different --base-tag changes deps-hash
+  ok   mutating app source leaves deps-hash unchanged
+  ok   validate-inputs exits 0 when all required files exist
+  ok   validate-inputs exits 0 on the real repository root
+  ok   validate-inputs exits 1 when required inputs are missing
+  ok   validate-inputs error lists all missing required inputs
+  ok   deps-hash exits non-zero when a required input is missing
+  ok   check-worktree exits 0 on a clean repo
+  ok   check-worktree reports clean on a clean repo
+  ok   default-tag returns 12-char HEAD sha on clean repo
+  ok   default-tag --allow-dirty does not append -dirty on clean repo
+  ok   check-worktree rejects modified tracked file with exit 2
+  ok   dirty worktree error guides operator to --allow-dirty
+  ok   check-worktree accepts modified tracked file with --allow-dirty
+  ok   check-worktree reports dirty with --allow-dirty
+  ok   default-tag --allow-dirty appends -dirty suffix on modified repo
+  ok   check-worktree rejects staged modification without --allow-dirty
+  ok   check-worktree accepts staged modification with --allow-dirty
+  ok   check-worktree rejects untracked file without --allow-dirty
+  ok   check-worktree accepts untracked file with --allow-dirty
+  ok   default-tag --allow-dirty appends -dirty suffix on untracked file
+  ok   check-worktree rejects non-git directory with exit 2
+  ok   CLI node-version matches real repo package.json
+  ok   CLI pnpm-version matches real repo package.json
+  ok   CLI prisma-version matches real repo package.json
+  ok   CLI base-tag exits 0 on real repo
+  ok   CLI base-tag matches pinned toolchain + 12-hex digest on real repo (node22.23.4-pnpm10.6.1-aa2212d1bf7b)
+  ok   CLI deps-hash exits 0 on real repo
+  ok   CLI deps-hash returns 16-hex digest on real repo (9e48837d6fd32c10)
+
+cache-layers: 60 passed, 0 failed
+
+build-local.sh: cold local 4-layer build
+  ok   build-local cold build exits 0
+  ok   build-local never invokes az, kubectl, docker login/push/pull
+  ok   build-local never passes NEXT_PUBLIC_* build args
+  ok   build-local normal cold build omits --no-cache
+  ok   cold local build runs four stages
+  ok   runtime build uses resolved local base
+  ok   app uses resolved local deps
+  ok   app uses pinned runtime deps
+  ok   build-local writes k8s/BUILD_PROVENANCE.json
+  ok   BUILD_PROVENANCE.json is valid JSON with cache layers, source state, toolchain, and digests
+
+build-local.sh: warm local cache hit
+  ok   build-local warm build exits 0
+  ok   build-local warm build runs only 1 docker build (app layer)
+  ok   build-local warm build skips --target base
+  ok   build-local warm build skips --target deps
+  ok   build-local warm build skips --target runtime-deps
+  ok   build-local warm build omits --no-cache
+  ok   BUILD_PROVENANCE.json records all 3 cache layers as hit
+
+build-local.sh: partial cache miss (lockfile changed)
+  ok   build-local partial miss exits 0
+  ok   build-local partial miss skips base and runs 3 docker builds (deps, runtime-deps, app)
+  ok   build-local partial miss skips --target base
+  ok   build-local partial miss omits --no-cache
+  ok   build-local partial miss builds new postiz-deps:<new-hash>
+  ok   build-local partial miss builds new postiz-runtime-deps:<new-hash>
+
+build-local.sh: --rebuild-cache forces all 3 cache layers with --no-cache
+  ok   build-local --rebuild-cache exits 0
+  ok   build-local --tag overrides app image tag
+  ok   build-local --rebuild-cache passes --no-cache to all 3 cache layers and omits it on app layer
+  ok   BUILD_PROVENANCE.json records custom tag and rebuilt cache statuses
+
+build-local.sh: dirty tree guard & --allow-dirty
+  ok   build-local rejects dirty tree by default with exit 2
+  ok   dirty tree never reaches docker
+  ok   dirty tree error guides operator to --allow-dirty
+  ok   build-local --allow-dirty succeeds on dirty tree
+  ok   build-local --allow-dirty appends -dirty suffix to postiz-candidate tag
+  ok   BUILD_PROVENANCE.json records postiz-candidate:<sha>-dirty, dirty worktreeState, and 64-hex worktreeDigest
+  ok   build-local --allow-dirty on clean tree exits 0
+  ok   build-local --allow-dirty on clean tree omits -dirty suffix
+
+build-local.sh: error handling
+  ok   build-local exits 1 when a required input is missing
+  ok   missing required input never reaches docker
+  ok   build-local propagates docker build failure
+  ok   failed build-local still never invokes az, kubectl, login, or push
+
+build-postiz.sh: single remote build
+  ok   build-postiz cold ACR build exits 0
+  ok   build-postiz never invokes kubectl
+  ok   build-postiz never passes NEXT_PUBLIC_* build args
+  ok   publish submits exactly one task
+  ok   publish does not look up or build intermediate images
+
+build-postiz.sh: schema change
+  ok   schema change builds successfully
+  ok   schema change uses one task
+
+build-postiz.sh: --rebuild-cache and positional tag
+  ok   build-postiz --rebuild-cache with positional tag exits 0
+  ok   build-postiz --rebuild-cache still submits one task
+  ok   force rebuild reaches the task
+  ok   build-postiz clean positional tag tags app/postiz:v2.1.0 and :latest
+  ok   build-postiz rejects unsupported --tag flag with exit 2
+  ok   build-postiz rejects duplicate positional tags with exit 2
+
+build-postiz.sh: dirty tree guard, --allow-dirty, and :latest protection
+  ok   build-postiz rejects dirty tree by default with exit 2
+  ok   dirty tree never reaches az, docker, or kubectl
+  ok   build-postiz dirty tree error guides operator to --allow-dirty
+  ok   build-postiz --allow-dirty succeeds on dirty tree
+  ok   build-postiz --allow-dirty publishes -dirty default tag
+  ok   build-postiz dirty build NEVER overwrites app/postiz:latest
+  ok   build-postiz --allow-dirty with explicit positional tag succeeds
+  ok   build-postiz preserves explicit tag verbatim under --allow-dirty
+  ok   build-postiz dirty explicit-tag build NEVER overwrites app/postiz:latest
+  ok   build-postiz --allow-dirty on clean tree exits 0
+  ok   build-postiz --allow-dirty on clean tree pushes clean tag and :latest
+
+build-postiz.sh: --local <image> push flow
+  ok   candidate for promotion was built
+  ok   build-postiz --local exits 0
+  ok   build-postiz --local logs in to ACR
+  ok   upload uses a temporary tag bound to the chosen image ID
+  ok   both clean release tags use one registry digest
+  ok   temporary registry tag is removed
+  ok   build-postiz --local never runs az acr build or repository show or kubectl
+  ok   build-postiz --local without image fails with exit 2
+  ok   build-postiz --local rejects dirty tree without --allow-dirty
+  ok   dirty --local push never calls az or docker
+  ok   build-postiz --local --allow-dirty succeeds on dirty tree
+  ok   dirty promotion sets only the version tag from the digest
+  ok   dirty promotion never tags latest
+
+build-postiz.sh: error handling
+  ok   build-postiz exits 1 when a required input is missing
+  ok   missing input never reaches az
+  ok   build-postiz propagates the ACR auth failure
+  ok   ACR auth failure does not trigger az acr build
+
+deploy-postiz.sh: deploy-only action separation
+  ok   deploy-postiz exits 0 with stubbed kubectl
+  ok   deploy-postiz updates deployment image in target namespace
+  ok   deploy-postiz waits for rollout status
+  ok   deploy-postiz never invokes az or docker
+  ok   deploy-postiz requires --image
+
+publish-and-deploy.sh: one-command wrapper
+  ok   wrapper --dry-run --deploy exits 0
+  ok   wrapper --dry-run --deploy invokes zero external commands
+  ok   dry-run names the single application task
+  ok   wrapper --dry-run --deploy prints build-postiz plan
+  ok   wrapper --dry-run --deploy prints deploy-postiz plan
+  ok   wrapper --dry-run without --deploy exits 0
+  ok   wrapper --dry-run without --deploy invokes zero external commands
+  ok   wrapper --dry-run without --deploy does not plan deploy-postiz.sh
+  ok   wrapper --dry-run with all flags exits 0
+  ok   wrapper --dry-run with all flags invokes zero external commands
+  ok   wrapper forwards --allow-dirty, --rebuild-cache, and positional tag to build-postiz.sh
+  ok   wrapper forwards --image and --namespace to deploy-postiz.sh
+  ok   wrapper without --deploy exits 0
+  ok   wrapper displays the remote log
+  ok   a completed task is never canceled
+  ok   wrapper publishes via ACR task
+  ok   wrapper without --deploy never invokes kubectl
+  ok   wrapper --deploy exits 0
+  ok   wrapper deploys the digest returned by the publish
+  ok   wrapper --deploy --namespace positional tag --rebuild-cache exits 0
+  ok   wrapper submits one rebuild task
+  ok   wrapper forwards rebuild request
+  ok   wrapper publishes explicit positional tag v3.0.0 and :latest on clean tree
+  ok   wrapper deploys explicit positional tag v3.0.0 to staging
+  ok   wrapper rejects dirty tree by default with exit 2
+  ok   dirty tree in wrapper never calls az, docker, or kubectl
+  ok   wrapper --allow-dirty --deploy succeeds on dirty tree
+  ok   wrapper --allow-dirty publishes -dirty default tag
+  ok   wrapper --allow-dirty on dirty tree NEVER overwrites :latest
+  ok   wrapper --allow-dirty --deploy rolls out exact -dirty tag
+  ok   wrapper --local --deploy exits 0
+  ok   wrapper --local never runs az acr build
+  ok   wrapper --local publishes to its version tag
+  ok   wrapper --local --deploy rolls out pushed image in qa
+  ok   wrapper --local requires an image
+  ok   wrapper rejects --local combined with positional tag
+  ok   wrapper rejects unsupported --tag flag with exit 2
+  ok   wrapper rejects duplicate positional tags with exit 2
+  ok   wrapper rejects unknown argument with exit 2
+  ok   retired generated inputs still allow a clean release
+  ok   dirty tree cannot request latest explicitly
+  ok   invalid dirty latest never reaches a CLI
+  ok   dirty candidate needs explicit opt-in after cleaning the tree
+  ok   wrapper can promote a dirty candidate with explicit opt-in
+  ok   rollout uses actual candidate source
+  ok   promoted dirty candidate never updates latest
+  ok   dirty candidate cannot be explicitly tagged latest
+  ok   rejected candidate never reaches ACR
+  ok   interrupt during Running exits the publisher
+  ok   interrupt cancels only this run
+  ok   interrupt stops before rollout
+  ok   interrupt during Succeeded exits the publisher
+  ok   interrupt skips a Succeeded run
+  ok   interrupt stops before rollout
+  ok   interrupt during Failed exits the publisher
+  ok   interrupt skips a Failed run
+  ok   interrupt stops before rollout
+  ok   STUB_TASK_FAIL=1 fails the release
+  ok   STUB_TASK_FAIL=1 stops before deployment
+  ok   STUB_TASK_DIGEST=invalid fails the release
+  ok   STUB_TASK_DIGEST=invalid stops before deployment
+  ok   interrupted local refresh returns failure
+  ok   local build recovers interrupted refresh
+  ok   local retry builds runtime dependencies
+  ok   local compiler receives its source revision
+  ok   classic compiler retains maps
+  ok   only the uploader receives the token by name
+  ok   final app consumes the uploaded compilation
+  ok   classic build has no secret mount
+  ok   failure to start the upload container fails the local build
+  ok   no candidate is built when the compiler container cannot start
+  ok   local Docker argv excludes token value
+  ok   publish resolves a custom registry and supplies the ACR task secret
+  ok   ACR compiler receives its source revision
+  ok   custom registry supplies the login server
+  ok   app task uses custom registry image
+  ok   wrapper deploys actual custom registry reference
+  ok   publish output excludes token value
+  ok   amd64 can be built after arm64 on the same daemon
+  ok   amd64 gets its own base
+  ok   amd64 gets its own builder deps
+  ok   candidate provenance records the target platform
+  ok   build-local builds all layers from the initial clean commit
+  ok   build-local fixture edited the live checkout
+  ok   build-postiz builds all layers from the initial clean commit
+  ok   build-postiz fixture edited the live checkout
+  ok   dirty publish freezes the opted-in contents once
+  ok   both published tags resolve to the selected candidate after a competing local retag, with staging cleaned
+  ok   build-local accepts changed toolchain pins
+  ok   build-local sends updated pins to both public-base builds
+  ok   build-postiz accepts changed toolchain pins
+  ok   ACR receives the updated toolchain pins
+  ok   plan rejects an invalid node pin
+  ok   plan explains the invalid pin
+  ok   plan rejects the invalid pin before external calls
+  ok   publish rejects an invalid node pin
+  ok   publish explains the invalid pin
+  ok   publish rejects the invalid pin before external calls
+  ok   plan rejects an invalid node pin
+  ok   plan explains the invalid pin
+  ok   plan rejects the invalid pin before external calls
+  ok   publish rejects an invalid node pin
+  ok   publish explains the invalid pin
+  ok   publish rejects the invalid pin before external calls
+  ok   plan rejects an invalid node pin
+  ok   plan explains the invalid pin
+  ok   plan rejects the invalid pin before external calls
+  ok   publish rejects an invalid node pin
+  ok   publish explains the invalid pin
+  ok   publish rejects the invalid pin before external calls
+  ok   plan rejects an invalid pnpm pin
+  ok   plan explains the invalid pin
+  ok   plan rejects the invalid pin before external calls
+  ok   publish rejects an invalid pnpm pin
+  ok   publish explains the invalid pin
+  ok   publish rejects the invalid pin before external calls
+  ok   plan rejects an invalid pnpm pin
+  ok   plan explains the invalid pin
+  ok   plan rejects the invalid pin before external calls
+  ok   publish rejects an invalid pnpm pin
+  ok   publish explains the invalid pin
+  ok   publish rejects the invalid pin before external calls
+  ok   plan rejects an invalid pnpm pin
+  ok   plan explains the invalid pin
+  ok   plan rejects the invalid pin before external calls
+  ok   publish rejects an invalid pnpm pin
+  ok   publish explains the invalid pin
+  ok   publish rejects the invalid pin before external calls
+
+build-pipeline: 213 passed, 0 failed
+  ok   Node pin matches package.json
+  ok   pnpm pin matches package.json
+  ok   builder dependency stage uses full Node
+  ok   runtime base uses slim Node
+  ok   dependencies use the lockfile
+  ok   pruning uses installed dependencies
+  ok   pruning uses the local pnpm store
+  ok   app compilation shares the install
+  ok   runtime inherits the checked production dependencies
+  ok   cloud uses in-file parent BASE_IMAGE=base
+  ok   cloud uses in-file parent DEPS_IMAGE=deps
+  ok   cloud uses in-file parent RUNTIME_DEPS_IMAGE=runtime-deps
+  ok   Dockerfile runtime does not re-copy builder node_modules
+  ok   Dockerfile builds workspace with pnpm run build
+  ok   Dockerfile copies compiled backend dist
+  ok   Dockerfile copies compiled orchestrator dist
+  ok   Dockerfile copies Prisma schema for startup sync
+  ok   Dockerfile copies startup entrypoint
+  ok   Dockerfile copies nginx config
+  ok   Dockerfile copies PM2 ecosystem config
+  ok   Dockerfile exposes port 5000
+  ok   Dockerfile uses startup schema-sync entrypoint
+  ok   Dockerfile starts nginx and pm2-runtime
+healthcheck
+  ok   HEALTHCHECK hits /api/
+  ok   the HEALTHCHECK command does not hit /api/health
+runtime configuration
+  ok   Dockerfile declares no NEXT_PUBLIC_* build args
+  ok   Dockerfile sets no NEXT_PUBLIC_* env values
+  ok   build-local.sh passes no NEXT_PUBLIC_* build args
+  ok   build-postiz.sh passes no NEXT_PUBLIC_* build args
+  ok   client modules do not read NEXT_PUBLIC_* from process.env
+next output
+  ok   Dockerfile keeps the complete .next output
+  ok   release strips private maps from the whole Next output
+  ok   Dockerfile keeps the frontend public directory
+  ok   Dockerfile keeps the frontend package.json
+  ok   Dockerfile keeps the frontend next.config.js
+pm2 process set
+ok   three apps: backend, frontend, orchestrator
+ok   backend runs the real Nest output path
+ok   orchestrator runs the real Nest output path
+ok   frontend PM2 cwd is explicit
+ok   frontend runs the hoisted Next entry
+ok   frontend starts with next start on 4200
+
+runtime-contract: 41 passed, 0 failed
+K8S_TESTS_EXIT=0

@@ -5,6 +5,7 @@ import {
   withProvider,
 } from '@gitroom/frontend/components/new-launch/providers/high.order.provider';
 import { FC } from 'react';
+import { useSyncLegacyAiDisclosure } from '@gitroom/frontend/components/new-launch/providers/use.sync.legacy.ai.disclosure';
 import clsx from 'clsx';
 import { Select } from '@gitroom/react/form/select';
 import { Checkbox } from '@gitroom/react/form/checkbox';
@@ -41,11 +42,12 @@ const InstagramCollaborators: FC<{
   values?: any;
 }> = (props) => {
   const t = useT();
-  const { watch, register, formState, control } = useSettings();
+  const { watch, register, setValue } = useSettings();
   const { integration } = useIntegration();
   const postCurrentType = watch('post_type');
   const location = watch('location');
   const isTrialReel = watch('is_trial_reel');
+  useSyncLegacyAiDisclosure();
   // The Audio API is only available with Facebook Login, not Instagram Login
   const supportsAudio = integration?.identifier === 'instagram';
   const isStory = postCurrentType === 'story';
@@ -103,13 +105,9 @@ const InstagramCollaborators: FC<{
         </div>
       )}
 
-      <div
-        className={clsx(
-          isStory ? 'invisible h-0 overflow-hidden' : 'mt-[18px]'
-        )}
-      >
+      <div className="mt-[18px]">
         <Checkbox
-          {...register('is_ai_generated', {
+          {...register('made_with_ai', {
             value: false,
           })}
           label={t('made_with_ai', 'Made with AI')}

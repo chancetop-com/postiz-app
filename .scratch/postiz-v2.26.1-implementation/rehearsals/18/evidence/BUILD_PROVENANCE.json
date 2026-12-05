@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 2,
+  "imageTag": "postiz-v2261:d44e384885ad",
+  "imageId": "sha256:032e0f7c41cef1b862cd2e13067e8484ddb308a143c655355cf12b72cd6df794",
+  "builtAt": "2026-12-04T13:19:27Z",
+  "published": false,
+  "registryDigest": null,
+  "note": "Local candidate image built from repository root using the four-layer cache chain. No registry digest exists because nothing was pushed; the image ID is local to this Docker daemon.",
+  "target": { "os": "linux", "architecture": "arm64" },
+  "source": {
+    "commit": "d44e384885ad003731cd08089b62433a6b79a142",
+    "ref": "HEAD",
+    "worktreeState": "clean",
+    "worktreeDigest": null,
+    "buildContext": "."
+  },
+  "cacheLayers": {
+    "baseTag": "node22.23.4-pnpm10.6.1-aa2212d1bf7b",
+    "depsHash": "9e48837d6fd32c10",
+    "base": { "image": "postiz-base:node22.23.4-pnpm10.6.1-aa2212d1bf7b-linux-arm64", "id": "sha256:89c8dd11e0869987da9b591131db8080f33f6b8855f4add7a32e139ef3b900df", "cacheStatus": "built" },
+    "deps": { "image": "postiz-deps:9e48837d6fd32c10-linux-arm64", "id": "sha256:0ad7b74622cc960903b56d4dc5e8fa92150c1cbcecaebb07ded6dc075db95752", "cacheStatus": "built" },
+    "runtimeDeps": { "image": "postiz-runtime-deps:9e48837d6fd32c10-a7dd28ac476c78c0", "id": "sha256:9d39ae22c30e321852f64718d774cc6bdd9758911eb15c0cd3e3776b3c772976", "cacheStatus": "built" }
+  },
+  "inputs": {
+    "dockerignore": { "path": ".dockerignore", "sha256": "c4416608571cc7d7b800f0423fc4539a16db58b94ce14c74fe17133ba8b181d9" },
+    "npmrc": { "path": ".npmrc", "sha256": "b3edf07c823ee18f115df593f1efb44dbe02ef06e1325583d9fc21c050dde08f" },
+    "packageJson": { "path": "package.json", "sha256": "252e6a5e7103574971eec18738b8bfaaca71dfb8b2de921af49a551ea3213f78" },
+    "lockfile": { "path": "pnpm-lock.yaml", "sha256": "7e988b6d67405853759082d43dff01bfdf942bca08e48d6f30a33a86c20faf3b" },
+    "workspace": { "path": "pnpm-workspace.yaml", "sha256": "dd5e467db993a169c50c736f05298792773a9fe1d9f85a3f22ba602b30075ab5" },
+    "prismaSchema": { "path": "libraries/nestjs-libraries/src/database/prisma/schema.prisma", "sha256": "4e60268131ac496ae80a8ac10263630a14ef28818474103e91b069daf1ae4609" },
+    "dockerfile": { "path": "k8s/Dockerfile", "sha256": "a30b1208eabcc900697c7adf9794b83e15491b51006693573358273b7ce1cc88" },
+    "pm2Config": { "path": "var/docker/ecosystem.config.cjs", "sha256": "2318b72b2101386ea1dff00ef6f3c6ca72492bca9fea6676d9230264b03cd5da" },
+    "nginxConfig": { "path": "var/docker/nginx.conf", "sha256": "d9522be6e4f674b3307fa1f89435d2efcc7586450c9fc5c0830b696175210b45" },
+    "entrypoint": { "path": "var/docker/entrypoint.sh", "sha256": "428fb7f0984cadc88fa30bdbba1ed404eae6d181224e9bb30257437554dfc6ec" },
+    "nextConfig": { "path": "apps/frontend/next.config.js", "sha256": "abf833bdb6985182054db9e3b5e654e66facf968a572ff47840c20f49a225bd2" }
+  },
+  "toolchain": { "node": "22.23.4", "pnpm": "10.6.1", "prisma": "6.5.0" },
+  "baseImages": [
+    { "image": "node:22.23.4-bookworm", "repoDigest": null, "id": null },
+    { "image": "node:22.23.4-bookworm-slim", "repoDigest": null, "id": null }
+  ],
+  "generatedAssets": []
+}

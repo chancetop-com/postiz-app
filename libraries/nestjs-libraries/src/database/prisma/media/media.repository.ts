@@ -111,10 +111,37 @@ export class MediaRepository {
     });
   }
 
-  getMediaById(id: string) {
+  getMediaById(id: string, orgId?: string) {
+    if (orgId) {
+      return this._media.model.media.findFirst({
+        where: {
+          id,
+          organizationId: orgId,
+          deletedAt: null,
+        },
+      });
+    }
     return this._media.model.media.findUnique({
       where: {
         id,
+      },
+    });
+  }
+
+  findOrgMediaByIdsOrPaths(orgId: string, ids: string[], paths: string[]) {
+    if (!ids.length && !paths.length) return Promise.resolve([]);
+    return this._media.model.media.findMany({
+      where: {
+        organizationId: orgId,
+        deletedAt: null,
+        OR: [
+          ...(ids.length ? [{ id: { in: ids } }] : []),
+          ...(paths.length ? [{ path: { in: paths } }] : []),
+        ],
+      },
+      select: {
+        id: true,
+        path: true,
       },
     });
   }

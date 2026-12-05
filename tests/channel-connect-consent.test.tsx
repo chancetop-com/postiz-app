@@ -159,4 +159,33 @@ describe('the anonymous consent page', () => {
       screen.queryByRole('button', { name: /Continue to/ })
     ).toBeNull();
   });
+
+  it('shows the return host notice when redirectTo is present and switches to expired if continue returns 404', async () => {
+    let getCount = 0;
+    api.fetch.mockImplementation(async (_url: string, options: RequestInit = {}) => {
+      if (options.method === 'POST') {
+        return json({ message: 'expired' }, 404);
+      }
+      getCount++;
+      return getCount === 1
+        ? json({ ...details, redirectTo: 'merchant.example' })
+        : json({ message: 'expired' }, 404);
+    });
+
+    const view = render(<ConnectLink token="token-5" />);
+
+    expect(
+      await view.findByText(
+        'When you are done you will be sent to merchant.example, a website outside of Postiz'
+      )
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Not what you expected? Close this page and nothing will be connected.'
+      )
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to TikTok' }));
+    expect(await view.findByText('This link is no longer valid')).toBeTruthy();
+  });
 });

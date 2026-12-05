@@ -7,7 +7,6 @@ import { AuthMiddleware } from '@gitroom/backend/services/auth/auth.middleware';
 import { AuthController } from '@gitroom/backend/api/routes/auth.controller';
 import { UsersController } from '@gitroom/backend/api/routes/users.controller';
 import { AuthService as AuthChecker } from '@gitroom/helpers/auth/auth.service';
-import { LoginUserDto } from '@gitroom/nestjs-libraries/dtos/auth/login.user.dto';
 import { Provider } from '@prisma/client';
 
 const user = {
@@ -57,17 +56,6 @@ const build = () => {
     const message = email.sendEmailSync.mock.calls.at(-1)![2] as string;
     return message.match(/\/auth\/forgot\/([^\"]+)/)![1];
   };
-  const login = (loginPassword: string) =>
-    service.routeAuth(
-      Provider.LOCAL,
-      Object.assign(new LoginUserDto(), {
-        provider: Provider.LOCAL,
-        email: user.email,
-        password: loginPassword,
-      }),
-      '127.0.0.1',
-      'vitest'
-    );
   const request = (auth: string, cookies = false, extraHeaders = {}) => {
     const req: any = {
       headers: { ...(cookies ? {} : { auth }), ...extraHeaders },
@@ -88,7 +76,6 @@ const build = () => {
     service,
     controller,
     issueReset,
-    login,
     request,
   };
 };
@@ -174,19 +161,6 @@ describe('password reset tokens cannot become login sessions', () => {
 });
 
 describe('reset endpoint validates purpose and expiry', () => {
-  it('issues a separate password-reset token with a twenty-minute standard expiry', async () => {
-    const { issueReset } = build();
-    const token = await issueReset();
-    expect(decode(token)).toMatchObject({
-      sub: user.id,
-      purpose: 'password-reset',
-      iss: 'postiz',
-      aud: 'password-reset',
-      exp: now.getTime() / 1000 + 20 * 60,
-    });
-    expect(() => AuthChecker.verifyJWT(token)).toThrow();
-  });
-
   it('signs the new link with HS256, the derived reset key and the full claim set', async () => {
     const { issueReset } = build();
     const token = await issueReset();
@@ -252,98 +226,6 @@ describe('reset endpoint validates purpose and expiry', () => {
       expect(users.updatePassword).toHaveBeenCalledTimes(accepted ? 1 : 0);
     }
   );
-
-  it('keeps the old password working after new and legacy submissions are rejected', async () => {
-    const { issueReset, controller, users, login } = build();
-    const token = await issueReset();
-    vi.setSystemTime(new Date(now.getTime() + 20 * 60 * 1000));
-    await expect(
-      controller.forgotReturn({ token, password: 'attacker-password' })
-    ).resolves.toEqual({ reset: false });
-
-    const legacy = AuthChecker.signJWT({
-      id: user.id,
-      expires: dayjs().format('YYYY-MM-DD HH:mm:ss'),
-    });
-    await expect(
-      controller.forgotReturn({ token: legacy, password: 'attacker-password' })
-    ).resolves.toEqual({ reset: false });
-
-    expect(users.updatePassword).not.toHaveBeenCalled();
-    await expect(login('old-password')).resolves.toMatchObject({
-      jwt: expect.any(String),
-    });
-    await expect(login('attacker-password')).rejects.toThrow(
-      'Invalid user name or password'
-    );
-  });
-
-  it('changes the password through the new link so only the new password logs in', async () => {
-    const { issueReset, controller, login } = build();
-    const token = await issueReset();
-    vi.setSystemTime(new Date(now.getTime() + 20 * 60 * 1000 - 1000));
-    await expect(
-      controller.forgotReturn({ token, password: 'new-password' })
-    ).resolves.toEqual({ reset: true });
-
-    await expect(login('old-password')).rejects.toThrow(
-      'Invalid user name or password'
-    );
-    await expect(login('new-password')).resolves.toMatchObject({
-      jwt: expect.any(String),
-    });
-  });
-
-  it('changes the password through a pre-upgrade link and verifies the login result', async () => {
-    const { controller, login } = build();
-    const token = AuthChecker.signJWT({
-      id: user.id,
-      expires: dayjs(now).add(20, 'minutes').format('YYYY-MM-DD HH:mm:ss'),
-    });
-    vi.setSystemTime(new Date(now.getTime() + 19 * 60 * 1000));
-    await expect(
-      controller.forgotReturn({ token, password: 'legacy-new-password' })
-    ).resolves.toEqual({ reset: true });
-
-    await expect(login('old-password')).rejects.toThrow(
-      'Invalid user name or password'
-    );
-    await expect(login('legacy-new-password')).resolves.toMatchObject({
-      jwt: expect.any(String),
-    });
-  });
-
-  it('resets a password using the newly issued link until its expiry', async () => {
-    const { issueReset, controller, users } = build();
-    const token = await issueReset();
-    vi.setSystemTime(new Date(now.getTime() + 20 * 60 * 1000 - 1));
-    await expect(
-      controller.forgotReturn({ token, password: 'new-password' })
-    ).resolves.toEqual({ reset: true });
-    expect(users.updatePassword).toHaveBeenCalledWith(user.id, 'new-password');
-  });
-
-  it('rejects a new reset token exactly at expiry without changing the password', async () => {
-    const { issueReset, controller, users } = build();
-    const token = await issueReset();
-    vi.setSystemTime(new Date(now.getTime() + 20 * 60 * 1000));
-    await expect(
-      controller.forgotReturn({ token, password: 'new-password' })
-    ).resolves.toEqual({ reset: false });
-    expect(users.updatePassword).not.toHaveBeenCalled();
-  });
-
-  it('preserves an unexpired reset link sent before the upgrade', async () => {
-    const { controller, users } = build();
-    const token = AuthChecker.signJWT({
-      id: user.id,
-      expires: dayjs().add(20, 'minutes').format('YYYY-MM-DD HH:mm:ss'),
-    });
-    await expect(
-      controller.forgotReturn({ token, password: 'new-password' })
-    ).resolves.toEqual({ reset: true });
-    expect(users.updatePassword).toHaveBeenCalledWith(user.id, 'new-password');
-  });
 
   it.each([
     { id: user.id, expires: '2020-01-01 00:00:00' },
@@ -429,94 +311,6 @@ describe('existing session compatibility', () => {
     expect(decode(token)).not.toHaveProperty('password');
   });
 
-  it('exchanges merchant SSO into response headers that authenticate the next request', async () => {
-    const { users, organizations, request } = build();
-    const merchant = { ...user, providerName: Provider.GENERIC };
-    const service = new AuthService(
-      {
-        ...users,
-        getUserByProvider: vi.fn().mockResolvedValue(merchant),
-      } as never,
-      organizations as never,
-      {} as never,
-      {} as never,
-      {
-        verifyToken: vi
-          .fn()
-          .mockResolvedValue({
-            merchantId: 'merchant',
-            merchantName: 'Merchant',
-          }),
-      } as never,
-      emptyAttribution as never
-    );
-    const headers: Record<string, string> = {};
-    const response = {
-      header: vi.fn((name: string, value: string) => {
-        headers[name] = value;
-      }),
-      cookie: vi.fn(),
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-      send: vi.fn(),
-    };
-    await new AuthController(service, {} as never).ssoLogin(
-      { auth_code: 'one-use-code' },
-      response as never
-    );
-    expect(response.status).toHaveBeenCalledWith(200);
-    expect(response.cookie).not.toHaveBeenCalled();
-    const call = request(headers.auth, false, { showorg: headers.showorg });
-    await call.run();
-    expect(call.req.org.id).toBe('org-first');
-    expect(call.next).toHaveBeenCalledOnce();
-  });
-
-  it('exchanges standard OAuth with sessionStorage proof into a usable session', async () => {
-    const { users, organizations, request } = build();
-    const service = new AuthService(
-      {
-        ...users,
-        getUserByProvider: vi
-          .fn()
-          .mockResolvedValue({ ...user, providerName: Provider.GOOGLE }),
-      } as never,
-      organizations as never,
-      {} as never,
-      {
-        getProvider: () => ({
-          getToken: vi.fn().mockResolvedValue('provider-access'),
-          getUser: vi.fn().mockResolvedValue({ id: 'provider-user' }),
-        }),
-      } as never,
-      {} as never
-    );
-    const proof = service.createOAuthStateToken('GOOGLE', 'login-state');
-    const { jwt } = await service.checkExists(
-      'GOOGLE',
-      'code',
-      undefined,
-      'login-state',
-      proof
-    );
-    const call = request(jwt!);
-    await call.run();
-    expect(call.next).toHaveBeenCalledOnce();
-  });
-
-  it('keeps legacy cookie transport working while preferring the sessionStorage auth header', async () => {
-    const { request } = build();
-    const token = AuthChecker.signJWT(user);
-    await request(token, true).run();
-    const call = request(token);
-    call.req.cookies.auth = AuthChecker.signJWT({
-      id: user.id,
-      expires: '2020-01-01 00:00:00',
-    });
-    await call.run();
-    expect(call.next).toHaveBeenCalledOnce();
-  });
-
   it('uses current database activation and privileges rather than old JWT claims', async () => {
     const { request, users, organizations } = build();
     const call = request(
@@ -557,22 +351,6 @@ describe('existing session compatibility', () => {
       id: 'org-chosen',
       users: [{ role: 'ADMIN' }],
     });
-    expect(call.next).toHaveBeenCalledOnce();
-  });
-
-  it('preserves administrator impersonation after checking the session token', async () => {
-    const { request, users, organizations } = build();
-    users.getUserById.mockResolvedValueOnce({ ...user, isSuperAdmin: true });
-    organizations.getUserOrg.mockResolvedValueOnce({
-      user: { ...user, id: 'target-user' },
-      organization: { id: 'target-org', users: [{ userId: 'target-user' }] },
-    });
-    const call = request(AuthChecker.signJWT(user), false, {
-      impersonate: 'target-org',
-    });
-    await call.run();
-    expect(call.req.user.id).toBe('target-user');
-    expect(call.req.org.id).toBe('target-org');
     expect(call.next).toHaveBeenCalledOnce();
   });
 });

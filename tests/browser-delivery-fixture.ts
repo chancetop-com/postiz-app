@@ -9,14 +9,13 @@ import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 
 // Only the platform, provider inventory and paired command's observable result are controlled.
 // Use a dedicated Gateway database and Temporal namespace with postId/organizationId search attributes.
-export async function deliveryFixture(postizUrl: string, fault?: ReportFault) {
+export async function deliveryFixture(postizUrl: string, fault?: ReportFault, alias: string = randomUUID()) {
   const dir = await mkdtemp(join(tmpdir(), 'browser-schedule-'));
   const cli = join(dir, 'paired fixture');
   const clientId = randomUUID();
   const secret = randomBytes(32);
   const deviceId = randomUUID();
   let sessionToken: string;
-  const alias = randomUUID();
   const loginRequiredAlias = randomUUID();
   const processes: ChildProcess[] = [];
   const source = resolve(process.env.BROWSER_TRACER_SAU!);

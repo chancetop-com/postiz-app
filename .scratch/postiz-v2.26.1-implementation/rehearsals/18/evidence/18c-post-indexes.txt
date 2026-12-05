@@ -1,0 +1,60 @@
+pre_drop_target	Media_name_idx	MISSING
+pre_drop_target	Media_organizationId_idx	MISSING
+pre_drop_target	Media_type_idx	MISSING
+pre_drop_target	Notifications_deletedAt_idx	MISSING
+pre_drop_target	Post_approvedSubmitForOrder_idx	MISSING
+pre_drop_target	Post_creationMethod_idx	MISSING
+pre_drop_target	Post_deletedAt_idx	MISSING
+pre_drop_target	Post_organizationId_publishDate_idx	MISSING
+pre_drop_target	Post_releaseURL_idx	MISSING
+pre_drop_target	Post_updatedAt_idx	MISSING
+indexes.total	308
+indexes.on_media	2
+indexes.on_post	16
+indexes.on_integration	13
+indexes.on_notifications	4
+indexes.on_browser_occurrence	4
+index_def	BrowserPostOccurrence	BrowserPostOccurrence_pkey	CREATE UNIQUE INDEX "BrowserPostOccurrence_pkey" ON public."BrowserPostOccurrence" USING btree ("workflowId")
+index_def	BrowserPostOccurrence	BrowserPostOccurrence_postId_dueAt_idx	CREATE INDEX "BrowserPostOccurrence_postId_dueAt_idx" ON public."BrowserPostOccurrence" USING btree ("postId", "dueAt")
+index_def	BrowserPostOccurrence	BrowserPostOccurrence_reviewRequiredAt_idx	CREATE INDEX "BrowserPostOccurrence_reviewRequiredAt_idx" ON public."BrowserPostOccurrence" USING btree ("reviewRequiredAt")
+index_def	BrowserPostOccurrence	BrowserPostOccurrence_revocationPending_workflowId_idx	CREATE INDEX "BrowserPostOccurrence_revocationPending_workflowId_idx" ON public."BrowserPostOccurrence" USING btree ("revocationPending", "workflowId")
+index_def	BrowserProfileBinding	BrowserProfileBinding_id_organizationId_key	CREATE UNIQUE INDEX "BrowserProfileBinding_id_organizationId_key" ON public."BrowserProfileBinding" USING btree (id, "organizationId")
+index_def	BrowserProfileBinding	BrowserProfileBinding_organizationId_provider_profileId_key	CREATE UNIQUE INDEX "BrowserProfileBinding_organizationId_provider_profileId_key" ON public."BrowserProfileBinding" USING btree ("organizationId", provider, "profileId")
+index_def	BrowserProfileBinding	BrowserProfileBinding_pkey	CREATE UNIQUE INDEX "BrowserProfileBinding_pkey" ON public."BrowserProfileBinding" USING btree (id)
+index_def	BrowserPublicationDelivery	BrowserPublicationDelivery_organizationId_workflowId_idx	CREATE INDEX "BrowserPublicationDelivery_organizationId_workflowId_idx" ON public."BrowserPublicationDelivery" USING btree ("organizationId", "workflowId")
+index_def	BrowserPublicationDelivery	BrowserPublicationDelivery_pkey	CREATE UNIQUE INDEX "BrowserPublicationDelivery_pkey" ON public."BrowserPublicationDelivery" USING btree ("workflowId")
+index_def	Integration	Integration_createdAt_idx	CREATE INDEX "Integration_createdAt_idx" ON public."Integration" USING btree ("createdAt")
+index_def	Integration	Integration_customerId_idx	CREATE INDEX "Integration_customerId_idx" ON public."Integration" USING btree ("customerId")
+index_def	Integration	Integration_deletedAt_idx	CREATE INDEX "Integration_deletedAt_idx" ON public."Integration" USING btree ("deletedAt")
+index_def	Integration	Integration_disabled_idx	CREATE INDEX "Integration_disabled_idx" ON public."Integration" USING btree (disabled)
+index_def	Integration	Integration_inBetweenSteps_idx	CREATE INDEX "Integration_inBetweenSteps_idx" ON public."Integration" USING btree ("inBetweenSteps")
+index_def	Integration	Integration_internalId_idx	CREATE INDEX "Integration_internalId_idx" ON public."Integration" USING btree ("internalId")
+index_def	Integration	Integration_organizationId_idx	CREATE INDEX "Integration_organizationId_idx" ON public."Integration" USING btree ("organizationId")
+index_def	Integration	Integration_organizationId_internalId_key	CREATE UNIQUE INDEX "Integration_organizationId_internalId_key" ON public."Integration" USING btree ("organizationId", "internalId")
+index_def	Integration	Integration_pkey	CREATE UNIQUE INDEX "Integration_pkey" ON public."Integration" USING btree (id)
+index_def	Integration	Integration_providerIdentifier_idx	CREATE INDEX "Integration_providerIdentifier_idx" ON public."Integration" USING btree ("providerIdentifier")
+index_def	Integration	Integration_refreshNeeded_idx	CREATE INDEX "Integration_refreshNeeded_idx" ON public."Integration" USING btree ("refreshNeeded")
+index_def	Integration	Integration_rootInternalId_idx	CREATE INDEX "Integration_rootInternalId_idx" ON public."Integration" USING btree ("rootInternalId")
+index_def	Integration	Integration_updatedAt_idx	CREATE INDEX "Integration_updatedAt_idx" ON public."Integration" USING btree ("updatedAt")
+index_def	Media	Media_organizationId_createdAt_deletedAt_status_idx	CREATE INDEX "Media_organizationId_createdAt_deletedAt_status_idx" ON public."Media" USING btree ("organizationId", "createdAt", "deletedAt", status)
+index_def	Media	Media_pkey	CREATE UNIQUE INDEX "Media_pkey" ON public."Media" USING btree (id)
+index_def	Notifications	Notifications_createdAt_idx	CREATE INDEX "Notifications_createdAt_idx" ON public."Notifications" USING btree ("createdAt")
+index_def	Notifications	Notifications_organizationId_createdAt_deletedAt_idx	CREATE INDEX "Notifications_organizationId_createdAt_deletedAt_idx" ON public."Notifications" USING btree ("organizationId", "createdAt", "deletedAt")
+index_def	Notifications	Notifications_organizationId_idx	CREATE INDEX "Notifications_organizationId_idx" ON public."Notifications" USING btree ("organizationId")
+index_def	Notifications	Notifications_pkey	CREATE UNIQUE INDEX "Notifications_pkey" ON public."Notifications" USING btree (id)
+index_def	Post	Post_batchId_idx	CREATE INDEX "Post_batchId_idx" ON public."Post" USING btree ("batchId")
+index_def	Post	Post_createdAt_idx	CREATE INDEX "Post_createdAt_idx" ON public."Post" USING btree ("createdAt")
+index_def	Post	Post_group_idx	CREATE INDEX "Post_group_idx" ON public."Post" USING btree ("group")
+index_def	Post	Post_integrationId_idx	CREATE INDEX "Post_integrationId_idx" ON public."Post" USING btree ("integrationId")
+index_def	Post	Post_intervalInDays_idx	CREATE INDEX "Post_intervalInDays_idx" ON public."Post" USING btree ("intervalInDays")
+index_def	Post	Post_lastMessageId_idx	CREATE INDEX "Post_lastMessageId_idx" ON public."Post" USING btree ("lastMessageId")
+index_def	Post	Post_organizationId_idx	CREATE INDEX "Post_organizationId_idx" ON public."Post" USING btree ("organizationId")
+index_def	Post	Post_organizationId_intervalInDays_idx	CREATE INDEX "Post_organizationId_intervalInDays_idx" ON public."Post" USING btree ("organizationId", "intervalInDays")
+index_def	Post	Post_organizationId_publishDate_state_deletedAt_idx	CREATE INDEX "Post_organizationId_publishDate_state_deletedAt_idx" ON public."Post" USING btree ("organizationId", "publishDate", state, "deletedAt")
+index_def	Post	Post_parentPostId_idx	CREATE INDEX "Post_parentPostId_idx" ON public."Post" USING btree ("parentPostId")
+index_def	Post	Post_pkey	CREATE UNIQUE INDEX "Post_pkey" ON public."Post" USING btree (id)
+index_def	Post	Post_publishDate_idx	CREATE INDEX "Post_publishDate_idx" ON public."Post" USING btree ("publishDate")
+index_def	Post	Post_publishDate_state_deletedAt_parentPostId_integrationId_idx	CREATE INDEX "Post_publishDate_state_deletedAt_parentPostId_integrationId_idx" ON public."Post" USING btree ("publishDate", state, "deletedAt", "parentPostId", "integrationId", "organizationId", "creationMethod")
+index_def	Post	Post_releaseId_idx	CREATE INDEX "Post_releaseId_idx" ON public."Post" USING btree ("releaseId")
+index_def	Post	Post_state_idx	CREATE INDEX "Post_state_idx" ON public."Post" USING btree (state)
+index_def	Post	Post_submittedForOrderId_idx	CREATE INDEX "Post_submittedForOrderId_idx" ON public."Post" USING btree ("submittedForOrderId")

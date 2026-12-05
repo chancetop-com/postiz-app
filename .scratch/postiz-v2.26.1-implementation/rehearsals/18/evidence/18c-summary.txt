@@ -1,0 +1,28 @@
+IMAGE=postiz-v2261:d44e384885ad
+PASSED=24
+FAILED=0
+---
+PASS|isolated PostgreSQL 17 ready|PostgreSQL 17.12 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+PASS|isolated Redis 7 ready|redis:7-alpine
+PASS|isolated Temporal default namespace ready|1
+PASS|Temporal testing search attributes cleaned|
+PASS|Ticket 02 old-schema pushed with candidate Prisma 6.5.0 CLI|0
+PASS|Ticket 02 seed-old.sql loaded|0
+PASS|all 10 legacy pre-drop indexes exist before upgrade|10
+PASS|legacy media file seeded in uploads volume|sha256=6b4ac38df0e04b201528b23610985a1cf8a5aa617432d0e18684a9dc7e65f869
+PASS|candidate container startup sync succeeded|1
+PASS|DDL lock wait on locked Post table observed in PG logs|
+PASS|nginx + backend HTTP /api/ readiness returns 200|1
+PASS|PM2 backend, frontend, orchestrator all online|3/3
+PASS|Temporal orchestrator worker polling task-queue main|1
+PASS|all pre-upgrade row counts, PK sets, and original column digests preserved|
+PASS|all 10 legacy indexes dropped cleanly|10
+PASS|zero invalid or unready indexes after sync|0
+PASS|2 nullable columns (NULL on legacy rows) + 3 automation tables + 5 legacy-table indexes|1|1|0|0|3|5
+PASS|exactly 10 legacy indexes dropped in schema diff|10
+PASS|post-sync calendar/media/notification queries ok|org-a posts=12 media=3 notifs=2
+PASS|nginx serves exact legacy media bytes before restart|6b4ac38df0e04b201528b23610985a1cf8a5aa617432d0e18684a9dc7e65f869
+PASS|second container startup (restart) sync is idempotent|1
+PASS|HTTP /api/ returns 200 after restart|1
+PASS|nginx serves exact legacy media bytes after restart|6b4ac38df0e04b201528b23610985a1cf8a5aa617432d0e18684a9dc7e65f869
+PASS|sync failure exits non-zero and refuses to start nginx/PM2|exit=1
