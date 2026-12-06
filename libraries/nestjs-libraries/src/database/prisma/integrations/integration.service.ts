@@ -1,6 +1,7 @@
 import { analyticsPeriodTotal } from '@gitroom/helpers/utils/analytics-period-total';
 import { TelegramProvider } from '@gitroom/nestjs-libraries/integrations/social/telegram.provider';
 import { browserIntegrationName } from '@gitroom/helpers/utils/browser-publishing';
+import { BrowserChannelActor } from '../browser-publishing/channel-access';
 import {
   forwardRef,
   HttpException,
@@ -323,10 +324,15 @@ export class IntegrationService {
     return this._integrationRepository.updateOnCustomerName(org, id, name);
   }
 
-  async getIntegrationsList(org: string, discoverBrowser = false) {
+  async getIntegrationsList(
+    org: string,
+    discoverBrowser = false,
+    actor?: BrowserChannelActor
+  ) {
     const channels = await this._integrationRepository.getIntegrationsList(
       org,
-      discoverBrowser
+      discoverBrowser,
+      actor
     );
     return channels.map((channel) => ({
       ...channel,
@@ -375,8 +381,12 @@ export class IntegrationService {
     return this._integrationRepository.updateNameAndUrl(id, name, url);
   }
 
-  getIntegrationById(org: string, id: string) {
-    return this._integrationRepository.getIntegrationById(org, id);
+  getIntegrationById(
+    org: string,
+    id: string,
+    actor?: BrowserChannelActor
+  ) {
+    return this._integrationRepository.getIntegrationById(org, id, actor);
   }
 
   getIntegrationByInternalId(org: string, internalId: string) {

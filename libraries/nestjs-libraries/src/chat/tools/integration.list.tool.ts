@@ -5,7 +5,10 @@ import { createTool } from '@mastra/core/tools';
 import { Injectable } from '@nestjs/common';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
 import z from 'zod';
-import { checkAuth } from '@gitroom/nestjs-libraries/chat/auth.context';
+import {
+  actorFrom,
+  checkAuth,
+} from '@gitroom/nestjs-libraries/chat/auth.context';
 
 @Injectable()
 export class IntegrationListTool implements AgentToolInterface {
@@ -51,7 +54,11 @@ export class IntegrationListTool implements AgentToolInterface {
 
         return {
           output: (
-            await this._integrationService.getIntegrationsList(organizationId)
+            await this._integrationService.getIntegrationsList(
+              organizationId,
+              process.env.BROWSER_PUBLISHING_DISCOVERY === 'true',
+              actorFrom(context)
+            )
           )
             .filter((p) => !inputData.group || p.customer?.id === inputData.group)
             .map((p) => ({

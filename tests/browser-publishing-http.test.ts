@@ -367,26 +367,35 @@ describe.skipIf(!url)('browser publishing API', () => {
       )
     ).toEqual([official.id]);
     vi.stubEnv('BROWSER_PUBLISHING_DISCOVERY', 'true');
-    for (const actor of ['merchant', 'member']) {
-      const { status, body } = await request(
-        'GET',
-        '/integrations/list',
-        undefined,
-        actor
-      );
-      expect(status).toBe(200);
-      expect(body.integrations).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({
-            name: 'Brand · TikTok',
-            identifier: 'browser-tiktok',
-            browserPublishing: true,
-          }),
-          expect.objectContaining({ id: domestic.id, name: 'Brand · 小红书' }),
-          expect.objectContaining({ id: official.id }),
-        ])
-      );
-    }
+    const merchant = await request(
+      'GET',
+      '/integrations/list',
+      undefined,
+      'merchant'
+    );
+    expect(merchant.status).toBe(200);
+    expect(merchant.body.integrations).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: 'Brand · TikTok',
+          identifier: 'browser-tiktok',
+          browserPublishing: true,
+        }),
+        expect.objectContaining({ id: domestic.id, name: 'Brand · 小红书' }),
+        expect.objectContaining({ id: official.id }),
+      ])
+    );
+    // An invited workspace member never sees the merchant's browser channels.
+    const member = await request(
+      'GET',
+      '/integrations/list',
+      undefined,
+      'member'
+    );
+    expect(member.status).toBe(200);
+    expect(member.body.integrations.map((c: any) => c.id)).toEqual([
+      official.id,
+    ]);
   });
 
   it('accepts incomplete browser drafts through both posting APIs and rejects unassigned targets before saving siblings', async () => {
@@ -420,7 +429,7 @@ describe.skipIf(!url)('browser publishing API', () => {
     });
     vi.stubEnv('BROWSER_PUBLISHING_DISCOVERY', 'false');
     for (const [path, actor] of [
-      ['/posts', 'member'],
+      ['/posts', 'merchant'],
       ['/public/v1/posts', 'merchant'],
     ]) {
       const selected = post(local.channels[0].id, local.id);
@@ -469,15 +478,16 @@ describe.skipIf(!url)('browser publishing API', () => {
       (await request('DELETE', ops + '/bindings/' + foreign.id)).status
     ).toBe(404);
     await request('DELETE', ops + '/bindings/' + local.id);
+    const unboundDraft = payload([
+      post(local.channels[0].id, local.id, 'Draft'),
+    ]);
+    // The unbound channel is gone even for its merchant...
     expect(
-      (
-        await request(
-          'POST',
-          '/posts',
-          payload([post(local.channels[0].id, local.id, 'Draft')]),
-          'member'
-        )
-      ).status
+      (await request('POST', '/posts', unboundDraft, 'merchant')).status
+    ).toBe(400);
+    // ...and an invited member was never allowed to use it.
+    expect(
+      (await request('POST', '/posts', unboundDraft, 'member')).status
     ).toBe(400);
   });
 
@@ -511,7 +521,12 @@ describe.skipIf(!url)('browser publishing API', () => {
       },
     });
     vi.stubEnv('BROWSER_PUBLISHING_DISCOVERY', 'true');
-    const list = await request('GET', '/integrations/list');
+    const list = await request(
+      'GET',
+      '/integrations/list',
+      undefined,
+      'merchant'
+    );
     expect(list.body.integrations).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: api.id, supportsComments: true }),
@@ -546,7 +561,7 @@ describe.skipIf(!url)('browser publishing API', () => {
           draftEditor: { overridesShared: true, shared },
         },
       ],
-    });
+    }, 'merchant');
     expect(create.status, JSON.stringify(create.body)).toBe(201);
     const native = (await request('GET', '/posts/' + create.body[1].postId))
       .body;
@@ -606,9 +621,20 @@ describe.skipIf(!url)('browser publishing API', () => {
       'POST',
       '/posts',
       { type: 'draft', posts, date, tags: [], shortLink: false },
-      'member'
+      'merchant'
     );
     expect(saved.status, JSON.stringify(saved.body)).toBe(201);
+    // An invited workspace member is refused the same merchant channels.
+    expect(
+      (
+        await request(
+          'POST',
+          '/posts',
+          { type: 'draft', posts, date, tags: [], shortLink: false },
+          'member'
+        )
+      ).status
+    ).toBe(400);
     expect((await bind('Renamed Studio', profileId)).body.channels[0].id).toBe(
       first.id
     );
@@ -700,7 +726,7 @@ describe.skipIf(!url)('browser publishing API', () => {
           value: [{ ...post.value[0], id: saved.body[0].postId }],
         })),
       },
-      'member'
+      'merchant'
     );
     expect(repeated.status).toBe(400);
     expect(
@@ -818,7 +844,7 @@ describe.skipIf(!url)('browser publishing API', () => {
               ],
             },
           ],
-        });
+        }, 'merchant');
         expect(response.status).toBe(201);
         expect(response.body[0].id).toBe(channel.id);
         return response.body[0];
@@ -889,6 +915,25 @@ describe.skipIf(!url)('browser publishing API', () => {
         });
       }
     }
+    // A workspace member cannot validate a merchant browser channel.
+    expect(
+      (
+        await request(
+          'POST',
+          '/posts/valid',
+          {
+            posts: [
+              {
+                integration: { id: binding.channels[0].id },
+                settings: {},
+                value: [{ content: '', image: [] }],
+              },
+            ],
+          },
+          'member'
+        )
+      ).status
+    ).toBe(400);
   });
 
   it('accepts a saved Azure video cover only under the organization’s upload prefix', async () => {
@@ -937,7 +982,7 @@ describe.skipIf(!url)('browser publishing API', () => {
               ],
             },
           ],
-        })
+        }, 'merchant')
       ).body[0];
     try {
       expect(await validate(path)).toMatchObject({ valid: true, errors: true });
@@ -1063,7 +1108,7 @@ describe.skipIf(!url)('browser publishing API', () => {
             },
           ],
         },
-        'member'
+        'merchant'
       );
       return response.body[0];
     };
@@ -1092,7 +1137,7 @@ describe.skipIf(!url)('browser publishing API', () => {
             },
           ],
         },
-        'member'
+        'merchant'
       );
       expect(result.status).toBe(201);
       expect(result.body[0]).toMatchObject({
@@ -1103,6 +1148,25 @@ describe.skipIf(!url)('browser publishing API', () => {
         [result.body[0].settingsError, result.body[0].errors].join(' ')
       ).toMatch(message);
     }
+    // A workspace member is refused the merchant browser channel.
+    expect(
+      (
+        await request(
+          'POST',
+          '/posts/valid',
+          {
+            posts: [
+              {
+                integration: { id: igId },
+                settings: { title: 'Photo' },
+                value: [{ content: '', image: [] }],
+              },
+            ],
+          },
+          'member'
+        )
+      ).status
+    ).toBe(400);
   });
 
   async function withDelivery(
@@ -3250,18 +3314,44 @@ describe.skipIf(!url)('browser publishing API', () => {
             },
           ],
         },
-        'member'
+        'merchant'
       );
       expect(edit.status, JSON.stringify(edit.body)).toBe(201);
+      // A workspace member cannot edit the merchant's browser channel.
+      expect(
+        (
+          await request(
+            'POST',
+            '/posts',
+            {
+              ...payload,
+              type: 'schedule',
+              posts: [
+                {
+                  ...source,
+                  group: edited.group,
+                  value: [item(media[1], 'member edit', edited.ref.postId)],
+                },
+              ],
+            },
+            'member'
+          )
+        ).status
+      ).toBe(400);
       expect(
         (await request('DELETE', '/posts/' + cancelled.group)).status
       ).toBe(200);
       expect(
         (
-          await request('PUT', '/posts/' + moved.ref.postId + '/date', {
-            action: 'schedule',
-            date: '2038-05-12T10:00:00.750Z',
-          })
+          await request(
+            'PUT',
+            '/posts/' + moved.ref.postId + '/date',
+            {
+              action: 'schedule',
+              date: '2038-05-12T10:00:00.750Z',
+            },
+            'merchant'
+          )
         ).status
       ).toBe(200);
       clock.mockReturnValue(Date.parse('2038-05-11T09:50:00.750Z'));
@@ -3396,10 +3486,21 @@ describe.skipIf(!url)('browser publishing API', () => {
           'PUT',
           '/posts/' + id + '/date',
           { date, action: 'schedule' },
-          'member'
+          'merchant'
         )
       ).status
     ).toBe(200);
+    // An invited workspace member is refused that same reschedule.
+    expect(
+      (
+        await request(
+          'PUT',
+          '/posts/' + id + '/date',
+          { date, action: 'schedule' },
+          'member'
+        )
+      ).status
+    ).toBe(400);
     const rescheduled = (await request('GET', '/posts/' + id)).body.posts[0];
     expect(rescheduled.browserWorkflowId).toEqual(expect.any(String));
     expect(rescheduled.browserWorkflowId).not.toBe(first.browserWorkflowId);
@@ -3443,11 +3544,15 @@ describe.skipIf(!url)('browser publishing API', () => {
     postingAllowed = false;
     try {
       const earlier = new Date(Date.parse(date) - 60000).toISOString();
-      for (const post of [draft, officialPost]) {
-        expect((await request('PUT', '/posts/' + post.id + '/date', { date: earlier }, 'member')).status).toBe(200);
+      // The merchant may edit its browser draft; a member still edits the official post.
+      for (const [post, actor] of [
+        [draft, 'merchant'],
+        [officialPost, 'member'],
+      ]) {
+        expect((await request('PUT', '/posts/' + post.id + '/date', { date: earlier }, actor)).status).toBe(200);
       }
       for (const change of [{ date: earlier }, { date: earlier, action: 'update' }]) {
-        expect((await request('PUT', '/posts/' + id + '/date', change, 'member')).status).toBe(402);
+        expect((await request('PUT', '/posts/' + id + '/date', change, 'merchant')).status).toBe(402);
       }
       expect((await request('GET', '/posts/' + id)).body.posts[0]).toMatchObject({
         publishDate: rescheduled.publishDate,
@@ -3459,7 +3564,7 @@ describe.skipIf(!url)('browser publishing API', () => {
             'PUT',
             '/posts/' + id + '/date',
             { date, action: 'schedule' },
-            'member'
+            'merchant'
           )
         ).status
       ).toBe(402);
@@ -3474,16 +3579,22 @@ describe.skipIf(!url)('browser publishing API', () => {
       postingAllowed = true;
     }
     await request('DELETE', ops + '/bindings/' + bound.id);
-    expect(
-      (
-        await request(
-          'PUT',
-          '/posts/' + id + '/date',
-          { date, action: 'schedule' },
-          'member'
-        )
-      ).status
-    ).toBe(400);
+    // Neither the merchant nor an invited member can use the unbound channel.
+    for (const actor of [
+      'merchant',
+      'member',
+    ]) {
+      expect(
+        (
+          await request(
+            'PUT',
+            '/posts/' + id + '/date',
+            { date, action: 'schedule' },
+            actor
+          )
+        ).status
+      ).toBe(400);
+    }
     expect(
       (
         await request('PUT', '/public/v1/posts/' + id + '/status', {

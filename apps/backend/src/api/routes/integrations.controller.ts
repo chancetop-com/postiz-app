@@ -112,10 +112,14 @@ export class IntegrationsController {
   }
 
   @Get('/list')
-  async getIntegrationList(@GetOrgFromRequest() org: Organization) {
+  async getIntegrationList(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User
+  ) {
     const list = await this._integrationService.getIntegrationsList(
       org.id,
-      process.env.BROWSER_PUBLISHING_DISCOVERY === 'true'
+      process.env.BROWSER_PUBLISHING_DISCOVERY === 'true',
+      user
     );
 
     // the permissions of channels connected before they were saved, read in

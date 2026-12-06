@@ -15,6 +15,7 @@ import type {
 import type { PendingCheckResponse } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import {
   BrowserProfileInput,
+  BrowserProvider,
   isBrowserProvider,
   isBrowserPlatform,
 } from '@gitroom/helpers/utils/browser-publishing';
@@ -468,6 +469,67 @@ export class BrowserPublishingService {
     return this.runs.reviewRecord(organizationId, workflowId, member);
   }
 
+  // Candidate windows come from the Gateway the desktop workers report to.
+  // An empty list is a normal answer; a Gateway failure is a503 so the admin
+  // page can show its own retry copy instead of an exception string.
+  async browserWindows(): Promise<{
+    windows: BrowserWindowCandidate[];
+    unavailable: boolean;
+  }> {
+    let response: Response;
+    try {
+      response = await this.gateway('', undefined, 'browser-windows');
+    } catch {
+      throw new ServiceUnavailableException({
+        error: 'gateway_unavailable',
+      });
+    }
+    if (!response.ok) {
+      throw new ServiceUnavailableException({
+        error: 'gateway_unavailable',
+      });
+    }
+    const body = await response.json().catch(() => null);
+    if (
+      !body ||
+      typeof body !== 'object' ||
+      !Array.isArray((body as { windows?: unknown }).windows)
+    ) {
+      throw new ServiceUnavailableException({
+        error: 'gateway_unavailable',
+      });
+    }
+    const rows = (body as { windows: unknown[] }).windows;
+    const allowDev = this.devTargetsEnabled();
+    const seen = new Set<string>();
+    const windows: BrowserWindowCandidate[] = [];
+    for (const entry of rows) {
+      const row =
+        entry && typeof entry === 'object'
+          ? (entry as {
+              provider?: unknown;
+              profileId?: unknown;
+              name?: unknown;
+            })
+          : null;
+      if (!row || !isBrowserProvider(row.provider)) continue;
+      if (row.provider === 'local-chrome' && !allowDev) continue;
+      if (typeof row.profileId !== 'string' || !row.profileId.trim())
+        continue;
+      // Two workers can report one window. The Gateway already dedupes; keep
+      // the Postiz side honest in case that ever changes.
+      const key = row.provider + ':' + row.profileId;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      windows.push({
+        provider: row.provider,
+        profileId: row.profileId,
+        name: typeof row.name === 'string' ? row.name : '',
+      });
+    }
+    return { windows, unavailable: false };
+  }
+
   async setEnabled(
     org: string,
     body: { merchantId: string; enabled: boolean }
@@ -490,29 +552,44 @@ export class BrowserPublishingService {
     return merchant;
   }
 
-  async bind(org: string, input: BrowserProfileInput) {
+  private devTargetsEnabled() {
+    return process.env.BROWSER_PUBLISHING_DEV_TEST_TARGETS === 'true';
+  }
+
+  private parseBindingInput(input: unknown): BrowserProfileInput {
+    const raw = input as Partial<BrowserProfileInput> | undefined;
     if (
-      !isBrowserProvider(input?.provider) ||
-      (input.provider === 'local-chrome' &&
-        process.env.BROWSER_PUBLISHING_DEV_TEST_TARGETS !== 'true') ||
-      typeof input.profileId !== 'string' ||
-      !input.profileId.trim() ||
-      typeof input.name !== 'string' ||
-      !input.name.trim() ||
-      !Array.isArray(input.platforms) ||
-      !input.platforms.length ||
-      !input.platforms.every(isBrowserPlatform) ||
-      new Set(input.platforms).size !== input.platforms.length
+      !raw ||
+      !isBrowserProvider(raw.provider) ||
+      typeof raw.profileId !== 'string' ||
+      !raw.profileId.trim() ||
+      typeof raw.name !== 'string' ||
+      !raw.name.trim() ||
+      !Array.isArray(raw.platforms) ||
+      !raw.platforms.length ||
+      !raw.platforms.every(isBrowserPlatform) ||
+      new Set(raw.platforms).size !== raw.platforms.length
     ) {
       throw new BadRequestException(
         'Specify provider, profileId, name and the supported platforms signed into the profile'
       );
     }
-    const binding = await this.repository.bind(org, {
-      ...input,
-      name: input.name.trim(),
-      profileId: input.profileId.trim(),
-    });
+    return {
+      provider: raw.provider,
+      profileId: raw.profileId.trim(),
+      name: raw.name.trim(),
+      platforms: raw.platforms,
+    };
+  }
+
+  async bind(org: string, input: BrowserProfileInput) {
+    const parsed = this.parseBindingInput(input);
+    if (parsed.provider === 'local-chrome' && !this.devTargetsEnabled()) {
+      throw new BadRequestException(
+        'Specify provider, profileId, name and the supported platforms signed into the profile'
+      );
+    }
+    const binding = await this.repository.bind(org, parsed);
     await this.syncPendingOperations(org);
     return binding;
   }
@@ -522,4 +599,65 @@ export class BrowserPublishingService {
     await this.syncPendingOperations(org);
     return binding;
   }
+
+  async saveBindings(org: string, body?: BrowserBindingSaveRequest) {
+    if (!Array.isArray(body?.bindings)) {
+      throw new BadRequestException('A bindings array is required');
+    }
+    const removedBindingIds = body.removedBindingIds ?? [];
+    if (
+      !Array.isArray(removedBindingIds) ||
+      !removedBindingIds.every((id) => typeof id === 'string' && !!id.trim())
+    ) {
+      throw new BadRequestException(
+        'A removedBindingIds array is required when bindings are saved'
+      );
+    }
+    let expectedVersion: string | undefined;
+    if (body.expectedVersion !== undefined) {
+      if (
+        typeof body.expectedVersion !== 'string' ||
+        !body.expectedVersion.trim()
+      ) {
+        throw new BadRequestException(
+          'expectedVersion must be a non-empty string'
+        );
+      }
+      expectedVersion = body.expectedVersion.trim();
+    }
+    const seen = new Set<string>();
+    const bindings: BrowserProfileInput[] = [];
+    for (const input of body.bindings) {
+      const parsed = this.parseBindingInput(input);
+      const key = parsed.provider + ':' + parsed.profileId;
+      if (seen.has(key)) {
+        throw new BadRequestException(
+          'Specify each provider and profileId only once per save'
+        );
+      }
+      seen.add(key);
+      bindings.push(parsed);
+    }
+    await this.repository.saveBindings(org, {
+      bindings,
+      removedBindingIds: (removedBindingIds as string[]).map((id) => id.trim()),
+      expectedVersion,
+      allowDevTargets: this.devTargetsEnabled(),
+    });
+    await this.syncPendingOperations(org);
+  }
+}
+
+export interface BrowserBindingSaveRequest {
+  bindings?: unknown;
+  removedBindingIds?: unknown;
+  expectedVersion?: unknown;
+}
+
+// A window a worker reported: the two identifiers are the binding key, the name
+// is the only display string. Postiz never renders profileId as UI text.
+export interface BrowserWindowCandidate {
+  provider: BrowserProvider;
+  profileId: string;
+  name: string;
 }

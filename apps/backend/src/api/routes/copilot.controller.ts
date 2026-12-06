@@ -14,18 +14,26 @@ import {
   copilotRuntimeNodeHttpEndpoint,
 } from '@copilotkit/runtime';
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
-import { Organization } from '@prisma/client';
+import { GetUserFromRequest } from '@gitroom/nestjs-libraries/user/user.from.request';
+import { Organization, User } from '@prisma/client';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 import { MastraAgent } from '@ag-ui/mastra';
 import { MastraService } from '@gitroom/nestjs-libraries/chat/mastra.service';
 import { Request, Response } from 'express';
 import { RequestContext } from '@mastra/core/di';
 import { CheckPolicies } from '@gitroom/backend/services/auth/permissions/permissions.ability';
-import { AuthorizationActions, Sections } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
+import {
+  AuthorizationActions,
+  Sections,
+} from '@gitroom/backend/services/auth/permissions/permission.exception.class';
 
 export type ChannelsContext = {
   integrations: string;
   organization: string;
+  // The acting dashboard user, so channel tools can apply the same per-actor
+  // browser-channel gate the controllers apply. Absent for org-scoped callers
+  // such as an API key, which then keeps the server-internal scope.
+  user?: string;
   ui: string;
 };
 
@@ -72,7 +80,8 @@ export class CopilotController {
   async agent(
     @Req() req: Request,
     @Res() res: Response,
-    @GetOrgFromRequest() organization: Organization
+    @GetOrgFromRequest() organization: Organization,
+    @GetUserFromRequest() user: User
   ) {
     if (
       process.env.OPENAI_API_KEY === undefined ||
@@ -89,6 +98,9 @@ export class CopilotController {
     );
 
     requestContext.set('organization', JSON.stringify(organization));
+    // An invited member keeps their identity here: the browser-channel tools
+    // must not offer them a merchant profile channel they cannot post through.
+    requestContext.set('user', JSON.stringify(user));
     requestContext.set('ui', 'true');
 
     const agents = MastraAgent.getLocalAgents({

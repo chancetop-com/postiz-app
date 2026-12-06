@@ -1,6 +1,9 @@
 import { normalizeAiDisclosure, normalizeStoredAiDisclosure, usesCanonicalAiDisclosure } from '@gitroom/helpers/utils/ai-disclosure';
 import { automationsEnabled } from '@gitroom/helpers/utils/automations.enabled';
-import { browserTargetAllowed } from '../browser-publishing/channel-access';
+import {
+  BrowserChannelActor,
+  browserTargetAllowed,
+} from '../browser-publishing/channel-access';
 import { isBrowserChannel } from '@gitroom/helpers/utils/browser-publishing';
 import {
   BadRequestException,
@@ -515,14 +518,16 @@ export class PostsService {
 
   private async postingIntegration(
     org: string,
-    selection: { id: string; bindingId?: string }
+    selection: { id: string; bindingId?: string },
+    user?: BrowserChannelActor
   ) {
     if (!selection?.id || typeof selection.id !== 'string') {
       throw new BadRequestException('Integration ID is required');
     }
     const integration = await this._integrationService.getIntegrationById(
       org,
-      selection.id
+      selection.id,
+      user
     );
     if (
       !integration ||
@@ -540,7 +545,8 @@ export class PostsService {
   async mapTypeToPost(
     body: CreatePostDto,
     organization: string,
-    replaceDraft: boolean = false
+    replaceDraft: boolean = false,
+    user?: BrowserChannelActor
   ): Promise<CreatePostDto> {
     if (
       !Array.isArray(body?.posts) ||
@@ -551,7 +557,7 @@ export class PostsService {
 
     const channels = await Promise.all(
       body.posts.map((post) =>
-        this.postingIntegration(organization, post.integration)
+        this.postingIntegration(organization, post.integration, user)
       )
     );
     const mappedValues = {
@@ -1212,13 +1218,15 @@ export class PostsService {
         image?: Array<{ path: string; thumbnail?: string }>;
       }>;
       settings?: any;
-    }>
+    }>,
+    user?: BrowserChannelActor
   ) {
     return Promise.all(
       (posts || []).map(async (post) => {
         const integration = await this.postingIntegration(
           orgId,
-          post?.integration
+          post?.integration,
+          user
         );
         const browser = isBrowserChannel(integration.providerIdentifier);
         const provider = this._integrationManager.getSocialIntegration(
@@ -1323,10 +1331,11 @@ export class PostsService {
 
   private async validateBrowserSchedules(
     orgId: string,
-    posts: Parameters<PostsService['validatePosts']>[1]
+    posts: Parameters<PostsService['validatePosts']>[1],
+    user?: BrowserChannelActor
   ) {
     if (!posts.length) return;
-    for (const result of await this.validatePosts(orgId, posts)) {
+    for (const result of await this.validatePosts(orgId, posts, user)) {
       if (
         !result.valid ||
         result.errors !== true ||
@@ -1363,17 +1372,26 @@ export class PostsService {
     orgId: string,
     body: CreatePostDto,
     creationMethod: CreationMethod,
-    keepGroup = false
+    keepGroup = false,
+    user?: BrowserChannelActor
   ): Promise<any[]> {
+    // `user` is the acting dashboard user. Omitting it is a deliberate
+    // server-internal escape hatch (workflow, automation, clipping, public API
+    // and an org-scoped MCP/API-key caller): those callers already resolved the
+    // organization and legitimately reach every channel in it. An HTTP request
+    // path must always pass the user, so an invited member never inherits the
+    // workspace merchant profile channels.
     // Preflight the entire selection even for internal callers such as MCP or clipping.
     const channels = await Promise.all(
-      body.posts.map((post) => this.postingIntegration(orgId, post.integration))
+      body.posts.map((post) =>
+        this.postingIntegration(orgId, post.integration, user)
+      )
     );
     if (
       (body.type === 'schedule' || body.type === 'now') &&
       channels.some((channel) => isBrowserChannel(channel.providerIdentifier))
     ) {
-      await this.validateBrowserSchedules(orgId, body.posts);
+      await this.validateBrowserSchedules(orgId, body.posts, user);
     }
     for (const [index, post] of body.posts.entries()) {
       const providerIdentifier = channels[index].providerIdentifier;
@@ -1504,9 +1522,10 @@ export class PostsService {
   async updatePostSettings(
     orgId: string,
     postId: string,
-    settings: Record<string, any>
+    settings: Record<string, any>,
+    user?: BrowserChannelActor
   ) {
-    return this.updateUnpublishedPost(orgId, postId, { settings });
+    return this.updateUnpublishedPost(orgId, postId, { settings }, true, user);
   }
 
   // Same as updatePostSettings for the media of the main post: the passed list
@@ -1514,9 +1533,16 @@ export class PostsService {
   async updatePostAttachments(
     orgId: string,
     postId: string,
-    attachments: MediaDto[]
+    attachments: MediaDto[],
+    user?: BrowserChannelActor
   ) {
-    return this.updateUnpublishedPost(orgId, postId, { image: attachments });
+    return this.updateUnpublishedPost(
+      orgId,
+      postId,
+      { image: attachments },
+      true,
+      user
+    );
   }
 
   private async resolveBrowserAttachments(
@@ -1577,7 +1603,8 @@ export class PostsService {
     orgId: string,
     postId: string,
     changes: { settings?: Record<string, any>; image?: MediaDto[] },
-    retryOnConflict = true
+    retryOnConflict = true,
+    user?: BrowserChannelActor
   ): Promise<{ postId: string; publishDate: string }> {
     // Ordered as post -> comments, root includes integration and tags.
     const ordered = await this.getPostsRecursively(postId, true, orgId, true);
@@ -1601,6 +1628,9 @@ export class PostsService {
 
     const integration = (root as any).integration;
     const browser = isBrowserChannel(integration.providerIdentifier);
+    if (browser) {
+      await this.postingIntegration(orgId, { id: integration.id }, user);
+    }
     if (
       !browser &&
       root.state === 'QUEUE' &&
@@ -1658,13 +1688,17 @@ export class PostsService {
     });
 
     // Same server-side validation as the dashboard / public create route.
-    const [validation] = await this.validatePosts(orgId, [
-      {
-        integration: { id: integration.id },
-        settings: mergedSettings,
-        value: value.map((p) => ({ content: p.content, image: p.image })),
-      },
-    ]);
+    const [validation] = await this.validatePosts(
+      orgId,
+      [
+        {
+          integration: { id: integration.id },
+          settings: mergedSettings,
+          value: value.map((p) => ({ content: p.content, image: p.image })),
+        },
+      ],
+      user
+    );
 
     if (
       validation.emptyContent &&
@@ -1708,7 +1742,7 @@ export class PostsService {
     );
     if (!updated) {
       if (retryOnConflict) {
-        return this.updateUnpublishedPost(orgId, postId, changes, false);
+        return this.updateUnpublishedPost(orgId, postId, changes, false, user);
       }
       throw new ConflictException('Post changed while updating');
     }
@@ -1726,28 +1760,39 @@ export class PostsService {
   async changePostStatus(
     orgId: string,
     id: string,
-    status: 'draft' | 'schedule'
+    status: 'draft' | 'schedule',
+    user?: BrowserChannelActor
   ) {
     const getPostById = await this._postRepository.getPostById(id, orgId);
     if (!getPostById) {
       throw new BadRequestException('Post not found');
     }
 
-    if (
-      status === 'schedule' &&
-      isBrowserChannel(getPostById.integration.providerIdentifier)
-    ) {
+    const browser = isBrowserChannel(getPostById.integration.providerIdentifier);
+    if (browser) {
+      await this.postingIntegration(
+        orgId,
+        { id: getPostById.integrationId },
+        user
+      );
+    }
+
+    if (status === 'schedule' && browser) {
       const rows = await this.getPostsRecursively(id, false, orgId, true);
-      await this.validateBrowserSchedules(orgId, [
-        {
-          integration: { id: getPostById.integrationId },
-          settings: JSON.parse(getPostById.settings || '{}'),
-          value: rows.map((row) => ({
-            content: row.content,
-            image: JSON.parse(row.image || '[]'),
-          })),
-        },
-      ]);
+      await this.validateBrowserSchedules(
+        orgId,
+        [
+          {
+            integration: { id: getPostById.integrationId },
+            settings: JSON.parse(getPostById.settings || '{}'),
+            value: rows.map((row) => ({
+              content: row.content,
+              image: JSON.parse(row.image || '[]'),
+            })),
+          },
+        ],
+        user
+      );
     }
     const state: State = status === 'draft' ? 'DRAFT' : 'QUEUE';
     const scheduled = await this._postRepository.changeScheduledState(
@@ -1777,7 +1822,8 @@ export class PostsService {
     action: 'schedule' | 'update' = 'schedule',
     republish = false,
     assertScheduleAllowed?: () => Promise<void>,
-    workflowId?: string
+    workflowId?: string,
+    user?: BrowserChannelActor
   ) {
     const getPostById = await this._postRepository.getPostById(id, orgId);
 
@@ -1785,9 +1831,28 @@ export class PostsService {
       throw new NotFoundException('Post not found');
     }
 
-    if (isBrowserChannel(getPostById.integration.providerIdentifier)) {
-      await this.postingIntegration(orgId, { id: getPostById.integrationId });
+    const browser = isBrowserChannel(getPostById.integration.providerIdentifier);
+    const isPublishedCalendarUpdate =
+      action === 'update' &&
+      (getPostById.state === 'PUBLISHED' ||
+        Boolean(workflowId && workflowId !== getPostById.browserWorkflowId));
+    if (browser && !isPublishedCalendarUpdate) {
+      await this.postingIntegration(
+        orgId,
+        { id: getPostById.integrationId },
+        user
+      );
     }
+    const assertBrowserPostingAllowed = async () => {
+      if (browser) {
+        await this.postingIntegration(
+          orgId,
+          { id: getPostById.integrationId },
+          user
+        );
+      }
+      await assertScheduleAllowed?.();
+    };
     // schedule: Set status to QUEUE and change date (reschedule the post)
     // update: Just change the date without changing the status
     const { post: newDate, startWorkflow } = await this._postRepository.changeDate(
@@ -1797,7 +1862,7 @@ export class PostsService {
       getPostById.state === 'DRAFT',
       action,
       republish,
-      assertScheduleAllowed,
+      assertBrowserPostingAllowed,
       workflowId
     );
 

@@ -1,7 +1,10 @@
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import {
   availableBrowserChannel,
+  BrowserChannelActor,
+  officialChannel,
   postableChannel,
+  postableChannelFor,
 } from '../browser-publishing/channel-access';
 import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
 import { HttpException, Injectable } from '@nestjs/common';
@@ -329,7 +332,7 @@ export class IntegrationRepository {
         });
         if (!retired.count) {
           throw new HttpException('The pending channel changed. Please reconnect it.', 409);
-        }
+          }
         await tx.post.updateMany({
           where: { integrationId: id },
           data: { deletedAt: new Date() },
@@ -439,7 +442,7 @@ export class IntegrationRepository {
             { time: 850 - timezone },
             { time: 1140 - timezone },
           ]),
-        }
+          }
       : {};
     const credentialProviders = ['linkedin', 'linkedin-page'].includes(provider)
       ? ['linkedin', 'linkedin-page']
@@ -840,12 +843,21 @@ export class IntegrationRepository {
     });
   }
 
-  async getIntegrationById(org: string, id: string) {
+  // An HTTP caller passes the requesting user, so a browser channel is
+  // only found for the merchant it belongs to. A server-internal caller
+  // (workflow, automation, public API) keeps the plain channel filter.
+  async getIntegrationById(
+    org: string,
+    id: string,
+    actor?: BrowserChannelActor
+  ) {
     return this.decryptTokens(
       await this._integration.model.integration.findFirst({
         include: { browserBinding: { select: { provider: true } } },
         where: {
-          ...postableChannel,
+          ...(actor === undefined
+          ? postableChannel
+          : postableChannelFor(actor)),
           organizationId: org,
           id,
         },
@@ -984,13 +996,31 @@ export class IntegrationRepository {
   // Without the tokens: nothing that lists the channels uses them, and a list
   // that never decrypts can never fail on a token (it is also read while a
   // payment webhook changes a subscription)
-  getIntegrationsList(org: string, discoverBrowser = false) {
+  // A merchant lists only its own browser channels; an invited member or
+  // workspace admin lists only the official channels. An absent actor is a
+  // server-internal caller and keeps every channel.
+  getIntegrationsList(
+    org: string,
+    discoverBrowser = false,
+    actor?: BrowserChannelActor
+  ) {
+    // One definition of "browser channels this actor may use":
+    // postableChannelFor owns the official-channel floor and the per-actor
+    // browser filter, so the listing cannot drift from the post gate. A
+    // server-internal caller keeps the wider browserBindingId: null set.
+    const where: Prisma.IntegrationWhereInput =
+      actor === undefined
+        ? {
+            OR: discoverBrowser
+              ? [{ browserBindingId: null }, availableBrowserChannel]
+              : [{ browserBindingId: null }],
+          }
+        : discoverBrowser
+        ? postableChannelFor(actor)
+        : { OR: [officialChannel] };
     return this._integration.model.integration.findMany({
       where: {
-        OR: [
-          { browserBindingId: null },
-          ...(discoverBrowser ? [availableBrowserChannel] : []),
-        ],
+        OR: where.OR,
         organizationId: org,
         deletedAt: null,
       },

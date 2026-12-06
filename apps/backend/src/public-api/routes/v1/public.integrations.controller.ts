@@ -20,6 +20,8 @@ import { ApiBody, ApiTags, getSchemaPath } from '@nestjs/swagger';
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
 import { GetIncludeDeletedFromRequest } from '@gitroom/nestjs-libraries/user/include.deleted.from.request';
 import { GetOAuthUserIdFromRequest } from '@gitroom/nestjs-libraries/user/oauth.user.id.from.request';
+import { GetOAuthActorFromRequest } from '@gitroom/nestjs-libraries/user/oauth.actor.from.request';
+import type { BrowserChannelActor } from '@gitroom/nestjs-libraries/database/prisma/browser-publishing/channel-access';
 import { Organization } from '@prisma/client';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
 import {
@@ -154,6 +156,7 @@ export class PublicIntegrationsController {
   @CheckPolicies([AuthorizationActions.Create, Sections.POSTS_PER_MONTH])
   async createPost(
     @GetOrgFromRequest() org: Organization,
+    @GetOAuthActorFromRequest() actor: BrowserChannelActor,
     @Body() rawBody: any
   ) {
     Sentry.metrics.count('public_api-request', 1);
@@ -168,7 +171,8 @@ export class PublicIntegrationsController {
           : rawBody?.posts,
       },
       org.id,
-      rawBody?.type === 'draft'
+      rawBody?.type === 'draft',
+      actor
     );
     body.type = rawBody.type;
 
@@ -194,7 +198,8 @@ export class PublicIntegrationsController {
     // readable 400 (see PostValidationExceptionFilter).
     const validation = await this._postsService.validatePosts(
       org.id,
-      body.posts
+      body.posts,
+      actor
     );
 
     const fail = (item: (typeof validation)[number], error: string) => {
@@ -238,7 +243,13 @@ export class PublicIntegrationsController {
       ? (rawBody.creationMethod as 'CLI' | 'API')
       : 'API';
 
-    return this._postsService.createPost(org.id, body, creationMethod);
+    return this._postsService.createPost(
+      org.id,
+      body,
+      creationMethod,
+      false,
+      actor
+    );
   }
 
   @Delete('/posts/:id')
@@ -331,13 +342,15 @@ export class PublicIntegrationsController {
   @Get('/integrations')
   async listIntegration(
     @GetOrgFromRequest() org: Organization,
+    @GetOAuthActorFromRequest() actor: BrowserChannelActor,
     @Query('group') group?: string
   ) {
     Sentry.metrics.count('public_api-request', 1);
     return (
       await this._integrationService.getIntegrationsList(
         org.id,
-        process.env.BROWSER_PUBLISHING_DISCOVERY === 'true'
+        process.env.BROWSER_PUBLISHING_DISCOVERY === 'true',
+        actor
       )
     )
       .filter((integration) => !group || integration.customer?.id === group)
@@ -368,7 +381,8 @@ export class PublicIntegrationsController {
   async getIntegrationUrl(
     @Param('integration') integration: string,
     @Query('refresh') refresh: string,
-    @GetOrgFromRequest() org: Organization
+    @GetOrgFromRequest() org: Organization,
+    @GetOAuthActorFromRequest() actor: BrowserChannelActor
   ) {
     Sentry.metrics.count('public_api-request', 1);
     if (
@@ -408,7 +422,8 @@ export class PublicIntegrationsController {
         // API callers only know the integration id.
         const existing = await this._integrationService.getIntegrationById(
           org.id,
-          refresh
+          refresh,
+          actor
         );
         await ioRedis.set(
           `refresh:${state}`,
@@ -623,12 +638,14 @@ export class PublicIntegrationsController {
   @Get('/integration-settings/:id')
   async getIntegrationSettings(
     @GetOrgFromRequest() org: Organization,
+    @GetOAuthActorFromRequest() actor: BrowserChannelActor,
     @Param('id') id: string
   ) {
     Sentry.metrics.count('public_api-request', 1);
     const loadIntegration = await this._integrationService.getIntegrationById(
       org.id,
-      id
+      id,
+      actor
     );
 
     if (!loadIntegration) {
@@ -679,16 +696,23 @@ export class PublicIntegrationsController {
   @Put('/posts/:id/settings')
   async updatePostSettings(
     @GetOrgFromRequest() org: Organization,
+    @GetOAuthActorFromRequest() actor: BrowserChannelActor,
     @Param('id') id: string,
     @Body() body: UpdatePostSettingsDto
   ) {
     Sentry.metrics.count('public_api-request', 1);
-    return this._postsService.updatePostSettings(org.id, id, body.settings);
+    return this._postsService.updatePostSettings(
+      org.id,
+      id,
+      body.settings,
+      actor
+    );
   }
 
   @Put('/posts/:id/attachments')
   async updatePostAttachments(
     @GetOrgFromRequest() org: Organization,
+    @GetOAuthActorFromRequest() actor: BrowserChannelActor,
     @Param('id') id: string,
     @Body() body: UpdatePostAttachmentsDto
   ) {
@@ -696,7 +720,8 @@ export class PublicIntegrationsController {
     return this._postsService.updatePostAttachments(
       org.id,
       id,
-      body.attachments
+      body.attachments,
+      actor
     );
   }
 
@@ -704,11 +729,17 @@ export class PublicIntegrationsController {
   @CheckBrowserSchedulePolicy('status')
   async changePostStatus(
     @GetOrgFromRequest() org: Organization,
+    @GetOAuthActorFromRequest() actor: BrowserChannelActor,
     @Param('id') id: string,
     @Body() body: ChangePostStatusDto
   ) {
     Sentry.metrics.count('public_api-request', 1);
-    return this._postsService.changePostStatus(org.id, id, body.status);
+    return this._postsService.changePostStatus(
+      org.id,
+      id,
+      body.status,
+      actor
+    );
   }
 
   @Put('/posts/:id/release-id')
@@ -750,13 +781,15 @@ export class PublicIntegrationsController {
   @Post('/integration-trigger/:id')
   async triggerIntegrationTool(
     @GetOrgFromRequest() org: Organization,
+    @GetOAuthActorFromRequest() actor: BrowserChannelActor,
     @Param('id') id: string,
     @Body() body: { methodName: string; data: Record<string, string> }
   ) {
     Sentry.metrics.count('public_api-request', 1);
     const getIntegration = await this._integrationService.getIntegrationById(
       org.id,
-      id
+      id,
+      actor
     );
 
     if (!getIntegration) {

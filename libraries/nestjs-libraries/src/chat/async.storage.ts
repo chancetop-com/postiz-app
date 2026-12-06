@@ -1,10 +1,12 @@
 // context.ts
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { SelfHostedInstance } from '@gitroom/nestjs-libraries/chat/mcp.relay.service';
+import type { BrowserChannelActor } from '@gitroom/nestjs-libraries/database/prisma/browser-publishing/channel-access';
 
 type Ctx = {
   requestId: string;
   auth: any; // replace with your org type if you have it, e.g. Organization
+  actor?: BrowserChannelActor;
   // a self-hosted connection: where its tool calls are relayed to
   relay?: SelfHostedInstance & { id: string };
 };
@@ -21,6 +23,10 @@ export function getContext(): Ctx | undefined {
 
 export function getAuth<T = any>(): T | undefined {
   return als.getStore()?.auth as T | undefined;
+}
+
+export function getActor(): BrowserChannelActor {
+  return als.getStore()?.actor;
 }
 
 export function getRequestId(): string | undefined {

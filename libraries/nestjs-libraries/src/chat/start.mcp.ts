@@ -14,6 +14,10 @@ import { UPLOAD_WIDGET_URI, uploadWidgetHtml } from '@gitroom/nestjs-libraries/c
 import { CLIPPING_WIDGET_URI, clippingWidgetHtml } from '@gitroom/nestjs-libraries/chat/ui/clipping.widget';
 import { UploadFactory } from '@gitroom/nestjs-libraries/upload/upload.factory';
 import { McpRelayService } from '@gitroom/nestjs-libraries/chat/mcp.relay.service';
+import {
+  actorFromActiveMembership,
+  type BrowserChannelActor,
+} from '@gitroom/nestjs-libraries/database/prisma/browser-publishing/channel-access';
 const fixAcceptHeader = (req: Request) => {
   const value = 'application/json, text/event-stream';
   req.headers.accept = value;
@@ -47,6 +51,28 @@ const oauthScopes = [
   'mcp:write',
 ];
 
+export const resolveMcpAuth = async (
+  token: string,
+  oauthService: OAuthService,
+  organizationService: OrganizationService
+): Promise<{ organization: any; actor: BrowserChannelActor } | null> => {
+  if (token.startsWith('pos_')) {
+    const authorization = await oauthService.getOrgByOAuthToken(token);
+    if (!authorization) return null;
+    const membership = await organizationService.getActiveMembership(
+      authorization.userId,
+      authorization.organization.id
+    );
+    return {
+      organization: authorization.organization,
+      actor: actorFromActiveMembership(authorization.user, membership),
+    };
+  }
+  const organization = await organizationService.getOrgByApiKey(token);
+  if (!organization) return null;
+  return { organization, actor: undefined };
+};
+
 export const startMcp = async (app: INestApplication) => {
   const mastraService = app.get(MastraService, { strict: false });
   const organizationService = app.get(OrganizationService, { strict: false });
@@ -54,14 +80,8 @@ export const startMcp = async (app: INestApplication) => {
   const loadToolsService = app.get(LoadToolsService, { strict: false });
   const mcpRelayService = app.get(McpRelayService, { strict: false });
 
-  const resolveAuth = async (token: string) => {
-    if (token.startsWith('pos_')) {
-      const authorization = await oauthService.getOrgByOAuthToken(token);
-      if (!authorization) return null;
-      return authorization.organization;
-    }
-    return organizationService.getOrgByApiKey(token);
-  };
+  const resolveAuth = (token: string) =>
+    resolveMcpAuth(token, oauthService, organizationService);
 
   // psh_ tokens: a self-hosted Postiz this server relays to (McpRelayService)
   const resolveSelfHosted = (token: string) =>
@@ -385,15 +405,22 @@ export const startMcp = async (app: INestApplication) => {
     // a self-hosted connection has no organization here
     const selfHosted = token!.startsWith('psh_');
     const relay = selfHosted ? await resolveSelfHosted(token!) : undefined;
-    const auth = selfHosted ? undefined : await resolveAuth(token!);
-    if (!auth && !(relay && selfHostedServer)) {
+    const resolved = selfHosted ? undefined : await resolveAuth(token!);
+    if (!resolved && !(relay && selfHostedServer)) {
       res.status(401).json({ error: 'invalid_token', error_description: 'Could not resolve organization' });
       return;
     }
 
     endListenStream(req, res);
     fixAcceptHeader(req);
-    await runWithContext({ requestId: token!, auth, relay: relay || undefined }, async () => {
+    await runWithContext(
+      {
+        requestId: token!,
+        auth: resolved?.organization,
+        actor: resolved?.actor,
+        relay: relay || undefined,
+      },
+      async () => {
       await (relay ? selfHostedServer! : mcpServer).startHTTP({
         url: url,
         httpPath: url.pathname,
@@ -430,20 +457,25 @@ export const startMcp = async (app: INestApplication) => {
       return;
     }
 
-    // @ts-ignore
-    req.auth = await resolveAuth(token);
-    // @ts-ignore
-    if (!req.auth) {
+    const resolved = await resolveAuth(token);
+    if (!resolved) {
       res.status(401).send('Invalid API Key or OAuth token');
       return;
     }
+    // @ts-ignore
+    req.auth = resolved.organization;
 
     const url = new URL('/mcp', process.env.NEXT_PUBLIC_BACKEND_URL);
 
     endListenStream(req, res);
     fixAcceptHeader(req);
-    // @ts-ignore
-    await runWithContext({ requestId: token, auth: req.auth }, async () => {
+    await runWithContext(
+      {
+        requestId: token,
+        auth: resolved.organization,
+        actor: resolved.actor,
+      },
+      async () => {
       await server.startHTTP({
         url,
         httpPath: url.pathname,

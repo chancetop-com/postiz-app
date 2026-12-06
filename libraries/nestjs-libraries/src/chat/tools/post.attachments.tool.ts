@@ -3,7 +3,10 @@ import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
 import { Injectable } from '@nestjs/common';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
-import { checkAuth } from '@gitroom/nestjs-libraries/chat/auth.context';
+import {
+  actorFrom,
+  checkAuth,
+} from '@gitroom/nestjs-libraries/chat/auth.context';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import {
   attachment,
@@ -67,7 +70,8 @@ If validation fails, the result contains output.errors describing what to fix; t
             (inputData.attachments || []).map((a: any) => ({
               id: makeId(10),
               ...toMedia(a),
-            }))
+            })),
+            actorFrom(context)
           );
 
           return { output };

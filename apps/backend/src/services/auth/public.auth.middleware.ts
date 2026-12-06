@@ -5,6 +5,7 @@ import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/o
 import { OAuthService } from '@gitroom/nestjs-libraries/database/prisma/oauth/oauth.service';
 import { HttpForbiddenException } from '@gitroom/nestjs-libraries/services/exception.filter';
 import { setSentryUserContext } from '@gitroom/nestjs-libraries/sentry/initialize.sentry';
+import { actorFromActiveMembership } from '@gitroom/nestjs-libraries/database/prisma/browser-publishing/channel-access';
 
 @Injectable()
 export class PublicAuthMiddleware implements NestMiddleware {
@@ -47,7 +48,19 @@ export class PublicAuthMiddleware implements NestMiddleware {
         // The user who approved the OAuth app, so /me can show who is connected
         // @ts-ignore
         req.oauthUserId = authorization.userId;
+        const membership =
+          await this._organizationService.getActiveMembership(
+            authorization.userId,
+            org.id
+          );
+        // @ts-ignore
+        req.oauthActor = actorFromActiveMembership(
+          authorization.user,
+          membership
+        );
       } else {
+        // @ts-ignore
+        req.oauthActor = undefined;
         org = await this._organizationService.getOrgByApiKey(auth);
         if (!org) {
           res

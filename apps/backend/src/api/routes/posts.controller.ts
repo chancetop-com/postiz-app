@@ -201,21 +201,28 @@ export class PostsController {
   @Post('/valid')
   async validatePosts(
     @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
     @Body() rawBody: any
   ) {
-    return this._postsService.validatePosts(org.id, rawBody?.posts || []);
+    return this._postsService.validatePosts(
+      org.id,
+      rawBody?.posts || [],
+      user
+    );
   }
 
   @Post('/')
   @CheckPolicies([AuthorizationActions.Create, Sections.POSTS_PER_MONTH])
   async createPost(
     @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
     @Body() rawBody: any
   ) {
     // Server-side validation — never trust the client to have validated.
     const validation = await this._postsService.validatePosts(
       org.id,
-      rawBody?.posts || []
+      rawBody?.posts || [],
+      user
     );
 
     const fail = (item: (typeof validation)[number], error: string) => {
@@ -252,8 +259,13 @@ export class PostsController {
       }
     }
 
-    const body = await this._postsService.mapTypeToPost(rawBody, org.id);
-    return this._postsService.createPost(org.id, body, 'WEB');
+    const body = await this._postsService.mapTypeToPost(
+      rawBody,
+      org.id,
+      false,
+      user
+    );
+    return this._postsService.createPost(org.id, body, 'WEB', false, user);
   }
 
   @Post('/generator/draft')
@@ -305,6 +317,7 @@ export class PostsController {
   @CheckBrowserSchedulePolicy('date')
   changeDate(
     @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
     @Param('id') id: string,
     @Body('date') date: string,
     // 'update' is the safe default: clients that don't send an action must
@@ -321,7 +334,8 @@ export class PostsController {
       action,
       republish,
       assertScheduleAllowed,
-      workflowId
+      workflowId,
+      user
     );
   }
 

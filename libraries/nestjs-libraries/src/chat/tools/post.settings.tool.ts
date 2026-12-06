@@ -3,7 +3,10 @@ import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
 import { Injectable } from '@nestjs/common';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
-import { checkAuth } from '@gitroom/nestjs-libraries/chat/auth.context';
+import {
+  actorFrom,
+  checkAuth,
+} from '@gitroom/nestjs-libraries/chat/auth.context';
 
 @Injectable()
 export class PostSettingsTool implements AgentToolInterface {
@@ -75,7 +78,8 @@ If validation fails, the result contains output.errors describing what to fix; t
           const output = await this._postsService.updatePostSettings(
             organizationId,
             inputData.id,
-            settings
+            settings,
+            actorFrom(context)
           );
 
           return { output };

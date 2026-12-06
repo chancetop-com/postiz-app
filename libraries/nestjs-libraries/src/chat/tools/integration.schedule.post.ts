@@ -7,7 +7,10 @@ import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/po
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { AllProvidersSettings } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/all.providers.settings';
 import { Integration } from '@prisma/client';
-import { checkAuth } from '@gitroom/nestjs-libraries/chat/auth.context';
+import {
+  actorFrom,
+  checkAuth,
+} from '@gitroom/nestjs-libraries/chat/auth.context';
 import {
   ValidUrlExtension,
   ValidUrlPath,
@@ -57,6 +60,10 @@ export const toMedia = (
         thumbnail: a.thumbnail,
         thumbnailTimestamp: a.thumbnailTimestamp,
       };
+
+// The acting dashboard / OAuth user, when there is one. An org-scoped caller
+// carries only the organization and stays `undefined`, while OAuth callers
+// resolve their workspace membership via `actorFrom` in auth.context.ts.
 
 @Injectable()
 export class IntegrationSchedulePostTool implements AgentToolInterface {
@@ -123,7 +130,7 @@ If validation fails, the result contains output.errors describing what to fix; t
                     content: z
                       .string()
                       .describe(
-                        "The content of the post, HTML, Each line must be wrapped in <p> here is the possible tags: h1, h2, h3, u, strong, li, ul, p (you can't have u and strong together), img (<img src=\"...\">) only when the integration rules say pictures go inside the content, and span only for a mention in the exact format given by a mention tool from the integrationSchema tools"
+                        'The content of the post, HTML, Each line must be wrapped in <p> here is the possible tags: h1, h2, h3, u, strong, li, ul, p (you can\'t have u and strong together), img (<img src="...">) only when the integration rules say pictures go inside the content, and span only for a mention in the exact format given by a mention tool from the integrationSchema tools'
                       ),
                     attachments: z
                       .array(attachment)
@@ -172,6 +179,7 @@ If validation fails, the result contains output.errors describing what to fix; t
       }),
       execute: async (inputData, context) => {
         checkAuth(inputData, context);
+        const actor = actorFrom(context);
         const organizationId = JSON.parse(
           (context?.requestContext as any)?.get('organization') as string
         ).id;
@@ -182,7 +190,8 @@ If validation fails, the result contains output.errors describing what to fix; t
           integrations[platform.integrationId] =
             await this._integrationService.getIntegrationById(
               organizationId,
-              platform.integrationId
+              platform.integrationId,
+              actor
             );
 
           // Same server-side validation as the dashboard / public API
@@ -206,7 +215,8 @@ If validation fails, the result contains output.errors describing what to fix; t
                   image: (p.attachments || []).map(toMedia),
                 })),
               },
-            ]
+            ],
+            actor
           );
 
           if (validation.emptyContent) {
@@ -253,36 +263,45 @@ If validation fails, the result contains output.errors describing what to fix; t
             throw new Error('Integration not found');
           }
 
-          const output = await this._postsService.createPost(organizationId, {
-            date: post.date,
-            type: post.type as 'draft' | 'schedule' | 'now',
-            shortLink: post.shortLink,
-            tags: [],
-            posts: [
-              {
-                integration,
-                group: makeId(10),
-                settings: post.settings.reduce(
-                  (acc: AllProvidersSettings, s: { key: string; value: any }) => ({
-                    ...acc,
-                    [s.key]: s.value,
-                  }),
-                  {
-                    __type: integration.providerIdentifier,
-                  } as AllProvidersSettings
-                ),
-                value: post.postsAndComments.map((p: any) => ({
-                  content: p.content,
-                  id: makeId(10),
-                  delay: 0,
-                  image: p.attachments.map((a: any) => ({
+          const output = await this._postsService.createPost(
+            organizationId,
+            {
+              date: post.date,
+              type: post.type as 'draft' | 'schedule' | 'now',
+              shortLink: post.shortLink,
+              tags: [],
+              posts: [
+                {
+                  integration,
+                  group: makeId(10),
+                  settings: post.settings.reduce(
+                    (
+                      acc: AllProvidersSettings,
+                      s: { key: string; value: any }
+                    ) => ({
+                      ...acc,
+                      [s.key]: s.value,
+                    }),
+                    {
+                      __type: integration.providerIdentifier,
+                    } as AllProvidersSettings
+                  ),
+                  value: post.postsAndComments.map((p: any) => ({
+                    content: p.content,
                     id: makeId(10),
-                    ...toMedia(a),
+                    delay: 0,
+                    image: p.attachments.map((a: any) => ({
+                      id: makeId(10),
+                      ...toMedia(a),
+                    })),
                   })),
-                })),
-              },
-            ],
-          }, 'MCP');
+                },
+              ],
+            },
+            'MCP',
+            false,
+            actor
+          );
           // Same public preview page the calendar "Preview Post" button opens.
           finalOutput.push(
             ...output.map((p) => ({

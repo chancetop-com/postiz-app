@@ -60,8 +60,12 @@ import { WalletProvider } from '@gitroom/backend/services/auth/providers/wallet.
 import { OauthProvider } from '@gitroom/backend/services/auth/providers/oauth.provider';
 import { SsoService } from '@gitroom/backend/services/auth/sso.service';
 import { StripeController } from '@gitroom/backend/api/routes/stripe.controller';
+import { AdminMerchantsController } from '@gitroom/backend/api/routes/admin-merchants.controller';
 
-const authenticatedController = [
+// Every controller that needs the dashboard session. Exported so the wiring
+// itself is testable: a controller missing from this list is not mounted at
+// all, and gets no auth middleware in front of it.
+export const authenticatedController = [
   UsersController,
   AnalyticsController,
   IntegrationsController,
@@ -85,6 +89,9 @@ const authenticatedController = [
   AdminController,
   BrowserPublishingController,
   BrowserReviewController,
+ // Registered beside the browser publishing controller: the merchant catalog
+ // reads and writes the same bindings, so it needs the same session auth.
+ AdminMerchantsController,
 ];
 @Module({
   imports: [UploadModule],
