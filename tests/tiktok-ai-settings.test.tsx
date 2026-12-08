@@ -221,4 +221,13 @@ describe('TikTok settings — Business location', () => {
 
     expect(screen.queryByText('Location')).toBeNull();
   });
+
+  it('keeps TikTok Business Location search-only without manual Location ID entry', () => {
+    renderSettings({ identifier: 'tiktok-business' });
+
+    fireEvent.click(screen.getByText('Add location'));
+
+    expect(screen.getByPlaceholderText('Search location')).toBeTruthy();
+    expect(screen.queryByText('Enter Location ID')).toBeNull();
+  });
 });

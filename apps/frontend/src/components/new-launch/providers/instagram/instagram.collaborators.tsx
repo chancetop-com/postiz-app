@@ -14,6 +14,7 @@ import { InstagramDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-set
 import { InstagramCollaboratorsTags } from '@gitroom/frontend/components/new-launch/providers/instagram/instagram.tags';
 import { InstagramAudioSelector } from '@gitroom/frontend/components/new-launch/providers/instagram/instagram.audio';
 import { LocationSelector } from '@gitroom/frontend/components/new-launch/providers/location.selector';
+import { InstagramManualLocation } from '@gitroom/frontend/components/new-launch/providers/instagram/instagram.manual.location';
 import { useIntegration } from '@gitroom/frontend/components/launches/helpers/use.integration';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { InstagramPreview } from '@gitroom/frontend/components/new-launch/providers/instagram/instagram.preview';
@@ -76,6 +77,18 @@ const InstagramCollaborators: FC<{
           <LocationSelector
             label={t('tiktok_location_label', 'Location')}
             value={location}
+            manualEntry={{
+              tabLabel: t(
+                'instagram_location_mode_manual_id',
+                'Enter Location ID'
+              ),
+              renderForm: ({ onSelect, onCancel }) => (
+                <InstagramManualLocation
+                  onSelect={onSelect}
+                  onCancel={onCancel}
+                />
+              ),
+            }}
             {...register('location')}
           />
         </div>

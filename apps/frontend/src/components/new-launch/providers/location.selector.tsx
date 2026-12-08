@@ -1,20 +1,35 @@
 'use client';
 
-import { FC, useState } from 'react';
+import { FC, ReactNode, useState } from 'react';
+import clsx from 'clsx';
 import useSWR from 'swr';
 import { useDebounce } from 'use-debounce';
 import { useIntegration } from '@gitroom/frontend/components/launches/helpers/use.integration';
 import { useCustomProviderFunction } from '@gitroom/frontend/components/launches/helpers/use.custom.provider.function';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 
-// Search-only location picker shared by TikTok Business and Instagram
-// (Facebook Login): 500 ms debounce, Loading / No location found, a result
-// list, and a selected card with an X to remove it. The provider binds it to a
-// settings key and decides whether the control is visible.
+// Location picker shared by TikTok Business and Instagram (Facebook Login).
+// An optional `manualEntry` slot enables a manual/search mode switcher
+// (defaulting to manual mode) without embedding provider-specific logic.
 export interface SelectedLocation {
   id: string;
   name: string;
   address?: string;
+}
+
+/** Manual location selection with an optional display-only subtitle. */
+export interface ManualLocationSelection {
+  location: SelectedLocation;
+  subtitle?: string;
+}
+
+/** Provider-specific manual Location ID form slot passed into LocationSelector. */
+export interface ManualLocationEntry {
+  tabLabel: string;
+  renderForm: (actions: {
+    onSelect: (selection: ManualLocationSelection) => void;
+    onCancel: () => void;
+  }) => ReactNode;
 }
 
 const useLocationSearch = (query: string) => {
@@ -37,6 +52,7 @@ export const LocationSelector: FC<{
   name: string;
   label: string;
   value?: SelectedLocation;
+  manualEntry?: ManualLocationEntry;
   onChange: (event: {
     target: {
       value: SelectedLocation | undefined;
@@ -44,16 +60,65 @@ export const LocationSelector: FC<{
     };
   }) => void;
 }> = (props) => {
-  const { onChange, name, label, value } = props;
+  const { onChange, name, label, value, manualEntry } = props;
   const t = useT();
+  const defaultMode: 'search' | 'manual' = manualEntry ? 'manual' : 'search';
   const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<'search' | 'manual'>(defaultMode);
   const [query, setQuery] = useState('');
-  const { results, loading } = useLocationSearch(open && !value?.id ? query : '');
+  const [manualSubtitle, setManualSubtitle] = useState<{
+    locationId: string;
+    text: string;
+  } | null>(null);
+  const isManualMode = Boolean(manualEntry) && mode === 'manual';
 
-  const selectLocation = (location?: SelectedLocation) => {
+  const { results, loading } = useLocationSearch(
+    open && !isManualMode && !value?.id ? query : ''
+  );
+
+  const closePanel = () => {
     setOpen(false);
+    setMode(defaultMode);
+  };
+
+  const applyLocation = (location?: SelectedLocation) => {
+    closePanel();
     onChange({ target: { name, value: location } });
   };
+
+  const selectSearchLocation = (location: SelectedLocation) => {
+    setManualSubtitle(null);
+    applyLocation(location);
+  };
+
+  const selectManualLocation = ({
+    location,
+    subtitle,
+  }: ManualLocationSelection) => {
+    setManualSubtitle(
+      subtitle ? { locationId: location.id, text: subtitle } : null
+    );
+    applyLocation(location);
+  };
+
+  const clearLocation = () => {
+    setManualSubtitle(null);
+    applyLocation(undefined);
+  };
+
+  const selectedSubtitle =
+    value?.address ||
+    (value?.id && manualSubtitle?.locationId === value.id
+      ? manualSubtitle.text
+      : undefined);
+
+  const modeButtonClass = (active: boolean) =>
+    clsx(
+      'h-[32px] px-[12px] rounded-[6px] border text-[12px] cursor-pointer transition-colors',
+      active
+        ? 'bg-boxFocused text-textItemFocused border-newTableBorder font-[500]'
+        : 'bg-newBgColorInner text-textItemBlur border-newTableBorder hover:bg-boxHover'
+    );
 
   return (
     <div className="flex flex-col gap-[6px]">
@@ -62,13 +127,13 @@ export const LocationSelector: FC<{
         <div className="flex items-center gap-[12px] bg-newBgColorInner border-newTableBorder border rounded-[8px] p-[12px]">
           <div className="flex-1 flex flex-col">
             <div className="text-[14px]">{value.name}</div>
-            {!!value.address && (
-              <div className="text-[12px] opacity-70">{value.address}</div>
+            {selectedSubtitle && (
+              <div className="text-[12px] opacity-70">{selectedSubtitle}</div>
             )}
           </div>
           <div
             className="cursor-pointer text-[14px] opacity-70 hover:opacity-100"
-            onClick={() => selectLocation(undefined)}
+            onClick={clearLocation}
           >
             X
           </div>
@@ -84,49 +149,81 @@ export const LocationSelector: FC<{
         </div>
       ) : (
         <div className="flex flex-col gap-[6px]">
-          <div className="flex gap-[6px]">
-            <div className="flex-1 h-[42px] bg-newBgColorInner border-newTableBorder border rounded-[8px] flex items-center">
-              <input
-                className="h-full w-full bg-transparent outline-none px-[16px] text-[14px] text-textColor placeholder-textColor"
-                placeholder={t('tiktok_search_location', 'Search location')}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
+          {manualEntry && (
+            <div className="flex gap-[6px]">
+              <button
+                type="button"
+                aria-pressed={isManualMode}
+                className={modeButtonClass(isManualMode)}
+                onClick={() => setMode('manual')}
+              >
+                {manualEntry.tabLabel}
+              </button>
+              <button
+                type="button"
+                aria-pressed={!isManualMode}
+                className={modeButtonClass(!isManualMode)}
+                onClick={() => setMode('search')}
+              >
+                {t('location_mode_search', 'Search')}
+              </button>
             </div>
-            <div
-              className="h-[42px] px-[16px] flex items-center cursor-pointer bg-newBgColorInner border-newTableBorder border rounded-[8px] text-[14px]"
-              onClick={() => setOpen(false)}
-            >
-              {t('cancel', 'Cancel')}
-            </div>
-          </div>
-          {!!query && (
-            <div className="max-h-[250px] overflow-y-auto flex flex-col bg-newBgColorInner border-newTableBorder border rounded-[8px]">
-              {loading ? (
-                <div className="p-[12px] text-[14px] opacity-70">
-                  {t('loading', 'Loading...')}
+          )}
+
+          {!isManualMode ? (
+            <>
+              <div className="flex gap-[6px]">
+                <div className="flex-1 h-[42px] bg-newBgColorInner border-newTableBorder border rounded-[8px] flex items-center">
+                  <input
+                    className="h-full w-full bg-transparent outline-none px-[16px] text-[14px] text-textColor placeholder-textColor"
+                    placeholder={t('tiktok_search_location', 'Search location')}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
                 </div>
-              ) : !results.length ? (
-                <div className="p-[12px] text-[14px] opacity-70">
-                  {t('tiktok_no_location_found', 'No location found')}
-                </div>
-              ) : (
-                results.map((location) => (
-                  <div
-                    key={location.id}
-                    className="flex flex-col p-[8px] hover:bg-newTableBorder cursor-pointer"
-                    onClick={() => selectLocation(location)}
-                  >
-                    <div className="text-[14px]">{location.name}</div>
-                    {!!location.address && (
-                      <div className="text-[12px] opacity-70">
-                        {location.address}
+                <button
+                  type="button"
+                  className="h-[42px] px-[16px] flex items-center cursor-pointer bg-newBgColorInner border-newTableBorder border rounded-[8px] text-[14px]"
+                  onClick={closePanel}
+                >
+                  {t('cancel', 'Cancel')}
+                </button>
+              </div>
+              {!!query && (
+                <div className="max-h-[250px] overflow-y-auto flex flex-col bg-newBgColorInner border-newTableBorder border rounded-[8px]">
+                  {loading ? (
+                    <div className="p-[12px] text-[14px] opacity-70">
+                      {t('loading', 'Loading...')}
+                    </div>
+                  ) : !results.length ? (
+                    <div className="p-[12px] text-[14px] opacity-70">
+                      {t('tiktok_no_location_found', 'No location found')}
+                    </div>
+                  ) : (
+                    results.map((location) => (
+                      <div
+                        key={location.id}
+                        className="flex flex-col p-[8px] hover:bg-newTableBorder cursor-pointer"
+                        onClick={() => selectSearchLocation(location)}
+                      >
+                        <div className="text-[14px]">{location.name}</div>
+                        {!!location.address && (
+                          <div className="text-[12px] opacity-70">
+                            {location.address}
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                ))
+                    ))
+                  )}
+                </div>
               )}
-            </div>
+            </>
+          ) : (
+            manualEntry &&
+            manualEntry.renderForm({
+              onSelect: selectManualLocation,
+              onCancel: closePanel,
+            })
           )}
         </div>
       )}

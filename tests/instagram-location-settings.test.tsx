@@ -16,9 +16,10 @@ import { SWRConfig } from 'swr';
 /**
  * Ticket 12: one Location control in the Instagram settings.
  *
- * It is search-only, visible for Facebook Login (instagram), absent for
- * Instagram Standalone, and hidden (but mounted, with its value kept) on a
- * Story. The assertion reads the real form value, not component state.
+ * Instagram (Facebook Login) displays the Enter Location ID / Search mode
+ * switcher, opens in manual Facebook Page ID mode by default, and lets users
+ * switch to location search. It is absent for Instagram Standalone, and hidden
+ * (but mounted, with its value kept) on a Story.
  */
 
 vi.mock('@gitroom/react/translation/get.transation.service.client', () => ({
@@ -95,6 +96,18 @@ const renderSettings = (
 };
 
 const hiddenLocation = () => screen.getByText('Location').closest('.invisible');
+const openLocationPicker = () =>
+  fireEvent.click(screen.getByText('Add location'));
+const openLocationSearch = () => {
+  openLocationPicker();
+  fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+};
+const pageIdInput = () =>
+  screen.getByPlaceholderText(
+    'Facebook Page ID (e.g. 102938475610293)'
+  ) as HTMLInputElement;
+const displayNameInput = () =>
+  screen.getByPlaceholderText('Display name (optional)') as HTMLInputElement;
 
 const savedPlace = {
   id: '102938475610293',
@@ -128,6 +141,67 @@ afterEach(() => {
 });
 
 describe('Instagram Location setting', () => {
+  it('stores the location picked from the search results', async () => {
+    const settings = renderSettings({ post_type: 'post' });
+
+    openLocationSearch();
+    fireEvent.change(screen.getByPlaceholderText('Search location'), {
+      target: { value: 'coffee' },
+    });
+
+    await waitFor(
+      () => expect(screen.getByText('Coffee Corner')).toBeTruthy(),
+      { timeout: 3000 }
+    );
+
+    fireEvent.click(screen.getByText('Coffee Corner'));
+
+    expect(settings.form().getValues('location')).toEqual({
+      id: 'page-1',
+      name: 'Coffee Corner',
+      address: '2 Side St',
+    });
+  });
+
+  it('does not show a manual ID subtitle for a searched location without an address', async () => {
+    const settings = renderSettings({ post_type: 'post' });
+    settings.changeChannel();
+
+    openLocationSearch();
+    fireEvent.change(screen.getByPlaceholderText('Search location'), {
+      target: { value: 'coffee' },
+    });
+
+    await waitFor(
+      () => expect(screen.getByText('Second Cafe')).toBeTruthy(),
+      { timeout: 3000 }
+    );
+
+    fireEvent.click(screen.getByText('Second Cafe'));
+
+    expect(settings.form().getValues('location')).toEqual({
+      id: 'page-2',
+      name: 'Second Cafe',
+    });
+    expect(screen.getByText('Second Cafe')).toBeTruthy();
+    expect(screen.queryByText(/ID:/)).toBeNull();
+    expect(screen.queryByText('Facebook Page ID')).toBeNull();
+  });
+
+  it('refreshes the same search when the active channel changes', async () => {
+    const settings = renderSettings({ post_type: 'post' });
+    openLocationSearch();
+    fireEvent.change(screen.getByPlaceholderText('Search location'), {
+      target: { value: 'coffee' },
+    });
+    await screen.findByText('Coffee Corner');
+
+    settings.changeChannel();
+
+    await screen.findByText('Second Cafe');
+    expect(screen.queryByText('Coffee Corner')).toBeNull();
+  });
+
   it('renders a location loaded after mount from the form value', async () => {
     const settings = renderSettings({ post_type: 'post' });
 
@@ -139,6 +213,28 @@ describe('Instagram Location setting', () => {
 
     await waitFor(() => expect(screen.getByText('Test Place')).toBeTruthy());
     expect(screen.getByText('1 Main St, Springfield, IL, USA')).toBeTruthy();
+  });
+
+  it('shows No location found without extra buttons when the search fails', async () => {
+    request.mockRejectedValue(new TypeError('Failed to fetch'));
+    renderSettings({ post_type: 'post' });
+
+    openLocationSearch();
+    fireEvent.change(screen.getByPlaceholderText('Search location'), {
+      target: { value: 'coffee' },
+    });
+
+    await waitFor(
+      () => expect(screen.getByText('No location found')).toBeTruthy(),
+      { timeout: 3000 }
+    );
+    expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Enter Location ID' })
+    ).toBeTruthy();
+    expect(screen.queryByText('Enter Location ID manually')).toBeNull();
+    expect(screen.queryByText(/Use as Location ID/)).toBeNull();
+    expect(request).toHaveBeenCalledOnce();
   });
 
   it('does not render the Location control for Instagram Standalone', () => {
@@ -166,55 +262,201 @@ describe('Instagram Location setting', () => {
     expect(settings.form().getValues('location')).toEqual(savedPlace);
   });
 
-  it('stores the location picked from the search results', async () => {
+  it('opens in manual Facebook Page ID mode by default with Enter Location ID first and the ID guide', () => {
     const settings = renderSettings({ post_type: 'post' });
 
-    fireEvent.click(screen.getByText('Add location'));
-    fireEvent.change(screen.getByPlaceholderText('Search location'), {
-      target: { value: 'coffee' },
+    openLocationPicker();
+
+    const manualTab = screen.getByRole('button', {
+      name: 'Enter Location ID',
     });
+    const searchTab = screen.getByRole('button', { name: 'Search' });
+    expect(
+      Boolean(
+        manualTab.compareDocumentPosition(searchTab) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      )
+    ).toBe(true);
+    expect(manualTab.getAttribute('aria-pressed')).toBe('true');
+    expect(searchTab.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.queryByPlaceholderText('Search location')).toBeNull();
 
-    await waitFor(
-      () => expect(screen.getByText('Coffee Corner')).toBeTruthy(),
-      { timeout: 3000 }
+    expect(screen.getByText('How to find a Facebook Page ID')).toBeTruthy();
+    const adLibraryLink = screen.getByRole('link', {
+      name: 'Open Meta Ad Library ↗',
+    });
+    expect(adLibraryLink.getAttribute('href')).toBe(
+      'https://www.facebook.com/ads/library/'
     );
+    expect(adLibraryLink.getAttribute('target')).toBe('_blank');
+    expect(adLibraryLink.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(screen.getByText(/physical address/i)).toBeTruthy();
+    expect(screen.getByText(/view_all_page_id=/)).toBeTruthy();
+    expect(
+      screen.getByText(/Meta Business Suite → Settings → Accounts → Pages/)
+    ).toBeTruthy();
 
-    fireEvent.click(screen.getByText('Coffee Corner'));
+    const idInput = pageIdInput();
+    const nameInput = displayNameInput();
+    const applyButton = screen.getByRole('button', { name: 'Apply' });
+
+    expect((applyButton as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.change(idInput, { target: { value: '   ' } });
+    expect((applyButton as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.change(idInput, { target: { value: ' 102938475610293 ' } });
+    expect((applyButton as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.change(nameInput, { target: { value: ' Flagship Store ' } });
+    fireEvent.click(applyButton);
+
+    expect(request).not.toHaveBeenCalled();
+    expect(settings.form().getValues('location')).toEqual({
+      id: '102938475610293',
+      name: 'Flagship Store',
+    });
+    expect(screen.getByText('Flagship Store')).toBeTruthy();
+    expect(screen.getByText('ID: 102938475610293')).toBeTruthy();
+  });
+
+  it('applies a manual Facebook Page ID on Enter and shows Facebook Page ID subtitle when name is omitted', () => {
+    const settings = renderSettings({ post_type: 'post' });
+
+    openLocationPicker();
+
+    const idInput = pageIdInput();
+    fireEvent.change(idInput, { target: { value: '1234567890' } });
+    fireEvent.keyDown(idInput, { key: 'Enter', code: 'Enter' });
 
     expect(settings.form().getValues('location')).toEqual({
-      id: 'page-1',
-      name: 'Coffee Corner',
-      address: '2 Side St',
+      id: '1234567890',
+      name: '1234567890',
     });
+    expect(screen.getByText('1234567890')).toBeTruthy();
+    expect(screen.getByText('Facebook Page ID')).toBeTruthy();
   });
 
-  it('refreshes the same search when the active channel changes', async () => {
+  it('shows ID subtitle even when explicit display name matches the Page ID', () => {
     const settings = renderSettings({ post_type: 'post' });
-    fireEvent.click(screen.getByText('Add location'));
-    fireEvent.change(screen.getByPlaceholderText('Search location'), {
-      target: { value: 'coffee' },
+
+    openLocationPicker();
+    fireEvent.change(pageIdInput(), { target: { value: '1234567890' } });
+    fireEvent.change(displayNameInput(), { target: { value: '1234567890' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    expect(settings.form().getValues('location')).toEqual({
+      id: '1234567890',
+      name: '1234567890',
     });
-    await screen.findByText('Coffee Corner');
-
-    settings.changeChannel();
-
-    await screen.findByText('Second Cafe');
-    expect(screen.queryByText('Coffee Corner')).toBeNull();
+    expect(screen.getByText('ID: 1234567890')).toBeTruthy();
+    expect(screen.queryByText('Facebook Page ID')).toBeNull();
   });
 
-  it('shows No location found when the search fails', async () => {
-    request.mockRejectedValue(new TypeError('Failed to fetch'));
+  it('submits manual Location ID when pressing Enter in the display name input', () => {
+    const settings = renderSettings({ post_type: 'post' });
+
+    openLocationPicker();
+    fireEvent.change(pageIdInput(), { target: { value: '153817204635459' } });
+    const nameInput = displayNameInput();
+    fireEvent.change(nameInput, {
+      target: { value: 'Empire State Building' },
+    });
+    fireEvent.keyDown(nameInput, { key: 'Enter', code: 'Enter' });
+
+    expect(settings.form().getValues('location')).toEqual({
+      id: '153817204635459',
+      name: 'Empire State Building',
+    });
+    expect(screen.getByText('Empire State Building')).toBeTruthy();
+    expect(screen.getByText('ID: 153817204635459')).toBeTruthy();
+  });
+
+  it('rejects non-numeric manual Location IDs with inline validation and blocks Enter submit', () => {
+    const settings = renderSettings({ post_type: 'post' });
+
+    openLocationPicker();
+
+    const idInput = pageIdInput();
+    const applyButton = screen.getByRole('button', {
+      name: 'Apply',
+    }) as HTMLButtonElement;
+
+    fireEvent.change(idInput, {
+      target: { value: 'https://facebook.com/place' },
+    });
+
+    expect(applyButton.disabled).toBe(true);
+    expect(
+      screen.getByText(
+        'Location ID must contain digits only (e.g. 102938475610293).'
+      )
+    ).toBeTruthy();
+
+    fireEvent.keyDown(idInput, { key: 'Enter', code: 'Enter' });
+    expect(settings.form().getValues('location')).toBeUndefined();
+  });
+
+  it('ignores Enter while composing with an IME or when Safari fires keyCode 229', () => {
+    const settings = renderSettings({ post_type: 'post' });
+
+    openLocationPicker();
+    const idInput = pageIdInput();
+    fireEvent.change(idInput, { target: { value: '153817204635459' } });
+
+    fireEvent.keyDown(idInput, {
+      key: 'Enter',
+      code: 'Enter',
+      isComposing: true,
+    });
+    expect(settings.form().getValues('location')).toBeUndefined();
+
+    const nameInput = displayNameInput();
+    fireEvent.change(nameInput, {
+      target: { value: 'Empire State Building' },
+    });
+    fireEvent.keyDown(nameInput, {
+      key: 'Enter',
+      code: 'Enter',
+      keyCode: 229,
+    });
+    expect(settings.form().getValues('location')).toBeUndefined();
+
+    fireEvent.keyDown(nameInput, { key: 'Enter', code: 'Enter' });
+    expect(settings.form().getValues('location')).toEqual({
+      id: '153817204635459',
+      name: 'Empire State Building',
+    });
+  });
+
+  it('resets manual inputs on Cancel and returns to default manual mode after cancelling search', async () => {
     renderSettings({ post_type: 'post' });
 
-    fireEvent.click(screen.getByText('Add location'));
+    openLocationPicker();
+    fireEvent.change(pageIdInput(), { target: { value: '153817204635459' } });
+    fireEvent.change(displayNameInput(), { target: { value: 'Temp Place' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    openLocationPicker();
+    expect(pageIdInput().value).toBe('');
+    expect(displayNameInput().value).toBe('');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
     fireEvent.change(screen.getByPlaceholderText('Search location'), {
       target: { value: 'coffee' },
     });
 
-    await waitFor(
-      () => expect(screen.getByText('No location found')).toBeTruthy(),
-      { timeout: 3000 }
-    );
+    await screen.findByText('Coffee Corner');
+    expect(request).toHaveBeenCalledOnce();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    openLocationPicker();
+
+    expect(
+      screen
+        .getByRole('button', { name: 'Enter Location ID' })
+        .getAttribute('aria-pressed')
+    ).toBe('true');
     expect(request).toHaveBeenCalledOnce();
   });
 });
