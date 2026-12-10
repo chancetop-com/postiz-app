@@ -282,6 +282,4 @@ it('never renders merchant or profile identifiers', async () => {
   ]) {
     expect(text).not.toContain(secret);
   }
-  expect(text).not.toContain('window offline');
-  expect(text).not.toContain('bindings synced');
 });

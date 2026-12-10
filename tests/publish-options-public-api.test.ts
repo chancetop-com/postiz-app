@@ -1,5 +1,13 @@
 import 'reflect-metadata';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PublicIntegrationsController } from '@gitroom/backend/public-api/routes/v1/public.integrations.controller';
@@ -40,7 +48,7 @@ let postsService: PostsService;
 let integrationManager: IntegrationManager;
 
 beforeAll(async () => {
-  const module = await Test.createTestingModule({
+  const testingModule = await Test.createTestingModule({
     controllers: [PublicIntegrationsController],
     providers: [
       PostsService,
@@ -63,11 +71,11 @@ beforeAll(async () => {
   })
     .useMocker(() => ({}))
     .compile();
-  const posts = module.get(PostsService);
+  const posts = testingModule.get(PostsService);
   postsService = posts;
-  integrationManager = module.get(IntegrationManager);
+  integrationManager = testingModule.get(IntegrationManager);
   vi.spyOn(posts, 'createPost').mockImplementation(persistPost);
-  app = module.createNestApplication({ logger: false });
+  app = testingModule.createNestApplication({ logger: false });
   app.use((req, _res, next) => {
     req.org = { id: 'org' };
     next();
@@ -122,14 +130,38 @@ const create = (
     }),
   });
 
+const updateDraft = (
+  provider: string,
+  settings: Record<string, unknown>,
+  storedSettings: Record<string, unknown> = {}
+) => {
+  getPost.mockResolvedValueOnce({
+    id: 'draft-1',
+    state: 'DRAFT',
+    integration: { id: provider, providerIdentifier: provider },
+    publishDate: new Date('2026-12-01T12:00:00Z'),
+    content: 'Unfinished caption',
+    image: '[]',
+    settings: JSON.stringify(storedSettings),
+  });
+  return fetch(url + '/public/v1/posts/draft-1/settings', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ settings }),
+  });
+};
+
 it.each(['avif', 'bmp', 'tif', 'tiff'])(
   'accepts a scheduled image with the library extension .%s',
   async (extension) => {
     const path =
-      'https://fbrdevstorage.blob.core.windows.net/postiz/dev/org/photo.' + extension;
+      'https://fbrdevstorage.blob.core.windows.net/postiz/dev/org/photo.' +
+      extension;
     const response = await create('instagram', {}, undefined, path);
     expect(response.status).toBe(201);
-    expect(persistPost.mock.calls[0][1].posts[0].value[0].image[0].path).toBe(path);
+    expect(persistPost.mock.calls[0][1].posts[0].value[0].image[0].path).toBe(
+      path
+    );
   }
 );
 
@@ -143,7 +175,8 @@ describe.each([
     const response = await create(provider, { made_with_ai: flag });
     expect(response.status).toBe(201);
     expect(persistPost.mock.calls[0][1].posts[0].settings).toHaveProperty(
-      'made_with_ai', flag
+      'made_with_ai',
+      flag
     );
   });
   it.each(['false', 'true', 1, null])(
@@ -163,16 +196,48 @@ describe.each([
       is_ai_generated: true,
     });
     expect(response.status).toBe(201);
-    expect(persistPost.mock.calls[0][1].posts[0].settings).not.toHaveProperty('video_made_with_ai');
+    expect(persistPost.mock.calls[0][1].posts[0].settings).not.toHaveProperty(
+      'video_made_with_ai'
+    );
     expect(persistPost.mock.calls[0][1].posts[0].settings).not.toHaveProperty(
       'made_with_ai'
     );
   });
 });
 
-describe.each(['instagram', 'instagram-standalone'])('%s location ID', (provider) => {
+describe.each(['instagram', 'instagram-standalone'])(
+  '%s location ID',
+  (provider) => {
+    it('rejects a JSON number before creating the post', async () => {
+      const response = await create(provider, {
+        location: { id: 12345, name: 'Coffee Corner' },
+      });
+
+      expect(response.status).toBe(400);
+      expect((await response.json()).message).toContainEqual(
+        expect.stringContaining('location.id must be a string')
+      );
+      expect(persistPost).not.toHaveBeenCalled();
+    });
+
+    it('preserves every digit of a string ID beyond the safe integer range', async () => {
+      const id = '9007199254740993';
+      const response = await create(provider, {
+        location: { id, name: 'Coffee Corner' },
+      });
+
+      expect(response.status).toBe(201);
+      expect(persistPost.mock.calls[0][1].posts[0].settings).toHaveProperty(
+        'location.id',
+        id
+      );
+    });
+  }
+);
+
+describe('facebook location ID', () => {
   it('rejects a JSON number before creating the post', async () => {
-    const response = await create(provider, {
+    const response = await create('facebook', {
       location: { id: 12345, name: 'Coffee Corner' },
     });
 
@@ -183,41 +248,242 @@ describe.each(['instagram', 'instagram-standalone'])('%s location ID', (provider
     expect(persistPost).not.toHaveBeenCalled();
   });
 
-  it('preserves every digit of a string ID beyond the safe integer range', async () => {
-    const id = '9007199254740993';
-    const response = await create(provider, {
-      location: { id, name: 'Coffee Corner' },
-    });
+  it('preserves every digit of a string ID and its display metadata', async () => {
+    const location = {
+      id: '9007199254740993',
+      name: 'Coffee Corner',
+      address: '1 Main St, Springfield, IL, USA',
+    };
+    const response = await create('facebook', { location });
 
     expect(response.status).toBe(201);
     expect(persistPost.mock.calls[0][1].posts[0].settings).toHaveProperty(
-      'location.id', id
+      'location',
+      location
+    );
+  });
+
+  it('rejects a non-numeric Page ID like the collaborator contract', async () => {
+    const response = await create('facebook', {
+      location: { id: 'facebook.com/place', name: 'Coffee Corner' },
+    });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).message).toContainEqual(
+      expect.stringContaining('numeric Facebook Page ID')
+    );
+    expect(persistPost).not.toHaveBeenCalled();
+  });
+
+  it('accepts a post without a location', async () => {
+    const response = await create('facebook', {});
+    expect(response.status).toBe(201);
+    expect(persistPost.mock.calls[0][1].posts[0].settings).not.toHaveProperty(
+      'location'
     );
   });
 });
 
-describe('updating Instagram draft settings', () => {
-  const updateDraft = (
-    provider: string,
-    settings: Record<string, unknown>,
-    storedSettings: Record<string, unknown> = {}
-  ) => {
-    getPost.mockResolvedValueOnce({
-      id: 'draft-1',
-      state: 'DRAFT',
-      integration: { id: provider, providerIdentifier: provider },
-      publishDate: new Date('2026-12-01T12:00:00Z'),
-      content: 'Unfinished caption',
-      image: '[]',
-      settings: JSON.stringify(storedSettings),
-    });
-    return fetch(url + '/public/v1/posts/draft-1/settings', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ settings }),
-    });
-  };
+describe('facebook made_with_ai', () => {
+  it.each([true, false])('preserves the JSON boolean %s', async (flag) => {
+    const response = await create('facebook', { made_with_ai: flag });
+    expect(response.status).toBe(201);
+    expect(persistPost.mock.calls[0][1].posts[0].settings).toHaveProperty(
+      'made_with_ai',
+      flag
+    );
+  });
 
+  it.each(['false', 'true', 1, null])(
+    'rejects the non-boolean %j instead of coercing it',
+    async (flag) => {
+      const response = await create('facebook', { made_with_ai: flag });
+      expect(response.status).toBe(400);
+      expect((await response.json()).message).toContainEqual(
+        expect.stringContaining('made_with_ai')
+      );
+      expect(persistPost).not.toHaveBeenCalled();
+    }
+  );
+});
+
+describe('facebook publication type', () => {
+  it.each(['post', 'video', 'story', 'reel'])(
+    'accepts the %s type and persists the selection',
+    async (postType) => {
+      const response = await create('facebook', { post_type: postType });
+      expect(response.status).toBe(201);
+      expect(persistPost.mock.calls[0][1].posts[0].settings).toHaveProperty(
+        'post_type',
+        postType
+      );
+    }
+  );
+
+  it('rejects a type outside the Facebook contract', async () => {
+    const response = await create('facebook', { post_type: 'reels' });
+    expect(response.status).toBe(400);
+    expect((await response.json()).message).toContainEqual(
+      expect.stringContaining('post_type')
+    );
+    expect(persistPost).not.toHaveBeenCalled();
+  });
+});
+
+describe('updating Facebook draft settings', () => {
+  it('rejects a numeric location ID before saving the draft', async () => {
+    const response = await updateDraft('facebook', {
+      location: { id: 12345, name: 'Coffee Corner' },
+    });
+    expect(response.status).toBe(400);
+    expect((await response.json()).message).toContain(
+      'location.id must be a string'
+    );
+    expect(updateUnpublishedPost).not.toHaveBeenCalled();
+  });
+
+  it('round-trips a string location ID and its display metadata', async () => {
+    const location = {
+      id: '9007199254740993',
+      name: 'Coffee Corner',
+      address: '1 Main St, Springfield, IL, USA',
+    };
+    const response = await updateDraft('facebook', { location });
+    expect(response.status).toBe(200);
+    expect(updateUnpublishedPost.mock.calls[0][2]).toMatchObject({ location });
+  });
+
+  it('preserves a stored location through an unrelated edit', async () => {
+    const location = { id: '9007199254740993', name: 'Coffee Corner' };
+    const response = await updateDraft(
+      'facebook',
+      { made_with_ai: true },
+      { post_type: 'post', location }
+    );
+    expect(response.status).toBe(200);
+    expect(updateUnpublishedPost.mock.calls[0][2]).toMatchObject({
+      location,
+      made_with_ai: true,
+    });
+  });
+});
+
+describe('facebook collaborators', () => {
+  const collaborators = [
+    { id: '820882001277849', name: 'Coca-Cola (United States)' },
+    { id: '11081890741' },
+  ];
+
+  it('preserves the string Page IDs and display-only names on create', async () => {
+    const response = await create('facebook', { collaborators });
+
+    expect(response.status).toBe(201);
+    expect(persistPost.mock.calls[0][1].posts[0].settings).toHaveProperty(
+      'collaborators',
+      collaborators
+    );
+  });
+
+  it('accepts a post without collaborators', async () => {
+    const response = await create('facebook', {});
+
+    expect(response.status).toBe(201);
+    expect(persistPost.mock.calls[0][1].posts[0].settings).not.toHaveProperty(
+      'collaborators'
+    );
+  });
+
+  it('rejects a JSON number Page ID before creating the post', async () => {
+    const response = await create('facebook', {
+      collaborators: [{ id: 820882001277849, name: 'Coca-Cola' }],
+    });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).message).toContainEqual(
+      expect.stringContaining('collaborators.0.id must be a string')
+    );
+    expect(persistPost).not.toHaveBeenCalled();
+  });
+
+  it('rejects a non-numeric Page ID', async () => {
+    const response = await create('facebook', {
+      collaborators: [{ id: 'facebook.com/CocaColaUnitedStates' }],
+    });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).message).toContainEqual(
+      expect.stringContaining('numeric Facebook Page ID')
+    );
+    expect(persistPost).not.toHaveBeenCalled();
+  });
+
+  it('rejects duplicate Page IDs', async () => {
+    const response = await create('facebook', {
+      collaborators: [{ id: '820882001277849' }, { id: '820882001277849' }],
+    });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).message).toContainEqual(
+      expect.stringContaining('unique Page IDs')
+    );
+    expect(persistPost).not.toHaveBeenCalled();
+  });
+
+  it('keeps every digit of an ID beyond the safe integer range', async () => {
+    const large = [{ id: '9007199254740993', name: 'Large Page' }];
+    const response = await create('facebook', { collaborators: large });
+
+    expect(response.status).toBe(201);
+    expect(persistPost.mock.calls[0][1].posts[0].settings).toHaveProperty(
+      'collaborators',
+      large
+    );
+  });
+});
+
+describe('updating Facebook collaborator draft settings', () => {
+  const collaborators = [
+    { id: '820882001277849', name: 'Coca-Cola (United States)' },
+    { id: '11081890741' },
+  ];
+
+  it('round-trips collaborator Page IDs and display names', async () => {
+    const response = await updateDraft('facebook', { collaborators });
+
+    expect(response.status).toBe(200);
+    expect(updateUnpublishedPost.mock.calls[0][2]).toMatchObject({
+      collaborators,
+    });
+  });
+
+  it('preserves stored collaborators through an unrelated edit', async () => {
+    const response = await updateDraft(
+      'facebook',
+      { made_with_ai: true },
+      { post_type: 'reel', collaborators }
+    );
+
+    expect(response.status).toBe(200);
+    expect(updateUnpublishedPost.mock.calls[0][2]).toMatchObject({
+      collaborators,
+      made_with_ai: true,
+    });
+  });
+
+  it('rejects a numeric Page ID before saving the draft', async () => {
+    const response = await updateDraft('facebook', {
+      collaborators: [{ id: 820882001277849 }],
+    });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).message).toContain(
+      'collaborators.0.id must be a string'
+    );
+    expect(updateUnpublishedPost).not.toHaveBeenCalled();
+  });
+});
+
+describe('updating Instagram draft settings', () => {
   it.each(['instagram', 'instagram-standalone'])(
     'rejects a numeric location ID before saving the %s draft',
     async (provider) => {
@@ -239,7 +505,8 @@ describe('updating Instagram draft settings', () => {
       const response = await updateDraft(provider, { location });
       expect(response.status).toBe(200);
       expect(updateUnpublishedPost.mock.calls[0][2]).toHaveProperty(
-        'location', location
+        'location',
+        location
       );
     }
   );
@@ -255,7 +522,9 @@ describe('updating Instagram draft settings', () => {
   it('allows an unrelated edit to a draft with a legacy numeric ID', async () => {
     const location = { id: 12345, name: 'Coffee Corner' };
     const response = await updateDraft(
-      'instagram', { made_with_ai: true }, { location }
+      'instagram',
+      { made_with_ai: true },
+      { location }
     );
     expect(response.status).toBe(200);
     expect(updateUnpublishedPost.mock.calls[0][2]).toMatchObject({
@@ -318,14 +587,20 @@ describe('MCP tools expose only made_with_ai and preserve historical settings', 
         {
           requestContext: {
             get: (key: string) =>
-              key === 'organization' ? JSON.stringify({ id: 'org' }) : undefined,
+              key === 'organization'
+                ? JSON.stringify({ id: 'org' })
+                : undefined,
           },
         }
       );
 
       expect(result.output.settings.properties).toHaveProperty('made_with_ai');
-      expect(result.output.settings.properties).not.toHaveProperty('is_ai_generated');
-      expect(result.output.settings.properties).not.toHaveProperty('video_made_with_ai');
+      expect(result.output.settings.properties).not.toHaveProperty(
+        'is_ai_generated'
+      );
+      expect(result.output.settings.properties).not.toHaveProperty(
+        'video_made_with_ai'
+      );
       expect(result.output.rules).toContain('made_with_ai');
       expect(result.output.rules).not.toContain('video_made_with_ai');
     }

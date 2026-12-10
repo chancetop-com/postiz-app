@@ -1648,9 +1648,28 @@ export class PostsService {
       locationId !== undefined &&
       typeof locationId !== 'string' &&
       (integration.providerIdentifier === 'instagram' ||
-        integration.providerIdentifier === 'instagram-standalone')
+        integration.providerIdentifier === 'instagram-standalone' ||
+ integration.providerIdentifier === 'facebook')
     ) {
       throw new BadRequestException('location.id must be a string');
+    }
+
+    // Same for collaborator Page IDs: large numeric IDs keep every digit only as strings.
+    const collaboratorIndex = Array.isArray(changes.settings?.collaborators)
+      ? changes.settings.collaborators.findIndex(
+        (collaborator: any) =>
+          collaborator?.id !== undefined &&
+          typeof collaborator.id !== 'string'
+      )
+      : -1;
+    if (
+      root.state === 'DRAFT' &&
+      collaboratorIndex > -1 &&
+      integration.providerIdentifier === 'facebook'
+    ) {
+      throw new BadRequestException(
+        `collaborators.${collaboratorIndex}.id must be a string`
+      );
     }
 
     let existingSettings: Record<string, any>;

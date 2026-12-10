@@ -1,5 +1,22 @@
 import 'reflect-metadata';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const redisState = vi.hoisted(() => {
+  const store = new Map<string, string>();
+  return {
+    store,
+    get: vi.fn(async (key: string) => store.get(key) ?? null),
+    set: vi.fn(async (key: string, value: string) => {
+      store.set(key, value);
+      return 'OK';
+    }),
+    del: vi.fn(async (key: string) => (store.delete(key) ? 1 : 0)),
+  };
+});
+
+vi.mock('@gitroom/nestjs-libraries/redis/redis.service', () => ({
+  ioRedis: redisState,
+}));
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import { XProvider } from '@gitroom/nestjs-libraries/integrations/social/x.provider';
 
@@ -18,6 +35,10 @@ describe('analytics release scoping and X gate', () => {
       else process.env.DISABLE_X_ANALYTICS = prev;
     }
   });
+});
+
+beforeEach(() => {
+  redisState.store.clear();
 });
 
 it('separates statistics by platform release and ignores a superseded TikTok receipt', async () => {

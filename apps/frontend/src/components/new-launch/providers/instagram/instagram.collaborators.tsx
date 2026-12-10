@@ -77,6 +77,18 @@ const InstagramCollaborators: FC<{
           <LocationSelector
             label={t('tiktok_location_label', 'Location')}
             value={location}
+            searchEmptyMessage={t(
+              'instagram_location_search_empty',
+              'No Facebook Pages with location data matched this search. Enter the Location ID manually instead.'
+            )}
+            searchPermissionMessage={t(
+              'instagram_location_search_no_permission',
+              'Page search is unavailable because this app has not been approved for Facebook public Page metadata access. Enter the Location ID manually instead.'
+            )}
+            searchErrorMessage={t(
+              'instagram_location_search_error',
+              'Facebook Page search could not be completed right now. Enter the Location ID manually instead.'
+            )}
             manualEntry={{
               tabLabel: t(
                 'instagram_location_mode_manual_id',

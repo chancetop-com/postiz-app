@@ -15,13 +15,25 @@ import { Checkbox } from '@gitroom/react/form/checkbox';
 import { useSettings } from '@gitroom/frontend/components/launches/helpers/use.values';
 import { useIntegration } from '@gitroom/frontend/components/launches/helpers/use.integration';
 import { FacebookPreview } from '@gitroom/frontend/components/new-launch/providers/facebook/facebook.preview';
+import { LocationSelector } from '@gitroom/frontend/components/new-launch/providers/location.selector';
+import { FacebookManualLocation } from '@gitroom/frontend/components/new-launch/providers/facebook/facebook.manual.location';
+import { FacebookCollaborators } from '@gitroom/frontend/components/new-launch/providers/facebook/facebook.collaborators';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useEffect } from 'react';
+import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 
 const postType = [
   {
     value: 'post',
     label: 'Post',
+  },
+  {
+    value: 'video',
+    label: 'Video',
+  },
+  {
+    value: 'reel',
+    label: 'Reel',
   },
   {
     value: 'story',
@@ -35,10 +47,23 @@ export const FacebookSettings = () => {
   const { value } = useIntegration();
   const postCurrentType = watch('post_type');
   const preset = watch('text_format_preset_id');
+  const location = watch('location');
+
+  const isReel = postCurrentType === 'reel';
+  const isVideo = postCurrentType === 'video';
+  const isStory = postCurrentType === 'story';
+  const mediaItems = (value || []).flatMap((item) => item.image || []);
+  const hasVideo = mediaItems.some((item) => hasExtension(item.path, 'mp4'));
+  // AI disclosure and Location apply to every Story item: photos take them
+  // on the unpublished Photo upload and the Story post, videos at the Story
+  // finish. Collaborators are only meaningful for video Story items.
+  const storyWithoutVideo = isStory && !hasVideo;
+  const collaboratorsAvailable = isReel || isVideo || (isStory && hasVideo);
 
   // Facebook background presets only render on text-only Page posts (no media).
-  const hasMedia = !!value?.some((p) => !!p.image?.length);
-  const presetAvailable = postCurrentType !== 'story' && !hasMedia;
+  const hasMedia = mediaItems.length > 0;
+  const presetAvailable =
+    !isStory && postCurrentType !== 'reel' && !isVideo && !hasMedia;
   const selectedBg = getPresetBackground(preset);
 
   // Clear any selected background when it can no longer apply (story / media),
@@ -69,26 +94,89 @@ export const FacebookSettings = () => {
         </Select>
       </div>
 
-      {postCurrentType !== 'story' && (
+      {!isStory && (
         <>
           <Input
             label={'Embedded URL (only for text Post)'}
             {...register('url')}
           />
           <Input
-            label={'Video Title (only for video Post)'}
+            label={'Video Title (only for video Post or Reel)'}
             {...register('title')}
           />
-          <div className="mb-[18px]">
-            <Checkbox
-              label={t(
-                'facebook_made_with_ai',
-                'Made with AI (only for text and photo posts)'
-              )}
-              {...register('made_with_ai')}
-            />
-          </div>
         </>
+      )}
+
+      <>
+        <div className="mb-[18px]">
+          <Checkbox
+            label={t(
+              'facebook_made_with_ai',
+              'Made with AI (text, photo posts, videos, Reels, and Stories)'
+            )}
+            {...register('made_with_ai')}
+          />
+        </div>
+        <div className="mb-[18px]">
+          <LocationSelector
+            label={t('tiktok_location_label', 'Location')}
+            value={location}
+            searchFunction="searchPages"
+            searchEmptyMessage={t(
+              'facebook_location_search_empty',
+              'No Facebook Pages with location data matched this search. Enter the Location ID manually instead.'
+            )}
+            searchPermissionMessage={t(
+              'facebook_location_search_no_permission',
+              'Page search is unavailable because this app has not been approved for Facebook public Page metadata access. Enter the Location ID manually instead.'
+            )}
+            searchErrorMessage={t(
+              'facebook_location_search_error',
+              'Facebook Page search could not be completed right now. Enter the Location ID manually instead.'
+            )}
+            manualEntry={{
+              tabLabel: t(
+                'facebook_location_mode_manual_id',
+                'Enter Location ID'
+              ),
+              renderForm: ({ onSelect, onCancel }) => (
+                <FacebookManualLocation
+                  onSelect={onSelect}
+                  onCancel={onCancel}
+                />
+              ),
+            }}
+            {...register('location')}
+          />
+        </div>
+      </>
+
+      {collaboratorsAvailable && (
+        <div className="mb-[18px]">
+          <FacebookCollaborators
+            label={t('facebook_collaborators_label', 'Collaborators')}
+            {...register('collaborators', { value: [] })}
+          />
+          <div className="text-[12px] opacity-70 mt-[8px]">
+            {t(
+              isVideo
+                ? 'facebook_collaborators_note_video'
+                : 'facebook_collaborators_note',
+              isVideo
+                ? 'Each selected Page is invited to the video right after it is published. Publishing does not wait for the Page to accept the invitation.'
+                : 'Each selected Page is invited before the post is published. Publishing does not wait for the Page to accept the invitation.'
+            )}
+          </div>
+        </div>
+      )}
+
+      {storyWithoutVideo && (
+        <div className="text-[12px] opacity-70 mb-[18px]">
+          {t(
+            'facebook_story_collaborators_video_only',
+            'Collaborators apply only to video Story items; photo Story items are never invited.'
+          )}
+        </div>
       )}
 
       {presetAvailable && (
@@ -103,7 +191,10 @@ export const FacebookSettings = () => {
                 : undefined
             }
           >
-            <option value="" style={{ background: '#ffffff', color: '#1c1e21' }}>
+            <option
+              value=""
+              style={{ background: '#ffffff', color: '#1c1e21' }}
+            >
               {t('facebook_background_none', 'None (plain text)')}
             </option>
             {FACEBOOK_PRESETS.map((item) => {
@@ -113,7 +204,9 @@ export const FacebookSettings = () => {
                   key={item.id}
                   value={item.id}
                   style={
-                    bg ? { background: bg.background, color: bg.text } : undefined
+                    bg
+                      ? { background: bg.background, color: bg.text }
+                      : undefined
                   }
                 >
                   {item.name}

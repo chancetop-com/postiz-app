@@ -1,20 +1,21 @@
 'use client';
 
 import { FC, ReactNode, useState } from 'react';
-import clsx from 'clsx';
-import useSWR from 'swr';
-import { useDebounce } from 'use-debounce';
-import { useIntegration } from '@gitroom/frontend/components/launches/helpers/use.integration';
-import { useCustomProviderFunction } from '@gitroom/frontend/components/launches/helpers/use.custom.provider.function';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { useProviderSearch } from '@gitroom/frontend/components/new-launch/providers/page.search.hooks';
+import { searchModeButtonClass } from '@gitroom/frontend/components/new-launch/providers/search.ui';
 
-// Location picker shared by TikTok Business and Instagram (Facebook Login).
+// Location picker shared by TikTok Business, Instagram (Facebook Login) and Facebook Pages.
 // An optional `manualEntry` slot enables a manual/search mode switcher
 // (defaulting to manual mode) without embedding provider-specific logic.
 export interface SelectedLocation {
   id: string;
   name: string;
   address?: string;
+  // Display-only identifiers for telling same-name Pages apart in search
+  // results. They are never stored in the Location setting.
+  username?: string;
+  link?: string;
 }
 
 /** Manual location selection with an optional display-only subtitle. */
@@ -32,26 +33,17 @@ export interface ManualLocationEntry {
   }) => ReactNode;
 }
 
-const useLocationSearch = (query: string) => {
-  const { integration } = useIntegration();
-  const { get } = useCustomProviderFunction();
-  const [term] = useDebounce(query, 500);
-  const ready = query && query === term && integration?.id;
-  const { data, isLoading, error } = useSWR<SelectedLocation[]>(
-    ready ? ['locationSearch', integration.id, term] : null,
-    ([name, , q]: [string, string, string]) => get(name, { q }),
-    { revalidateOnFocus: false, shouldRetryOnError: false }
-  );
-  return {
-    results: !error && Array.isArray(data) ? data : [],
-    loading: query !== term || isLoading,
-  };
-};
-
 export const LocationSelector: FC<{
   name: string;
   label: string;
   value?: SelectedLocation;
+  // Provider function invoked by the search tab (defaults to Instagram's).
+  searchFunction?: string;
+  // Optional distinct copy for each unavailable-search state. Defaults keep
+  // the existing shared wording for providers that do not distinguish them.
+  searchEmptyMessage?: string;
+  searchPermissionMessage?: string;
+  searchErrorMessage?: string;
   manualEntry?: ManualLocationEntry;
   onChange: (event: {
     target: {
@@ -60,7 +52,17 @@ export const LocationSelector: FC<{
     };
   }) => void;
 }> = (props) => {
-  const { onChange, name, label, value, manualEntry } = props;
+  const {
+    onChange,
+    name,
+    label,
+    value,
+    manualEntry,
+    searchFunction = 'locationSearch',
+    searchEmptyMessage,
+    searchPermissionMessage,
+    searchErrorMessage,
+  } = props;
   const t = useT();
   const defaultMode: 'search' | 'manual' = manualEntry ? 'manual' : 'search';
   const [open, setOpen] = useState(false);
@@ -72,9 +74,10 @@ export const LocationSelector: FC<{
   } | null>(null);
   const isManualMode = Boolean(manualEntry) && mode === 'manual';
 
-  const { results, loading } = useLocationSearch(
-    open && !isManualMode && !value?.id ? query : ''
-  );
+  const { results, status, loading } = useProviderSearch<SelectedLocation>({
+    query: open && !isManualMode && !value?.id ? query : '',
+    searchFunction,
+  });
 
   const closePanel = () => {
     setOpen(false);
@@ -86,9 +89,15 @@ export const LocationSelector: FC<{
     onChange({ target: { name, value: location } });
   };
 
+  // The stored Location keeps the same shape as manual entry: display-only
+  // identifiers never become part of the setting.
   const selectSearchLocation = (location: SelectedLocation) => {
     setManualSubtitle(null);
-    applyLocation(location);
+    applyLocation({
+      id: location.id,
+      name: location.name,
+      ...(location.address ? { address: location.address } : {}),
+    });
   };
 
   const selectManualLocation = ({
@@ -112,13 +121,22 @@ export const LocationSelector: FC<{
       ? manualSubtitle.text
       : undefined);
 
-  const modeButtonClass = (active: boolean) =>
-    clsx(
-      'h-[32px] px-[12px] rounded-[6px] border text-[12px] cursor-pointer transition-colors',
-      active
-        ? 'bg-boxFocused text-textItemFocused border-newTableBorder font-[500]'
-        : 'bg-newBgColorInner text-textItemBlur border-newTableBorder hover:bg-boxHover'
+  const noResultsMessage = (): string => {
+    if (status === 'no_permission') {
+      return (
+        searchPermissionMessage ||
+        t('tiktok_no_location_found', 'No location found')
+      );
+    }
+    if (status === 'error') {
+      return (
+        searchErrorMessage || t('tiktok_no_location_found', 'No location found')
+      );
+    }
+    return (
+      searchEmptyMessage || t('tiktok_no_location_found', 'No location found')
     );
+  };
 
   return (
     <div className="flex flex-col gap-[6px]">
@@ -154,7 +172,7 @@ export const LocationSelector: FC<{
               <button
                 type="button"
                 aria-pressed={isManualMode}
-                className={modeButtonClass(isManualMode)}
+                className={searchModeButtonClass(isManualMode)}
                 onClick={() => setMode('manual')}
               >
                 {manualEntry.tabLabel}
@@ -162,7 +180,7 @@ export const LocationSelector: FC<{
               <button
                 type="button"
                 aria-pressed={!isManualMode}
-                className={modeButtonClass(!isManualMode)}
+                className={searchModeButtonClass(!isManualMode)}
                 onClick={() => setMode('search')}
               >
                 {t('location_mode_search', 'Search')}
@@ -197,7 +215,7 @@ export const LocationSelector: FC<{
                     </div>
                   ) : !results.length ? (
                     <div className="p-[12px] text-[14px] opacity-70">
-                      {t('tiktok_no_location_found', 'No location found')}
+                      {noResultsMessage()}
                     </div>
                   ) : (
                     results.map((location) => (
@@ -207,6 +225,11 @@ export const LocationSelector: FC<{
                         onClick={() => selectSearchLocation(location)}
                       >
                         <div className="text-[14px]">{location.name}</div>
+                        {(location.username || location.link) && (
+                          <div className="text-[12px] opacity-70">
+                            {location.username || location.link}
+                          </div>
+                        )}
                         {!!location.address && (
                           <div className="text-[12px] opacity-70">
                             {location.address}

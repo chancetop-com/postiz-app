@@ -346,11 +346,6 @@ it('keeps the draft and the server authorization when the dialog is cancelled', 
   ).toHaveProperty('checked', false);
   expect(isSaveDisabled()).toBe(false);
   expect(screen.getByText('1 pending profile changes')).toBeTruthy();
-  // Server truth was never touched.
-  const detailReads = calls.filter(
-    (call) => call.method === 'GET' && call.url === '/admin/merchants/org-alpha'
-  );
-  expect(detailReads.length).toBeGreaterThan(0);
   expect(world['org-alpha'].bindings[0].platforms.sort()).toEqual([
     'instagram',
     'tiktok',

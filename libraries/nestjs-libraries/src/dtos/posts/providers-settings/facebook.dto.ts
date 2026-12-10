@@ -1,12 +1,18 @@
 import {
-  IsBoolean,
+  ArrayUnique,
+  IsArray,
+  IsDefined,
   IsIn,
   IsOptional,
   IsString,
+  Matches,
   ValidateIf,
   IsUrl,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { JSONSchema } from 'class-validator-jsonschema';
+import { IsOptionalJsonBoolean } from '@gitroom/helpers/utils/optional.json.boolean';
 
 // Maximum characters Facebook allows on a background ("text format") post.
 export const FACEBOOK_PRESET_MAX_CHARS = 130;
@@ -100,19 +106,99 @@ export const FACEBOOK_PRESETS: FacebookPreset[] = [
   { id: '1365883126823705', name: 'Solid blue' },
 ];
 
+export class FacebookLocation {
+  // Keep the JSON type so Nest's implicit conversion cannot stringify a numeric Page ID.
+  @Type(() => Object)
+  @IsDefined()
+  @IsString()
+  @JSONSchema({
+    description:
+      'The Facebook Page ID sent as the Feed post place. The Page must have location data.',
+  })
+  @Matches(/^\d+$/, {
+    message:
+      'location id must be a numeric Facebook Page ID string (digits only)',
+  })
+  id: string;
+
+  @IsDefined()
+  @IsString()
+  @JSONSchema({
+    description: 'Display name of the Page. Not sent to Facebook.',
+  })
+  name: string;
+
+  @IsOptional()
+  @IsString()
+  @JSONSchema({
+    description: 'Display-only address of the Page. Not sent to Facebook.',
+  })
+  address?: string;
+}
+
+export class FacebookCollaborator {
+  // Keep the JSON type so Nest's implicit conversion cannot turn a numeric Page ID into a number.
+  @Type(() => Object)
+  @IsDefined()
+  @IsString()
+  @Matches(/^\d+$/, {
+    message:
+      'each collaborator id must be a numeric Facebook Page ID string (digits only)',
+  })
+  @JSONSchema({
+    description:
+      'The numeric Facebook Page ID of a collaborator. Sent as the invitation target_id.',
+  })
+  id: string;
+
+  @IsOptional()
+  @IsString()
+  @JSONSchema({
+    description:
+      'Display-only name of the collaborator Page. Not sent to Facebook.',
+  })
+  name?: string;
+}
+
 export class FacebookDto {
   @JSONSchema({
     description:
       'Link to attach as a preview card (image, title, domain), used only for text posts without media. A URL inside the content alone shows as plain text with no card',
   })
   @IsOptional()
-  @ValidateIf(p => p.url)
+  @ValidateIf((p) => p.url)
   @IsUrl()
   url?: string;
 
-  @IsIn(['post', 'story'])
+  @Type(() => FacebookLocation)
+  @ValidateNested()
   @IsOptional()
-  post_type?: 'post' | 'story';
+  @JSONSchema({
+    description:
+      'Tags a text, link, single-photo or multi-photo Feed post with a Facebook Page location (sent as the place parameter). On an ordinary video the associated Page post is updated after the upload. On a Reel it is sent with the Reel finish. On a photo Story it is sent with the unpublished Photo upload, and on a video Story with the Story finish.',
+  })
+  location?: FacebookLocation;
+
+  @Type(() => FacebookCollaborator)
+  @ValidateNested({ each: true })
+  @IsArray()
+  @IsOptional()
+  @ArrayUnique((collaborator: FacebookCollaborator) => collaborator?.id, {
+    message: 'collaborators must have unique Page IDs',
+  })
+  @JSONSchema({
+    description:
+      'Pages invited to collaborate on a Reel, an ordinary video, or the video items of a Story. Each entry is a numeric Facebook Page ID string with an optional display-only name. Deduplicated; each video is invited through its own video ID (before the Reel or Story item is published, or right after the ordinary video upload), and photo Story items are never invited. Finding a Page ID does not confirm that the Page can be invited (New Pages Experience Pages require their delegate Page ID).',
+  })
+  collaborators?: FacebookCollaborator[];
+
+  @IsIn(['post', 'video', 'story', 'reel'])
+  @IsOptional()
+  @JSONSchema({
+    description:
+      "Publication type: 'post', 'video', 'story' or 'reel'. Reel publishes through the dedicated /video_reels interface; ordinary video keeps the /videos upload.",
+  })
+  post_type?: 'post' | 'video' | 'story' | 'reel';
 
   // Optional Facebook background preset for text-only posts. Kept permissive
   // (@IsString rather than @IsIn) so existing posts without the field still
@@ -124,15 +210,15 @@ export class FacebookDto {
   @IsOptional()
   @IsString()
   @JSONSchema({
-    description: 'Title of the video, used only for video (non-story) posts',
+    description:
+      'Title of the video, used only for ordinary video and Reel posts (not Stories)',
   })
   title?: string;
 
-  @IsOptional()
-  @IsBoolean()
+  @IsOptionalJsonBoolean()
   @JSONSchema({
     description:
-      'Labels the post as AI generated. Text, link and photo posts only - Facebook has no AI label for the video posts and stories published here, so it is discarded for those.',
+      'Labels the post as AI generated. Applies to text, link and photo posts, to ordinary video posts (sent on the video creation request), to Reels (sent with the Reel finish), and to Stories: each published photo Story is labeled and each video Story takes the disclosure on its finish.',
   })
   made_with_ai?: boolean;
 }

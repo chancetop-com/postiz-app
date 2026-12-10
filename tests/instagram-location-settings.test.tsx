@@ -215,7 +215,7 @@ describe('Instagram Location setting', () => {
     expect(screen.getByText('1 Main St, Springfield, IL, USA')).toBeTruthy();
   });
 
-  it('shows No location found without extra buttons when the search fails', async () => {
+  it('shows the request-failure message when the search fails', async () => {
     request.mockRejectedValue(new TypeError('Failed to fetch'));
     renderSettings({ post_type: 'post' });
 
@@ -225,7 +225,12 @@ describe('Instagram Location setting', () => {
     });
 
     await waitFor(
-      () => expect(screen.getByText('No location found')).toBeTruthy(),
+      () =>
+        expect(
+          screen.getByText(
+            'Facebook Page search could not be completed right now. Enter the Location ID manually instead.'
+          )
+        ).toBeTruthy(),
       { timeout: 3000 }
     );
     expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
@@ -235,6 +240,58 @@ describe('Instagram Location setting', () => {
     expect(screen.queryByText('Enter Location ID manually')).toBeNull();
     expect(screen.queryByText(/Use as Location ID/)).toBeNull();
     expect(request).toHaveBeenCalledOnce();
+  });
+
+  it('explains missing public Page metadata approval without claiming there is no match', async () => {
+    request.mockResolvedValue(
+      Response.json({ status: 'no_permission', data: [] })
+    );
+    renderSettings({ post_type: 'post' });
+
+    openLocationSearch();
+    fireEvent.change(screen.getByPlaceholderText('Search location'), {
+      target: { value: 'coffee' },
+    });
+
+    await waitFor(
+      () =>
+        expect(
+          screen.getByText(
+            'Page search is unavailable because this app has not been approved for Facebook public Page metadata access. Enter the Location ID manually instead.'
+          )
+        ).toBeTruthy(),
+      { timeout: 3000 }
+    );
+    // Manual entry stays available and the copy never claims the Page is missing.
+    expect(
+      screen.getByRole('button', { name: 'Enter Location ID' })
+    ).toBeTruthy();
+    expect(screen.queryByText(/No Facebook Pages with location data matched/)).toBeNull();
+  });
+
+  it('shows the empty-result message that is distinct from a failure', async () => {
+    request.mockResolvedValue(Response.json({ status: 'ok', data: [] }));
+    renderSettings({ post_type: 'post' });
+
+    openLocationSearch();
+    fireEvent.change(screen.getByPlaceholderText('Search location'), {
+      target: { value: 'coffee' },
+    });
+
+    await waitFor(
+      () =>
+        expect(
+          screen.getByText(
+            'No Facebook Pages with location data matched this search. Enter the Location ID manually instead.'
+          )
+        ).toBeTruthy(),
+      { timeout: 3000 }
+    );
+    expect(
+      screen.queryByText(
+        'Facebook Page search could not be completed right now. Enter the Location ID manually instead.'
+      )
+    ).toBeNull();
   });
 
   it('does not render the Location control for Instagram Standalone', () => {

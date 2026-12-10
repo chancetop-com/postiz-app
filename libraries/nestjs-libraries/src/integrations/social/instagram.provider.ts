@@ -15,7 +15,6 @@ import dayjs from 'dayjs';
 import {
   BadBody,
   Disconnect,
-  RefreshToken,
   SocialAbstract,
   ValidityMedia,
 } from '@gitroom/nestjs-libraries/integrations/social.abstract';
@@ -27,6 +26,13 @@ import {
   FacebookProvider,
   META_GRAPH_API_VERSION,
 } from '@gitroom/nestjs-libraries/integrations/social/facebook.provider';
+import {
+  PageSearchOutcome,
+  PAGE_SEARCH_LIMIT,
+  hasValidLocation,
+  searchPublicPages,
+  toPageCandidate,
+} from '@gitroom/nestjs-libraries/integrations/social/page.search';
 import {
   AutomationAction,
   requestedScopes,
@@ -1552,71 +1558,37 @@ export class InstagramProvider
       },
     ],
   })
-  async locationSearch(token: string, data: { q: string }) {
+  async locationSearch(
+    token: string,
+    data: { q: string }
+  ): Promise<PageSearchOutcome> {
     if (!data?.q) {
-      return [];
+      return { status: 'ok', data: [] };
     }
 
     const [accessToken, userToken] = token.split('___');
     const searchToken = userToken || accessToken;
+    const { outcome, pages } = await searchPublicPages({
+      token: searchToken,
+      query: data.q,
+      fields: 'id,name,location,link',
+      version: META_GRAPH_API_VERSION,
+      identifier: this.identifier,
+      fetchPage: (requestUrl, init) => this.fetch(requestUrl, init),
+      handleErrors: (body, status) => this.handleErrors(body, status),
+    });
 
-    let json: any;
-    try {
-      json = await (
-        await this.fetch(
-          `https://graph.facebook.com/${META_GRAPH_API_VERSION}/pages/search?q=${encodeURIComponent(
-            data.q
-          )}&fields=id,name,location,link&access_token=${searchToken}`
-        )
-      ).json();
-    } catch (err) {
-      if (err instanceof RefreshToken) {
-        throw err;
-      }
-      return [];
+    if (outcome.status !== 'ok') {
+      return outcome;
     }
 
-    // Graph answers some failures with HTTP 200 and an error envelope.
-    if (json?.error) {
-      const asString = JSON.stringify(json);
-      const handleError = this.handleErrors(asString, 200);
-      if (handleError?.type === 'refresh-token') {
-        throw new RefreshToken(
-          this.identifier,
-          asString,
-          '{}',
-          handleError.value
-        );
-      }
-      return [];
-    }
-
-    return (Array.isArray(json?.data) ? json.data : [])
-      .filter((page: any) => {
-        const location = page?.location;
-        if (!location || typeof location !== 'object') {
-          return false;
-        }
-        return Array.isArray(location)
-          ? location.length > 0
-          : Object.keys(location).length > 0;
-      })
-      .slice(0, 20)
-      .map((page: any) => {
-        const location = page.location;
-        return {
-          id: String(page.id),
-          name: page.name || '',
-          address: [
-            location.street,
-            location.city,
-            location.state,
-            location.country,
-          ]
-            .filter(Boolean)
-            .join(', '),
-        };
-      });
+    return {
+      status: 'ok',
+      data: pages
+        .filter((page: any) => hasValidLocation(page?.location))
+        .slice(0, PAGE_SEARCH_LIMIT)
+        .map(toPageCandidate),
+    };
   }
 
   async postAnalytics(

@@ -277,6 +277,7 @@ it.skipIf(!process.env.DATABASE_URL)(
       } = await controller.getPosts({ id: org }, window);
       await controller.createPost(
         { id: org },
+        null,
         {
           type: 'update',
           date: post.publishDate.toISOString(),

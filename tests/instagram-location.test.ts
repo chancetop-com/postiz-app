@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { createHmac } from 'crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
@@ -125,7 +126,7 @@ describe('Instagram location search at the platform boundary', () => {
 
   it('searches Facebook Pages with the user token and the fields needed for a location', async () => {
     const { calls, result } = await search({ data: [] });
-    expect(result).toEqual([]);
+    expect(result).toEqual({ status: 'ok', data: [] });
 
     expect(calls).toHaveLength(1);
     const url = new URL(calls[0].url);
@@ -137,7 +138,57 @@ describe('Instagram location search at the platform boundary', () => {
     expect(calls[0].method).toBe('GET');
   });
 
-  it('falls back to the page token when the token has no user part', async () => {
+  it('reports missing public Page metadata approval as no_permission', async () => {
+    const { result } = await search(
+      {
+        error: {
+          message: 'Page Public Metadata Access is required',
+          type: 'OAuthException',
+          code: 10,
+        },
+      },
+      403
+    );
+
+    expect(result).toEqual({ status: 'no_permission', data: [] });
+  });
+
+  it('reports a transport failure as error, not as an empty result', async () => {
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('Failed to fetch');
+    });
+
+    await expect(
+      provider().locationSearch('page-token___user-token', { q: 'coffee' })
+    ).resolves.toEqual({ status: 'error', data: [] });
+  });
+
+  it('adds appsecret_proof only when FACEBOOK_APP_SECRET is configured', async () => {
+    const original = process.env.FACEBOOK_APP_SECRET;
+    try {
+      delete process.env.FACEBOOK_APP_SECRET;
+      const withoutSecret = await search({ data: [] });
+      expect(
+        new URL(withoutSecret.calls[0].url).searchParams.get('appsecret_proof')
+      ).toBeNull();
+
+      process.env.FACEBOOK_APP_SECRET = 'app-secret';
+      const withSecret = await search({ data: [] });
+      expect(
+        new URL(withSecret.calls[0].url).searchParams.get('appsecret_proof')
+      ).toBe(
+        createHmac('sha256', 'app-secret').update('user-token').digest('hex')
+      );
+    } finally {
+      if (original === undefined) {
+        delete process.env.FACEBOOK_APP_SECRET;
+      } else {
+        process.env.FACEBOOK_APP_SECRET = original;
+      }
+    }
+  });
+
+  it('falls back to the user token when the token has no page part', async () => {
     const calls: Call[] = [];
     vi.stubGlobal(
       'fetch',
@@ -158,7 +209,9 @@ describe('Instagram location search at the platform boundary', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(provider().locationSearch('page-token___user-token', { q: '' })).resolves.toEqual([]);
+    await expect(
+      provider().locationSearch('page-token___user-token', { q: '' })
+    ).resolves.toEqual({ status: 'ok', data: [] });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -186,14 +239,17 @@ describe('Instagram location search at the platform boundary', () => {
       ],
     });
 
-    expect(result).toEqual([
-      {
-        id: '102938475610293',
-        name: 'Test Place',
-        address: '1 Main St, Springfield, IL, USA',
-      },
-      { id: '15', name: 'City only', address: 'Springfield' },
-    ]);
+    expect(result).toEqual({
+      status: 'ok',
+      data: [
+        {
+          id: '102938475610293',
+          name: 'Test Place',
+          address: '1 Main St, Springfield, IL, USA',
+        },
+        { id: '15', name: 'City only', address: 'Springfield' },
+      ],
+    });
   });
 
   it('returns at most 20 results', async () => {
@@ -205,9 +261,9 @@ describe('Instagram location search at the platform boundary', () => {
       })),
     });
 
-    expect(result).toHaveLength(20);
-    expect(result[0].id).toBe('1');
-    expect(result[19].id).toBe('20');
+    expect(result.data).toHaveLength(20);
+    expect(result.data[0].id).toBe('1');
+    expect(result.data[19].id).toBe('20');
   });
 
   it('propagates a refresh-token failure', async () => {
@@ -237,12 +293,20 @@ describe('Instagram location search at the platform boundary', () => {
   });
 
   it.each([
-    ['a Graph error envelope', { error: { message: 'Unsupported get request', code: 100 } }, 200],
-    ['a Graph rate limit envelope', { error: { message: 'Too many calls', code: 32 } }, 200],
+    [
+      'a Graph error envelope',
+      { error: { message: 'Unsupported get request', code: 100 } },
+      200,
+    ],
+    [
+      'a Graph rate limit envelope',
+      { error: { message: 'Too many calls', code: 32 } },
+      200,
+    ],
     ['a plain failure', { message: 'nope' }, 400],
-  ])('returns an empty list for %s', async (_label, body, status) => {
+  ])('reports %s as a request failure', async (_label, body, status) => {
     const { result } = await search(body, status);
-    expect(result).toEqual([]);
+    expect(result).toEqual({ status: 'error', data: [] });
   });
 });
 

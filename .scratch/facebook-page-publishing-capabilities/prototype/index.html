@@ -1,0 +1,325 @@
+<!doctype html>
+<!-- THROWAWAY UI PROTOTYPE. User-specified Instagram-style manual/search interaction.
+     One focused variant: Facebook collaborators. No network calls or persistence.
+     A standalone review harness avoids requiring a live, authenticated publishing session.
+     Page identity examples are real; search responses and invitations are NOT live. -->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Postiz · Facebook 共同作者原型</title>
+  <style>
+    *{box-sizing:border-box}
+    :root{font-family:"Helvetica Neue",Arial,"PingFang SC",sans-serif;color-scheme:light;--bg:#f0f2f4;--surface:#fff;--line:#e7e9eb;--text:#0e0e0e;--muted:#777b7f;--soft:#f5f7f9;--purple:#612bd3;--selected:#ebe8ff;--selected-text:#3900b2;--error:#bb3030}
+    body.dark{color-scheme:dark;--bg:#0e0e0e;--surface:#1a1919;--line:#2b2b2b;--text:#f4f4f4;--muted:#a4a4a4;--soft:#212121;--selected:#302447;--selected-text:#d5c2ff;--error:#ff9898}
+    body{margin:0;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6}
+    button,input,select{font:inherit}
+    button,a,input,select,summary{outline-offset:4px}
+    button{cursor:pointer;border:1px solid var(--line);border-radius:6px;padding:8px 13px;background:var(--surface);color:var(--text)}
+    button:hover{background:var(--soft)}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    a{color:var(--selected-text);text-underline-offset:3px}
+    .primary{background:var(--purple);border-color:var(--purple);color:#fff}
+    .primary:hover{background:#5423bd}
+    .top{background:var(--surface);border-bottom:1px solid var(--line);padding:14px 30px;display:flex;align-items:center;gap:14px}
+    .logo{font-size:24px;letter-spacing:-1.5px;font-weight:750}
+    .slash{color:var(--muted)}
+    .top .spacer{flex:1}
+    .badge{font-size:11px;border-radius:5px;background:var(--selected);color:var(--selected-text);padding:3px 7px;font-weight:600;white-space:nowrap}
+    .muted{color:var(--muted)}
+    .tiny{font-size:12px}
+    main{max-width:1160px;margin:28px auto 60px;padding:0 24px}
+    .intro{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:20px}
+    h1{font-size:24px;line-height:1.3;margin:0 0 8px;letter-spacing:-.5px}
+    h2{font-size:16px;margin:0}
+    p{margin:6px 0}
+    .grid{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:22px;align-items:start}
+    .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+    .panel-head{padding:18px 22px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+    .fb{height:34px;width:34px;display:grid;place-items:center;background:#0866ff;border-radius:8px;color:white;font-size:27px;font-weight:bold;line-height:1}
+    .panel-body{padding:22px}
+    .quiet-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:18px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+    input[type=checkbox]{width:17px;height:17px;accent-color:var(--purple)}
+    .ai{display:flex;gap:10px;align-items:center}
+    .section-title{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .subtitle{font-size:12px;color:var(--muted);margin:5px 0 13px}
+    .tabs{display:flex;gap:6px;margin:14px 0 12px}
+    .tabs button{height:34px;padding:4px 13px;font-size:13px}
+    .tabs button[aria-selected=true]{background:var(--selected);color:var(--selected-text);font-weight:600}
+    .entry{border:1px solid var(--line);border-radius:8px;padding:14px;background:var(--soft)}
+    .field{margin-bottom:10px}
+    label.field-label{display:block;font-size:12px;font-weight:600;margin-bottom:5px}
+    .field input,.search-input{width:100%;height:40px;padding:0 11px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--text)}
+    input[aria-invalid=true]{border-color:var(--error)}
+    .error{font-size:12px;color:var(--error);min-height:0;margin-top:4px}
+    .error:empty{display:none}
+    .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .actions{display:flex;gap:8px;margin-top:14px}
+    .guide{margin-top:14px;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:11px 12px;font-size:12px}
+    summary{cursor:pointer;font-weight:600}
+    .guide ol{padding-left:19px;margin:10px 0}
+    .guide li{margin:7px 0}
+    .guide-top{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:10px}
+    code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;overflow-wrap:anywhere}
+    .example{border:1px solid var(--line);border-left:3px solid var(--purple);border-radius:6px;background:var(--soft);padding:10px;margin-top:10px}
+    .example code{font-size:14px;font-weight:600}
+    .example button{font-size:12px;padding:4px 8px}
+    .note{font-size:12px;color:var(--muted);margin-top:9px}
+    .note strong{color:var(--text);font-weight:500}
+    .selected{display:grid;gap:8px;margin:12px 0}
+    .selected-item{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:7px;padding:10px 12px;background:var(--surface)}
+    .avatar{width:34px;height:34px;flex-shrink:0;display:grid;place-items:center;border-radius:50%;background:var(--selected);color:var(--selected-text);font-size:12px;font-weight:700}
+    .selected-info{flex:1;min-width:0}
+    .selected-info b{font-size:13px;overflow-wrap:anywhere}
+    .selected-info small{display:block;color:var(--muted);font-size:11px}
+    .remove{padding:4px 8px;font-size:17px;border:0}
+    .search-result{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);align-items:center}
+    .search-result:last-child{border-bottom:0}
+    .result-info{flex:1;min-width:0}
+    .result-info small{display:block;font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+    .search-result button{font-size:12px;padding:5px 9px}
+    .empty{padding:20px 10px;text-align:center;color:var(--muted);font-size:12px}
+    .permission{padding:15px;border:1px dashed var(--line);border-radius:6px;margin-top:12px;font-size:12px}
+    .permission p{margin-bottom:12px}
+    .location{margin-top:24px;border-top:1px solid var(--line);padding-top:20px}
+    .location .subtitle{margin-bottom:12px}
+    .bottom{display:flex;align-items:center;justify-content:space-between;padding:15px 22px;border-top:1px solid var(--line);gap:12px}
+    .side{display:grid;gap:16px}
+    .side section{padding:18px}
+    .side h2{font-size:14px;margin-bottom:10px}
+    .side label{display:block;margin-top:12px;font-size:12px;color:var(--muted)}
+    .side select{width:100%;margin-top:5px;border:1px solid var(--line);border-radius:6px;padding:8px;background:var(--surface);color:var(--text)}
+    .side ol{padding-left:18px;font-size:12px;color:var(--muted);line-height:1.9}
+    .counter{font-size:27px;font-weight:650;line-height:1.3}
+    pre{font-size:11px;line-height:1.6;white-space:pre-wrap;word-break:break-word;background:var(--soft);padding:12px;border-radius:6px;margin:10px 0 0}
+    .status{font-size:12px;min-height:20px;color:var(--selected-text)}
+    dialog{padding:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);width:min(900px,94vw);max-height:86vh}
+    dialog::backdrop{background:#0008}
+    .dialog-body{padding:20px;overflow:auto}
+    .dialog-head{padding:15px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+    .evidence-img{width:100%;border:1px solid var(--line);border-radius:6px;display:block;margin:12px 0 22px}
+    .link-button{border:0;padding:0;background:none;color:var(--selected-text);text-decoration:underline;font-size:12px}
+    [hidden]{display:none!important}
+    @media(max-width:850px){.grid{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.side .wide{grid-column:1/-1}.intro{display:block}.intro>button{margin-top:12px}}
+    @media(max-width:540px){main{padding:0 12px;margin-top:20px}.top{padding:12px 16px}.top .tiny,.slash{display:none}.panel-body{padding:16px}.side{grid-template-columns:1fr}.side .wide{grid-column:auto}.bottom{align-items:flex-start}.guide-top{align-items:flex-start;flex-direction:column}h1{font-size:21px}}
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="logo">postiz</div><span class="slash">/</span><span class="tiny">Facebook Page 设置</span>
+    <span class="spacer"></span><span class="badge">交互原型</span>
+    <button id="theme" class="tiny">切换深色</button>
+  </header>
+  <main>
+    <div class="intro">
+      <div><h1>添加共同作者</h1><p class="muted">沿用 Instagram 的手填／搜索结构，默认手填 Page ID。</p></div>
+      <button id="reset">重置演示</button>
+    </div>
+    <div class="grid">
+      <section class="panel" aria-label="Facebook 发布设置原型">
+        <div class="panel-head"><span class="fb">f</span><div><h2>Facebook Page</h2><div class="tiny muted">Reel 设置示例 · 不会发布内容或发送邀请</div></div></div>
+        <div class="panel-body">
+          <div class="quiet-row"><label class="ai"><input id="ai" type="checkbox">Made with AI</label><span class="tiny muted">AI Disclosure</span></div>
+          <section aria-labelledby="collab-title">
+            <div class="section-title"><h2 id="collab-title">Collaborators <span class="muted">共同作者</span></h2><span class="badge">本次重点</span></div>
+            <p class="subtitle">邀请其他 Facebook Page 共同发布 Reel。对方接受后才会成为共同作者。</p>
+            <div id="collab-selected" class="selected"></div>
+            <div id="collab-editor">
+              <div class="tabs" role="tablist" aria-label="共同作者添加方式">
+                <button role="tab" id="collab-manual-tab" aria-selected="true" aria-controls="collab-manual" data-mode="manual" data-kind="collab">手填 Page ID</button>
+                <button role="tab" id="collab-search-tab" aria-selected="false" aria-controls="collab-search" data-mode="search" data-kind="collab">搜索</button>
+              </div>
+              <div id="collab-manual" class="entry" role="tabpanel" aria-labelledby="collab-manual-tab">
+                <form data-form="collab">
+                  <div class="field"><label class="field-label" for="collab-id">Facebook Page ID</label><input id="collab-id" inputmode="numeric" autocomplete="off" placeholder="例如 820882001277849" aria-describedby="collab-error"><div id="collab-error" class="error" aria-live="polite"></div></div>
+                  <div class="field"><label class="field-label" for="collab-name">显示名称 <span class="muted">（选填）</span></label><input id="collab-name" autocomplete="off" placeholder="例如 Coca-Cola（美国）"></div>
+                  <div class="tiny muted">显示名称仅用于 Postiz 展示。共同作者 Page 不要求有实体地址。</div>
+                  <details class="guide" open>
+                    <summary>如何找到合作方的 Facebook Page ID？</summary>
+                    <div class="guide-top"><span>使用 Meta 广告库查找公共 Page</span><a href="https://www.facebook.com/ads/library/" target="_blank" rel="noopener noreferrer">打开广告库 ↗</a></div>
+                    <ol>
+                      <li>国家选 <strong>All（全部）</strong>，广告类别选 <strong>All ads（所有广告）</strong>。</li>
+                      <li>输入 Page 名称，在 <strong>Advertisers（广告主）</strong>列表中选择目标 Page。核对 Facebook 用户名和地区，避免选中同名主页。</li>
+                      <li>从地址栏复制 <code>view_all_page_id=</code> 后、下一个 <code>&amp;</code> 前的数字，填入上方输入框。</li>
+                    </ol>
+                    <div class="example">
+                      <strong>真实例子：Coca-Cola（美国）</strong>
+                      <div class="muted">@CocaColaUnitedStates · United States</div>
+                      <div style="margin:5px 0"><span class="muted">view_all_page_id=</span><code>820882001277849</code></div>
+                      <div class="row"><button type="button" data-example="coca" data-kind="collab">填入这个示例</button><button type="button" class="link-button" data-evidence>查看实测步骤与截图</button></div>
+                    </div>
+                    <p class="note">复制 URL 里的 Page ID，<strong>不是广告卡片上的 Library ID</strong>。搜索不到时，可请合作方提供 Page ID。</p>
+                    <p class="note">查找流程和示例身份已实测。新版主页的邀请接口要求 delegate Page ID，其与广告库 ID 的对应关系尚待核实；这里不表示已验证可邀请。</p>
+                  </details>
+                  <div class="actions"><button id="collab-apply" class="primary" disabled>添加共同作者</button><button type="button" data-cancel="collab">取消</button></div>
+                </form>
+              </div>
+              <div id="collab-search" class="entry" role="tabpanel" aria-labelledby="collab-search-tab" hidden>
+                <label class="field-label" for="collab-query">搜索 Facebook Page 名称</label>
+                <input class="search-input" id="collab-query" placeholder="试试 Coca-Cola 或 Disneyland" autocomplete="off">
+                <div id="collab-results" aria-live="polite"></div>
+                <p class="note">当前为本地示例结果。实际搜索需 Meta App 获批 PPMA，或已覆盖它的 PPCA。</p>
+                <button type="button" class="tiny" data-cancel="collab">取消</button>
+              </div>
+            </div>
+            <button id="collab-open" hidden>＋ 添加共同作者</button>
+          </section>
+          <section class="location" aria-labelledby="location-title">
+            <div class="section-title"><h2 id="location-title">Location <span class="muted">地点</span></h2><span class="tiny muted">沿用 Instagram 交互</span></div>
+            <p class="subtitle">地点必须对应具有有效地址信息的 Facebook Page。</p>
+            <div id="location-selected" class="selected"></div>
+            <button id="location-open">＋ 添加地点</button>
+            <div id="location-editor" hidden>
+              <div class="tabs" role="tablist" aria-label="地点添加方式">
+                <button role="tab" id="location-manual-tab" aria-selected="true" aria-controls="location-manual" data-mode="manual" data-kind="location">手填 Page ID</button>
+                <button role="tab" id="location-search-tab" aria-selected="false" aria-controls="location-search" data-mode="search" data-kind="location">搜索</button>
+              </div>
+              <div id="location-manual" class="entry" role="tabpanel" aria-labelledby="location-manual-tab">
+                <form data-form="location">
+                  <div class="field"><label class="field-label" for="location-id">Facebook Page ID</label><input id="location-id" inputmode="numeric" autocomplete="off" placeholder="例如 11081890741" aria-describedby="location-error"><div id="location-error" class="error" aria-live="polite"></div></div>
+                  <div class="field"><label class="field-label" for="location-name">显示名称（选填）</label><input id="location-name" placeholder="例如 Disneyland" autocomplete="off"></div>
+                  <details class="guide"><summary>如何找到地点的 Page ID？</summary><p>在 Meta 广告库选择 All / All ads，搜索并选择目标 Page，复制 URL 中 <code>view_all_page_id</code> 的数字。</p><p>实测 Disneyland 对应 <code>11081890741</code>。名称／ID 已核对，发布接口中的地点适用性未实测。</p><button type="button" data-example="disney" data-kind="location">填入 Disneyland 示例</button></details>
+                  <p class="note">共同作者不要求地址；地点需要有效地址，不能把任意品牌 Page 当作地点。</p>
+                  <div class="actions"><button id="location-apply" class="primary" disabled>应用地点</button><button type="button" data-cancel="location">取消</button></div>
+                </form>
+              </div>
+              <div id="location-search" class="entry" role="tabpanel" aria-labelledby="location-search-tab" hidden>
+                <label class="field-label" for="location-query">搜索地点</label><input id="location-query" class="search-input" placeholder="试试 Disneyland" autocomplete="off">
+                <div id="location-results" aria-live="polite"></div><p class="note">本地示例，非实时地点搜索。</p><button type="button" class="tiny" data-cancel="location">取消</button>
+              </div>
+            </div>
+          </section>
+        </div>
+        <footer class="bottom"><div id="status" class="status" role="status">所有操作只改变当前页面的演示状态。</div><button id="confirm" class="primary">确认设置（演示）</button></footer>
+      </section>
+      <aside class="side">
+        <section class="panel"><h2>试用这个原型</h2><ol><li>手填 ID，或用真实例子填入。</li><li>添加后查看名称与 ID，可移除。</li><li>切到搜索，用名称选择示例。</li><li>切换下面的搜索状态，查看无权限提示。</li></ol><label for="search-state">搜索状态 · 仅演示</label><select id="search-state"><option value="ready">正常 · 示例数据</option><option value="permission">未获批公共 Page 搜索权限</option><option value="error">搜索请求失败</option><option value="empty">没有匹配结果</option></select></section>
+        <section class="panel"><h2>待邀请共同作者</h2><div class="counter" id="count">0</div><p class="tiny muted">这是表单中的待邀请列表，不代表邀请已发送或已被接受。</p><p class="tiny muted">普通 Video 与 Reel 分开；本页展示 Reel 的共同作者控件。视频 Story 的 AI 和地点也已纳入计划。</p></section>
+        <section class="panel wide"><h2>当前状态 <span class="badge">仅内存</span></h2><p class="tiny muted">数据结构为原型示意，不是正式 API 合约。</p><pre id="state"></pre></section>
+      </aside>
+    </div>
+  </main>
+  <dialog id="evidence">
+    <div class="dialog-head"><h2>真实例子：如何找到 Page ID</h2><button id="close-evidence" aria-label="关闭实测记录">关闭</button></div>
+    <div class="dialog-body">
+      <p><strong>Coca-Cola（美国） · 820882001277849</strong></p>
+      <p class="tiny muted">2026-12-09，在 Chrome 实际搜索并选中对应 Page。下图已裁去浏览器标签、书签和账户区域。</p>
+      <h3>1. 按名称搜索，核对用户名和地区</h3>
+      <p>输入 Coca-Cola，在 Advertisers 中选 @CocaColaUnitedStates / United States。</p>
+      <img class="evidence-img" src="coca-search.png" alt="真实广告库搜索结果，Coca-Cola 同名页面中可辨认 CocaColaUnitedStates 和 United States">
+      <h3>2. 选择 Page 后复制 URL 参数</h3>
+      <div class="example"><code>view_all_page_id=<strong>820882001277849</strong></code></div>
+      <p><a href="https://www.facebook.com/ads/library/?active_status=active&amp;ad_type=all&amp;country=ALL&amp;search_type=page&amp;view_all_page_id=820882001277849" target="_blank" rel="noopener noreferrer">打开这个真实广告库页面 ↗</a></p>
+      <img class="evidence-img" src="coca-page.png" alt="选择之后，广告库的 Page 标题显示 Coca-Cola">
+      <h3>3. 查找成功与可邀请是不同的验证</h3>
+      <p>这次验证了公开 Page 的身份和查找步骤，没有向真实品牌发送邀请。官方要求新版主页使用 delegate Page ID，但尚未找到它与广告库 ID 的明确对应说明。</p>
+      <p class="tiny"><a href="../page-id-verification.md" target="_blank">完整调查记录</a> · <a href="https://developers.facebook.com/documentation/video-api/guides/reels-publishing/" target="_blank" rel="noopener noreferrer">官方 Reels 协作者文档 ↗</a></p>
+    </div>
+  </dialog>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const pages = [
+      {key:'coca', id:'820882001277849', name:'Coca-Cola（美国）', handle:'CocaColaUnitedStates', region:'United States', url:'https://www.facebook.com/CocaColaUnitedStates/', location:false},
+      {key:'disney', id:'11081890741', name:'Disneyland', handle:'Disneyland', region:'Anaheim · 地点示例', url:'https://www.facebook.com/Disneyland/', location:true}
+    ];
+    const initial = () => ({made_with_ai:false, collaborators:[], location:null, ui:{collab:{mode:'manual',open:true},location:{mode:'manual',open:false},search:'ready'},confirmed:null});
+    let state = initial();
+    const escape = (value) => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function sync() {
+      $('count').textContent = state.collaborators.length;
+      $('state').textContent = JSON.stringify({settings:{made_with_ai:state.made_with_ai,collaborators:state.collaborators,location:state.location},ui:state.ui,last_confirmed:state.confirmed},null,2);
+    }
+    function announce(message) {$('status').textContent=message;sync()}
+    function setMode(kind,mode) {
+      state.ui[kind].mode=mode;
+      for(const key of ['manual','search']) {
+        $(kind+'-'+key).hidden=key!==mode;
+        $(kind+'-'+key+'-tab').setAttribute('aria-selected',String(key===mode));
+      }
+      if(mode==='search') renderResults(kind);
+      sync();
+    }
+    function openEditor(kind) {
+      state.ui[kind].open=true;$(kind+'-editor').hidden=false;$(kind+'-open').hidden=true;setMode(kind,'manual');
+      $(kind+'-id').focus();
+    }
+    function closeEditor(kind) {
+      state.ui[kind].open=false;$(kind+'-editor').hidden=true;
+      $(kind+'-open').hidden=kind==='location'&&!!state.location;
+      $(kind+'-id').value='';$(kind+'-name').value='';$(kind+'-query').value='';
+      setMode(kind,'manual');validate(kind);sync();
+    }
+    function validate(kind) {
+      const input=$(kind+'-id'), value=input.value.trim();
+      let error=value&&!/^\d+$/.test(value)?'Page ID 只能包含数字，请不要粘贴网址或用户名。':'';
+      if(kind==='collab'&&state.collaborators.some(p=>p.id===value))error='这个 Page 已在共同作者列表中。';
+      $(kind+'-error').textContent=error;
+      input.setAttribute('aria-invalid',String(!!error));
+      $(kind+'-apply').disabled=!value||!!error;
+      return !!value&&!error;
+    }
+    function renderSelected(kind) {
+      const items=kind==='collab'?state.collaborators:state.location?[state.location]:[];
+      $(kind+'-selected').innerHTML=items.map(p=>`<div class="selected-item"><span class="avatar">f</span><div class="selected-info"><b>${escape(p.name)}</b><small>Page ID: ${escape(p.id)}</small></div><button class="remove" data-remove="${escape(p.id)}" data-kind="${kind}" aria-label="移除 ${escape(p.name)}">×</button></div>`).join('');
+      if(kind==='location')$('location-open').hidden=!!state.location||state.ui.location.open;
+    }
+    function add(kind,page) {
+      if(kind==='collab'&&state.collaborators.some(p=>p.id===page.id)){announce('这个 Page 已经添加。');return}
+      const selection={id:page.id,name:page.name||page.id,source:page.source};
+      if(kind==='collab')state.collaborators.push(selection);else state.location=selection;
+      closeEditor(kind);renderSelected(kind);
+      announce(kind==='collab'?'已加入待邀请列表（仅原型，未发送邀请）。':'地点已加入原型设置。');
+    }
+    function renderResults(kind) {
+      const host=$(kind+'-results'), query=$(kind+'-query').value.trim().toLowerCase();
+      if(state.ui.search==='permission'){
+        host.innerHTML=`<div class="permission"><strong>暂时无法搜索第三方公共 Page</strong><p>Meta App 需要获批 Page Public Metadata Access，或已覆盖它的 Page Public Content Access。重新登录不能代替应用审核。</p><button data-mode="manual" data-kind="${kind}">改为手填 Page ID</button></div>`;return;
+      }
+      if(state.ui.search==='error'){
+        host.innerHTML=`<div class="permission"><strong>搜索暂时失败</strong><p>这不表示目标 Page 不存在。请稍后重试，或手填 Page ID。</p><button data-retry="${kind}">重试（演示恢复）</button></div>`;return;
+      }
+      if(!query){host.innerHTML='<div class="empty">输入名称后显示示例结果</div>';return}
+      const matches=state.ui.search==='empty'?[]:pages.filter(p=>(kind!=='location'||p.location)&&[p.name,p.handle,p.id].some(v=>v.toLowerCase().includes(query)));
+      if(!matches.length){host.innerHTML='<div class="empty">没有匹配的示例结果。可试试 Coca-Cola、Disneyland，或改为手填。</div>';return}
+      host.innerHTML=matches.map(p=>`<div class="search-result"><span class="avatar">${p.key==='coca'?'C':'D'}</span><div class="result-info"><strong>${escape(p.name)}</strong><small>@${p.handle} · ${escape(p.region)}</small><small>Page ID: ${p.id} · <a href="${p.url}" target="_blank" rel="noopener noreferrer">查看主页 ↗</a></small></div><button data-pick="${p.key}" data-kind="${kind}" ${kind==='collab'&&state.collaborators.some(s=>s.id===p.id)?'disabled':''}>${kind==='collab'&&state.collaborators.some(s=>s.id===p.id)?'已添加':'选择'}</button></div>`).join('');
+    }
+    document.addEventListener('click',event=>{
+      const button=event.target.closest('button');if(!button)return;
+      if(button.dataset.mode){setMode(button.dataset.kind,button.dataset.mode);return}
+      if(button.dataset.cancel){closeEditor(button.dataset.cancel);announce('已取消本次输入，已添加的项目保持不变。');return}
+      if(button.dataset.example){
+        const p=pages.find(p=>p.key===button.dataset.example),kind=button.dataset.kind;
+        $(kind+'-id').value=p.id;$(kind+'-name').value=p.name;validate(kind);announce('已填入真实身份示例；点击添加后才加入表单。');return;
+      }
+      if(button.dataset.pick){add(button.dataset.kind,{...pages.find(p=>p.key===button.dataset.pick),source:'demo-search'});return}
+      if(button.dataset.remove){
+        const kind=button.dataset.kind;
+        if(kind==='collab')state.collaborators=state.collaborators.filter(p=>p.id!==button.dataset.remove);else state.location=null;
+        renderSelected(kind);validate(kind);renderResults(kind);announce('已从原型设置中移除。');return;
+      }
+      if(button.dataset.retry){state.ui.search='ready';$('search-state').value='ready';renderResults('collab');renderResults('location');sync();return}
+      if(button.hasAttribute('data-evidence'))$('evidence').showModal();
+    });
+    for(const kind of ['collab','location']){
+      $(kind+'-id').addEventListener('input',()=>validate(kind));
+      $(kind+'-query').addEventListener('input',()=>renderResults(kind));
+      $(kind+'-open').addEventListener('click',()=>openEditor(kind));
+      document.querySelector(`[data-form="${kind}"]`).addEventListener('submit',event=>{
+        event.preventDefault();if(!validate(kind))return;
+        add(kind,{id:$(kind+'-id').value.trim(),name:$(kind+'-name').value.trim(),source:'manual'});
+      });
+    }
+    $('search-state').addEventListener('change',event=>{state.ui.search=event.target.value;renderResults('collab');renderResults('location');sync()});
+    $('ai').addEventListener('change',event=>{state.made_with_ai=event.target.checked;sync()});
+    $('confirm').addEventListener('click',()=>{state.confirmed={made_with_ai:state.made_with_ai,collaborators:state.collaborators.map(p=>({...p})),location:state.location?{...state.location}:null};announce('已确认本次演示设置；刷新页面会重置，不会发送给 Facebook。')});
+    $('theme').addEventListener('click',()=>{const dark=document.body.classList.toggle('dark');$('theme').textContent=dark?'切换浅色':'切换深色'});
+    $('close-evidence').addEventListener('click',()=>$('evidence').close());
+    $('reset').addEventListener('click',()=>{
+      state=initial();$('ai').checked=false;$('search-state').value='ready';
+      for(const kind of ['collab','location']){closeEditor(kind);renderSelected(kind)}
+      openEditor('collab');announce('已重置：默认手填，共同作者列表为空。');
+    });
+    sync();
+  </script>
+</body>
+</html>

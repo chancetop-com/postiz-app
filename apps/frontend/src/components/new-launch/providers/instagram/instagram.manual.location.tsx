@@ -1,12 +1,14 @@
 'use client';
 
-import { FC, KeyboardEvent, useState } from 'react';
+import { FC, useState } from 'react';
 import clsx from 'clsx';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import type { ManualLocationSelection } from '@gitroom/frontend/components/new-launch/providers/location.selector';
-
-const MANUAL_INPUT_CLASS =
-  'h-[38px] w-full bg-newBgColor border-newTableBorder border rounded-[6px] outline-none px-[12px] text-[14px] text-textColor placeholder:text-textItemBlur';
+import {
+  MANUAL_INPUT_CLASS,
+  FACEBOOK_PAGE_ID_PATTERN,
+} from '@gitroom/frontend/components/new-launch/providers/page.id.field';
+import { isSubmitEnter } from '@gitroom/frontend/components/new-launch/providers/search.ui';
 
 /** Manual Facebook Page ID form and lookup guide for Instagram Business locations. */
 export const InstagramManualLocation: FC<{
@@ -17,7 +19,7 @@ export const InstagramManualLocation: FC<{
   const [manualId, setManualId] = useState('');
   const [manualName, setManualName] = useState('');
   const trimmedManualId = manualId.trim();
-  const isManualIdValid = /^\d+$/.test(trimmedManualId);
+  const isManualIdValid = FACEBOOK_PAGE_ID_PATTERN.test(trimmedManualId);
   const showManualIdError = trimmedManualId.length > 0 && !isManualIdValid;
   const idPlaceholder = t(
     'instagram_location_id_placeholder',
@@ -44,17 +46,6 @@ export const InstagramManualLocation: FC<{
     });
   };
 
-  const handleManualKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (
-      e.key === 'Enter' &&
-      !e.nativeEvent.isComposing &&
-      e.nativeEvent.keyCode !== 229
-    ) {
-      e.preventDefault();
-      submitManualLocation();
-    }
-  };
-
   return (
     <div className="bg-newBgColorInner border-newTableBorder border rounded-[8px] p-[12px] flex flex-col gap-[8px]">
       <input
@@ -64,7 +55,12 @@ export const InstagramManualLocation: FC<{
         placeholder={idPlaceholder}
         value={manualId}
         onChange={(e) => setManualId(e.target.value)}
-        onKeyDown={handleManualKeyDown}
+        onKeyDown={(event) => {
+          if (isSubmitEnter(event)) {
+            event.preventDefault();
+            submitManualLocation();
+          }
+        }}
       />
       {showManualIdError && (
         <div className="text-[12px] text-red-400">
@@ -80,7 +76,12 @@ export const InstagramManualLocation: FC<{
         placeholder={namePlaceholder}
         value={manualName}
         onChange={(e) => setManualName(e.target.value)}
-        onKeyDown={handleManualKeyDown}
+        onKeyDown={(event) => {
+          if (isSubmitEnter(event)) {
+            event.preventDefault();
+            submitManualLocation();
+          }
+        }}
       />
       <div className="text-[12px] opacity-70">
         {t(

@@ -104,7 +104,6 @@ type RunRow = {
 };
 
 type OptOutRow = {
-  organizationId: string;
   platform: string;
   accountId: string;
   senderId: string;
@@ -412,7 +411,7 @@ const createHarness = () => {
             o.senderId === senderId
         )
       ) {
-        optOuts.push({ organizationId: 'org-a', platform, accountId, senderId });
+        optOuts.push({ platform, accountId, senderId });
       }
     },
     isOptedOut: async (platforms: string[], accountId: string, senderIds: string[]) =>
@@ -768,7 +767,6 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
       expect(stopRes.status).toBe(200);
       expect(harness.optOuts).toEqual([
         {
-          organizationId: 'org-a',
           platform: 'facebook',
           accountId: '1001',
           senderId: '2002',
@@ -1277,7 +1275,6 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
       harness.runs.push(stopped);
       harness.replySpy.mockImplementationOnce(async () => {
         harness.optOuts.push({
-          organizationId: 'org-a',
           platform: 'facebook',
           accountId: '1001',
           senderId: stopped.senderId,

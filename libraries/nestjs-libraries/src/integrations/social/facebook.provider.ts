@@ -14,6 +14,9 @@ import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id'
 import dayjs from 'dayjs';
 import {
   BadBody,
+  Disconnect,
+  RefreshToken,
+  PublishedWithError,
   SocialAbstract,
   ValidityMedia,
 } from '@gitroom/nestjs-libraries/integrations/social.abstract';
@@ -33,8 +36,20 @@ import {
 import { automationWebhooksEnabled } from '@gitroom/helpers/utils/automations.enabled';
 import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
 import { DashboardFunction } from '@gitroom/nestjs-libraries/integrations/dashboard.function.decorator';
+import { Tool } from '@gitroom/nestjs-libraries/integrations/tool.decorator';
+import {
+  hasValidLocation,
+  searchPublicPages,
+  PAGE_SEARCH_LIMIT,
+  PageSearchOutcome,
+  toPageCandidate,
+} from '@gitroom/nestjs-libraries/integrations/social/page.search';
 
-export const META_GRAPH_API_VERSION = 'v25.0';
+// The one Graph version every Meta call uses (Facebook, Instagram, and the
+// Conversions API). v25 and v27 expose the same objects and edges we rely on;
+// v27 adds the PagePost AI-disclosure edit, and the v26 protocol changes
+// already apply to v25, so there is no second contract to keep.
+export const META_GRAPH_API_VERSION = 'v27.0';
 
 // Graph's reaction keys, in the order and with the names Facebook shows them
 const reactionNames = {
@@ -54,15 +69,92 @@ const clickNames = {
   'other clicks': 'Other clicks',
 };
 
-// Editing the AI self-disclosure of a Page post only exists from v27.0
-const META_AI_DISCLOSURE_API_VERSION = 'v27.0';
-const AI_DISCLOSURE_TIMEOUT = 30_000;
+const REELS_UPLOAD_PHASE_START = 'start';
+const REELS_UPLOAD_PHASE_FINISH = 'finish';
+const REELS_VIDEO_STATE_PUBLISHED = 'PUBLISHED';
+
+type FacebookStoryItem = {
+  kind: 'video' | 'photo';
+  mediaId: string;
+  // Collaborator Page IDs already invited through this item's own video ID.
+  // Photo items never carry this progress.
+  invited?: string[];
+};
+
+type FacebookStoryPendingData = {
+  postType: 'story';
+  items: FacebookStoryItem[];
+  publishedCount: number;
+  lastPostId: string;
+  postDbId?: string;
+  madeWithAi?: boolean;
+  // Place Page ID sent with a video Story finish (photos carry their own place
+  // on the unpublished Photo upload).
+  place?: string;
+  // Collaborator Page IDs for video items; the per-item `invited` progress
+  // records which targets were already invited. Photo items are never sent to
+  // the video collaborators edge.
+  collaborators?: string[];
+  attempting?: number | null;
+  confirmed?: boolean;
+};
+
+type FacebookReelPendingData = {
+  postType: 'reel';
+  videoId: string;
+  // The upload session target and the media it serves. Persisted with the
+  // session id, so a retry re-uploads into the same session instead of
+  // starting a new one. Both are absent on pending data written before the
+  // upload step was split out; such a row has already sent its bytes.
+  uploadUrl?: string;
+  mediaUrl?: string;
+  // false means the bytes are still to be sent. Absent means the row
+  // predates this step and its upload already ran.
+  uploaded?: boolean;
+  description: string;
+  title?: string;
+  madeWithAi?: boolean;
+  place?: string;
+  // Collaborator Page IDs and the targets already invited. Persisted with the
+  // pending upload so a resumed post never re-invites a recorded Page.
+  collaborators?: string[];
+  invited?: string[];
+  attempting?: number | null;
+  confirmed?: boolean;
+};
+
+type FacebookVideoPendingData = {
+  postType: 'video';
+  // Persisted as soon as /videos returns it. Every later step (invitations,
+  // the associated Page post location) reuses this id and never uploads again.
+  videoId: string;
+  releaseURL: string;
+  // The post row the activity attaches a PublishedWithError result to.
+  postDbId: string;
+  place?: string;
+  placeApplied?: boolean;
+  // Collaborator Page IDs and the targets already invited, persisted with
+  // the pending upload so a resumed post never re-invites a recorded Page.
+  collaborators?: string[];
+  invited?: string[];
+};
+
+type FacebookPendingData =
+  | FacebookStoryPendingData
+  | FacebookReelPendingData
+  | FacebookVideoPendingData;
+
+// Deadline for a Graph edit of an already-published Page post (AI disclosure,
+// place). These run after the post is live, so a stalled call must not hold
+// the activity open.
+const META_POST_UPDATE_TIMEOUT = 30_000;
 
 @Rules(
   [
-    "Facebook posts can be text only, or include photos or a video. If it's a story, it must have at least one attachment (photo or video), and each media is published as a separate story. Video posts (not stories) can carry an optional title.",
+    "Facebook posts can be text only, or include photos or a video. If it's a story, it must have at least one attachment (photo or video), and each media is published as a separate story. A Reel is a video published through the Reel interface and the user must choose Reel explicitly - never infer it from the file. Video posts and Reels can carry an optional title (Stories cannot).",
     'If the content of the post (text or pictures) was made with AI, ask the user if they want to mark it as AI, and set made_with_ai to true only when they say yes.',
-    'made_with_ai applies to text, link and photo posts only - Facebook has no AI label for the video posts and stories published here, so it is discarded for those. Never tell the user that a video post or a story will be marked as AI.',
+    'made_with_ai applies to text, link and photo posts, to ordinary video posts (sent on the video creation request), to Reels (where Facebook takes the disclosure at Reel publish time), and to Stories: photo Stories are labeled on the published Story and video Stories take the disclosure on the video Story finish. Never tell the user that a post without an AI label will be marked as AI.',
+    'Collaborators can be selected for a Reel, an ordinary video or a video Story; each selected Page is invited through the video collaborators edge. Location applies to Feed posts, ordinary videos, Reels, photo Stories and video Stories.',
   ].join(' ')
 )
 export class FacebookProvider extends SocialAbstract implements SocialProvider {
@@ -98,6 +190,22 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       if (!firstPost?.length) {
         return 'Story should have at least one media';
       }
+    }
+    // A Reel is a single video; use the same media-kind signal the Story
+    // path uses so one photo cannot be sent to the Reel upload interface.
+    if (
+      settings?.post_type === 'reel' &&
+      (firstPost?.length !== 1 || !hasExtension(firstPost?.[0]?.path, 'mp4'))
+    ) {
+      return 'Reel should have one video';
+    }
+    // Ordinary Video publishes through /videos; without a video file it
+    // would silently fall through to the Feed/picture path instead.
+    if (
+      settings?.post_type === 'video' &&
+      !hasExtension(firstPost?.[0]?.path, 'mp4')
+    ) {
+      return 'Video should have one video';
     }
     return true;
   }
@@ -145,6 +253,16 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         type: 'bad-body' as const,
         value:
           'Facebook rejected the post due to missing permissions. Make sure your Facebook account has full content access to the Page, then reconnect the channel.',
+      };
+    }
+
+    // Collaborator invitations are limited per Page per rolling24 hours; keep
+    // an exhausted quota distinct from the permission and ID errors.
+    if (/collaborator/i.test(body) && /(limit|quota|too many)/i.test(body)) {
+      return {
+        type: 'bad-body' as const,
+        value:
+          'Facebook limits each Page to ten collaborator invitations in a rolling twenty-four-hour window, please try again later',
       };
     }
 
@@ -504,6 +622,88 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     }));
   }
 
+  // https://developers.facebook.com/documentation/pages-api/search-pages
+  // Search runs as the logged-in user, not as the Page: the `token` argument
+  // is the Page token, while the long-lived login user token is stored on the
+  // integration (`refreshToken`). A Page token cannot search public Pages at
+  // all, so there is deliberately no fallback to `token`: sending one would
+  // fail with a permission error and be misreported as "the app is not
+  // approved", which is a different problem. A connection without a user
+  // token reports that search is unavailable, and manual entry is used.
+  // Only public Pages are searched, so the
+  // request needs the App-level PPMA/PPCA feature regardless of Page rights.
+  // Credentials stay server-side; only the mapped place candidates are
+  // returned. The result is a structured object because the integrations
+  // controller turns thrown non-auth errors into `false`, which would erase
+  // the difference between "no permission", "request failed" and "no match".
+  @Tool({
+    description:
+      'Search Facebook Pages by name. Location search keeps Pages with location data; collaborator search requests all matching Pages.',
+    dataSchema: [
+      {
+        key: 'q',
+        type: 'string',
+        description: 'Search query for a Page name',
+      },
+      {
+        key: 'includeWithoutLocation',
+        type: 'boolean',
+        description:
+          'Set true for collaborator search: keep Pages without a physical address. Omit for Location search.',
+      },
+    ],
+  })
+  async searchPages(
+    _token: string,
+    data: { q: string; includeWithoutLocation?: boolean },
+    _id?: string,
+    integration?: Integration
+  ): Promise<PageSearchOutcome> {
+    const query = data?.q?.trim();
+    if (!query) {
+      return { status: 'ok', data: [] };
+    }
+
+    // Collaborator search must not apply the Location selector's physical
+    // address filter: brand and creator Pages usually have no address.
+    const includeWithoutLocation = data?.includeWithoutLocation === true;
+
+    // Only the login user token can search public Pages. Without it the
+    // connection has no search capability at all, so report a request
+    // failure instead of issuing a request that can only be rejected.
+    const searchToken = integration?.refreshToken;
+    if (!searchToken) {
+      return { status: 'error', data: [] };
+    }
+
+    const { outcome, pages } = await searchPublicPages({
+      token: searchToken,
+      query,
+      fields: 'id,username,name,location,link',
+      version: META_GRAPH_API_VERSION,
+      identifier: this.identifier,
+      fetchPage: (requestUrl, init) =>
+        this.fetch(requestUrl, init, this.identifier),
+      handleErrors: (body, status) => this.handleErrors(body, status),
+    });
+
+    if (outcome.status !== 'ok') {
+      return outcome;
+    }
+
+    return {
+      status: 'ok',
+      data: pages
+        .filter(
+          (page: any) =>
+            page?.name &&
+            (includeWithoutLocation || hasValidLocation(page.location))
+        )
+        .slice(0, PAGE_SEARCH_LIMIT)
+        .map(toPageCandidate),
+    };
+  }
+
   async fetchPageInformation(accessToken: string, data: { page: string }) {
     const pageId = data.page;
     const fields = 'id,username,name,access_token,picture.type(large)';
@@ -588,10 +788,14 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
 
   // Single, read-only status check of a story video - the polling loop that
   // used to live inside post() is now driven by the post workflow.
-  private async fbVideoStatus(videoId: string, accessToken: string) {
+  private async fbVideoStatus(
+    videoId: string,
+    accessToken: string,
+    version = META_GRAPH_API_VERSION
+  ) {
     const { status } = await (
       await this.fetch(
-        `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${videoId}?fields=status&access_token=${accessToken}`,
+        `https://graph.facebook.com/${version}/${videoId}?fields=status&access_token=${accessToken}`,
         undefined,
         '',
         0,
@@ -613,6 +817,548 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     return videoStatus === 'upload_complete' || videoStatus === 'ready';
   }
 
+  // Starts a Reel upload session. The session id and upload target are
+  // persisted immediately, so the media upload and every later step run from
+  // pending data and a retry re-uploads into the same session instead of
+  // creating a second Reel. A lost start response is the one case that cannot
+  // be recovered: no video id exists yet and Meta has no query for it.
+  private async postReel(
+    id: string,
+    accessToken: string,
+    firstPost: PostDetails<FacebookDto>
+  ): Promise<PostResponse[]> {
+    const media = firstPost?.media?.[0];
+
+    if (!media?.path) {
+      throw new BadBody(
+        this.identifier,
+        '{}',
+        '{}',
+        'Reel should have one video'
+      );
+    }
+
+    const { video_id, upload_url } = await (
+      await this.fetch(
+        `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${id}/video_reels?upload_phase=${REELS_UPLOAD_PHASE_START}&access_token=${accessToken}`,
+        {
+          method: 'POST',
+        },
+        'start reel upload'
+      )
+    ).json();
+
+    return [
+      {
+        id: firstPost.id,
+        postId: '',
+        releaseURL: '',
+        status: 'pending',
+        pendingData: {
+          postType: 'reel',
+          videoId: video_id,
+          uploadUrl: upload_url,
+          mediaUrl: media.path,
+          uploaded: false,
+          // The Reel finish takes the caption as description; the optional
+          // title is a documented finish parameter and travels with it.
+          description: firstPost.message,
+          ...(firstPost?.settings?.title
+            ? { title: firstPost.settings.title }
+            : {}),
+          ...(this.assetBoolean(firstPost?.settings?.made_with_ai)
+            ? { madeWithAi: true }
+            : {}),
+          ...(firstPost?.settings?.location?.id
+            ? { place: firstPost.settings.location.id }
+            : {}),
+          ...(this.collaboratorIds(firstPost).length
+            ? { collaborators: this.collaboratorIds(firstPost) }
+            : {}),
+        } satisfies FacebookReelPendingData,
+      },
+    ];
+  }
+
+  // GET /{video-id}?fields=status is the documented read that reports
+  // status.publishing_phase.publish_status. It only answers whether a
+  // possibly-lost finish published the Reel; 'published' is a definite
+  // result, anything else (draft, scheduled, error, missing) is not.
+  private async reelPublishStatus(accessToken: string, videoId: string) {
+    try {
+      const { status } = await (
+        await this.fetch(
+          `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${videoId}?fields=status&access_token=${accessToken}`,
+          { method: 'GET', retry: false },
+          'read reel publish status'
+        )
+      ).json();
+      return String(
+        status?.publishing_phase?.publish_status ?? ''
+      ).toLowerCase();
+    } catch (err) {
+      if (err instanceof RefreshToken || err instanceof Disconnect) {
+        throw err;
+      }
+      // The read itself failed: keep the uncertain-result failure.
+      return '';
+    }
+  }
+
+  // Reel processing and finalization. The finish call is the public publish
+  // (non-idempotent) and runs through the same arm -> confirm -> publish
+  // handshake as Stories, so a lost response is never retried blindly.
+  private async checkReelStatus(
+    accessToken: string,
+    pendingData: FacebookReelPendingData
+  ): Promise<PendingCheckResponse> {
+    // The media upload is a resumable step of its own: until it runs the
+    // video has no bytes, so there is nothing to poll yet.
+    if (pendingData.uploaded === false) {
+      return { status: 'ready', pendingData };
+    }
+
+    // The confirmed finish may already have published. The Reel's status is
+    // the supported read that establishes the result: `published` means the
+    // lost finish actually went through, so report it as completed instead of
+    // publishing again. Anything else keeps the uncertain-result failure.
+    if (pendingData.attempting != null && pendingData.confirmed) {
+      if (
+        (await this.reelPublishStatus(accessToken, pendingData.videoId)) ===
+        'published'
+      ) {
+        return {
+          status: 'completed',
+          postId: pendingData.videoId,
+          releaseURL: `https://www.facebook.com/reel/${pendingData.videoId}`,
+        };
+      }
+      throw new BadBody(
+        this.identifier,
+        '{}',
+        '{}',
+        'Facebook may have already published the Reel, please check your page before posting again to avoid duplicates'
+      );
+    }
+
+    if (
+      !(await this.fbVideoStatus(
+        pendingData.videoId,
+        accessToken,
+        META_GRAPH_API_VERSION
+      ))
+    ) {
+      return { status: 'pending', pendingData };
+    }
+
+    if (pendingData.attempting != null && !pendingData.confirmed) {
+      return {
+        status: 'ready',
+        pendingData: { ...pendingData, confirmed: true },
+      };
+    }
+
+    return { status: 'ready', pendingData };
+  }
+
+  // Collaborator Page IDs are numeric strings; dedupe here as well so a
+  // malformed client cannot invite the same Page twice.
+  private collaboratorIds(firstPost: PostDetails<FacebookDto>) {
+    return Array.from(
+      new Set(
+        (firstPost?.settings?.collaborators ?? [])
+          .map((collaborator) => collaborator?.id)
+          .filter(Boolean)
+      )
+    );
+  }
+
+  // GET /{video-id}/collaborators is the supported read that proves whether a
+  // possibly-lost invitation was recorded. It returns `id` and `invite_status`
+  // (Pending, Accepted, Declined); all three mean the invitation exists and
+  // acceptance is never awaited. A failed read cannot establish the state, so
+  // it reports `unknown` instead of being mistaken for a recorded invite.
+  private async readCollaboratorState(
+    accessToken: string,
+    videoId: string,
+    targetId: string,
+    version = META_GRAPH_API_VERSION
+  ): Promise<'present' | 'absent' | 'unknown'> {
+    try {
+      const { data } = await (
+        await this.fetch(
+          `https://graph.facebook.com/${version}/${videoId}/collaborators?fields=id,invite_status&access_token=${accessToken}`,
+          { method: 'GET', retry: false },
+          'read video collaborators'
+        )
+      ).json();
+
+      const present = (Array.isArray(data) ? data : []).some((entry: any) => {
+        const id =
+          entry?.collaborator_id ??
+          entry?.id ??
+          entry?.target_id ??
+          entry?.page_id;
+        return String(id) === targetId;
+      });
+
+      return present ? 'present' : 'absent';
+    } catch (err) {
+      if (err instanceof RefreshToken || err instanceof Disconnect) {
+        throw err;
+      }
+      return 'unknown';
+    }
+  }
+
+  // One invitation per selected Page, before the Reel is published. A clear
+  // rejection fails the publication; a lost response is read back first so an
+  // invitation that reached Meta is never sent again.
+  private async inviteCollaborator(
+    accessToken: string,
+    videoId: string,
+    targetId: string,
+    version = META_GRAPH_API_VERSION
+  ) {
+    try {
+      await this.fetch(
+        `https://graph.facebook.com/${version}/${videoId}/collaborators?target_id=${encodeURIComponent(
+          targetId
+        )}&access_token=${accessToken}`,
+        { method: 'POST', retry: false },
+        'invite video collaborator'
+      );
+    } catch (err: any) {
+      if (
+        err instanceof BadBody &&
+        (err.details?.[0] as any)?.outcome === 'rejected'
+      ) {
+        throw err;
+      }
+      if (err instanceof RefreshToken || err instanceof Disconnect) {
+        throw err;
+      }
+      const state = await this.readCollaboratorState(
+        accessToken,
+        videoId,
+        targetId,
+        version
+      );
+      if (state === 'present') {
+        return;
+      }
+      if (state === 'absent') {
+        // The read proves the invitation was not recorded, so the original
+        // rejection/transport error is the accurate result.
+        throw err;
+      }
+      throw new BadBody(
+        this.identifier,
+        JSON.stringify({ targetId }),
+        '{}',
+        `Facebook may have received the collaborator invitation for Page ${targetId}, but Postiz could not confirm the collaborator invitation state. Check the Page before trying again to avoid a duplicate invitation`
+      );
+    }
+  }
+
+  // One step of the shared invitation loop used by Reels, ordinary videos and
+  // video Story items: find the next target not yet recorded as invited, then
+  // invite it and report the target that was processed. The caller persists
+  // the returned target in its own pending shape.
+  //
+  // A target in `invited` has a recorded success and is never sent again. The
+  // collaborator read is not a precondition here: it only runs inside
+  // inviteCollaborator after the request itself failed, so an unavailable read
+  // can never block an invitation that was not sent yet.
+  private async inviteNextCollaborator(
+    accessToken: string,
+    videoId: string,
+    version: string,
+    collaborators: string[] | undefined,
+    invited: string[] | undefined
+  ): Promise<string | null> {
+    const nextCollaborator = (collaborators ?? []).find(
+      (target) => !(invited ?? []).includes(target)
+    );
+    if (!nextCollaborator) {
+      return null;
+    }
+
+    await this.inviteCollaborator(
+      accessToken,
+      videoId,
+      nextCollaborator,
+      version
+    );
+
+    return nextCollaborator;
+  }
+
+  // Sends the video bytes into the persisted upload session. Repeating
+  // the upload targets the same session, so a lost response never
+  // creates a second Reel.
+  private async uploadReelMedia(
+    accessToken: string,
+    pendingData: FacebookReelPendingData
+  ) {
+    if (!pendingData.uploadUrl || !pendingData.mediaUrl) {
+      // Only reachable if a caller forces the upload step on pending data
+      // that never recorded a session, so there is no target to send to.
+      throw new BadBody(
+        this.identifier,
+        JSON.stringify({ videoId: pendingData.videoId }),
+        '{}',
+        'The Reel upload session is missing its upload target; start the Reel again'
+      );
+    }
+
+    await this.fetch(
+      pendingData.uploadUrl,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `OAuth ${accessToken}`,
+          file_url: pendingData.mediaUrl,
+        },
+      },
+      'upload reel'
+    );
+  }
+
+  private async finalizeReel(
+    accessToken: string,
+    pendingData: FacebookReelPendingData,
+    integration: Integration
+  ): Promise<PendingCheckResponse> {
+    if (pendingData.uploaded === false) {
+      await this.uploadReelMedia(accessToken, pendingData);
+      return {
+        status: 'pending',
+        pendingData: { ...pendingData, uploaded: true },
+      };
+    }
+
+    // Invitations run one target at a time, before the Reel is published. Each
+    // successful (or read-back confirmed) invitation returns pending with the
+    // updated progress, so the workflow persists it before the next target.
+    const nextCollaborator = await this.inviteNextCollaborator(
+      accessToken,
+      pendingData.videoId,
+      META_GRAPH_API_VERSION,
+      pendingData.collaborators,
+      pendingData.invited
+    );
+    if (nextCollaborator) {
+      return {
+        status: 'pending',
+        pendingData: {
+          ...pendingData,
+          invited: [...(pendingData.invited ?? []), nextCollaborator],
+        },
+      };
+    }
+
+    // Arm the one-time publish; checkPostStatus witnesses it before the
+    // irreversible finish call runs.
+    if (pendingData.attempting == null || !pendingData.confirmed) {
+      return {
+        status: 'pending',
+        pendingData: {
+          ...pendingData,
+          attempting: 0,
+          confirmed: false,
+        },
+      };
+    }
+
+    const query = new URLSearchParams({
+      upload_phase: REELS_UPLOAD_PHASE_FINISH,
+      video_id: pendingData.videoId,
+      video_state: REELS_VIDEO_STATE_PUBLISHED,
+      description: pendingData.description,
+    });
+    if (pendingData.title) {
+      query.set('title', pendingData.title);
+    }
+    if (pendingData.madeWithAi) {
+      query.set('is_ai_generated', 'true');
+    }
+    if (pendingData.place) {
+      query.set('place', pendingData.place);
+    }
+
+    // The finish publishes the Reel: never let the transport retry it after a
+    // lost response, and never drop the selected AI / location parameters to
+    // publish another way - a rejection fails the post through the normal
+    // error flow.
+    try {
+      await this.fetch(
+        `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${
+          integration.internalId
+        }/video_reels?${query.toString()}&access_token=${accessToken}`,
+        {
+          method: 'POST',
+          retry: false,
+        },
+        'finish reel upload'
+      );
+    } catch (err) {
+      if (err instanceof RefreshToken || err instanceof Disconnect) {
+        throw err;
+      }
+      // A definite rejection is a 4xx answer with the Graph error body;
+      // anything else (a 5xx or a lost response) may have published the
+      // Reel. The status read is the supported query that establishes the
+      // result, so a live Reel completes instead of failing.
+      if (
+        err instanceof BadBody &&
+        (err.details?.[0] as any)?.outcome === 'rejected'
+      ) {
+        throw err;
+      }
+      if (
+        (await this.reelPublishStatus(accessToken, pendingData.videoId)) ===
+        'published'
+      ) {
+        return {
+          status: 'completed',
+          postId: pendingData.videoId,
+          releaseURL: `https://www.facebook.com/reel/${pendingData.videoId}`,
+        };
+      }
+      throw err;
+    }
+
+    return {
+      status: 'completed',
+      postId: pendingData.videoId,
+      releaseURL: `https://www.facebook.com/reel/${pendingData.videoId}`,
+    };
+  }
+
+  // Ordinary videos create through /videos and are public at that point.
+  // Collaborator invitations and the associated Page post location run from
+  // the persisted id one at a time, and any follow-up failure preserves the
+  // created video instead of re-uploading it.
+  private async finalizeVideo(
+    accessToken: string,
+    pendingData: FacebookVideoPendingData
+  ): Promise<PendingCheckResponse> {
+    try {
+      const nextCollaborator = await this.inviteNextCollaborator(
+        accessToken,
+        pendingData.videoId,
+        META_GRAPH_API_VERSION,
+        pendingData.collaborators,
+        pendingData.invited
+      );
+      if (nextCollaborator) {
+        return {
+          status: 'pending',
+          pendingData: {
+            ...pendingData,
+            invited: [...(pendingData.invited ?? []), nextCollaborator],
+          },
+        };
+      }
+
+      if (pendingData.place && !pendingData.placeApplied) {
+        const postId = await this.readVideoPostId(
+          accessToken,
+          pendingData.videoId
+        );
+        await this.updatePagePostPlace(postId, pendingData.place, accessToken);
+        return {
+          status: 'pending',
+          pendingData: { ...pendingData, placeApplied: true },
+        };
+      }
+    } catch (err) {
+      if (err instanceof RefreshToken || err instanceof Disconnect) {
+        throw err;
+      }
+      throw new PublishedWithError(
+        this.identifier,
+        pendingData.postDbId,
+        pendingData.videoId,
+        pendingData.releaseURL,
+        `Facebook published the video but a follow-up step failed: ${
+          (err as Error)?.message || 'unknown error'
+        }`
+      );
+    }
+
+    return {
+      status: 'completed',
+      postId: pendingData.videoId,
+      releaseURL: pendingData.releaseURL,
+    };
+  }
+
+  // The video's supported post_id is the PagePost that owns it. Without one
+  // the selected place cannot be applied; never fabricate a compound id and
+  // never use location_source_id as a place alias.
+  private async readVideoPostId(accessToken: string, videoId: string) {
+    const { post_id } = await (
+      await this.fetch(
+        `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${videoId}?fields=post_id&access_token=${accessToken}`,
+        { method: 'GET', retry: false },
+        'read video post id'
+      )
+    ).json();
+
+    const validId = typeof post_id === 'string' || typeof post_id === 'number';
+    if (!validId || String(post_id).trim() === '') {
+      throw new BadBody(
+        this.identifier,
+        JSON.stringify({ videoId }),
+        '{}',
+        `Facebook published the video but did not return a single post_id for the associated Page post; the selected location cannot be applied`
+      );
+    }
+
+    return String(post_id);
+  }
+
+  // Every option that edits an already-published Page post (place, AI
+  // disclosure) goes through this one call: a JSON POST to the post id with a
+  // deadline, because the post is already live and a stalled call must not
+  // hold the activity open.
+  private async updatePublishedPost(
+    postId: string,
+    version: string,
+    payload: Record<string, unknown>,
+    message: string,
+    accessToken: string
+  ) {
+    await this.fetch(
+      `https://graph.facebook.com/${version}/${postId}?access_token=${accessToken}`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(META_POST_UPDATE_TIMEOUT),
+      },
+      message
+    );
+  }
+
+  private async updatePagePostPlace(
+    postId: string,
+    place: string,
+    accessToken: string
+  ) {
+    await this.updatePublishedPost(
+      postId,
+      META_GRAPH_API_VERSION,
+      { place },
+      'update page post place',
+      accessToken
+    );
+  }
+
   async postPending(
     id: string,
     accessToken: string,
@@ -621,6 +1367,10 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
   ): Promise<PostResponse[]> {
     const [firstPost] = postDetails;
     const isStory = firstPost?.settings?.post_type === 'story';
+
+    if (firstPost?.settings?.post_type === 'reel') {
+      return this.postReel(id, accessToken, firstPost);
+    }
 
     if (isStory) {
       // Only upload the media here - uploads are invisible until the
@@ -664,6 +1414,9 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
                 body: JSON.stringify({
                   url: media.path,
                   published: false,
+                  ...(firstPost?.settings?.location?.id
+                    ? { place: firstPost.settings.location.id }
+                    : {}),
                 }),
               },
               'upload photo story'
@@ -685,6 +1438,18 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
             items,
             publishedCount: 0,
             lastPostId: '',
+            postDbId: firstPost.id,
+            madeWithAi: this.assetBoolean(firstPost?.settings?.made_with_ai),
+            ...(firstPost?.settings?.location?.id
+              ? { place: firstPost.settings.location.id }
+              : {}),
+            // A photo-only Story keeps no collaborator list: photo items are
+            // never invited, so a stale hidden selection is not carried into
+            // the Story handshake.
+            ...(items.some((item) => item.kind === 'video') &&
+            this.collaboratorIds(firstPost).length
+              ? { collaborators: this.collaboratorIds(firstPost) }
+              : {}),
           },
         },
       ];
@@ -695,16 +1460,19 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
 
   override async checkPostStatus(
     accessToken: string,
-    pendingData: {
-      postType: 'story';
-      items: { kind: 'video' | 'photo'; mediaId: string }[];
-      publishedCount: number;
-      lastPostId: string;
-      attempting?: number | null;
-      confirmed?: boolean;
-    },
+    pendingData: FacebookPendingData,
     integration: Integration
   ): Promise<PendingCheckResponse> {
+    if (pendingData.postType === 'reel') {
+      return this.checkReelStatus(accessToken, pendingData);
+    }
+
+    // The ordinary video is published by the upload itself; the follow-up
+    // steps only mutate it, so there is nothing to poll first.
+    if (pendingData.postType === 'video') {
+      return { status: 'ready', pendingData };
+    }
+
     // A confirmed publish attempt died without reporting its result: Facebook
     // has no API to ask whether a story was published, so never publish that
     // item again - stop with an explicit warning instead.
@@ -743,48 +1511,168 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
 
   override async finalizePost(
     accessToken: string,
-    pendingData: {
-      postType: 'story';
-      items: { kind: 'video' | 'photo'; mediaId: string }[];
-      publishedCount: number;
-      lastPostId: string;
-      attempting?: number | null;
-      confirmed?: boolean;
-    },
+    pendingData: FacebookPendingData,
     integration: Integration
   ): Promise<PendingCheckResponse> {
+    if (pendingData.postType === 'reel') {
+      return this.finalizeReel(accessToken, pendingData, integration);
+    }
+    if (pendingData.postType === 'video') {
+      return this.finalizeVideo(accessToken, pendingData);
+    }
+
     // Publish exactly one story per call, with an arm -> confirm -> publish
     // handshake: the publish only runs after checkPostStatus witnessed the
     // intent, so a run that dies mid-publish is detectable and the item is
-    // never published twice.
-    if (pendingData.attempting == null || !pendingData.confirmed) {
-      return {
-        status: 'pending',
-        pendingData: {
-          ...pendingData,
-          attempting: pendingData.publishedCount,
-          confirmed: false,
-        },
-      };
+    // never published twice. Everything that can fail after earlier items are
+    // live runs inside one guard, so their ids/URLs are preserved.
+    const item = pendingData.items[pendingData.publishedCount];
+    let storyPostId = '';
+
+    try {
+      // Invite the current video item's selected collaborators through its own
+      // video ID, one target per call, before the item's public finish. A target
+      // with a recorded success is never sent again, and a lost response is read
+      // back before the failure is reported. Photo items never reach this edge,
+      // and a photo ID is never used as a video ID.
+      if (item.kind === 'video') {
+        const nextCollaborator = await this.inviteNextCollaborator(
+          accessToken,
+          item.mediaId,
+          META_GRAPH_API_VERSION,
+          pendingData.collaborators,
+          item.invited
+        );
+        if (nextCollaborator) {
+          return {
+            status: 'pending',
+            pendingData: {
+              ...pendingData,
+              items: pendingData.items.map((entry, index) =>
+                index === pendingData.publishedCount
+                  ? {
+                      ...entry,
+                      invited: [...(entry.invited ?? []), nextCollaborator],
+                    }
+                  : entry
+              ),
+            },
+          };
+        }
+      }
+
+      if (pendingData.attempting == null || !pendingData.confirmed) {
+        return {
+          status: 'pending',
+          pendingData: {
+            ...pendingData,
+            attempting: pendingData.publishedCount,
+            confirmed: false,
+          },
+        };
+      }
+
+      // The video Story finish carries the AI disclosure and place when selected.
+      // A rejection is never hidden by dropping an option to publish another way,
+      // and the non-idempotent finish is never retried by the transport.
+      const finishURL =
+        item.kind === 'video'
+          ? (() => {
+              const query = new URLSearchParams({
+                upload_phase: 'finish',
+                video_id: item.mediaId,
+              });
+              if (pendingData.madeWithAi) {
+                query.set('is_ai_generated', 'true');
+              }
+              if (pendingData.place) {
+                query.set('place', pendingData.place);
+              }
+              return `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${
+                integration.internalId
+              }/video_stories?${query.toString()}&access_token=${accessToken}`;
+            })()
+          : `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${integration.internalId}/photo_stories?photo_id=${item.mediaId}&access_token=${accessToken}`;
+
+      const storyFinish = await (
+        await this.fetch(
+          finishURL,
+          {
+            method: 'POST',
+            retry: false,
+          },
+          item.kind === 'video'
+            ? 'finish video story upload'
+            : 'publish photo story'
+        )
+      ).json();
+      if (
+        typeof storyFinish?.post_id !== 'string' ||
+        storyFinish.post_id.trim() === ''
+      ) {
+        throw new BadBody(
+          this.identifier,
+          JSON.stringify(storyFinish),
+          '{}',
+          'Facebook published the story item without returning its post id'
+        );
+      }
+      storyPostId = storyFinish.post_id;
+    } catch (err) {
+      if (
+        err instanceof RefreshToken ||
+        err instanceof Disconnect ||
+        err instanceof PublishedWithError
+      ) {
+        throw err;
+      }
+      // Earlier Story items are already live. Preserve the last published
+      // item's id and URL instead of losing them to a plain rejection.
+      if (pendingData.publishedCount > 0 && pendingData.postDbId) {
+        throw new PublishedWithError(
+          this.identifier,
+          pendingData.postDbId,
+          pendingData.lastPostId,
+          `https://www.facebook.com/stories/${pendingData.lastPostId}`,
+          `Facebook published ${pendingData.publishedCount} of ${
+            pendingData.items.length
+          } story items but the next item failed: ${
+            (err as Error)?.message || 'unknown error'
+          }`
+        );
+      }
+      throw err;
     }
 
-    const item = pendingData.items[pendingData.publishedCount];
-
-    const { post_id: storyPostId } = await (
-      await this.fetch(
-        item.kind === 'video'
-          ? `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${integration.internalId}/video_stories?upload_phase=finish&video_id=${item.mediaId}&access_token=${accessToken}`
-          : `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${integration.internalId}/photo_stories?photo_id=${item.mediaId}&access_token=${accessToken}`,
-        {
-          method: 'POST',
-        },
-        item.kind === 'video'
-          ? 'finish video story upload'
-          : 'publish photo story'
-      )
-    ).json();
-
     const publishedCount = pendingData.publishedCount + 1;
+    const releaseURL = `https://www.facebook.com/stories/${storyPostId}`;
+
+    // The Story is live at this point: keep its id/URL instead of letting a
+    // failed follow-up make the publisher story again. The AI disclosure uses
+    // the Story post id, never the uploaded photo id. Photo items never use the
+    // video Story or collaborator edges.
+    if (item.kind === 'photo' && pendingData.madeWithAi) {
+      try {
+        await this.setAiDisclosure(storyPostId, accessToken);
+      } catch (err) {
+        // Old pending data (from before this version) has no post db id, so the
+        // published Story cannot be attached to the post; the confirmation
+        // guard still stops a republish.
+        if (!pendingData.postDbId) {
+          throw err;
+        }
+
+        throw new PublishedWithError(
+          this.identifier,
+          pendingData.postDbId,
+          storyPostId,
+          releaseURL,
+          `Facebook published the story but did not add the AI generated label: ${
+            (err as Error)?.message || 'unknown error'
+          }`
+        );
+      }
+    }
 
     if (publishedCount < pendingData.items.length) {
       return {
@@ -802,7 +1690,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     return {
       status: 'completed',
       postId: storyPostId,
-      releaseURL: `https://www.facebook.com/stories/${storyPostId}`,
+      releaseURL,
     };
   }
 
@@ -875,6 +1763,19 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     }
   }
 
+  // The AI self-disclosure is an edit of an already-published Page post.
+  // Shared by the Feed flow (best effort) and photo Stories (the caller
+  // decides how a failure is reported).
+  private async setAiDisclosure(postId: string, accessToken: string) {
+    await this.updatePublishedPost(
+      postId,
+      META_GRAPH_API_VERSION,
+      { is_ai_generated: true },
+      'mark as AI generated',
+      accessToken
+    );
+  }
+
   // The feed publish call has no AI parameter: Facebook only takes the AI
   // self-disclosure as an edit of the published post. The post is live at this
   // point, so never fail (and risk re-publishing) it over the label - a call
@@ -882,20 +1783,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
   // deadline.
   private async markAsAiGenerated(postId: string, accessToken: string) {
     try {
-      await this.fetch(
-        `https://graph.facebook.com/${META_AI_DISCLOSURE_API_VERSION}/${postId}?access_token=${accessToken}`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            is_ai_generated: true,
-          }),
-          signal: AbortSignal.timeout(AI_DISCLOSURE_TIMEOUT),
-        },
-        'mark as AI generated'
-      );
+      await this.setAiDisclosure(postId, accessToken);
     } catch (err) {
       console.warn('Facebook did not add the AI generated label to the post', {
         postId,
@@ -914,6 +1802,15 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
 
     let finalId = '';
     let finalUrl = '';
+    const madeWithAi = this.assetBoolean(firstPost?.settings?.made_with_ai);
+    // Only the Video type shows the Collaborators control. A plain Post (or a
+    // legacy post with no type at all) may still carry a stored selection, so
+    // gate positively instead of excluding only 'post'.
+    const videoCollaborators =
+      firstPost?.settings?.post_type === 'video'
+        ? this.collaboratorIds(firstPost)
+        : [];
+    const videoPlace = firstPost?.settings?.location?.id;
     if (hasExtension(firstPost?.media?.[0]?.path, 'mp4')) {
       const {
         id: videoId,
@@ -934,13 +1831,38 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
                 ? { title: firstPost.settings.title }
                 : {}),
               published: true,
+              ...(madeWithAi ? { is_ai_generated: true } : {}),
             }),
           },
           'upload mp4'
         )
       ).json();
 
-      finalUrl = 'https://www.facebook.com/reel/' + videoId;
+      const releaseURL = 'https://www.facebook.com/reel/' + videoId;
+      // The video is already public. Every later step (invitations, the
+      // associated Page post location) runs from pending data so a failure
+      // can never re-upload it.
+      if (videoCollaborators.length || videoPlace) {
+        return [
+          {
+            id: firstPost.id,
+            postId: '',
+            releaseURL: '',
+            status: 'pending',
+            pendingData: {
+              postType: 'video',
+              videoId,
+              releaseURL,
+              postDbId: firstPost.id,
+              ...(videoPlace ? { place: videoPlace } : {}),
+              ...(videoCollaborators.length
+                ? { collaborators: videoCollaborators }
+                : {}),
+            } satisfies FacebookVideoPendingData,
+          },
+        ];
+      }
+      finalUrl = releaseURL;
       finalId = videoId;
     } else {
       const uploadPhotos = !firstPost?.media?.length
@@ -993,6 +1915,9 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
                   : {}),
                 ...(firstPost?.settings?.url
                   ? { link: firstPost.settings.url }
+                  : {}),
+                ...(firstPost?.settings?.location?.id
+                  ? { place: firstPost.settings.location.id }
                   : {}),
                 ...(withPreset && presetId
                   ? { text_format_preset_id: presetId }
@@ -1125,7 +2050,10 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     // an earlier window ends the day before the current one starts
     const end = dayjs().subtract(offset, 'day');
     const until = end.endOf('day').unix();
-    const since = end.subtract(date - 1, 'day').startOf('day').unix();
+    const since = end
+      .subtract(date - 1, 'day')
+      .startOf('day')
+      .unix();
 
     // Reach/impression metrics (page_impressions_unique, page_posts_impressions_unique,
     // page_video_views) were deprecated by Meta on 2026-06-15 and now return an
