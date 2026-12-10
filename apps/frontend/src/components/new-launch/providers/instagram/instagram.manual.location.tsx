@@ -9,8 +9,9 @@ import {
   FACEBOOK_PAGE_ID_PATTERN,
 } from '@gitroom/frontend/components/new-launch/providers/page.id.field';
 import { isSubmitEnter } from '@gitroom/frontend/components/new-launch/providers/search.ui';
+import { PageIdLookupGuide } from '@gitroom/frontend/components/new-launch/providers/page.id.guide';
 
-/** Manual Facebook Page ID form and lookup guide for Instagram Business locations. */
+/** Manual Facebook Page ID form for Instagram Business locations. */
 export const InstagramManualLocation: FC<{
   onSelect: (selection: ManualLocationSelection) => void;
   onCancel: () => void;
@@ -89,47 +90,7 @@ export const InstagramManualLocation: FC<{
           'Must be a Facebook Page ID that has an address set. Display name is only shown in Postiz.'
         )}
       </div>
-      <div className="bg-newBgColor border-newTableBorder border rounded-[6px] p-[10px] flex flex-col gap-[6px] text-[12px]">
-        <div className="flex items-center justify-between gap-[8px]">
-          <div className="font-[500] text-textColor">
-            {t(
-              'instagram_location_find_id_title',
-              'How to find a Facebook Page ID'
-            )}
-          </div>
-          <a
-            href="https://www.facebook.com/ads/library/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-textColor opacity-80 hover:opacity-100 underline shrink-0"
-          >
-            {t(
-              'instagram_location_find_id_ad_library_link',
-              'Open Meta Ad Library ↗'
-            )}
-          </a>
-        </div>
-        <ol className="list-decimal pl-[16px] flex flex-col gap-[4px] opacity-80">
-          <li>
-            {t(
-              'instagram_location_find_id_step_place',
-              'Make sure the target Facebook Page has a physical address (e.g. a store, landmark, or venue with an address or check-ins; brand-only Pages without an address will fail).'
-            )}
-          </li>
-          <li>
-            {t(
-              'instagram_location_find_id_step_ad_library',
-              'For any public place Page: open Meta Ad Library (facebook.com/ads/library), choose "All" for location and "All Ads" for category, select the Page from search, and copy the digits after view_all_page_id= in the URL.'
-            )}
-          </li>
-          <li>
-            {t(
-              'instagram_location_find_id_step_business_suite',
-              'For your own Page: go to Meta Business Suite → Settings → Accounts → Pages and copy the numeric Page ID shown under the Page.'
-            )}
-          </li>
-        </ol>
-      </div>
+      <PageIdLookupGuide />
       <div className="flex gap-[8px]">
         <button
           type="button"

@@ -120,6 +120,27 @@ afterEach(() => {
 });
 
 describe('Facebook Location setting', () => {
+  it('shows the shared Facebook Page ID lookup guide in manual entry', () => {
+    renderSettings();
+
+    openLocationPicker();
+
+    expect(screen.getByText('How to find a Facebook Page ID')).toBeTruthy();
+    const adLibraryLink = screen.getByRole('link', {
+      name: 'Open Meta Ad Library ↗',
+    });
+    expect(adLibraryLink.getAttribute('href')).toBe(
+      'https://www.facebook.com/ads/library/'
+    );
+    expect(adLibraryLink.getAttribute('target')).toBe('_blank');
+    expect(adLibraryLink.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(screen.getByText(/physical address/i)).toBeTruthy();
+    expect(screen.getByText(/view_all_page_id=/)).toBeTruthy();
+    expect(
+      screen.getByText(/Meta Business Suite → Settings → Accounts → Pages/)
+    ).toBeTruthy();
+  });
+
   it('opens in manual entry every time and never looks up Page metadata', () => {
     const settings = renderSettings();
 

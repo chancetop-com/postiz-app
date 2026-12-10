@@ -9,6 +9,7 @@ import {
   MANUAL_INPUT_CLASS,
 } from '@gitroom/frontend/components/new-launch/providers/page.id.field';
 import { isSubmitEnter } from '@gitroom/frontend/components/new-launch/providers/search.ui';
+import { PageIdLookupGuide } from '@gitroom/frontend/components/new-launch/providers/page.id.guide';
 
 /**
  * Manual Facebook Page ID form for a Feed Location. It accepts a numeric Page
@@ -94,6 +95,7 @@ export const FacebookManualLocation: FC<{
           'Must be a Facebook Page ID that has an address set. Display name is only shown in Postiz.'
         )}
       </div>
+      <PageIdLookupGuide />
       <div className="flex gap-[8px]">
         <button
           type="button"
