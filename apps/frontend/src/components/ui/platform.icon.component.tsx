@@ -57,7 +57,9 @@ export const isBrandMark = (identifier?: string) =>
 // a small one: it ignores `iconClassName` and takes `markClassName` instead
 // (its solid background). While `inactive` it shows its monochrome version, on
 // a colored background (`white`) the white one, and with a `channel` (its id
-// or handle) it links to it.
+// or handle) it links to it. A browser channel has no mark of its own and gets
+// a globe instead: `white` then only turns its stroke white, without the
+// square that would cover a colored bar.
 export const PlatformIcon: FC<{
   identifier?: string;
   size: number;
@@ -87,7 +89,16 @@ export const PlatformIcon: FC<{
         role="img"
         width={size}
         height={size}
-        className={clsx('bg-newBgColorInner', iconClassName, className)}
+        className={clsx(
+          // a channel published through the browser has no official mark of
+          // its own (the platform logo is its avatar), so it gets the globe.
+          // On a colored bar the caller asks for the white version: a white
+          // stroke with no square behind it, otherwise the square covers the
+          // bar and a white globe on a white square disappears.
+          white ? 'text-white' : 'bg-newBgColorInner',
+          iconClassName,
+          className
+        )}
       />
     );
   }

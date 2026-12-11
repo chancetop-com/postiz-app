@@ -125,14 +125,16 @@ export default async function Auth(
                       <div className="w-[50px] h-[50px] z-[20]">
                         <img
                           className="w-full h-full relative z-[20] bg-newBgColor aspect-square rounded-full"
-                          alt={post[0].integration.name}
-                          src={post[0].integration.picture}
+                          alt={p.integration?.name}
+                          src={
+                            p.integration?.picture || '/no-picture.jpg'
+                          }
                         />
                       </div>
                       <PlatformIcon
-                        identifier={post[0].integration.providerIdentifier}
+                        identifier={p.integration?.providerIdentifier}
                         size={24}
-                        channel={post[0].integration.profile || ''}
+                        channel={p.integration?.profile || ''}
                         className="absolute -end-[5px] -bottom-[5px] z-[20]"
                         iconClassName="w-[24px] h-[24px] bg-newBgColor aspect-square rounded-full"
                         markClassName="bg-newBgColorInner"
@@ -142,10 +144,10 @@ export default async function Auth(
                   <div className="flex-1 flex flex-col gap-[8px] min-w-0">
                     <div className="flex items-center gap-[8px]">
                       <h2 className="text-[14px] font-[600]">
-                        {post[0].integration.name}
+                        {p.integration?.name}
                       </h2>
                       <span className="text-[14px] text-textItemBlur">
-                        @{post[0].integration.profile}
+                        @{p.integration?.profile}
                       </span>
                       {index === 0 && (
                         <CreationMethodBadge

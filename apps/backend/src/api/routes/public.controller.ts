@@ -34,6 +34,7 @@ import { CreatePublicCommentDto } from '@gitroom/nestjs-libraries/dtos/comments/
 import { AutomationService } from '@gitroom/nestjs-libraries/database/prisma/automations/automation.service';
 import { UsersService } from '@gitroom/nestjs-libraries/database/prisma/users/users.service';
 import { ReviewAskLinkDto } from '@gitroom/nestjs-libraries/dtos/users/review-ask.dto';
+import { browserPlatformPicture } from '@gitroom/helpers/utils/browser-publishing';
 
 const pump = promisify(pipeline);
 
@@ -143,7 +144,13 @@ export class PublicController {
               integration: {
                 id: p.integration.id,
                 name: p.integration.name,
-                picture: p.integration.picture,
+                // a browser channel has no profile picture of its own, only
+                // the platform logo of the account it publishes through (the
+                // dashboard does the same, see integrations.controller)
+                picture:
+                  browserPlatformPicture(p.integration.providerIdentifier) ||
+                  p.integration.picture ||
+                  '/no-picture.jpg',
                 providerIdentifier: p.integration.providerIdentifier,
                 profile: p.integration.profile,
               },
