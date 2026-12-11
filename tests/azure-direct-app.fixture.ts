@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import cookieParser from 'cookie-parser';
 import { vi } from 'vitest';
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
+import { databaseCreditService } from './media-credit.fixture';
+import sharp from 'sharp';
 import { startDirectBlobOrigin } from './azure-direct-blob.fixture';
 
 export async function startDirectUploadApp(
@@ -55,16 +57,32 @@ export async function startDirectUploadApp(
     await db.organization.createMany({
       data: users.map(({ id }) => ({ id, name: id })),
     });
+  const { SubscriptionService } = await import(
+    '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service'
+  );
+  const credits = db ? databaseCreditService(db) : ({} as SubscriptionService);
   const media = new MediaService(
     new MediaRepository({ model: db } as any),
-    {} as any,
-    {} as any,
+    {
+      generateImage: async () =>
+        (
+          await sharp({
+            create: { width: 2, height: 1, channels: 3, background: '#123456' },
+          })
+            .png()
+            .toBuffer()
+        ).toString('base64'),
+    } as any,
+    credits,
     {} as any,
     { client: { getRawClient: getTemporalClient } } as any
   );
   const mod = await Test.createTestingModule({
     controllers: [MediaController],
-    providers: [{ provide: MediaService, useValue: media }],
+    providers: [
+      { provide: MediaService, useValue: media },
+      { provide: SubscriptionService, useValue: credits },
+    ],
   })
     .useMocker(() => ({}))
     .compile();
@@ -94,6 +112,7 @@ export async function startDirectUploadApp(
     await origin?.close();
     if (db) {
       const merchantIds = { in: [merchantId, otherMerchantId] };
+      await db.credits.deleteMany({ where: { organizationId: merchantIds } });
       await db.media.deleteMany({ where: { organizationId: merchantIds } });
       await db.organization.deleteMany({ where: { id: merchantIds } });
       await db.$disconnect();

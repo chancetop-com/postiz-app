@@ -1,6 +1,5 @@
 # docker/docker-compose.yaml uses the full development workspace.
 .scratch
-!.scratch/postiz-stable-merge-implementation/rehearsals/14
 **/node_modules
 **/.pnpm-store
 **/dist

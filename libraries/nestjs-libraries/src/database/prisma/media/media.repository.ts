@@ -15,7 +15,9 @@ const uploadedMediaFields = {
 
 @Injectable()
 export class MediaRepository {
-  constructor(private _media: PrismaRepository<'media'>) {}
+  constructor(
+    private _media: PrismaRepository<'media' | 'credits' | '$transaction'>
+  ) {}
 
   async saveAzureMedia(
     merchantId: string,
@@ -70,6 +72,72 @@ export class MediaRepository {
         originalName: originalName || null,
       },
       select: uploadedMediaFields,
+    });
+  }
+
+  // Legacy callers have no operation key. Only an unfinished reservation is
+  // eligible for recovery; completed generations with the same prompt stay independent.
+  async unfinishedGenerationId(org: string, prefix: string) {
+    const credit = await this._media.model.credits.findFirst({
+      where: { organizationId: org, mediaId: null, id: { startsWith: prefix } },
+      select: { id: true },
+      orderBy: { createdAt: 'asc' },
+    });
+    return credit?.id.slice(prefix.length);
+  }
+
+  findGeneratedMedia(org: string, id: string) {
+    return this._media.model.media.findFirst({
+      where: { organizationId: org, id, deletedAt: null },
+      select: uploadedMediaFields,
+    });
+  }
+
+  stageGeneratedMedia(
+    org: string,
+    id: string,
+    creditId: string,
+    reservedAt: Date,
+    path: string
+  ) {
+    return this._media.model.$transaction(async (tx) => {
+      // Lock and fence this attempt before publishing its stored path. An old
+      // worker returning after its lease expired cannot overwrite its successor.
+      const lease = await tx.credits.updateMany({
+        where: {
+          id: creditId,
+          organizationId: org,
+          mediaId: null,
+          updatedAt: reservedAt,
+        },
+        data: { updatedAt: reservedAt },
+      });
+      if (!lease.count)
+        throw new ConflictException('This generation has a new owner.');
+      return tx.media.create({
+        data: {
+          id,
+          organizationId: org,
+          path,
+          name: path.split('/').pop()!,
+          status: 'processing',
+        },
+        select: uploadedMediaFields,
+      });
+    });
+  }
+
+  finishGeneratedMedia(org: string, id: string, creditId: string) {
+    return this._media.model.$transaction(async (tx) => {
+      await tx.credits.update({
+        where: { id: creditId, organizationId: org },
+        data: { mediaId: id },
+      });
+      return tx.media.update({
+        where: { id, organizationId: org, deletedAt: null },
+        data: { status: 'ready' },
+        select: uploadedMediaFields,
+      });
     });
   }
 

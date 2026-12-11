@@ -24,6 +24,7 @@ class MockRedis {
     this.expires.delete(key);
     if (mode === 'EX' && ttl !== undefined)
       this.expires.set(key, Date.now() + ttl * 1000);
+    if (mode === 'PXAT' && ttl !== undefined) this.expires.set(key, ttl);
     this.data.set(key, value);
     return 'OK';
   }

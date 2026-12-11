@@ -1,0 +1,22 @@
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"9.15.0"})
+
+> gitroom@1.0.0 typecheck /private/tmp/postiz-v2262-review-fix
+> pnpm run typecheck:frontend && pnpm run typecheck:backend && pnpm run typecheck:orchestrator
+
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"9.15.0"})
+
+> gitroom@1.0.0 typecheck:frontend /private/tmp/postiz-v2262-review-fix
+> pnpm --dir apps/frontend exec next typegen && tsc --noEmit --incremental false -p apps/frontend/tsconfig.json
+
+Generating route types...
+✓ Types generated successfully
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"9.15.0"})
+
+> gitroom@1.0.0 typecheck:backend /private/tmp/postiz-v2262-review-fix
+> tsc --noEmit --incremental false -p apps/backend/tsconfig.build.json
+
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"9.15.0"})
+
+> gitroom@1.0.0 typecheck:orchestrator /private/tmp/postiz-v2262-review-fix
+> tsc --noEmit --incremental false -p apps/orchestrator/tsconfig.build.json
+

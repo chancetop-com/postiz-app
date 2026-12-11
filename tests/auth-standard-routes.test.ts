@@ -26,6 +26,7 @@ import { AuthService } from '@gitroom/backend/services/auth/auth.service';
 import { CreateOrgUserDto } from '@gitroom/nestjs-libraries/dtos/auth/create.org.user.dto';
 import { LoginUserDto } from '@gitroom/nestjs-libraries/dtos/auth/login.user.dto';
 import { AuthService as AuthChecker } from '@gitroom/helpers/auth/auth.service';
+import { TrackEnum } from '@gitroom/nestjs-libraries/user/track.enum';
 
 /**
  * Ticket 04: the ordinary entry points that must keep working next to SSO.
@@ -88,6 +89,7 @@ const recordedResponse = () => {
 const build = ({
   user = null as any,
   providerManager = {} as any,
+  emailActivation = false,
 } = {}) => {
   const userService = {
     storeProviderToken: UsersRepository.prototype.storeProviderToken,
@@ -107,26 +109,39 @@ const build = ({
     getCount: vi.fn().mockResolvedValue(0),
   };
   const emailService = {
-    hasProvider: () => false,
+    hasProvider: () => emailActivation,
     sendEmailSync: vi.fn(),
   };
   const attributionService = {
     lead: vi.fn().mockResolvedValue(undefined),
     queryParams: vi.fn().mockReturnValue([]),
   };
-  const controller = new AuthController(
-    new AuthService(
-      userService as never,
-      organizationService as never,
-      emailService as never,
-      providerManager as never,
-      {} as never,
-      attributionService as never
-    ),
+  const pixel = {
+    identify: () => ({
+      uniqueId: 'signup-1',
+      identifiers: { fbp: 'browser-1' },
+    }),
+    track: vi.fn().mockResolvedValue(undefined),
+  };
+  const service = new AuthService(
+    userService as never,
+    organizationService as never,
     emailService as never,
-    attributionService as never
+    providerManager as never,
+    {} as never,
+    attributionService as never,
+    pixel as never
   );
-  return { controller, userService, organizationService };
+  const controller = new AuthController(
+    service,
+    emailService as never,
+    attributionService as never,
+    pixel as never
+  );
+  return {
+    controller, service, userService, organizationService,
+    emailService, attributionService, pixel,
+  };
 };
 
 const localLogin = async (body: Record<string, unknown>) =>
@@ -207,6 +222,43 @@ describe('email and password login', () => {
 });
 
 describe('parent-managed registration', () => {
+  it('retains signup attribution and the accepted invite when email activation is pending', async () => {
+    const { controller, service, pixel, organizationService, emailService, attributionService } =
+      build({ emailActivation: true });
+    // Exercise signup completion without changing the fork's closed public-registration policy.
+    vi.spyOn(service, 'canRegister').mockResolvedValue(true);
+    const body = await localRegister({
+      email: 'new@example.test',
+      password: 'sample-password',
+      company: 'New Co',
+      provider: 'LOCAL',
+      trackSignup: true,
+      attribution: { ref: 'first-touch' },
+    });
+    const { response, headers, state } = recordedResponse();
+    await controller.register(
+      { headers: { 'org-invite': inviteToken({ email: body.email }) } } as never,
+      body,
+      response as never,
+      '127.0.0.1',
+      'test browser'
+    );
+    expect(headers).toEqual({ activate: 'true' });
+    expect(state.body).toEqual({ activate: true, track: 'signup-1' });
+    expect(emailService.sendEmailSync).toHaveBeenCalledWith(
+      body.email, 'Activate your account', expect.stringContaining('/auth/activate/')
+    );
+    expect(organizationService.addUserToOrg).toHaveBeenCalledOnce();
+    expect(attributionService.lead).toHaveBeenCalledWith(
+      expect.objectContaining({ email: body.email }), { ref: 'first-touch' }
+    );
+    expect(pixel.track).toHaveBeenCalledWith(expect.objectContaining({
+      eventId: 'signup-1',
+      event: TrackEnum.CompleteRegistration,
+      user: expect.objectContaining({ email: body.email }),
+      identifiers: { fbp: 'browser-1' },
+    }));
+  });
   it.each(['LOCAL', 'GENERIC'])(
     'refuses public %s registration, including the first account',
     async (provider) => {

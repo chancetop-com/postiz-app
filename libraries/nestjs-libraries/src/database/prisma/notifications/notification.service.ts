@@ -127,6 +127,10 @@ export class NotificationService {
     await this._emailService.sendEmail(to, subject, html, 'top', replyTo);
   }
 
+  sendTeamEmail(to: string, subject: string, html: string) {
+    return this._emailService.trySendEmail(to, subject, html);
+  }
+
   hasEmailProvider() {
     return this._emailService.hasProvider();
   }

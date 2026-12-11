@@ -1,0 +1,66 @@
+
+ RUN  v4.1.12 /private/tmp/postiz-wf05/repro
+
+ ✓ tests/channel-multistep-selection.test.tsx (21 tests) 275ms
+stdout | tests/channel-multistep-binding.test.ts > YouTube > binds the picked channel instead of the first one in the list
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Facebook Page > binds the picked page with that page token
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Facebook Page > leaves a different existing binding in the same organisation alone
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Facebook Page > reuses the existing row when the same page is bound again
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Instagram (Facebook Business) > binds the picked Instagram account on top of its page token
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Instagram (Facebook Business) > does not write another organisation’s row
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects a selection for another organisation
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects an integration that is already bound
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects an unknown integration
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects a provider that cannot resolve a page, and writes nothing
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a newer grant when an older dashboard page lookup finishes late
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a separately reconnected target page when the source login has not changed
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a disconnected pending channel inactive (already disconnected: true)
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a disconnected pending channel inactive (already disconnected: false)
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > preserves a change to source.disabled during page lookup
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > preserves a change to target.disabled during page lookup
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > preserves a change to target.refreshNeeded during page lookup
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > propagates a platform refusal without touching the row
+Encryption provider: no provider
+
+ ✓ tests/channel-multistep-binding.test.ts (18 tests) 16ms
+ ✓ tests/channel-public-connect-link.test.ts (20 tests) 21ms
+
+ Test Files  3 passed (3)
+      Tests  59 passed (59)
+   Start at  16:32:53
+   Duration  3.16s (transform 1.43s, setup 0ms, import 5.43s, tests 312ms, environment 321ms)
+

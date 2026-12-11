@@ -1,0 +1,278 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-11
+
+time=2026-12-10T20:06:54.300 level=WARN msg="Cluster Id in Cluster Metadata config is not a valid uuid. Generating a new Cluster Id" component=metadata-initializer
+Temporal CLI 1.10.2 (Server 1.32.3, UI 2.56.4)
+
+Temporal Server:      localhost:56664
+Temporal Persistence: in-memory
+Temporal Metrics:     http://localhost:56665/metrics
+2026-12-10T12:06:55.289Z [INFO] asset workflow-bundle-bc40315b9a108357d5a4.js 3.58 MiB [emitted] [immutable] (name: main)
+runtime modules 1.25 KiB 6 modules
+modules by path ../postiz-wf01/node_modules/ 950 KiB
+  modules by path ../postiz-wf01/node_modules/@temporalio/ 332 KiB 55 modules
+  modules by path ../postiz-wf01/node_modules/nexus-rpc/lib/ 25.6 KiB 17 modules
+  modules by path ../postiz-wf01/node_modules/lodash/*.js 542 KiB 16 modules
+  ../postiz-wf01/node_modules/long/umd/index.js 49.8 KiB [built] [code generated]
+modules by path ./ 284 KiB
+  modules by path ./apps/orchestrator/src/workflows/ 282 KiB 31 modules
+  modules by path ./libraries/nestjs-libraries/src/ 1.24 KiB 3 modules
+  modules by path ./apps/orchestrator/src/signals/*.ts 656 bytes
+    ./apps/orchestrator/src/signals/email.signal.ts 320 bytes [built] [code generated]
+    ./apps/orchestrator/src/signals/send.email.signal.ts 336 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 754 ms
+2026-12-10T12:06:55.297Z [INFO] Workflow bundle created { size: '3.58MB' }
+2026-12-10T12:06:55.695Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-success-1796904415298',
+  state: 'RUNNING'
+}
+2026-12-10T12:06:55.697Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-success-1796904415298'
+}
+2026-12-10T12:06:55.881Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-success-1796904415298',
+  state: 'STOPPING'
+}
+2026-12-10T12:06:55.881Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-success-1796904415298',
+  state: 'DRAINING'
+}
+2026-12-10T12:06:55.881Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-success-1796904415298',
+  state: 'DRAINED'
+}
+2026-12-10T12:06:55.882Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-success-1796904415298',
+  state: 'STOPPED'
+}
+ ✓ tests/inflight-workflow-receipts.test.ts > postWorkflowV112 API publish outcomes > handles normal API outcome: explicit-success without duplicate platform submissions 592ms
+2026-12-10T12:06:56.045Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-failure-1796904415889',
+  state: 'RUNNING'
+}
+2026-12-10T12:06:56.045Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-failure-1796904415889'
+}
+2026-12-10T12:06:56.115Z [WARN] Activity failed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-failure-1796904415889',
+  isLocal: false,
+  attempt: 1,
+  namespace: 'default',
+  taskToken: 'CiQwMWEyNWZkOS02YzU2LTcyZmQtYWRmNS1kMzFjMzQ0NGFjOGISK3Bvc3Rfb3V0Y29tZV9leHBsaWNpdC1mYWlsdXJlXzE3OTY5MDQ0MTYwNDUaJDAxYTI1ZmQ5LTczMmUtN2IxZi1iMjlkLTVjZDc2YWVjNmU0OCARKAEyATNCEXBvc3RTb2NpYWxQZW5kaW5nSggIARC9gUAYAQ==',
+  workflowId: 'post_outcome_explicit-failure_1796904416045',
+  workflowRunId: '01a25fd9-732e-7b1f-b29d-5cd76aec6e48',
+  workflowType: 'postWorkflowV112',
+  activityId: '3',
+  activityType: 'postSocialPending',
+  error: ApplicationFailure: Invalid media
+      at ApplicationFailure.nonRetryable (/private/tmp/postiz-wf01/node_modules/@temporalio/common/lib/failure.js:207:16)
+      at postSocialPending (/private/tmp/postiz-v2262-11/tests/inflight-workflow-receipts.test.ts:83:38)
+      at executeNextHandler (/private/tmp/postiz-wf01/node_modules/@temporalio/worker/lib/activity.js:99:54)
+      at Activity.execute (/private/tmp/postiz-wf01/node_modules/@temporalio/worker/lib/activity.js:101:26)
+      at /private/tmp/postiz-wf01/node_modules/@temporalio/worker/lib/activity.js:149:29
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:91:14)
+      at NativeConnection.withAbortSignal (/private/tmp/postiz-wf01/node_modules/@temporalio/worker/lib/connection.js:172:46)
+      at Client.withAbortSignal (/private/tmp/postiz-wf01/node_modules/@temporalio/client/lib/base-client.js:65:38)
+      at Activity.executeWithClient (/private/tmp/postiz-wf01/node_modules/@temporalio/worker/lib/activity.js:148:33)
+      at /private/tmp/postiz-wf01/node_modules/@temporalio/worker/lib/activity.js:161:43 {
+    cause: undefined,
+    failure: undefined,
+    type: 'bad_body',
+    nonRetryable: true,
+    details: [ '{}' ],
+    nextRetryDelay: undefined,
+    category: undefined
+  },
+  durationMs: 0
+}
+2026-12-10T12:06:56.145Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-failure-1796904415889',
+  state: 'STOPPING'
+}
+2026-12-10T12:06:56.146Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-failure-1796904415889',
+  state: 'DRAINING'
+}
+2026-12-10T12:06:56.146Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-failure-1796904415889',
+  state: 'DRAINED'
+}
+2026-12-10T12:06:56.146Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-failure-1796904415889',
+  state: 'STOPPED'
+}
+ ✓ tests/inflight-workflow-receipts.test.ts > postWorkflowV112 API publish outcomes > handles normal API outcome: explicit-failure without duplicate platform submissions 262ms
+2026-12-10T12:06:56.315Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-unknown-outcome-1796904416151',
+  state: 'RUNNING'
+}
+2026-12-10T12:06:56.315Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-unknown-outcome-1796904416151'
+}
+2026-12-10T12:06:56.379Z [WARN] Activity failed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-unknown-outcome-1796904416151',
+  isLocal: false,
+  attempt: 1,
+  namespace: 'default',
+  taskToken: 'CiQwMWEyNWZkOS02YzU2LTcyZmQtYWRmNS1kMzFjMzQ0NGFjOGISKnBvc3Rfb3V0Y29tZV91bmtub3duLW91dGNvbWVfMTc5NjkwNDQxNjMxNRokMDFhMjVmZDktNzQzZC03MzNjLWJiMzUtYjk0NWI3ZTY1OGZlIBEoATIBM0IRcG9zdFNvY2lhbFBlbmRpbmdKCAgBEJmCQBgB',
+  workflowId: 'post_outcome_unknown-outcome_1796904416315',
+  workflowRunId: '01a25fd9-743d-733c-bb35-b945b7e658fe',
+  workflowType: 'postWorkflowV112',
+  activityId: '3',
+  activityType: 'postSocialPending',
+  error: ApplicationFailure: Post outcome unconfirmed
+      at ApplicationFailure.nonRetryable (/private/tmp/postiz-wf01/node_modules/@temporalio/common/lib/failure.js:207:16)
+      at postSocialPending (/private/tmp/postiz-v2262-11/tests/inflight-workflow-receipts.test.ts:90:38)
+      at executeNextHandler (/private/tmp/postiz-wf01/node_modules/@temporalio/worker/lib/activity.js:99:54)
+      at Activity.execute (/private/tmp/postiz-wf01/node_modules/@temporalio/worker/lib/activity.js:101:26)
+      at /private/tmp/postiz-wf01/node_modules/@temporalio/worker/lib/activity.js:149:29
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:91:14)
+      at NativeConnection.withAbortSignal (/private/tmp/postiz-wf01/node_modules/@temporalio/worker/lib/connection.js:172:46)
+      at Client.withAbortSignal (/private/tmp/postiz-wf01/node_modules/@temporalio/client/lib/base-client.js:65:38)
+      at Activity.executeWithClient (/private/tmp/postiz-wf01/node_modules/@temporalio/worker/lib/activity.js:148:33)
+      at /private/tmp/postiz-wf01/node_modules/@temporalio/worker/lib/activity.js:161:43 {
+    cause: undefined,
+    failure: undefined,
+    type: 'bad_body',
+    nonRetryable: true,
+    details: [ [Object] ],
+    nextRetryDelay: undefined,
+    category: undefined
+  },
+  durationMs: 0
+}
+2026-12-10T12:06:56.409Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-unknown-outcome-1796904416151',
+  state: 'STOPPING'
+}
+2026-12-10T12:06:56.409Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-unknown-outcome-1796904416151',
+  state: 'DRAINING'
+}
+2026-12-10T12:06:56.410Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-unknown-outcome-1796904416151',
+  state: 'DRAINED'
+}
+2026-12-10T12:06:56.410Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-unknown-outcome-1796904416151',
+  state: 'STOPPED'
+}
+ ✓ tests/inflight-workflow-receipts.test.ts > postWorkflowV112 API publish outcomes > handles normal API outcome: unknown-outcome without duplicate platform submissions 269ms
+2026-12-10T12:06:56.580Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-writeback-failed-after-accept-1796904416420',
+  state: 'RUNNING'
+}
+2026-12-10T12:06:56.580Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-writeback-failed-after-accept-1796904416420'
+}
+2026-12-10T12:06:56.667Z [WARN] Activity failed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-writeback-failed-after-accept-1796904416420',
+  isLocal: false,
+  attempt: 1,
+  namespace: 'default',
+  taskToken: 'CiQwMWEyNWZkOS02YzU2LTcyZmQtYWRmNS1kMzFjMzQ0NGFjOGISOHBvc3Rfb3V0Y29tZV93cml0ZWJhY2stZmFpbGVkLWFmdGVyLWFjY2VwdF8xNzk2OTA0NDE2NTgxGiQwMWEyNWZkOS03NTQ3LTcwYWYtYjk4Yi1hODA3OTBkOWUxMGQgFygBMgE0Qgp1cGRhdGVQb3N0SggIARCHg0AYAQ==',
+  workflowId: 'post_outcome_writeback-failed-after-accept_1796904416581',
+  workflowRunId: '01a25fd9-7547-70af-b98b-a80790d9e10d',
+  workflowType: 'postWorkflowV112',
+  activityId: '4',
+  activityType: 'updatePost',
+  error: ApplicationFailure: DB connection lost during writeback
+      at ApplicationFailure.nonRetryable (/private/tmp/postiz-wf01/node_modules/@temporalio/common/lib/failure.js:207:16)
+      at updatePost (/private/tmp/postiz-v2262-11/tests/inflight-workflow-receipts.test.ts:107:38)
+      at executeNextHandler (/private/tmp/postiz-wf01/node_modules/@temporalio/worker/lib/activity.js:99:54)
+      at Activity.execute (/private/tmp/postiz-wf01/node_modules/@temporalio/worker/lib/activity.js:101:26)
+      at /private/tmp/postiz-wf01/node_modules/@temporalio/worker/lib/activity.js:149:29
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:91:14)
+      at NativeConnection.withAbortSignal (/private/tmp/postiz-wf01/node_modules/@temporalio/worker/lib/connection.js:172:46)
+      at Client.withAbortSignal (/private/tmp/postiz-wf01/node_modules/@temporalio/client/lib/base-client.js:65:38)
+      at Activity.executeWithClient (/private/tmp/postiz-wf01/node_modules/@temporalio/worker/lib/activity.js:148:33)
+      at /private/tmp/postiz-wf01/node_modules/@temporalio/worker/lib/activity.js:161:43 {
+    cause: undefined,
+    failure: undefined,
+    type: 'writeback_error',
+    nonRetryable: true,
+    details: [],
+    nextRetryDelay: undefined,
+    category: undefined
+  },
+  durationMs: 0
+}
+2026-12-10T12:06:56.696Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-writeback-failed-after-accept-1796904416420',
+  state: 'STOPPING'
+}
+2026-12-10T12:06:56.696Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-writeback-failed-after-accept-1796904416420',
+  state: 'DRAINING'
+}
+2026-12-10T12:06:56.701Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-writeback-failed-after-accept-1796904416420',
+  state: 'DRAINED'
+}
+2026-12-10T12:06:56.701Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-writeback-failed-after-accept-1796904416420',
+  state: 'STOPPED'
+}
+ ✓ tests/inflight-workflow-receipts.test.ts > postWorkflowV112 API publish outcomes > handles normal API outcome: writeback-failed-after-accept without duplicate platform submissions 291ms
+ ✓ tests/replace-scheduled-attachments.test.ts > Replace scheduled attachments (Public API, MCP & SAU) > replaces attachments on a recurring QUEUE post via Public API & MCP while preserving intervalInDays, ms publishDate, batch, comments, automationId, and sibling overrides 35ms
+ ✓ tests/replace-scheduled-attachments.test.ts > Replace scheduled attachments (Public API, MCP & SAU) > allows clearing attachments ([]) when channel permits text-only, and rejects [] when channel requires media 12ms
+ ✓ tests/replace-scheduled-attachments.test.ts > Replace scheduled attachments (Public API, MCP & SAU) > rejects cross-org posts, comment IDs, completed posts, and expired QUEUE posts 18ms
+ ✓ tests/replace-scheduled-attachments.test.ts > Replace scheduled attachments (Public API, MCP & SAU) > scopes PostsService.updateMedia DB lookup to current organizationId and undeleted records while preserving allowed external URLs 1ms
+ ✓ tests/replace-scheduled-attachments.test.ts > Replace scheduled attachments (Public API, MCP & SAU) > SAU: resolves verifiable org media, writes attachments inside lock transaction, triggers 412 re-prepare on pre-downloaded change, verifies UI reopen & desktop handoff, and rejects edits after upload lock 9ms
+ ✓ tests/replace-scheduled-attachments.test.ts > Replace scheduled attachments (Public API, MCP & SAU) > SAU: preserves ordered images and detects order change on pre-download re-validation 7ms
+ ✓ tests/published-post-reschedule.test.ts > Published post reschedule & SAU lock > re-arms a future ordinary queue on a default edit and preserves its precise recurring schedule 27ms
+ ✓ tests/published-post-reschedule.test.ts > Published post reschedule & SAU lock > returns 404 when changing the date of an unknown post 4ms
+ ✓ tests/published-post-reschedule.test.ts > Published post reschedule & SAU lock > PUT /posts/:id/date defaults to update (keeps PUBLISHED & release info) and reschedules both regular and unlocked SAU posts with action=schedule without republish 9ms
+ ✓ tests/published-post-reschedule.test.ts > Published post reschedule & SAU lock > POST /public/v1/posts reusing existing post ID handles update, schedule, now without republish, clears release info, and allocates new SAU workflow ID while rejecting locked SAU 47ms
+ ✓ tests/browser-media-schedule.test.ts > downloads at 09:30, offers upload at 09:50, and queries with the recorded budgets 5ms
+ ✓ tests/browser-media-schedule.test.ts > keeps download off and upload at due by default, then snapshots configured lead windows and budgets 1ms
+ ✓ tests/browser-media-schedule.test.ts > continues polling at the recorded cadence across a batch boundary (current patch true) 2ms
+ ✓ tests/browser-media-schedule.test.ts > continues polling at the recorded cadence across a batch boundary (current patch false) 0ms
+ ✓ tests/temporal-fault-recovery.test.ts > dispatches only posts that are still queued when the missing-post scan reaches them 3ms
+stdout | tests/selected-channel-posts.test.ts > selected-channel posts
+Encryption provider: no provider
+
+ ✓ tests/selected-channel-posts.test.ts > selected-channel posts > save as draft sends only checked editor values and leaves sibling schedules running 67ms
+ ✓ tests/selected-channel-posts.test.ts > selected-channel posts > post now publishes the ticked channel only 84ms
+ ✓ tests/selected-channel-posts.test.ts > selected-channel posts > reschedules only the ticked channel and refuses another organization 131ms
+ ✓ tests/selected-channel-posts.test.ts > selected-channel posts > opens only same-organization siblings for the editor selection 20ms
+ ✓ tests/selected-channel-posts.test.ts > selected-channel posts > deletes only the ticked channel group, also when another organization reuses the group id 45ms
+ ✓ tests/selected-channel-posts.test.ts > selected-channel posts > refuses an integration from another organization before it resolves a post 5ms
+ ✓ tests/selected-channel-posts.test.ts > selected-channel posts > refuses a post id from another organization instead of writing it 11ms
+
+ Test Files  6 passed (6)
+      Tests  26 passed (26)
+   Start at  20:06:53
+   Duration  15.81s (transform 1.47s, setup 0ms, import 11.77s, tests 3.16s, environment 1ms)
+

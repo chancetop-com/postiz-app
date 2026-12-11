@@ -7,7 +7,7 @@
  * timer; the candidate worker then takes over the same execution.
  */
 import { NativeConnection, Worker } from '@temporalio/worker';
-import { bundleLegacy } from '../../14/lib/bundle.mjs';
+import { bundleLegacy } from '../../../../../tests/replay/lib/bundle.mjs';
 import {
   LEGACY_BASE_WORKFLOWS,
   REHEARSAL_14_DIR,

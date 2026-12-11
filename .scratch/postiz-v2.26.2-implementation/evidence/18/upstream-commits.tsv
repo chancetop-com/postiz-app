@@ -1,0 +1,42 @@
+upstream commit	subject	integration decision
+02a41c24a	feat(admin): AI credit usage table in the impersonation AI Credits modal	09/10 · retained generation/credit ownership and scoped impersonation modal
+ec6dddc51	feat(posts): store when the platform confirmed a publish in Post.publishedAt	11 · confirmed normal and successful non-repeating browser publication timestamps
+c86a5ecd5	feat(integrations): pick several pages of one login in the page picker	04/05 · locked quota writer, opt-in issuer batch and compatible single links
+a996d221c	chore(i18n): translate the multi-add picker texts	04/05 · locked quota writer, opt-in issuer batch and compatible single links
+1da137687	fix(integrations): cap and dedupe the pages of a multi-add save, fail one page on errors	04/05 · locked quota writer, opt-in issuer batch and compatible single links
+c60708995	fix(integrations): check the page cap first, give the login's row a page that loaded	04/05 · locked quota writer, opt-in issuer batch and compatible single links
+cc51a3bc9	fix(integrations): show an error when the picker pop-up's save fails	04/05 · locked quota writer, opt-in issuer batch and compatible single links
+52ccf484e	feat(calendar): search posts by keywords from the calendar	12 · bounded calendar search, literal patterns, thread roots, fork badges and edit return
+7ca86653f	fix(integrations): report a multi-add where every page failed as an error	04/05 · locked quota writer, opt-in issuer batch and compatible single links
+cb3a48478	feat(track): X (Twitter) pixel and Conversions API next to Facebook	07/15/16 · keep activation and first-payment retry, shared pixel contracts and runtime startup
+d4e8e4d6f	feat: pixel	07/15/16 · keep activation and first-payment retry, shared pixel contracts and runtime startup
+02061996a	feat: gtm component	07/15/16 · keep activation and first-payment retry, shared pixel contracts and runtime startup
+8463b05e0	fix(calendar): cap the rows one post search request reads	12 · bounded calendar search, literal patterns, thread roots, fork badges and edit return
+1d2c42e77	fix(integrations): a disconnected channel needs a slot in a multi-add, copy logins that still need a page	04/05 · locked quota writer, opt-in issuer batch and compatible single links
+d34fca248	fix(calendar): strip post content with a linear pass in post search	12 · bounded calendar search, literal patterns, thread roots, fork badges and edit return
+3b5c87b54	fix(track): ignore the untyped window.fbq check	07/15/16 · keep activation and first-payment retry, shared pixel contracts and runtime startup
+456da31b5	Report SENTRY_ENVIRONMENT to Sentry when set, else NODE_ENV	16 · environment override and server initialization, client version fallback
+541c89581	fix(integrations): rate limit the public page save per IP	04/05 · locked quota writer, opt-in issuer batch and compatible single links
+ccbc0f00b	fix(helpers): escape < and > inside attribute values before stripping post HTML	06 · preserve escaped attribute text in fork serializer
+c00481725	fix(calendar): escape pattern characters in the post search keyword	12 · bounded calendar search, literal patterns, thread roots, fork badges and edit return
+ee08981c9	chore(mcp): mention multi-page pick in the connect tool, drop a stale comment	04/05 · locked quota writer, opt-in issuer batch and compatible single links
+121190358	chore: retrigger checks against main	01 · upstream empty retrigger retained by ancestry
+ac36d5a6a	ci: the build runs on RUNNER in private copies	01 · keep Actions removed
+f4d8f6aab	ci: code scanning runs in public repositories only	01 · keep Actions removed
+0600c4385	ci: the container build reads its tag as data and publishes from public repositories only	01 · keep Actions removed
+455cfa637	ci: remove the deploy-aws dispatch and the staging conflict bot	01 · keep Actions removed
+9cb08dc7b	feat(integrations): opt-in allowMultiple for connect links	04/05 · locked quota writer, opt-in issuer batch and compatible single links
+9100d79e7	chore: retrigger checks	01 · upstream empty retrigger retained by ancestry
+885053277	fix(linkedin): move the /rest calls to API version 202611	04 · LinkedIn /rest version 202611 in both connection paths
+8cd3af502	feat(track): LinkedIn Insight Tag and Conversions API next to Facebook and X	07/15/16 · keep activation and first-payment retry, shared pixel contracts and runtime startup
+23f9c85fb	feat(settings): let the super admin change team member roles	08 · membership protection, settings visibility and recoverable invitation email
+330e3c7fe	fix(track): send the sign-up with the email, start checkout on the trial form	07/15/16 · keep activation and first-payment retry, shared pixel contracts and runtime startup
+7d35e5742	chore(instagram-standalone): log the /me response when the scope check fails	13 · retain scope-failure diagnostics and historic Instagram draft settings
+d23311257	fix(settings): hide the Agents / Dev tab from the User role	08 · membership protection, settings visibility and recoverable invitation email
+e09a35a7b	fix(teams): reflect a failed invite or role-change email instead of failing the request	08 · membership protection, settings visibility and recoverable invitation email
+88de107f3	feat: ask review	14 · fork digest v1 markers, deduplication and eligible recipients
+7edebd847	Feat: security upgrade	03–06 · provider validation and state, request hardening, fixed runtime dependencies
+5c2a1a8f9	fix(posts): re-arm the publish workflow when a queued post's date changes	11 · future queue re-arms, original due time and SAU/receipt locks preserved
+e8e01dfa4	feat: security audit	03–06 · provider validation and state, request hardening, fixed runtime dependencies
+c7ded1076	ci: release from a pushed version tag	01 · keep Actions removed
+eb14d73b6	ci: security releases from an annotated tag	01 · keep Actions removed

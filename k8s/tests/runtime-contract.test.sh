@@ -56,6 +56,11 @@ assert_regex "Dockerfile exposes port 5000" "$DOCKERFILE" '^EXPOSE[[:space:]]+50
 assert_regex "Dockerfile uses startup schema-sync entrypoint" "$DOCKERFILE" '^ENTRYPOINT[[:space:]]+\["/app/var/docker/entrypoint\.sh"\]$'
 assert_contains "Dockerfile starts nginx and pm2-runtime" "$DOCKERFILE" 'nginx && pm2-runtime ecosystem.config.cjs'
 
+# The frontend postinstall and container entrypoint both execute this helper.
+pixel_copies="$(grep -Fc 'COPY apps/frontend/scripts/fetch-pixels.mjs ./apps/frontend/scripts/fetch-pixels.mjs' "$DOCKERFILE")"
+assert_eq "the install and runtime stages include the pixel downloader" "$pixel_copies" 2
+assert_contains "the pruned runtime loads the Azure Blob SDK" "$DOCKERFILE" 'require("@azure/storage-blob")'
+
 # ------------------------------------------------------------
 # Healthcheck: the root route /api/ exists in the backend
 # ------------------------------------------------------------

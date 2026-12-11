@@ -4,14 +4,10 @@ import { z } from 'zod';
 import { HttpException, Injectable } from '@nestjs/common';
 import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
 import { checkAuth } from '@gitroom/nestjs-libraries/chat/auth.context';
-import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 
 @Injectable()
 export class GenerateImageTool implements AgentToolInterface {
-  constructor(
-    private _mediaService: MediaService,
-    private _subscriptionService: SubscriptionService
-  ) {}
+  constructor(private _mediaService: MediaService) {}
   name = 'generateImageTool';
 
   run() {
@@ -32,6 +28,10 @@ export class GenerateImageTool implements AgentToolInterface {
       },
       inputSchema: z.object({
         prompt: z.string(),
+        requestKey: z
+          .string()
+          .optional()
+          .describe('Reuse this key when retrying the same generation.'),
       }),
       // Mastra validates the return against this schema, so it must also
       // allow the graceful { error } shape (same as uploadFromUrlTool)
@@ -42,25 +42,15 @@ export class GenerateImageTool implements AgentToolInterface {
       }),
       execute: async (inputData, context) => {
         checkAuth(inputData, context);
-        const org = JSON.parse((context?.requestContext as any)?.get('organization') as string);
+        const org = JSON.parse(
+          (context?.requestContext as any)?.get('organization') as string
+        );
         try {
-          // Same credit gate as the dashboard's /media/generate-image route -
-          // only enforced when billing is enabled (cloud), self-hosted is free
-          const total = await this._subscriptionService.checkCredits(org);
-          if (process.env.STRIPE_PUBLISHABLE_KEY && total.credits <= 0) {
-            return {
-              error: 'No AI image credits are available on this account.',
-            };
-          }
-
-          const image = await this._mediaService.generateImage(
+          return await this._mediaService.generateSavedImage(
+            org,
             inputData.prompt,
-            org
-          );
-
-          return await this._mediaService.storeMedia(
-            org.id,
-            'data:image/png;base64,' + image
+            false,
+            inputData.requestKey
           );
         } catch (err) {
           if (err instanceof HttpException && err.getStatus() === 402) {
@@ -72,7 +62,7 @@ export class GenerateImageTool implements AgentToolInterface {
           return {
             error: `Image generation failed: ${
               err instanceof Error ? err.message : String(err)
-            }. The user's image credit was not used.`,
+            }`,
           };
         }
       },

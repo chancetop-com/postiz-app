@@ -1,0 +1,42 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-review-fix
+
+stdout | tests/calendar-thread-search.test.ts > Calendar thread search
+Encryption provider: no provider
+
+ ↓ tests/calendar-thread-search.test.ts > Calendar thread search > returns the current organization’s thread root when only a reply matches and opens the full thread
+ × tests/calendar-thread-search.test.ts > Calendar thread search > matches a phrase and a word across inline formatting in a reply 26ms
+   → expected [] to deeply equal [ Array(1) ]
+ ↓ tests/calendar-thread-search.test.ts > Calendar thread search > returns the active publishing, review and prepared badges shown in the calendar
+ ↓ tests/calendar-thread-search.test.ts > Calendar thread search > searches in two tabs, saves the thread and continues an empty page in Chinese
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/calendar-thread-search.test.ts > Calendar thread search > matches a phrase and a word across inline formatting in a reply
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+- [
+-   "87e22b0a-206b-4d2c-b37f-0818fc3b9534-root",
+- ]
++ []
+
+ ❯ tests/calendar-thread-search.test.ts:199:65
+    197|     });
+    198|     const result = await search(first, 'spring sale');
+    199|     expect(result.posts.map((item: { id: string }) => item.id)).toEqua…
+       |                                                                 ^
+    200|     expect((await search(second, 'spring sale')).posts).toEqual([]);
+    201|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 skipped (4)
+   Start at  21:28:45
+   Duration  4.99s (transform 632ms, setup 0ms, import 4.73s, tests 151ms, environment 0ms)
+

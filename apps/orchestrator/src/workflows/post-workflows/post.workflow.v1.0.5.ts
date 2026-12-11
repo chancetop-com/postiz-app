@@ -8,7 +8,7 @@ import {
   defineSignal,
   setHandler,
 } from '@temporalio/workflow';
-import dayjs from 'dayjs';
+import { waitForPublishDate } from './wait-for-publish-date';
 import { Integration } from '@prisma/client';
 import { capitalize, sortBy } from 'lodash';
 import { PostResponse } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
@@ -93,12 +93,11 @@ export async function postWorkflowV105({
   }
 
   // if it's a repeatable post, we should ignore this.
-  if (!postNow) {
-    await sleep(
-      dayjs(firstPost.publishDate).isBefore(dayjs())
-        ? 0
-        : dayjs(firstPost.publishDate).diff(dayjs(), 'millisecond')
-    );
+  if (
+    !postNow &&
+    !(await waitForPublishDate(firstPost.publishDate, organizationId, postId))
+  ) {
+    return;
   }
 
   const postsListBefore = await getPostsList(organizationId, postId);

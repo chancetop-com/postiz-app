@@ -1,29 +1,33 @@
 import React, { FC, useCallback, useEffect, useMemo } from 'react';
+import { HttpStatusCode } from 'axios';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { TopTitle } from '@gitroom/frontend/components/launches/helpers/top.title.component';
 import { IntegrationContext } from '@gitroom/frontend/components/launches/helpers/use.integration';
-import dayjs from 'dayjs';
-import useSWR, { useSWRConfig } from 'swr';
+import { useSWRConfig } from 'swr';
+import {
+  pickerChannels,
+  usePickerChannels,
+} from '../launches/helpers/use-picker-channels';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { continueProviderList } from '@gitroom/frontend/components/new-launch/providers/continue-provider/list';
 import { newDayjs } from '@gitroom/frontend/components/layout/set.timezone';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
+import { useUser } from '@gitroom/frontend/components/layout/user.context';
+import { useToaster } from '@gitroom/react/toaster/toaster';
+import { pageSelectionMessage } from '../launches/page-selection-result';
+
 export const Null: FC<{
   onSave: (data: any) => Promise<void>;
   existingId: string[];
 }> = () => null;
+
 export const ContinueProvider: FC = () => {
   const { mutate } = useSWRConfig();
-  const fetch = useFetch();
   const searchParams = useSearchParams();
   const added = searchParams.get('added');
   const continueId = searchParams.get('continue');
   const router = useRouter();
-  const load = useCallback(async (path: string) => {
-    const list = (await (await fetch(path)).json()).integrations;
-    return list;
-  }, []);
-  const { data: integrations } = useSWR('/integrations/list', load, {
+  const user = useUser();
+  const { data: integrations, isLoading } = usePickerChannels(true, {
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
     revalidateIfStale: false,
@@ -48,16 +52,22 @@ export const ContinueProvider: FC = () => {
     );
   }, [added]);
 
-  if (!added || !continueId || !integrations) {
+  // the modal reads the list once, when it opens
+  if (!added || !continueId || !integrations || isLoading) {
     return null;
   }
 
+  const { connectedIds, used } = pickerChannels(integrations);
   return (
     <ContinueModal
       refreshList={refreshList}
       added={added}
       continueId={continueId}
-      integrations={integrations.map((p: any) => p.internalId)}
+      integrations={connectedIds}
+      channelQuota={{
+        used,
+        total: user?.totalChannels || 0,
+      }}
       provider={Provider}
     />
   );
@@ -69,18 +79,49 @@ const ModalContent: FC<{
   provider: any;
   closeModal: () => void;
   integrations: string[];
-}> = ({ continueId, added, provider: Provider, closeModal, integrations }) => {
+  channelQuota: { used: number; total: number };
+}> = ({
+  continueId,
+  added,
+  provider: Provider,
+  closeModal,
+  integrations,
+  channelQuota,
+}) => {
   const fetch = useFetch();
+  const toaster = useToaster();
 
   const onSave = useCallback(
     async (data: any) => {
-      await fetch(`/integrations/provider/${continueId}/connect`, {
-        method: 'POST',
-        body: JSON.stringify(data),
-      });
+      const response = await fetch(
+        `/integrations/provider/${continueId}/connect`,
+        {
+          method: 'POST',
+          body: JSON.stringify(data),
+        }
+      );
+      if (
+        response.status !== HttpStatusCode.Ok &&
+        response.status !== HttpStatusCode.Created
+      ) {
+        if (response.status !== HttpStatusCode.PaymentRequired) {
+          const errorData = await response.json().catch(() => ({}));
+          toaster.show(
+            errorData.message || 'Failed to save channel configuration',
+            'warning'
+          );
+        }
+        closeModal();
+        return;
+      }
+      if (data?.pages) {
+        const result = await response.json();
+        toaster.show(pageSelectionMessage(result, data.pages), result.failed.length ? 'warning' : 'success');
+        if (!result.saved.length) return;
+      }
       closeModal();
     },
-    [continueId, closeModal]
+    [fetch, continueId, closeModal, toaster]
   );
 
   return (
@@ -109,7 +150,14 @@ const ModalContent: FC<{
         },
       }}
     >
-      <Provider onSave={onSave} existingId={integrations} />
+      <Provider
+        onSave={onSave}
+        existingId={Provider.multiple ? [] : integrations}
+        allowMultiple={!!channelQuota.total}
+        maxNew={Math.max(1, channelQuota.total - channelQuota.used)}
+        connectedIds={integrations}
+        channelQuota={channelQuota}
+      />
     </IntegrationContext.Provider>
   );
 };
@@ -119,6 +167,7 @@ const ContinueModal: FC<{
   added: any;
   provider: any;
   integrations: string[];
+  channelQuota: { used: number; total: number };
   refreshList: () => void;
 }> = (props) => {
   const modals = useModals();

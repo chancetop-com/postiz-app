@@ -1,0 +1,50 @@
+
+ RUN  v4.1.12 /private/tmp/postiz-wf05/repro
+
+ ✓ tests/wf05-chooser.test.tsx (2 tests) 33ms
+stdout | tests/wf05-evidence.test.ts > A. a connect link opened by a person signed into another org > stages every page of the login with the issuing organisation, and binds to it
+Encryption provider: no provider
+
+stdout | tests/wf05-evidence.test.ts > A. a connect link opened by a person signed into another org > cannot write a second page of the same login: the selection is consumed
+Encryption provider: no provider
+
+stdout | tests/wf05-evidence.test.ts > A. a connect link opened by a person signed into another org > rejects the multi-page payload shape the upstream chooser sends
+Encryption provider: no provider
+
+stdout | tests/wf05-evidence.test.ts > B. the dashboard route the merge produced > calls a method the custom service does not have when the body carries pages
+Encryption provider: no provider
+
+stdout | tests/wf05-evidence.test.ts > B. the dashboard route the merge produced > still saves a single page through the dashboard selection
+Encryption provider: no provider
+
+stdout | tests/wf05-evidence.test.ts > C. the last free slot with two saves at once > serialized (the custom FOR UPDATE): exactly one channel, the other gets the limit
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/wf05-evidence.test.ts > C. the last free slot with two saves at once > serialized (the custom FOR UPDATE): exactly one channel, the other gets the limit
+SERIALIZED {
+  settled: [ 'fulfilled', 'rejected' ],
+  reasons: [ 'ok', '400:This workspace has reached its channel limit' ],
+  rows: 1,
+  rowIds: [ 'page-1' ]
+}
+
+stdout | tests/wf05-evidence.test.ts > C. the last free slot with two saves at once > concurrent (no lock): both get through, one slot over-subscribed
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/wf05-evidence.test.ts > C. the last free slot with two saves at once > concurrent (no lock): both get through, one slot over-subscribed
+CONCURRENT {
+  settled: [ 'fulfilled', 'fulfilled' ],
+  reasons: [ 'ok', 'ok' ],
+  rows: 2,
+  rowIds: [ 'page-2', 'page-1' ]
+}
+
+ ✓ tests/wf05-evidence.test.ts (7 tests) 10ms
+
+ Test Files  2 passed (2)
+      Tests  9 passed (9)
+   Start at  16:32:48
+   Duration  4.72s (transform 929ms, setup 0ms, import 4.73s, tests 43ms, environment 407ms)
+

@@ -1,0 +1,16 @@
+.                                        |  WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"10.6.1"})
+
+> postiz-backend@1.0.0 build /private/tmp/postiz-v2262-16/apps/backend
+> cross-env NODE_ENV=production nest build
+
+[96msrc/api/routes/no.auth.integrations.controller.ts[0m:[93m496[0m:[93m51[0m - [91merror[0m[90m TS2339: [0mProperty 'channelsLeft' does not exist on type 'PermissionsService'.
+
+[7m496[0m       const left = await this._permissionsService.channelsLeft(org.id);
+[7m   [0m [91m                                                  ~~~~~~~~~~~~[0m
+
+Found 1 error(s).
+
+/private/tmp/postiz-v2262-16/apps/backend:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  postiz-backend@1.0.0 build: `cross-env NODE_ENV=production nest build`
+Exit status 1
+ WARN   Local package.json exists, but node_modules missing, did you mean to install?

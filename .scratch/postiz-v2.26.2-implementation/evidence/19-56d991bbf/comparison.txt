@@ -1,0 +1,8 @@
+Reference 1239 Counter({'passed': 1163, 'skipped': 76})
+Delivery 1380 Counter({'passed': 1369, 'failed': 11})
+absent passed 156
+passed absent 15
+passed failed 1
+passed passed 1147
+skipped failed 10
+skipped passed 66

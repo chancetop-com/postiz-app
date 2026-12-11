@@ -10,6 +10,7 @@ import {
 } from 'vitest';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { TemporalService } from 'nestjs-temporal-core';
 import { PostsController } from '@gitroom/backend/api/routes/posts.controller';
 import { PublicIntegrationsController } from '@gitroom/backend/public-api/routes/v1/public.integrations.controller';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
@@ -29,6 +30,7 @@ interface StoredPost {
   publishDate: Date;
   releaseId: string | null;
   releaseURL: string | null;
+  publishedAt?: Date | null;
   content: string;
   image: string | null;
   settings: string | null;
@@ -234,6 +236,7 @@ describe('Published post reschedule & SAU lock', () => {
   const ORG_ID = 'org-1';
   const postsStore = new Map<string, StoredPost>();
   const integrationsStore = new Map<string, StoredIntegration>();
+  const signalWithStart = vi.fn(async () => {});
   const startWorkflowSpy = vi.fn(async () => {});
   let app: INestApplication;
   let baseUrl: string;
@@ -255,6 +258,12 @@ describe('Published post reschedule & SAU lock', () => {
       controllers: [PostsController, PublicIntegrationsController],
       providers: [
         PostsService,
+        {
+          provide: TemporalService,
+          useValue: {
+            client: { getRawClient: () => ({ workflow: { signalWithStart } }) },
+          },
+        },
         IntegrationManager,
         { provide: PostsRepository, useValue: postsRepo },
         {
@@ -302,6 +311,7 @@ describe('Published post reschedule & SAU lock', () => {
   });
 
   beforeEach(() => {
+    signalWithStart.mockClear();
     postsStore.clear();
     integrationsStore.clear();
     startWorkflowSpy.mockClear();
@@ -334,6 +344,7 @@ describe('Published post reschedule & SAU lock', () => {
       state: 'PUBLISHED',
       publishDate: new Date('2026-12-01T10:00:00.000Z'),
       releaseId: 'rel-x-1',
+      publishedAt: new Date('2026-12-01T10:00:32.123Z'),
       releaseURL: 'https://x.com/acme/status/1',
       content: '<p>Hello X</p>',
       image: '[]',
@@ -412,6 +423,47 @@ describe('Published post reschedule & SAU lock', () => {
 
   afterAll(async () => {
     await app?.close();
+  });
+
+  it('re-arms a future ordinary queue on a default edit and preserves its precise recurring schedule', async () => {
+    const post = postsStore.get('post-x-pub')!;
+    Object.assign(post, {
+      state: 'QUEUE',
+      releaseId: null,
+      releaseURL: null,
+      intervalInDays: 7,
+      publishDate: new Date(Date.now() + 86_400_000),
+    });
+    const date = new Date(Date.now() + 172_800_000);
+    date.setUTCMilliseconds(123);
+    const response = await fetch(`${baseUrl}/posts/${post.id}/date`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ date }),
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      publishDate: date.toISOString(),
+      intervalInDays: 7,
+      state: 'QUEUE',
+    });
+    expect(signalWithStart).toHaveBeenCalledWith(
+      'postWorkflowV112',
+      expect.objectContaining({
+        workflowId: 'post_' + post.id,
+        workflowIdConflictPolicy: 'USE_EXISTING',
+      })
+    );
+  });
+
+  it('returns 404 when changing the date of an unknown post', async () => {
+    const response = await fetch(`${baseUrl}/posts/missing/date`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ date: new Date(Date.now() + 86_400_000) }),
+    });
+    expect(response.status).toBe(404);
+    expect(startWorkflowSpy).not.toHaveBeenCalled();
   });
 
   it('PUT /posts/:id/date defaults to update (keeps PUBLISHED & release info) and reschedules both regular and unlocked SAU posts with action=schedule without republish', async () => {
@@ -523,6 +575,9 @@ describe('Published post reschedule & SAU lock', () => {
     expect(xUpdate.status, await xUpdate.clone().text()).toBe(201);
     expect(postsStore.get('post-x-pub')!.state).toBe('PUBLISHED');
     expect(postsStore.get('post-x-pub')!.releaseId).toBe('rel-x-1');
+    expect(postsStore.get('post-x-pub')!.publishedAt?.toISOString()).toBe(
+      '2026-12-01T10:00:32.123Z'
+    );
     expect(postsStore.get('post-x-pub')!.releaseURL).toBe('https://x.com/acme/status/1');
     expect(startWorkflowSpy).not.toHaveBeenCalled();
 
@@ -531,6 +586,7 @@ describe('Published post reschedule & SAU lock', () => {
     expect(xSched.status, await xSched.clone().text()).toBe(201);
     expect(postsStore.get('post-x-pub')!.state).toBe('QUEUE');
     expect(postsStore.get('post-x-pub')!.releaseId).toBeNull();
+    expect(postsStore.get('post-x-pub')!.publishedAt).toBeNull();
     expect(postsStore.get('post-x-pub')!.releaseURL).toBeNull();
     expect(startWorkflowSpy).toHaveBeenCalledTimes(1);
 
@@ -546,6 +602,7 @@ describe('Published post reschedule & SAU lock', () => {
     expect(xNow.status, await xNow.clone().text()).toBe(201);
     expect(postsStore.get('post-x-pub')!.state).toBe('QUEUE');
     expect(postsStore.get('post-x-pub')!.releaseId).toBeNull();
+    expect(postsStore.get('post-x-pub')!.publishedAt).toBeNull();
     expect(postsStore.get('post-x-pub')!.releaseURL).toBeNull();
     expect(startWorkflowSpy).toHaveBeenCalledTimes(1);
 

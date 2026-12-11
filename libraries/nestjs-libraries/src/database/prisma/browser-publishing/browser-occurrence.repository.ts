@@ -421,6 +421,7 @@ export class BrowserOccurrenceRepository {
         ]);
       }
       const repeat = outcome === 'published' && Number(post.intervalInDays) > 0;
+      const settledAt = new Date();
       const nextWorkflowId = repeat ? 'post_' + randomUUID() : null;
       const intervalMs = (post.intervalInDays || 0) * 86400000;
       const steps = repeat
@@ -434,7 +435,7 @@ export class BrowserOccurrenceRepository {
         where: { workflowId: ref.workflowId },
         data: {
           status: outcome,
-          settledAt: new Date(),
+          settledAt,
           nextWorkflowId,
           reason: evidence.reason || null,
           releaseId: evidence.releaseId,
@@ -450,6 +451,7 @@ export class BrowserOccurrenceRepository {
         where: { id: post.id },
         data: {
           browserLocked: false,
+          ...(outcome === 'published' && !repeat && { publishedAt: settledAt }),
           state: repeat
             ? 'QUEUE'
             : outcome === 'published'

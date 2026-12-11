@@ -73,21 +73,51 @@ beforeAll(async () => {
     '@gitroom/backend/services/auth/public.auth.middleware'
   );
 
+  const registered = new Map<string, any>();
   const repository = new MediaRepository({
     model: {
+      credits: { findFirst: async () => null },
+      $transaction: async (work: any) =>
+        work({
+          credits: {
+            update: async () => ({}),
+            updateMany: async () => ({ count: 1 }),
+          },
+          media: {
+            create: async ({ data }: any) => {
+              const row = {
+                ...data,
+                originalName: null,
+                thumbnail: null,
+                alt: null,
+              };
+              delete row.organizationId;
+              owners.set(data.id, data.organizationId);
+              registered.set(data.id, row);
+              return row;
+            },
+            update: async ({ where, data }: any) => ({
+              ...registered.get(where.id),
+              ...data,
+            }),
+          },
+        }),
       media: {
+        findFirst: async ({ where }: any) => registered.get(where.id),
         create: async ({ data }: any) => {
-          const id = 'media-' + owners.size;
+          const id = data.id || 'media-' + owners.size;
           owners.set(id, data.organization.connect.id);
-          return {
+          const record = {
             id,
             name: data.name,
             path: data.path,
             originalName: data.originalName,
-            status: 'ready',
+            status: data.status || 'ready',
             thumbnail: null,
             alt: null,
           };
+          registered.set(id, record);
+          return record;
         },
       },
     },
@@ -97,8 +127,9 @@ beforeAll(async () => {
     useCredit: async (
       _org: unknown,
       _product: string,
-      generate: () => Promise<any>
-    ) => generate(),
+      generate: (creditId: string) => Promise<any>
+    ) => generate('fixture-credit'),
+    linkCreditsToMedia: async () => ({ count: 1 }),
   };
   const media = new MediaService(
     repository,
@@ -317,9 +348,10 @@ it('keeps copied channel avatars under the connected organization during login a
     {} as any,
     {
       getSocialIntegration: () => ({
-        fetchPageInformation: async () => ({
+        fetchPageInformation: async (accessToken: string) => ({
           id: 'page-123',
           name: 'My page',
+          access_token: accessToken,
           picture: source + '/avatar.png',
         }),
       }),
@@ -401,18 +433,12 @@ it('uses the MCP authentication context for generated and imported media', async
   const { MediaService } = await import(
     '@gitroom/nestjs-libraries/database/prisma/media/media.service'
   );
-  const { SubscriptionService } = await import(
-    '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service'
-  );
   const media = app.get(MediaService);
   const context = {
     mcp: { extra: { authInfo: { id: 'org-mcp' } } },
     requestContext: new Map(),
   } as any;
-  const generate = new GenerateImageTool(
-    media,
-    app.get(SubscriptionService)
-  ).run();
+  const generate = new GenerateImageTool(media).run();
   const generated = await generate.execute!({ prompt: 'Sailboat' }, context);
   expect(generated).toEqual({
     id: expect.any(String),

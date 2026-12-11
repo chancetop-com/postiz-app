@@ -13,7 +13,10 @@ import {
   IntegrationRepository,
   ConnectLinkBinding,
 } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.repository';
-import { ConnectLinkRepository } from '@gitroom/nestjs-libraries/database/prisma/integrations/connect.link.repository';
+import {
+  ConnectLinkRepository,
+  type ChannelAuthorizationOptions,
+} from '@gitroom/nestjs-libraries/database/prisma/integrations/connect.link.repository';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import {
   AnalyticsData,
@@ -45,6 +48,36 @@ import {
   integrationEncryptedFields,
 } from '@gitroom/nestjs-libraries/services/encryption.service';
 import { isReusableRefreshCredential } from '@gitroom/nestjs-libraries/integrations/refresh.credential';
+
+import { confirmSelectedPage, runPageBatch, selectedPageId } from './page-selection';
+
+interface ChannelCredentials {
+  additionalSettings?:
+    | {
+        title: string;
+        description: string;
+        type: 'checkbox' | 'text' | 'textarea';
+        value: any;
+        regex?: string;
+      }[]
+    | undefined;
+  oneTimeToken: boolean;
+  org: string;
+  name: string;
+  picture?: string | undefined;
+  type: 'article' | 'social';
+  internalId: string;
+  provider: string;
+  token: string;
+  refreshToken?: string;
+  expiresIn?: number;
+  username?: string;
+  isBetweenSteps?: boolean;
+  refresh?: string;
+  timezone?: number;
+  customInstanceDetails?: string;
+  bindingOrRoot?: ConnectLinkBinding | string;
+}
 
 interface ConnectPage {
   id: string;
@@ -189,6 +222,46 @@ export class IntegrationService {
     customInstanceDetails?: string,
     bindingOrRoot?: ConnectLinkBinding | string
   ) {
+    return this.saveChannelCredentials({
+      additionalSettings,
+      oneTimeToken,
+      org,
+      name,
+      picture,
+      type,
+      internalId,
+      provider,
+      token,
+      refreshToken,
+      expiresIn,
+      username,
+      isBetweenSteps,
+      refresh,
+      timezone,
+      customInstanceDetails,
+      bindingOrRoot,
+    });
+  }
+
+  private async saveChannelCredentials({
+    additionalSettings,
+    oneTimeToken,
+    org,
+    name,
+    picture,
+    type,
+    internalId,
+    provider,
+    token,
+    refreshToken = '',
+    expiresIn,
+    username,
+    isBetweenSteps = false,
+    refresh,
+    timezone,
+    customInstanceDetails,
+    bindingOrRoot,
+  }: ChannelCredentials) {
     const binding: ConnectLinkBinding | undefined =
       typeof bindingOrRoot === 'string'
         ? { rootInternalId: bindingOrRoot }
@@ -210,34 +283,41 @@ export class IntegrationService {
             username: username || '',
           })
         : undefined;
-    return this._integrationRepository.createOrUpdateIntegration(
-      additionalSettings,
-      oneTimeToken,
-      org,
-      name,
-      uploadedPicture,
-      type,
-      internalId,
-      provider,
-      token,
-      refreshToken,
-      expiresIn,
-      username,
-      isBetweenSteps,
-      refresh,
-      timezone,
-      customInstanceDetails,
-      migration
-        ? {
-            ...binding,
-            migration: {
-              id: migration.id,
-              internalId: migration.internalId,
-              providerIdentifier: migration.providerIdentifier,
-            },
-          }
-        : binding
-    );
+    const save = () =>
+      this._integrationRepository.createOrUpdateIntegration(
+        additionalSettings,
+        oneTimeToken,
+        org,
+        name,
+        uploadedPicture,
+        type,
+        internalId,
+        provider,
+        token,
+        refreshToken,
+        expiresIn,
+        username,
+        isBetweenSteps,
+        refresh,
+        timezone,
+        customInstanceDetails,
+        migration
+          ? {
+              ...binding,
+              migration: {
+                id: migration.id,
+                internalId: migration.internalId,
+                providerIdentifier: migration.providerIdentifier,
+              },
+            }
+          : binding
+      );
+    return binding?.customFieldsState
+      ? this.connectLinks.saveWithCustomFieldsState(
+          binding.customFieldsState,
+          save
+        )
+      : save();
   }
 
   // Channels connected before their permissions were saved: the platform is
@@ -381,11 +461,7 @@ export class IntegrationService {
     return this._integrationRepository.updateNameAndUrl(id, name, url);
   }
 
-  getIntegrationById(
-    org: string,
-    id: string,
-    actor?: BrowserChannelActor
-  ) {
+  getIntegrationById(org: string, id: string, actor?: BrowserChannelActor) {
     return this._integrationRepository.getIntegrationById(org, id, actor);
   }
 
@@ -631,87 +707,149 @@ export class IntegrationService {
     return this._integrationRepository.enableAllIntegrations(org);
   }
 
-  async saveProviderPage(org: string, id: string, data: any) {
-    const getIntegration = await this._integrationRepository.getIntegrationById(
-      org,
-      id
-    );
-    if (!getIntegration) {
+  private async pendingPageLogin(org: string, id: string) {
+    const login = await this._integrationRepository.getIntegrationById(org, id);
+    if (!login)
       throw new HttpException('Integration not found', HttpStatus.NOT_FOUND);
-    }
-    if (getIntegration.refreshNeeded) {
+    if (login.refreshNeeded) {
       throw new HttpException(
         'Reconnect this channel before selecting a page.',
-        HttpStatus.CONFLICT
+        409
       );
     }
     const provider = this._integrationManager.getSocialIntegration(
-      getIntegration.providerIdentifier
+      login.providerIdentifier
     );
-
-    if (
-      !getIntegration.inBetweenSteps &&
-      !this.needsPageSelection(getIntegration, provider)
-    ) {
+    if (!login.inBetweenSteps && !this.needsPageSelection(login, provider)) {
       throw new HttpException('Invalid request', HttpStatus.BAD_REQUEST);
     }
+    return { login, provider };
+  }
 
-    if (!provider.fetchPageInformation) {
-      throw new HttpException(
-        'Provider does not support page selection',
-        HttpStatus.BAD_REQUEST
-      );
-    }
-
-    const pageId = String(data.page ?? data.id);
+  private async bindLoginPage(
+    login: Integration,
+    provider: SocialProvider,
+    data: any
+  ) {
+    const org = login.organizationId;
+    // Snapshot both sides before the provider call. A newer grant must win
+    // even if an older lookup is the last one to finish.
     const connected =
-      await this._integrationRepository.getIntegrationByInternalId(org, pageId);
+      await this._integrationRepository.getIntegrationByInternalId(
+        org,
+        selectedPageId(data)
+      );
     if (
       connected &&
-      connected.id !== id &&
-      connected.providerIdentifier !== getIntegration.providerIdentifier
+      connected.id !== login.id &&
+      connected.providerIdentifier !== login.providerIdentifier
     ) {
       throw new HttpException(
         'This account is already connected as another channel, please delete one of them first',
-        HttpStatus.BAD_REQUEST
+        400
       );
     }
-
-    const getIntegrationInformation = await provider.fetchPageInformation(
-      getIntegration.token,
-      data
-    );
-    if (String(getIntegrationInformation.id) !== pageId) {
-      throw new HttpException(
-        'The selected page changed. Please select it again.',
-        HttpStatus.CONFLICT
-      );
-    }
-
+    const info = await confirmSelectedPage(provider, login.token, data);
     const saved = await this._integrationRepository.updateIntegration(
-      id,
+      login.id,
       {
         picture: await this.storeProfilePicture(
           org,
-          getIntegrationInformation.picture,
-          getIntegration.picture
+          info.picture,
+          login.picture
         ),
-        internalId: String(getIntegrationInformation.id),
+        internalId: String(info.id),
         organizationId: org,
-        name: getIntegrationInformation.name,
+        name: info.name,
         inBetweenSteps: false,
-        token: getIntegrationInformation.access_token,
-        profile: getIntegrationInformation.username,
+        token: info.access_token,
+        profile: info.username,
       },
-      getIntegration,
-      connected && connected.id !== id ? connected : null
+      login,
+      connected && connected.id !== login.id ? connected : null
     );
-
-    if (!saved) {
+    if (!saved)
       throw new HttpException('Invalid request', HttpStatus.BAD_REQUEST);
-    }
+    return { channel: saved, id: String(info.id), name: info.name };
+  }
 
+  async saveProviderPage(org: string, id: string, data: any) {
+    const { login, provider } = await this.pendingPageLogin(org, id);
+    await this.bindLoginPage(login, provider, data);
     return { success: true };
+  }
+
+  async saveProviderPages(
+    org: string,
+    id: string,
+    pages: any[],
+    channelLimit?: number
+  ) {
+    const { login, provider } = await this.pendingPageLogin(org, id);
+    if (!provider.multiAdd) throw new HttpException('Invalid request', 400);
+    let available: Promise<ConnectPage[]> | undefined;
+    let anchor: Pick<Integration, 'id' | 'credentialRevision'> | undefined;
+    return runPageBatch(pages, async (selection) => {
+      available ??= this.listConnectPages(provider, login.token);
+      const selected = (await available).find(
+        (page) => String(page.id) === selectedPageId(selection)
+      );
+      if (!selected || selected.disabledReason)
+        throw new HttpException('Select an available page', 400);
+      const page = { ...selected, page: selected.id };
+      if (!anchor) {
+        const { channel, id, name } = await this.bindLoginPage(
+          login,
+          provider,
+          page
+        );
+        anchor = channel;
+        return { id, name };
+      }
+      const target =
+        await this._integrationRepository.getIntegrationByInternalId(
+          org,
+          String(selected.id)
+        );
+      const info = await confirmSelectedPage(provider, login.token, page);
+      const bound = await this.saveChannelCredentials({
+        additionalSettings: login.additionalSettings
+          ? JSON.parse(login.additionalSettings)
+          : undefined,
+        oneTimeToken: false,
+        org,
+        name: info.name,
+        picture: info.picture,
+        type: 'social',
+        internalId: String(info.id),
+        provider: provider.identifier,
+        token: info.access_token,
+        refreshToken: login.refreshToken || '',
+        expiresIn: login.tokenExpiration
+          ? Math.max(
+              1,
+              Math.floor((login.tokenExpiration.getTime() - Date.now()) / 1000)
+            )
+          : undefined,
+        username: info.username,
+        customInstanceDetails: login.customInstanceDetails || undefined,
+        bindingOrRoot: {
+          rootInternalId: login.rootInternalId || login.internalId,
+          channelLimit,
+          selectedPage: {
+            login: anchor,
+            target,
+            postingTimes: login.postingTimes,
+            customerId: login.customerId,
+          },
+          scopes: login.scopes ? JSON.parse(login.scopes) : undefined,
+        },
+      });
+      this._refreshIntegrationService
+        .startRefreshWorkflow(org, bound.id, provider)
+        .catch(console.error);
+      return { id: String(info.id), name: info.name };
+    });
   }
 
   // Connect links (public API): the link opens a Postiz page that explains what
@@ -721,7 +859,8 @@ export class IntegrationService {
   async createConnectLink(
     org: string,
     integration: string,
-    redirectUrl?: string
+    redirectUrl?: string,
+    allowMultiple?: boolean
   ) {
     if (
       !this._integrationManager
@@ -750,6 +889,7 @@ export class IntegrationService {
     await this.connectLinks.storeLink(token, {
       org,
       integration,
+      ...(allowMultiple === true && { allowMultiple: true }),
       redirectUrl,
       redirectTo: redirectUrl
         ? this.connectLinkRedirectHost(redirectUrl)
@@ -779,18 +919,150 @@ export class IntegrationService {
     );
   }
 
+  storeChannelAuthorization(
+    state: string,
+    org: string,
+    provider: string,
+    verifier: string,
+    options?: ChannelAuthorizationOptions
+  ) {
+    return this.connectLinks.storeChannelAuthorization(
+      state,
+      org,
+      provider,
+      verifier,
+      options
+    );
+  }
+
   claimConnectAuthorization(state: string, provider: string) {
     return this.connectLinks.claimAuthorization(state, provider);
+  }
+
+  async callbackAuthorization(
+    state: string,
+    provider: string,
+    link?: { org: string; codeVerifier: string }
+  ) {
+    const dashboardTelegram =
+      provider === 'telegram' && !link
+        ? await this.telegramCallbackState(state)
+        : undefined;
+    const [verifier, marker, organization] = await Promise.all([
+      link
+        ? link.codeVerifier
+        : dashboardTelegram
+        ? dashboardTelegram.verifier
+        : this.connectLinks.readCallbackField(state, 'login'),
+      this.connectLinks.readCallbackField(state, 'provider'),
+      link
+        ? link.org
+        : dashboardTelegram
+        ? dashboardTelegram.org
+        : this.connectLinks.readCallbackField(state, 'organization'),
+    ]);
+    // Pre-upgrade states retain their verifier and organization for their original one-hour TTL.
+    if (!verifier || (marker != null && marker !== provider)) {
+      throw new HttpException(
+        'This connection link expired or was already used, please connect the channel again',
+        400
+      );
+    }
+    if (!organization) throw new HttpException('Organization not found', 400);
+    return { verifier, organization, dashboardTelegram };
+  }
+
+  async beginCallback(
+    state: string,
+    options: {
+      link: boolean;
+      telegram: boolean;
+      retryable: boolean;
+      external: boolean;
+    },
+    dashboardTelegram?: Awaited<
+      ReturnType<IntegrationService['telegramCallbackState']>
+    >
+  ) {
+    const { link, telegram, retryable, external } = options;
+    const [details, refresh, onboarding] = await Promise.all([
+      external
+        ? this.connectLinks.readCallbackField(state, 'external')
+        : undefined,
+      link
+        ? undefined
+        : dashboardTelegram
+        ? dashboardTelegram.refresh
+        : this.connectLinks.readCallbackField(state, 'refresh'),
+      dashboardTelegram
+        ? dashboardTelegram.onboarding
+        : this.connectLinks.readCallbackField(state, 'onboarding'),
+    ]);
+    if (!retryable) {
+      if (!link && !telegram)
+        await this.connectLinks.clearCallbackFields(state, 'login');
+      if (details)
+        await this.connectLinks.clearCallbackFields(state, 'external');
+      if (refresh && !telegram)
+        await this.connectLinks.clearCallbackFields(state, 'refresh');
+      if (onboarding && !telegram)
+        await this.connectLinks.clearCallbackFields(state, 'onboarding');
+    }
+    return { details, refresh, onboarding };
+  }
+
+  completeCustomFieldsCallback(state: string) {
+    return this.connectLinks.clearCallbackFields(
+      state,
+      'external',
+      'refresh',
+      'onboarding'
+    );
+  }
+
+  async callbackDestinations(state: string, redirectUrl?: string) {
+    const [webhookUrl, returnURL] = await Promise.all([
+      this.connectLinks.readCallbackField(state, 'webhookUrl'),
+      redirectUrl ?? this.connectLinks.readCallbackField(state, 'redirect'),
+    ]);
+    return { webhookUrl, returnURL };
+  }
+
+  completeCallbackDestinations(
+    state: string,
+    webhookUrl?: string | null,
+    returnURL?: string | null
+  ) {
+    return Promise.all([
+      webhookUrl && this.connectLinks.clearCallbackFields(state, 'webhookUrl'),
+      returnURL && this.connectLinks.clearCallbackFields(state, 'redirect'),
+    ]);
   }
 
   rememberDashboardSelection(state: string, id: string, org: string) {
     return this.connectLinks.storeSelection(state, id, org);
   }
 
-  async completeDashboardSelection(state: string, id: string, body: unknown) {
+  async completeDashboardSelection(
+    state: string,
+    id: string,
+    body: any,
+    getLimit: (org: string) => Promise<number | undefined>
+  ) {
     const organization = await this.connectLinks.readSelection(state, id);
     await this.connectLinks.consumeSelection(state, id);
     try {
+      if (Array.isArray(body.pages)) {
+        const result = await this.saveProviderPages(
+          organization,
+          id,
+          body.pages,
+          await getLimit(organization)
+        );
+        if (!result.saved.length)
+          await this.connectLinks.storeSelection(state, id, organization);
+        return result;
+      }
       return await this.saveProviderPage(organization, id, body);
     } catch (err) {
       await this.connectLinks.storeSelection(state, id, organization);
@@ -824,7 +1096,12 @@ export class IntegrationService {
     try {
       const { codeVerifier, state, url } = await provider.generateAuthUrl();
 
-      await this.connectLinks.startAuthorization(state, token, codeVerifier);
+      await this.connectLinks.startAuthorization(
+        state,
+        token,
+        codeVerifier,
+        integration
+      );
 
       return { url };
     } catch (err) {
@@ -903,65 +1180,92 @@ export class IntegrationService {
   async completeConnectLinkPage(
     state: string,
     id: string,
-    selectedId: string,
+    body: { page?: unknown; id?: unknown; pages?: unknown },
     getLimit: (org: string) => Promise<number | undefined>
   ) {
-    const value = await this.connectLinks.readSelection(state, id);
-    const pending: PendingConnectSelection = JSON.parse(
-      await this._encryptionService.decrypt(value)
-    );
-    const link = await this.connectLinks.loadLink(pending.token);
-    const provider = this._integrationManager.getSocialIntegration(
-      link.integration
-    );
-    const page = pending.pages.find((item) => String(item.id) === selectedId);
-    if (!page || page.disabledReason || !provider.fetchPageInformation)
-      throw new HttpException('Select an available page', 400);
+    const value = await this.connectLinks.claimSelection(state, id);
+    try {
+      const pending: PendingConnectSelection = JSON.parse(
+        await this._encryptionService.decrypt(value)
+      );
+      const link = await this.connectLinks.loadLink(pending.token);
+      const provider = this._integrationManager.getSocialIntegration(
+        link.integration
+      );
+      const limit = await getLimit(link.org);
+      const save = (selection: unknown) =>
+        this.bindConnectLinkPage(link.org, provider, pending, selection, limit);
+      if (body.pages === undefined) {
+        await save(body);
+        return { success: true };
+      }
+      if (
+        !Array.isArray(body.pages) ||
+        link.allowMultiple !== true ||
+        !provider.multiAdd
+      ) {
+        throw new HttpException(
+          'This link does not allow that page selection',
+          400
+        );
+      }
+      const result = await runPageBatch(body.pages, save);
+      if (!result.saved.length) {
+        await this.connectLinks.restoreSelection(state, id, value);
+      }
+      return result;
+    } catch (err) {
+      await this.connectLinks.restoreSelection(state, id, value);
+      throw err;
+    }
+  }
 
-    // Only pass the page metadata originally returned by this provider.
-    const info = await provider.fetchPageInformation(pending.auth.accessToken, {
+  private async bindConnectLinkPage(
+    org: string,
+    provider: SocialProvider,
+    pending: PendingConnectSelection,
+    selection: unknown,
+    channelLimit?: number
+  ) {
+    const selected = selectedPageId(selection);
+    const page = pending.pages.find((item) => String(item.id) === selected);
+    if (!page || page.disabledReason) {
+      throw new HttpException('Select an available page', 400);
+    }
+    const info = await confirmSelectedPage(provider, pending.auth.accessToken, {
       ...page,
       page: page.id,
     });
-    if (!info.id || !info.access_token)
-      throw new HttpException('Could not confirm this page', 400);
-    const channelLimit = await getLimit(link.org);
-    await this.connectLinks.consumeSelection(state, id);
     const { auth, authorizedAt, timezone } = pending;
-    try {
-      const bound = await this.createOrUpdateIntegration(
-        auth.additionalSettings,
-        !!provider.oneTimeToken,
-        link.org,
-        info.name,
-        info.picture,
-        'social',
-        String(info.id),
-        link.integration,
-        info.access_token,
-        auth.refreshToken,
-        auth.expiresIn
-          ? Math.max(
-              1,
-              auth.expiresIn - Math.floor((Date.now() - authorizedAt) / 1000)
-            )
-          : undefined,
-        info.username,
-        false,
-        undefined,
-        timezone,
-        undefined,
-        { rootInternalId: String(auth.id), channelLimit, scopes: auth.scopes }
-      );
-      this._refreshIntegrationService
-        .startRefreshWorkflow(link.org, bound.id, provider)
-        .catch(console.error);
-    } catch (err) {
-      // The original consent link still bounds the lifetime of a retry.
-      await this.connectLinks.storeSelection(state, id, value);
-      throw err;
-    }
-    return { success: true };
+    const bound = await this.saveChannelCredentials({
+      additionalSettings: auth.additionalSettings,
+      oneTimeToken: !!provider.oneTimeToken,
+      org,
+      name: info.name,
+      picture: info.picture,
+      type: 'social',
+      internalId: String(info.id),
+      provider: provider.identifier,
+      token: info.access_token,
+      refreshToken: auth.refreshToken,
+      expiresIn: auth.expiresIn
+        ? Math.max(
+            1,
+            auth.expiresIn - Math.floor((Date.now() - authorizedAt) / 1000)
+          )
+        : undefined,
+      username: info.username,
+      timezone,
+      bindingOrRoot: {
+        rootInternalId: String(auth.id),
+        channelLimit,
+        scopes: auth.scopes,
+      },
+    });
+    this._refreshIntegrationService
+      .startRefreshWorkflow(org, bound.id, provider)
+      .catch(console.error);
+    return { id: String(info.id), name: info.name };
   }
 
   telegramUpdates(query: { word: string; id?: number }) {

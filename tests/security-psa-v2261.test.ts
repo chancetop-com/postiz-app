@@ -267,6 +267,15 @@ describe('PSA-2026-X4710P & PSA-2026-6B4FK5: Auth plain-text errors, Redis OAuth
       providerManager: { getProvider: () => mockGoogle },
     });
 
+    const invalid = Object.assign(new CreateOrgUserDto(), { provider: 'GOOGLE', providerToken: 'missing-local-ref' });
+    const req = { headers: {}, cookies: {} } as any;
+    for (const route of ['login', 'register'] as const) {
+      const response = recordedResponse();
+      vi.spyOn(authService, 'routeAuth').mockRejectedValueOnce(new Error('Local fixture rejected'));
+      await controller[route](req, invalid as any, response.response, '127.0.0.1', 'vitest');
+      expect(response.state).toMatchObject({ status: 400, contentType: 'text/plain', sent: 'Local fixture rejected' });
+    }
+
     // Under production config (SELF_REGISTRATION_ENABLED=false), unknown user OAuth is rejected (403)
     const stateToken = authService.createOAuthStateToken('GOOGLE', 'state-1');
     await expect(
@@ -534,6 +543,8 @@ describe('PSA-2026-AE19ST: AI image monthly quota concurrency across Dashboard &
         update: vi.fn(async ({ where }: any) => ({ id: where.id })),
       },
       credits: {
+        findUnique: async ({ where }: any) =>
+          creditRows.find((r) => r.id === where.id),
         groupBy: vi.fn(async ({ where }: any) => {
           const sum = creditRows
             .filter(
@@ -543,10 +554,16 @@ describe('PSA-2026-AE19ST: AI image monthly quota concurrency across Dashboard &
                 r.createdAt >= where.createdAt.gte
             )
             .reduce((acc, r) => acc + r.credits, 0);
-          return sum > 0 ? [{ organizationId: where.organizationId, _sum: { credits: sum } }] : [];
+          return sum > 0
+            ? [{ organizationId: where.organizationId, _sum: { credits: sum } }]
+            : [];
         }),
         create: vi.fn(async ({ data }: any) => {
-          const row = { id: `cred-${creditRows.length + 1}`, ...data, createdAt: new Date() };
+          const row = {
+            id: `cred-${creditRows.length + 1}`,
+            ...data,
+            createdAt: new Date(),
+          };
           creditRows.push(row);
           return { id: row.id };
         }),
@@ -591,6 +608,11 @@ describe('PSA-2026-AE19ST: AI image monthly quota concurrency across Dashboard &
     const creditsModel = {
       credits: {
         ...tx.credits,
+        updateMany: async ({ where, data }: any) => {
+          const rows = creditRows.filter(row => where.id.in.includes(row.id) && row.organizationId === where.organizationId);
+          rows.forEach(row => Object.assign(row, data));
+          return { count: rows.length };
+        },
         deleteMany: vi.fn(async ({ where }: any) => {
           const idx = creditRows.findIndex(
             (r) => r.id === where.id && r.organizationId === where.organizationId
@@ -606,6 +628,8 @@ describe('PSA-2026-AE19ST: AI image monthly quota concurrency across Dashboard &
       {} as any,
       {} as any,
       { model: creditsModel } as any,
+      {} as any,
+      {} as any,
       {} as any,
       { model: txModel } as any
     );
@@ -630,70 +654,125 @@ describe('PSA-2026-AE19ST: AI image monthly quota concurrency across Dashboard &
     };
 
     const mediaRepo = {
-      saveMedia: vi.fn(async (orgId: string, _name: string, path: string) => {
-        const row = { id: `media-${mediaRows.length + 1}`, organizationId: orgId, path };
+      unfinishedGenerationId: async () => undefined,
+      findGeneratedMedia: async (org: string, id: string) =>
+        mediaRows.find((m) => m.id === id && m.organizationId === org),
+      stageGeneratedMedia: async (
+        organizationId: string,
+        id: string,
+        _credit: string,
+        _lease: Date,
+        path: string
+      ) => {
+        const row = { id, organizationId, path, status: 'processing' };
         mediaRows.push(row);
         return row;
-      }),
+      },
+      finishGeneratedMedia: async (
+        org: string,
+        id: string,
+        creditId: string
+      ) => {
+        const row = mediaRows.find(
+          (m) => m.organizationId === org && m.id === id
+        )!;
+        const credit = creditRows.find(
+          (c) => c.organizationId === org && c.id === creditId
+        )!;
+        Object.assign(credit, { mediaId: id });
+        return Object.assign(row, { status: 'ready' });
+      },
     };
-
     const mediaService = new MediaService(
       mediaRepo as any,
       openAi as any,
       subService,
-      { uploadSimple: vi.fn(async () => ({ path: 'https://cdn.example.test/gen.png' })) } as any
+      undefined!,
+      undefined!
     );
-    vi.spyOn(mediaService, 'storeMedia').mockImplementation(async (orgId, _dataUri) => {
-      return mediaRepo.saveMedia(orgId, 'gen.png', `https://cdn.example.test/${orgId}/gen.png`) as any;
-    });
+    vi.spyOn((mediaService as any).storage, 'uploadSimple').mockResolvedValue(
+      'https://cdn.example.test/gen.png'
+    );
 
     const mediaController = new MediaController(mediaService, subService);
-    const mcpTool = new GenerateImageTool(mediaService, subService).run();
+    const mcpTool = new GenerateImageTool(mediaService).run();
 
     return { creditRows, mediaRows, openAi, mediaController, mcpTool, subService };
   };
 
-  it('allows only 1 generation when Dashboard and MCP race for the last credit, refunds on error, and isolates org B', async () => {
-    vi.stubEnv('STRIPE_PUBLISHABLE_KEY', 'pk_test_123');
-    const h = buildBillingHarness();
-    const orgA = { id: 'org-a', paymentId: 'cus_a' } as Organization;
-    const orgB = { id: 'org-b', paymentId: 'cus_b' } as Organization;
+  it.each(['Dashboard', 'MCP'])(
+    'allows only the first request (%s) when Dashboard and MCP race for the last credit, refunds on error, and isolates org B',
+    async (winner) => {
+      vi.stubEnv('STRIPE_PUBLISHABLE_KEY', 'pk_test_123');
+      const h = buildBillingHarness();
+      const orgA = { id: 'org-a', paymentId: 'cus_a' } as Organization;
+      const orgB = { id: 'org-b', paymentId: 'cus_b' } as Organization;
 
-    const [dashResult, mcpResult] = await Promise.allSettled([
-      h.mediaController.generateImage(orgA, {} as any, 'A sunset'),
-      h.mcpTool.execute!(
-        { prompt: 'A sunset' },
-        {
-          requestContext: new Map([
-            ['organization', JSON.stringify(orgA)],
-            ['user', JSON.stringify({ id: 'u-1' })],
-          ]),
-        } as any
-      ),
-    ]);
+      const dashboard = () =>
+        h.mediaController.generateImage(orgA, {} as any, 'A sunset');
+      const mcp = () =>
+        h.mcpTool.execute!({ prompt: 'A sunset' }, {
+          requestContext: new Map([['organization', JSON.stringify(orgA)]]),
+        } as any);
+      const first = winner === 'Dashboard' ? dashboard() : mcp();
+      await vi.waitFor(
+        () => expect(h.openAi.generateImage).toHaveBeenCalledOnce(),
+        { interval: 1 }
+      );
+      const second = winner === 'Dashboard' ? mcp() : dashboard();
+      const [saved, refused] = await Promise.all([first, second]);
+      if (winner === 'Dashboard') {
+        expect(saved).toHaveProperty('output');
+        expect(refused).toEqual({
+          error: 'No AI image credits are available on this account.',
+        });
+      } else {
+        expect(saved).toHaveProperty('path');
+        expect(refused).toBe(false);
+      }
+      expect(h.openAi.generateImage).toHaveBeenCalledTimes(1);
+      expect(
+        h.creditRows.filter((r) => r.organizationId === 'org-a')
+      ).toHaveLength(1);
 
-    expect(h.openAi.generateImage).toHaveBeenCalledTimes(1);
-    expect(h.creditRows.filter((r) => r.organizationId === 'org-a')).toHaveLength(1);
+      // Org B's quota is completely independent
+      const orgBRes = await h.mediaController.generateImage(
+        orgB,
+        {} as any,
+        'Org B image'
+      );
+      expect(orgBRes).toEqual({
+        output: 'data:image/png;base64,base64-png-data',
+        creditId: h.creditRows.find((row) => row.organizationId === 'org-b')!
+          .id,
+      });
+      expect(
+        h.creditRows.filter((r) => r.organizationId === 'org-b')
+      ).toHaveLength(1);
 
-    const outcomes = [
-      dashResult.status === 'fulfilled' && dashResult.value !== false ? 'ok' : 'err',
-      mcpResult.status === 'fulfilled' && !(mcpResult.value as any)?.error ? 'ok' : 'err',
-    ];
-    expect(outcomes.sort()).toEqual(['err', 'ok']);
+      // Refund on generation failure -> retry succeeds for Org C
+      const orgC = { id: 'org-c', paymentId: 'cus_c' } as Organization;
+      h.openAi.generateImage.mockRejectedValueOnce(new Error('OpenAI 500'));
+      await expect(
+        h.mediaController.generateImage(orgC, {} as any, 'Fail once')
+      ).rejects.toThrow(/AI generation failed/);
+      expect(
+        h.creditRows.filter((r) => r.organizationId === 'org-c')
+      ).toHaveLength(0);
 
-    // Org B's quota is completely independent
-    const orgBRes = await h.mediaController.generateImage(orgB, {} as any, 'Org B image');
-    expect(orgBRes).toEqual({ output: 'data:image/png;base64,base64-png-data' });
-    expect(h.creditRows.filter((r) => r.organizationId === 'org-b')).toHaveLength(1);
-
-    // Refund on generation failure -> retry succeeds for Org C
-    const orgC = { id: 'org-c', paymentId: 'cus_c' } as Organization;
-    h.openAi.generateImage.mockRejectedValueOnce(new Error('OpenAI 500'));
-    await expect(h.mediaController.generateImage(orgC, {} as any, 'Fail once')).rejects.toThrow(/AI generation failed/);
-    expect(h.creditRows.filter((r) => r.organizationId === 'org-c')).toHaveLength(0);
-
-    const retryOk = await h.mediaController.generateImage(orgC, {} as any, 'Retry ok');
-    expect(retryOk).toEqual({ output: 'data:image/png;base64,base64-png-data' });
-    expect(h.creditRows.filter((r) => r.organizationId === 'org-c')).toHaveLength(1);
-  });
+      const retryOk = await h.mediaController.generateImage(
+        orgC,
+        {} as any,
+        'Retry ok'
+      );
+      expect(retryOk).toEqual({
+        output: 'data:image/png;base64,base64-png-data',
+        creditId: h.creditRows.find((row) => row.organizationId === 'org-c')!
+          .id,
+      });
+      expect(
+        h.creditRows.filter((r) => r.organizationId === 'org-c')
+      ).toHaveLength(1);
+    }
+  );
 });

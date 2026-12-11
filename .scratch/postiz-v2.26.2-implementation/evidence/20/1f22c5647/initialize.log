@@ -1,0 +1,5 @@
+Prisma schema loaded from ../../../var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/tmp.ozAH9Fp4U3/first-parent.prisma
+Datasource "db": PostgreSQL database "upgrade20", schema "public" at "127.0.0.1:55420"
+
+🚀  Your database is now in sync with your Prisma schema. Done in 364ms
+

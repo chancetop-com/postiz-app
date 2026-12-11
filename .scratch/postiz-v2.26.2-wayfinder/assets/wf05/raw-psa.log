@@ -1,0 +1,23 @@
+
+ RUN  v4.1.12 /private/tmp/postiz-wf05/repro
+
+stdout | tests/security-psa-v2261.test.ts > PSA-2026-AD91TP: WordPress post type validation on PostActivity -> WordpressProvider > publishes when the declared WordPress post type is present on the connected site
+Uploading image to WordPress https://fixtureaccount.blob.core.windows.net/postiz/dev/org-1/cover.png
+
+stdout | tests/security-psa-v2261.test.ts > PSA-2026-X4710P & PSA-2026-6B4FK5: Auth plain-text errors, Redis OAuth handoff ref, and merchant SSO > PSA-2026-6B4FK5: enforces server-side Redis handoff ref (rejects raw/expired/cross-provider tokens) and keeps production self-registration closed
+Could have registered to newsletter: oauth@example.test
+
+ ❯ tests/security-psa-v2261.test.ts (7 tests | 1 failed) 59ms
+     ✓ rejects a removed/undeclared WordPress post type before cover download or post write 8ms
+     ✓ publishes when the declared WordPress post type is present on the connected site 7ms
+     ✓ PSA-2026-6B4FK5: enforces server-side Redis handoff ref (rejects raw/expired/cross-provider tokens) and keeps production self-registration closed 20ms
+     ✓ binds org A and org B to their respective server-paired chats and rejects expired/unpaired codes 10ms
+     ✓ blocks both post and comment with 0 sends when the channel is not in the connected guild 2ms
+     ✓ updates own org tag and rejects cross-org tag edit leaving both orgs unchanged 1ms
+     × allows only 1 generation when Dashboard and MCP race for the last credit, refunds on error, and isolates org B 8ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  16:33:21
+   Duration  8.88s (transform 2.31s, setup 0ms, import 8.67s, tests 59ms, environment 0ms)
+

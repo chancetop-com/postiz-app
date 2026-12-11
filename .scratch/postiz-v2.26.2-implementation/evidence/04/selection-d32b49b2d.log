@@ -1,0 +1,152 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-04
+
+ ✓ tests/channel-connect-callback.test.tsx > the callback inside the popup > refreshes the opener and then closes, without navigating 97ms
+ ✓ tests/channel-multistep-selection.test.tsx > a failed save keeps the popup on the selection > shows the platform error, reports nothing and stays open 121ms
+ ✓ tests/channel-multistep-selection.test.tsx > a failed save keeps the popup on the selection > treats a 412 on the save as the same non-binding failure 57ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback inside the popup > still refreshes on 412 without claiming success 64ms
+stderr | tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > uses the signed link state for a signed-in recipient
+An empty string ("") was passed to the src attribute. This may cause the browser to download the whole page again over the network. To fix this, either do not render the element at all or pass null to src instead of an empty string.
+
+stderr | tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > keeps the chooser open with page feedback on last-slot rejection and preserves Org B session on retry
+An empty string ("") was passed to the src attribute. This may cause the browser to download the whole page again over the network. To fix this, either do not render the element at all or pass null to src instead of an empty string.
+An empty string ("") was passed to the src attribute. This may cause the browser to download the whole page again over the network. To fix this, either do not render the element at all or pass null to src instead of an empty string.
+
+ ✓ tests/channel-multistep-selection.test.tsx > a failed save keeps the popup on the selection > recovers when the save request itself throws 44ms
+ ✓ tests/channel-multistep-selection.test.tsx > a failed save keeps the popup on the selection > clears the previous error when the save is retried 44ms
+ ✓ tests/channel-multistep-selection.test.tsx > a successful save is the only thing that reports completion > reports once with type and provider, then closes, then nothing else 55ms
+stderr | tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > redirects to returnURL with the rejection message and keeps Org B session intact
+An empty string ("") was passed to the src attribute. This may cause the browser to download the whole page again over the network. To fix this, either do not render the element at all or pass null to src instead of an empty string.
+
+ ✓ tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > keeps the query string of a custom return address after a two-step save 98ms
+ ✓ tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > uses the signed link state for a signed-in recipient 25ms
+ ✓ tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > keeps the chooser open with page feedback on last-slot rejection and preserves Org B session on retry 66ms
+ ✓ tests/channel-multistep-selection.test.tsx > a successful save is the only thing that reports completion > sends nothing until Save, even after a candidate was picked 44ms
+ ✓ tests/channel-multistep-selection.test.tsx > a successful save is the only thing that reports completion > submits one save even when Save is clicked twice 19ms
+ ✓ tests/channel-multistep-selection.test.tsx > a successful save is the only thing that reports completion > saves exactly the picked account for 'youtube' 13ms
+ ✓ tests/channel-multistep-selection.test.tsx > a successful save is the only thing that reports completion > saves exactly the picked account for 'facebook' 18ms
+ ✓ tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > redirects to returnURL with the rejection message and keeps Org B session intact 11ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > forwards the TikTok Business auth_code from a tab session without an auth cookie 59ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > keeps anonymous public callbacks inline even with a stale auth cookie 8ms
+ ✓ tests/channel-multistep-selection.test.tsx > a successful save is the only thing that reports completion > saves exactly the picked account for 'instagram' 10ms
+ ✓ tests/channel-multistep-selection.test.tsx > the two-step save keeps the link organization > falls back to the public save by state when the tab organization does not own the channel 13ms
+ ✓ tests/channel-multistep-selection.test.tsx > the two-step save keeps the link organization > keeps the chooser and retries only the state-bound save after a failed fallback 26ms
+ ✓ tests/channel-multistep-selection.test.tsx > the two-step save keeps the link organization > saves an anonymous recipient only through the public endpoint 16ms
+ ✓ tests/channel-multistep-selection.test.tsx > the two-step save keeps the link organization > saves a recipient signed into the link organization through its own endpoint 9ms
+ ✓ tests/channel-multistep-selection.test.tsx > the chooser follows the candidate list > shows the provider empty state for no candidates and reports nothing 5ms
+ ✓ tests/channel-multistep-selection.test.tsx > the chooser follows the candidate list > still asks for an explicit save when only one candidate exists 11ms
+ ✓ tests/channel-multistep-selection.test.tsx > the chooser follows the candidate list > closes without pretending to notify when the opener is gone 9ms
+ ✓ tests/channel-multistep-selection.test.tsx > the chooser follows the candidate list > keeps the popup session identity on the save request 12ms
+ ✓ tests/channel-multistep-selection.test.tsx > the two-step provider in an ordinary window > navigates the current window after the save instead of messaging a popup 11ms
+ ✓ tests/channel-multistep-selection.test.tsx > a provider-side cancel or callback failure in the popup > shows the callback error, reports nothing and does not redirect or close 6ms
+ ✓ tests/channel-multistep-selection.test.tsx > a provider-side cancel or callback failure in the popup > treats a provider cancel as the same non-binding failure 6ms
+ ✓ tests/channel-multistep-selection.test.tsx > dashboard OAuth guidance and batch receipts > shows the YouTube zero-channel recovery guidance without announcing a connection 8ms
+ ✓ tests/channel-multistep-selection.test.tsx > dashboard OAuth guidance and batch receipts > shows both page names and the failure reason before reporting partial completion 18ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > navigates the current window after a successful connect 54ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > navigates the current window on 412 56ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > shows an anonymous precondition refusal as an error 10ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > returns an authorization failure without letting its message alter the merchant query 53ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > honours a returnURL without leaving a popup behind 54ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > keeps the query string already on a custom return address 56ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > sends an anonymous recipient with a return address away from Postiz 60ms
+stdout | tests/channel-multistep-binding.test.ts > YouTube > binds the picked channel instead of the first one in the list
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Facebook Page > binds the picked page with that page token
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Facebook Page > leaves a different existing binding in the same organisation alone
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Facebook Page > reuses the existing row when the same page is bound again
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Instagram (Facebook Business) > binds the picked Instagram account on top of its page token
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Instagram (Facebook Business) > does not write another organisation’s row
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects a selection for another organisation
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects an integration that is already bound
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects an unknown integration
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects a provider that cannot resolve a page, and writes nothing
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a newer grant when an older dashboard page lookup finishes late
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a separately reconnected target page when the source login has not changed
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a disconnected pending channel inactive (already disconnected: true)
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a disconnected pending channel inactive (already disconnected: false)
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > preserves a change to source.disabled during page lookup
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > preserves a change to target.disabled during page lookup
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > preserves a change to target.refreshNeeded during page lookup
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > propagates a platform refusal without touching the row
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > dashboard page batches > rejects a batch of length 0 before contacting the provider
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > dashboard page batches > rejects a batch of length 101 before contacting the provider
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > dashboard page batches > reports original indices, ignores duplicates and binds the first confirmed page to the login
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > keeps the Google Business login pending when the returned location no longer matches the selection
+Encryption provider: no provider
+
+ ✓ tests/channel-multistep-binding.test.ts > YouTube > binds the picked channel instead of the first one in the list 12ms
+ ✓ tests/channel-multistep-binding.test.ts > Facebook Page > binds the picked page with that page token 2ms
+ ✓ tests/channel-multistep-binding.test.ts > Facebook Page > leaves a different existing binding in the same organisation alone 1ms
+ ✓ tests/channel-multistep-binding.test.ts > Facebook Page > reuses the existing row when the same page is bound again 1ms
+ ✓ tests/channel-multistep-binding.test.ts > Instagram (Facebook Business) > binds the picked Instagram account on top of its page token 2ms
+ ✓ tests/channel-multistep-binding.test.ts > Instagram (Facebook Business) > does not write another organisation’s row 1ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects a selection for another organisation 2ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects an integration that is already bound 1ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects an unknown integration 1ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects a provider that cannot resolve a page, and writes nothing 1ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a newer grant when an older dashboard page lookup finishes late 1ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a separately reconnected target page when the source login has not changed 1ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a disconnected pending channel inactive (already disconnected: true) 1ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a disconnected pending channel inactive (already disconnected: false) 1ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > preserves a change to source.disabled during page lookup 1ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > preserves a change to target.disabled during page lookup 1ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > preserves a change to target.refreshNeeded during page lookup 0ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > propagates a platform refusal without touching the row 0ms
+ ✓ tests/channel-multistep-binding.test.ts > dashboard page batches > rejects a batch of length 0 before contacting the provider 0ms
+ ✓ tests/channel-multistep-binding.test.ts > dashboard page batches > rejects a batch of length 101 before contacting the provider 0ms
+ ✓ tests/channel-multistep-binding.test.ts > dashboard page batches > reports original indices, ignores duplicates and binds the first confirmed page to the login 1ms
+ ✓ tests/channel-multistep-binding.test.ts > keeps the Google Business login pending when the returned location no longer matches the selection 0ms
+stdout | tests/dashboard-page-quota.test.ts > dashboard page selection over HTTP and PostgreSQL
+Encryption provider: no provider
+Encryption provider: no provider
+
+ ✓ tests/dashboard-page-quota.test.ts > dashboard page selection over HTTP and PostgreSQL > keeps historical rows, connects the first page on the login and refreshes both pages from one grant 209ms
+ ✓ tests/dashboard-page-quota.test.ts > dashboard page selection over HTTP and PostgreSQL > two dashboard selections competing for the last extra slot connect only one additional page 67ms
+
+ Test Files  4 passed (4)
+      Tests  62 passed (62)
+   Start at  20:01:15
+   Duration  5.03s (transform 3.34s, setup 0ms, import 9.02s, tests 1.82s, environment 706ms)
+

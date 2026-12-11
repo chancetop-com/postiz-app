@@ -1,0 +1,95 @@
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"10.6.1"})
+
+> gitroom@1.0.0 build /private/tmp/postiz-v2262-19
+> pnpm -r --workspace-concurrency=1 --filter ./apps/frontend --filter ./apps/backend --filter ./apps/orchestrator run build
+
+.                                        |  WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"10.6.1"})
+Scope: 3 of 7 workspace projects
+
+> postiz-frontend@1.0.0 prebuild /private/tmp/postiz-v2262-19/apps/frontend
+> node scripts/fetch-gtm.mjs && node scripts/fetch-pixels.mjs
+
+[fetch-gtm] NEXT_PUBLIC_GTM_ID not set, skipping
+[fetch-pixels] NEXT_PUBLIC_FACEBOOK_PIXEL not set, skipping facebook
+[fetch-pixels] NEXT_PUBLIC_X_PIXEL not set, skipping x
+[fetch-pixels] NEXT_PUBLIC_LINKEDIN_PIXEL not set, skipping linkedin
+
+> postiz-frontend@1.0.0 build /private/tmp/postiz-v2262-19/apps/frontend
+> next build
+
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.js took 305ms
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+- Experiments (use with caution):
+  · proxyTimeout: 90000
+  ⨯ serverSourceMaps
+  ⨯ turbopackSourceMaps
+
+  Creating an optimized production build ...
+
+warn - The `min-*` and `max-*` variants are not supported with a `screens` configuration containing objects.
+✓ Compiled successfully in 25.5s
+  Running TypeScript ...
+  Finished TypeScript in 14.3s ...
+  Collecting page data using 7 workers ...
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+  Generating static pages using 7 workers (0/2) ...
+✓ Generating static pages using 7 workers (2/2) in 126ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /_not-found
+├ ƒ /admin/errors
+├ ƒ /admin/merchants
+├ ƒ /admin/stats
+├ ƒ /agents
+├ ƒ /agents/[id]
+├ ƒ /analytics
+├ ƒ /api/uploads/[[...path]]
+├ ƒ /auth
+├ ƒ /auth/activate
+├ ƒ /auth/activate/[code]
+├ ƒ /auth/forgot
+├ ƒ /auth/forgot/[token]
+├ ƒ /auth/login
+├ ƒ /auth/login-required
+├ ƒ /auth/sso
+├ ƒ /automations
+├ ƒ /billing
+├ ƒ /billing/lifetime
+├ ƒ /channel-relay
+├ ƒ /err
+├ ƒ /integrations/connect/[token]
+├ ƒ /integrations/social/[provider]
+├ ƒ /launches
+├ ƒ /media
+├ ƒ /modal/[style]/[platform]
+├ ƒ /oauth/authorize
+├ ƒ /p/[id]
+├ ƒ /plugs
+├ ƒ /provider/[p]
+├ ƒ /provider/add
+├ ƒ /review-ask/[action]
+├ ƒ /settings
+├ ƒ /sso
+└ ƒ /third-party
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+
+> postiz-backend@1.0.0 build /private/tmp/postiz-v2262-19/apps/backend
+> cross-env NODE_ENV=production nest build
+
+
+> postiz-orchestrator@1.0.0 build /private/tmp/postiz-v2262-19/apps/orchestrator
+> cross-env NODE_ENV=production nest build
+

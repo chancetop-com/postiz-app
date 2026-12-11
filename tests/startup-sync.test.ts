@@ -37,6 +37,14 @@ const sandbox = () => {
   mkdirSync(path.join(root, 'bin'), { recursive: true });
   copyFileSync(entrypoint, path.join(root, 'var/docker/entrypoint.sh'));
 
+  const frontend = path.join(root, 'apps/frontend');
+  mkdirSync(path.join(frontend, 'scripts'), { recursive: true });
+  mkdirSync(path.join(frontend, 'public'));
+  for (const script of ['fetch-gtm.mjs', 'fetch-pixels.mjs']) {
+    copyFileSync(path.join(repoRoot, 'apps/frontend/scripts', script),
+      path.join(frontend, 'scripts', script));
+  }
+
   const log = path.join(root, 'calls.log');
   const write = (name: string, body: string) => {
     const file = path.join(root, 'bin', name);
@@ -115,10 +123,6 @@ describe('container startup database sync', () => {
   it('serves the deployed GTM script and clears stale assets on failure or disablement', () => {
     const box = sandbox();
     const frontend = path.join(box.root, 'apps/frontend');
-    mkdirSync(path.join(frontend, 'scripts'), { recursive: true });
-    mkdirSync(path.join(frontend, 'public'));
-    copyFileSync(path.join(repoRoot, 'apps/frontend/scripts/fetch-gtm.mjs'),
-      path.join(frontend, 'scripts/fetch-gtm.mjs'));
     const asset = path.join(frontend, 'public/g.js');
     writeFileSync(asset, 'workstation');
     const mockFetch = path.join(box.root, 'offline-fetch.mjs');
@@ -137,6 +141,45 @@ describe('container startup database sync', () => {
     writeFileSync(asset, 'previous deployment');
     expect(box.run([box.app]).status).toBe(0);
     expect(existsSync(asset)).toBe(false);
+  });
+
+  it('prepares the configured pixel scripts before the frontend starts', () => {
+    const box = sandbox();
+    const frontend = path.join(box.root, 'apps/frontend');
+    const pixels = [
+      ['NEXT_PUBLIC_FACEBOOK_PIXEL', 'f.js', 'fbq'],
+      ['NEXT_PUBLIC_X_PIXEL', 'x.js', 'twq'],
+      ['NEXT_PUBLIC_LINKEDIN_PIXEL', 'l.js', 'lintrk'],
+    ];
+    writeFileSync(path.join(box.root, '.env'), pixels.map(([key]) => key + '=build-only').join('\n'));
+    const mockFetch = path.join(box.root, 'offline-fetch.mjs');
+    writeFileSync(mockFetch, `
+      globalThis.fetch = async url => {
+        const marker = {
+          'https://connect.facebook.net/en_US/fbevents.js': 'fbq',
+          'https://static.ads-twitter.com/uwt.js': 'twq',
+          'https://snap.licdn.com/li.lms-analytics/insight.min.js': 'lintrk',
+        }[url];
+        if (process.env.FAIL_FETCH) {
+          if (marker === 'fbq') throw new Error('offline');
+          if (marker === 'twq') return new Response(null, { status: 503 });
+          return new Response('error page');
+        }
+        return new Response(marker + ' '.repeat(10000));
+      };
+    `);
+    const runtime = { NODE_OPTIONS: `--import=${mockFetch}` };
+    const configured = Object.fromEntries(pixels.map(([key]) => [key, 'deployed']));
+    const command = ['sh', '-c', pixels.map(([, file, marker]) =>
+      `grep -q '^${marker}' apps/frontend/public/${file}`).join(' && ')];
+    expect(box.run(command, { ...runtime, ...configured }).status).toBe(0);
+
+    const absent = ['sh', '-c', 'test ! -e apps/frontend/public/f.js && test ! -e apps/frontend/public/x.js && test ! -e apps/frontend/public/l.js'];
+    expect(box.run(absent, { ...runtime, ...configured, FAIL_FETCH: '1' }).status).toBe(0);
+    for (const [, file] of pixels) {
+      writeFileSync(path.join(frontend, 'public', file), 'previous deployment');
+    }
+    expect(box.run(absent, runtime).status).toBe(0);
   });
 
   it('passes the exit code of the application command through', () => {

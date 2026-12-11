@@ -18,7 +18,7 @@ export const REPO_ROOT = join(HARNESS_DIR, '../../../..');
 /** Ticket-14 rehearsal from the previous project phase (legacy sources + fixtures). */
 export const LEGACY_REHEARSAL_DIR = join(
   REPO_ROOT,
-  '.scratch/postiz-stable-merge-implementation/rehearsals/14'
+  'tests/replay'
 );
 export const LEGACY_BASE_WORKFLOWS = join(
   LEGACY_REHEARSAL_DIR,

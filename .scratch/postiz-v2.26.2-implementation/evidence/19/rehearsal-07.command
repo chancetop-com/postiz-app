@@ -1,0 +1,3 @@
+2026-12-10T13:53:38Z pnpm exec vitest run --maxWorkers=1 --reporter=verbose --config .scratch/postiz-v2.26.2-implementation/rehearsals/07/vitest.config.mts .scratch/postiz-v2.26.2-implementation/rehearsals/07/session.spec.ts 
+exit=0
+finished=2026-12-10T13:53:55Z

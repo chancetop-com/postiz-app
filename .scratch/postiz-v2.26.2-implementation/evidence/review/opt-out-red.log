@@ -1,0 +1,50 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-review-fix
+
+ ↓ tests/digest-review-invitations.test.ts > delivers one occurrence per recipient and includes a signed review action only for the eligible account
+ ↓ tests/digest-review-invitations.test.ts > continues an unmarked v1 run with its historical messages and delivery IDs
+ ↓ tests/digest-review-invitations.test.ts > keeps an otherwise eligible recipient’s banner and invitation hidden when Stripe is disabled
+ ↓ tests/digest-review-invitations.test.ts > honors a recipient’s email opt-out independently of closing their calendar banner
+ ↓ tests/digest-review-invitations.test.ts > respects the email review schedule at 15 days after ask 1
+ ↓ tests/digest-review-invitations.test.ts > respects the email review schedule at 40 days after ask 2
+ ↓ tests/digest-review-invitations.test.ts > respects the email review schedule at 40 days after ask 3
+ ↓ tests/digest-review-invitations.test.ts > respects the email review schedule at 400 days after ask 3
+ × tests/digest-review-invitations.test.ts > omits a digest invitation when the recipient opts out during a claim 52ms
+   → expected '\n      <div style="margin-top: 32px;…' to be '' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/digest-review-invitations.test.ts > omits a digest invitation when the recipient opts out during a claim
+AssertionError: expected '\n      <div style="margin-top: 32px;…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++
++       <div style="margin-top: 32px; padding: 20px; border: 1px solid #e5e7eb; border-radius: 8px;">
++         <div style="font-size: 16px; font-weight: 600; color: #1f2937; margin-bottom: 4px;">How is Postiz working for you?</div>
++         <div style="font-size: 14px; color: #4b5563; margin-bottom: 16px;">We'd love an honest review on Trustpilot. It takes about 2 minutes.</div>
++         <a href="http://127.0.0.1:40814/review-ask/review?user=a988788a-a119-42dd-a5ad-6c88ec5b0e5a&sig=6933389d3488a510e15d41557072e8c1fce6a52c2ef54ae9b6396b7648fe900a" style="display: inline-block; padding: 8px 16px; border: 1px solid #612bd3; border-radius: 6px; color: #612bd3; font-size: 14px; font-weight: 500; text-decoration: none;">Review us on Trustpilot</a>
++         <div style="margin-top: 12px; font-size: 12px;">
++           <a href="http://127.0.0.1:40814/review-ask/stop?user=a988788a-a119-42dd-a5ad-6c88ec5b0e5a&sig=6933389d3488a510e15d41557072e8c1fce6a52c2ef54ae9b6396b7648fe900a" style="color: #6b7280;">Don't ask me again</a>
++         </div>
++       </div>
++       
+
+ ❯ tests/digest-review-invitations.test.ts:248:30
+    246|     await repository.setReviewAsk(id, 'reviewOptOutAt');
+    247|     resume();
+    248|     expect(await invitation).toBe('');
+       |                              ^
+    249|     expect(await db.user.findUniqueOrThrow({ where: { id } })).toMatch…
+    250|       reviewAskCount: 0, reviewAskedAt: null, reviewOptOutAt: expect.a…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 skipped (9)
+   Start at  21:30:19
+   Duration  1.07s (transform 121ms, setup 0ms, import 895ms, tests 53ms, environment 0ms)
+

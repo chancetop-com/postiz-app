@@ -1,0 +1,16 @@
+prisma                  : 6.5.0
+@prisma/client          : 6.5.0
+Computed binaryTarget   : darwin-arm64
+Operating System        : darwin
+Architecture            : arm64
+Node.js                 : v22.22.3
+TypeScript              : 5.5.4
+Query Engine (Node-API) : libquery-engine 173f8d54f8d52e692c7e27e72a88314ec7aeff60 (at node_modules/@prisma/engines/libquery_engine-darwin-arm64.dylib.node)
+Schema Engine           : schema-engine-cli 173f8d54f8d52e692c7e27e72a88314ec7aeff60 (at node_modules/@prisma/engines/schema-engine-darwin-arm64)
+Schema Wasm             : @prisma/prisma-schema-wasm 6.5.0-73.173f8d54f8d52e692c7e27e72a88314ec7aeff60
+Default Engines Hash    : 173f8d54f8d52e692c7e27e72a88314ec7aeff60
+Studio                  : 0.510.0
+BlobServiceClient
+BlockBlobClient
+BlobSASPermissions
+t

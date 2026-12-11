@@ -1,0 +1,138 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/postiz-security.HZGZNGlf
+
+stdout | tests/security/policies.test.ts > 07 privileged organization API > checks membership role USER for the public user directory
+User directory USER 403
+
+stdout | tests/security/policies.test.ts > 07 privileged organization API > checks membership role ADMIN for the public user directory
+User directory ADMIN 403
+
+stdout | tests/security/policies.test.ts > 07 privileged organization API > checks membership role SUPERADMIN for the public user directory
+User directory SUPERADMIN 200
+
+stdout | tests/security/policies.test.ts > 09 resolves the fixed ws from the root and each overridden consumer
+Installed ws engine.io-client 8.23.2
+Installed ws viem 8.23.2
+Installed ws @copilotkit/runtime 8.23.2
+
+ ✓ tests/security/policies.test.ts > 06 OAuth redirect policy > checks create, update and an existing static app with https://client.example.test/return 4ms
+ ✓ tests/security/policies.test.ts > 06 OAuth redirect policy > checks create, update and an existing static app with http://localhost/return 1ms
+ ✓ tests/security/policies.test.ts > 06 OAuth redirect policy > checks create, update and an existing static app with ftp://client.example.test/return 1ms
+ ✓ tests/security/policies.test.ts > 07 privileged organization API > checks membership role USER for the public user directory 10ms
+ ✓ tests/security/policies.test.ts > 07 privileged organization API > checks membership role ADMIN for the public user directory 2ms
+ ✓ tests/security/policies.test.ts > 07 privileged organization API > checks membership role SUPERADMIN for the public user directory 3ms
+ ✓ tests/security/policies.test.ts > 09 resolves the fixed ws from the root and each overridden consumer 520ms
+ ✓ tests/security/policies.test.ts > 10 keeps angle brackets in a post attribute encoded and preserves the formatted body and mention 3ms
+ ✓ tests/security/policies.test.ts > 10 preserves the HTML reader’s link title, query and visible comparison text 28ms
+stdout | tests/security/channel-authorization.test.ts > 01 accepts the selected provider and rejects a mismatched callback before the provider is contacted
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 02 retains a custom-fields state after a storage failure and consumes it after a successful retry
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 03 allows a same-provider reconnect and rejects a conflicting provider before a credential write
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when dashboard issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when public API issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when enterprise issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when Connect Link issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+ × tests/security/channel-authorization.test.ts > 01 accepts the selected provider and rejects a mismatched callback before the provider is contacted 5ms
+   → storedVerifier is not defined
+ × tests/security/channel-authorization.test.ts > 02 retains a custom-fields state after a storage failure and consumes it after a successful retry 3ms
+   → expected [Function] to throw error including 'storage unavailable' but got 'storedVerifier is not defined'
+ × tests/security/channel-authorization.test.ts > 03 allows a same-provider reconnect and rejects a conflicting provider before a credential write 1ms
+   → storedVerifier is not defined
+ ✓ tests/security/channel-authorization.test.ts > 08 binds the provider when dashboard issues a normal authorization 0ms
+ ✓ tests/security/channel-authorization.test.ts > 08 binds the provider when public API issues a normal authorization 1ms
+ ✓ tests/security/channel-authorization.test.ts > 08 binds the provider when enterprise issues a normal authorization 2ms
+ × tests/security/channel-authorization.test.ts > 08 binds the provider when Connect Link issues a normal authorization 1ms
+   → expected undefined to be 'wordpress' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/security/channel-authorization.test.ts > 01 accepts the selected provider and rejects a mismatched callback before the provider is contacted
+ReferenceError: storedVerifier is not defined
+ ❯ NoAuthIntegrationsController.finishOAuth apps/backend/src/api/routes/no.auth.integrations.controller.ts:113:5
+    111|       ? 'none'
+    112|       : storedVerifier;
+    113|     if (!storedVerifier || (stateProvider && stateProvider !== integra…
+       |     ^
+    114|       // The state expires after an hour and is deleted once used (pag…
+    115|       throw new HttpException(
+ ❯ NoAuthIntegrationsController.connectSocialMedia apps/backend/src/api/routes/no.auth.integrations.controller.ts:59:28
+ ❯ tests/security/channel-authorization.test.ts:69:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/security/channel-authorization.test.ts > 02 retains a custom-fields state after a storage failure and consumes it after a successful retry
+AssertionError: expected [Function] to throw error including 'storage unavailable' but got 'storedVerifier is not defined'
+
+Expected: "storage unavailable"
+Received: "storedVerifier is not defined"
+
+ ❯ tests/security/channel-authorization.test.ts:87:32
+     85|     new Error('storage unavailable')
+     86|   );
+     87|   await expect(h.finish(state)).rejects.toThrow('storage unavailable');
+       |                                ^
+     88|   await h.finish(state);
+     89|   expect(h.store.rows).toHaveLength(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/security/channel-authorization.test.ts > 03 allows a same-provider reconnect and rejects a conflicting provider before a credential write
+ReferenceError: storedVerifier is not defined
+ ❯ NoAuthIntegrationsController.finishOAuth apps/backend/src/api/routes/no.auth.integrations.controller.ts:113:5
+    111|       ? 'none'
+    112|       : storedVerifier;
+    113|     if (!storedVerifier || (stateProvider && stateProvider !== integra…
+       |     ^
+    114|       // The state expires after an hour and is deleted once used (pag…
+    115|       throw new HttpException(
+ ❯ NoAuthIntegrationsController.connectSocialMedia apps/backend/src/api/routes/no.auth.integrations.controller.ts:59:28
+ ❯ tests/security/channel-authorization.test.ts:99:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/security/channel-authorization.test.ts > 08 binds the provider when Connect Link issues a normal authorization
+AssertionError: expected undefined to be 'wordpress' // Object.is equality
+
+- Expected:
+"wordpress"
+
++ Received:
+undefined
+
+ ❯ tests/security/channel-authorization.test.ts:179:52
+    177|     }
+    178|     expect(state).toBeTruthy();
+    179|     expect(await ioRedis.get(`provider:${state}`)).toBe(provider);
+       |                                                    ^
+    180|   }
+    181| );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  4 failed | 12 passed (16)
+   Start at  20:01:16
+   Duration  7.14s (transform 1.34s, setup 0ms, import 6.28s, tests 604ms, environment 0ms)
+

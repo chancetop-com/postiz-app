@@ -1,0 +1,5 @@
+Temporal CLI 1.10.2 (Server 1.32.3, UI 2.56.4)
+
+Temporal Server:      localhost:57216
+Temporal Persistence: in-memory
+Temporal Metrics:     http://localhost:62212/metrics

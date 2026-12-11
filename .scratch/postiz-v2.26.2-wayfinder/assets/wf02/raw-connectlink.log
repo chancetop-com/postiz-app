@@ -1,0 +1,11 @@
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"10.6.1"})
+
+ RUN  v4.1.12 /Users/chancetio/Desktop/Web/postiz-app
+
+ ✓ tests/zz-wf02-connectlink.test.ts (2 tests) 3ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  16:10:07
+   Duration  3.35s (transform 599ms, setup 0ms, import 3.24s, tests 3ms, environment 0ms)
+

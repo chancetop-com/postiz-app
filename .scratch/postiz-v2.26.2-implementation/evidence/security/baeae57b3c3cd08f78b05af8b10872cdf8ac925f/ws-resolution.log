@@ -1,0 +1,8 @@
+root 8.23.2
+engine.io-client 8.23.2
+viem 8.23.2
+@copilotkit/runtime 8.23.2
+@walletconnect/jsonrpc-ws-connection 7.5.13
+metro 7.5.13
+react-native 7.5.13
+jayson 7.5.13

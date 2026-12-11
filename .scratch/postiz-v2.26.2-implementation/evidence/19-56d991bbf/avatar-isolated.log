@@ -1,0 +1,42 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-19
+
+stdout | tests/azure-generated-media.test.ts > keeps copied channel avatars under the connected organization during login and page selection
+Encryption provider: no provider
+
+ ↓ tests/azure-generated-media.test.ts > imports an image under the API-key organization and returns its anonymously readable ready record
+ ↓ tests/azure-generated-media.test.ts > imports an uncompressed TIFF and serves its complete original bytes
+ ↓ tests/azure-generated-media.test.ts > preserves the import error response without committing a blob or registering failed media
+ ↓ tests/azure-generated-media.test.ts > saves the generated image under the requesting organization
+ × tests/azure-generated-media.test.ts > keeps copied channel avatars under the connected organization during login and page selection 41ms
+   → The selected page changed. Please select it again.
+ ↓ tests/azure-generated-media.test.ts > preserves the third-party item name while storing its bytes under a server-generated key
+ ↓ tests/azure-generated-media.test.ts > rejects a third-party import exceeding the image limit even with a short declared length
+ ↓ tests/azure-generated-media.test.ts > uses the MCP authentication context for generated and imported media
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/azure-generated-media.test.ts > keeps copied channel avatars under the connected organization during login and page selection
+HttpException: The selected page changed. Please select it again.
+ ❯ confirmSelectedPage libraries/nestjs-libraries/src/database/prisma/integrations/page-selection.ts:26:11
+     24|   const info = await provider.fetchPageInformation(token, selection);
+     25|   if (!info?.id || !info.access_token || String(info.id) !== selected)…
+     26|     throw new HttpException(
+       |           ^
+     27|       'The selected page changed. Please select it again.',
+     28|       409
+ ❯ IntegrationService.bindLoginPage libraries/nestjs-libraries/src/database/prisma/integrations/integration.service.ts:681:18
+ ❯ IntegrationService.saveProviderPage libraries/nestjs-libraries/src/database/prisma/integrations/integration.service.ts:707:5
+ ❯ tests/azure-generated-media.test.ts:359:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { response: 'The selected page changed. Please select it again.', status: 409, options: undefined, initCause: 'Function<initCause>', initMessage: 'Function<initMessage>', initName: 'Function<initName>', getResponse: 'Function<getResponse>', getStatus: 'Function<getStatus>' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 skipped (8)
+   Start at  20:39:22
+   Duration  4.58s (transform 949ms, setup 0ms, import 135ms, tests 4.31s, environment 0ms)
+

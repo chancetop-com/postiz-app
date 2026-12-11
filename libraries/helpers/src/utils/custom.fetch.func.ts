@@ -12,7 +12,11 @@ export const customFetch = (
   auth?: string,
   showorg?: string
 ) => {
-  return async function newFetch(url: string, options: RequestInit = {}) {
+  return async function newFetch(
+    url: string,
+    options: RequestInit = {},
+    behavior?: { returnHandledResponse?: boolean }
+  ) {
     const loggedAuth =
       typeof window === 'undefined'
         ? undefined
@@ -45,25 +49,15 @@ export const customFetch = (
     const requestInit: RequestInit = {
       ...(newRequestObject || options),
       headers: {
-        ...(showorg
-          ? { showorg }
-          : sessionOrg
-          ? { showorg: sessionOrg }
-          : {}),
+        ...(showorg ? { showorg } : sessionOrg ? { showorg: sessionOrg } : {}),
         ...(options.body instanceof FormData
           ? {}
           : { 'Content-Type': 'application/json' }),
         Accept: 'application/json',
         ...(loggedAuth ? { auth: loggedAuth } : {}),
         ...options?.headers,
-        ...(auth
-          ? { auth }
-          : sessionAuth
-          ? { auth: sessionAuth }
-          : {}),
-        ...(sessionImpersonate
-          ? { impersonate: sessionImpersonate }
-          : {}),
+        ...(auth ? { auth } : sessionAuth ? { auth: sessionAuth } : {}),
+        ...(sessionImpersonate ? { impersonate: sessionImpersonate } : {}),
         ...(oauthStateToken ? { 'oauth-state-token': oauthStateToken } : {}),
       },
       // @ts-ignore
@@ -87,7 +81,8 @@ export const customFetch = (
 
     if (
       !params?.afterRequest ||
-      (await params?.afterRequest?.(url, requestInit, fetchRequest))
+      (await params?.afterRequest?.(url, requestInit, fetchRequest)) ||
+      behavior?.returnHandledResponse
     ) {
       return fetchRequest;
     }

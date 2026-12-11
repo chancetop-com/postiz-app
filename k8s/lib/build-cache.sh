@@ -55,6 +55,7 @@ BUILD_CACHE_REQUIRED_INPUTS=(
   apps/frontend/tailwind.config.cjs
   apps/frontend/postcss.config.mjs
   apps/frontend/scripts/fetch-gtm.mjs
+  apps/frontend/scripts/fetch-pixels.mjs
   apps/orchestrator/package.json
   apps/orchestrator/tsconfig.build.json
   apps/sdk/package.json
@@ -80,6 +81,7 @@ BUILD_CACHE_DEPS_INPUTS=(
   apps/extension/package.json
   apps/frontend/package.json
   apps/frontend/scripts/fetch-gtm.mjs
+  apps/frontend/scripts/fetch-pixels.mjs
   apps/orchestrator/package.json
   apps/sdk/package.json
   libraries/nestjs-libraries/src/database/prisma/schema.prisma
@@ -292,6 +294,7 @@ build_cache_base_tag() {
 #   - .npmrc, package.json, pnpm-lock.yaml, pnpm-workspace.yaml
 #   - all workspace apps/*/package.json manifests
 #   - apps/frontend/scripts/fetch-gtm.mjs
+#   - apps/frontend/scripts/fetch-pixels.mjs
 #   - libraries/nestjs-libraries/src/database/prisma/schema.prisma
 #   - the shared k8s/Dockerfile
 build_cache_deps_hash() {

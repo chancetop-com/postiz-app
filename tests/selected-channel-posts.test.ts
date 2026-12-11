@@ -48,6 +48,7 @@ let prisma: PrismaClient;
 let service: PostsService;
 let started: Started[] = [];
 let terminated: string[] = [];
+const rescheduled: string[] = [];
 
 const orgA = `ticket08-org-a-${process.pid}`;
 const orgB = `ticket08-org-b-${process.pid}`;
@@ -264,6 +265,12 @@ suite('selected-channel posts', () => {
       client: {
         getRawClient: () => ({
           workflow: {
+            signalWithStart: async (
+              _type: string,
+              options: { workflowId: string }
+            ) => {
+              rescheduled.push(options.workflowId);
+            },
             list: async function* ({ query }: { query: string }) {
               const wanted = /postId="([^"]+)"/.exec(query)?.[1];
               if (wanted === ids.a1) {
@@ -453,6 +460,7 @@ suite('selected-channel posts', () => {
     // changing the state or the other channels
     const moved = future(6);
     await service.changeDate(orgA, ids.a1, moved.toISOString(), 'update');
+    expect(rescheduled).toEqual([`post_${ids.a1}`]);
     a1 = await postById(ids.a1);
     expect(a1.publishDate.toISOString()).toBe(moved.toISOString());
     expect(a1.content).toBe('a-one rescheduled');

@@ -1,0 +1,7 @@
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"9.15.0"})
+
+> gitroom@1.0.0 typecheck:frontend /private/tmp/postiz-v2262-08
+> pnpm --dir apps/frontend exec next typegen && tsc --noEmit --incremental false -p apps/frontend/tsconfig.json
+
+Generating route types...
+✓ Types generated successfully

@@ -1,0 +1,87 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/postiz-security.1IrtErAb
+
+stdout | tests/security/browser.test.ts
+Backend started successfully on port 0
+
+stdout | tests/security/browser.test.ts
+Headless Chromium 158.0.8127.108
+
+stdout | tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+mp4 {
+  status: 200,
+  type: 'video/mp4',
+  sniff: 'nosniff',
+  policy: "default-src 'none'; sandbox",
+  body: '0123456789'
+}
+
+stdout | tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+mov {
+  status: 200,
+  type: 'video/mp4',
+  sniff: 'nosniff',
+  policy: "default-src 'none'; sandbox",
+  body: '0123456789'
+}
+
+stdout | tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+m4v {
+  status: 200,
+  type: 'video/mp4',
+  sniff: 'nosniff',
+  policy: "default-src 'none'; sandbox",
+  body: '0123456789'
+}
+
+stdout | tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+webm {
+  status: 200,
+  type: 'video/mp4',
+  sniff: 'nosniff',
+  policy: "default-src 'none'; sandbox",
+  body: '0123456789'
+}
+
+stdout | tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+bytes=2-5 [ 206, 'bytes 2-5/10', '2345' ]
+
+stdout | tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+bytes=20- [ 416, 'bytes */10', '' ]
+
+stdout | tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+Browser document type video/mp4
+
+ ✓ tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium 464ms
+stdout | tests/security/browser.test.ts > 04 plays a complete synthetic mp4 clip through the public stream
+Complete playback mp4 { ended: true, time: 0.5, duration: 0.5, width: 32, height: 24 }
+
+ ✓ tests/security/browser.test.ts > 04 plays a complete synthetic mp4 clip through the public stream 811ms
+stdout | tests/security/browser.test.ts > 04 plays a complete synthetic mov clip through the public stream
+Complete playback mov { ended: true, time: 0.5, duration: 0.5, width: 32, height: 24 }
+
+ ✓ tests/security/browser.test.ts > 04 plays a complete synthetic mov clip through the public stream 666ms
+stdout | tests/security/browser.test.ts > 04 plays a complete synthetic m4v clip through the public stream
+Complete playback m4v { ended: true, time: 0.5, duration: 0.5, width: 32, height: 24 }
+
+ ✓ tests/security/browser.test.ts > 04 plays a complete synthetic m4v clip through the public stream 668ms
+stdout | tests/security/browser.test.ts > 04 plays a complete synthetic webm clip through the public stream
+Complete playback webm { ended: true, time: 0.5, duration: 0.5, width: 32, height: 24 }
+
+ ✓ tests/security/browser.test.ts > 04 plays a complete synthetic webm clip through the public stream 697ms
+stdout | tests/security/browser.test.ts > 05 Chromium receives 415 for plain text and preflights a supported JSON request from the configured frontend
+Copilot {
+  plain: 415,
+  json: 201,
+  methods: [ 'POST', 'OPTIONS', 'POST' ],
+  messages: [ { message: 'local' } ]
+}
+
+ ✓ tests/security/browser.test.ts > 05 Chromium receives 415 for plain text and preflights a supported JSON request from the configured frontend 164ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  19:57:17
+   Duration  9.28s (transform 1.31s, setup 0ms, import 4.87s, tests 4.26s, environment 0ms)
+

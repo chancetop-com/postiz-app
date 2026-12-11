@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Agent } from '@mastra/core/agent';
 import { openai } from '@ai-sdk/openai';
 import { Memory } from '@mastra/memory';
-import { pStore } from '@gitroom/nestjs-libraries/chat/mastra.store';
+import { getPostgresStore } from '@gitroom/nestjs-libraries/chat/mastra.store';
 import { array, object, string } from 'zod';
 import { ModuleRef } from '@nestjs/core';
 import { toolList } from '@gitroom/nestjs-libraries/chat/tools/tool.list';
@@ -120,7 +120,7 @@ export class LoadToolsService {
       model: openai('gpt-6.2-sol'),
       tools,
       memory: new Memory({
-        storage: pStore,
+        storage: getPostgresStore(),
         options: {
           generateTitle: true,
           workingMemory: {

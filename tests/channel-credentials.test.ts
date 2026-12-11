@@ -1024,14 +1024,28 @@ describe('reconnect persistence', () => {
         getAllowedSocialsIntegrations: () => ['instagram'],
         getSocialIntegration: () => provider,
       } as any,
-      {
-        claimConnectAuthorization: async () => undefined,
-        createOrUpdateIntegration,
-        checkPreviousConnections: vi.fn(async () => false),
-        getIntegrationByInternalId: vi.fn(async () => ({ id: 'integration-1' })),
-        findReconnectMigration: vi.fn(),
-        findMigrationOnConnect: vi.fn(),
-      } as any,
+      Object.assign(
+        new IntegrationService(
+          undefined!,
+          undefined!,
+          undefined!,
+          undefined!,
+          undefined!,
+          undefined!,
+          undefined!,
+          new ConnectLinkRepository()
+        ),
+        {
+          claimConnectAuthorization: async () => undefined,
+          createOrUpdateIntegration,
+          checkPreviousConnections: vi.fn(async () => false),
+          getIntegrationByInternalId: vi.fn(async () => ({
+            id: 'integration-1',
+          })),
+          findReconnectMigration: vi.fn(),
+          findMigrationOnConnect: vi.fn(),
+        }
+      ) as any,
       { startRefreshWorkflow: vi.fn(async () => true) } as any,
       {
         getOrgById: vi.fn(async () => ({

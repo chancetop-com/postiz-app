@@ -117,6 +117,10 @@ const api = (routes: {
       body: init.body ? JSON.parse(init.body) : undefined,
       headers: (init.headers || {}) as Record<string, string>,
     });
+    if (url === '/user/self') return respond(200, { totalChannels: 2 });
+    if (url === '/integrations/list') {
+      return respond(200, { integrations: [{ id: 'login', refreshNeeded: false }] });
+    }
     if (url.includes('social-connect')) {
       return routes.callback(url);
     }
@@ -689,4 +693,95 @@ describe('a provider-side cancel or callback failure in the popup', () => {
     expect(push).not.toHaveBeenCalled();
     expect(queryByTestId('redirect')).toBeNull();
   });
+});
+
+describe('dashboard OAuth guidance and batch receipts', () => {
+  it('submits the TikTok Business auth_code when the merchant reconnects', async () => {
+    const { calls } = api({ callback: () => respond(200, { id: 'existing-channel' }) });
+    renderContinue('tiktok-business', {
+      state: 'business-state', auth_code: 'business-code', refresh: 'existing-account',
+    });
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/launches?added=tiktok-business&msg=Channel Updated'));
+    expect(calls.find(call => call.url.endsWith('/social-connect/tiktok-business'))?.body).toMatchObject({
+      code: 'business-code', state: 'business-state', refresh: 'existing-account',
+    });
+  });
+
+  it('shows the YouTube zero-channel recovery guidance without announcing a connection', async () => {
+    const help =
+      'This Google account has no YouTube channel, please create one or connect the Google account that owns your channel';
+    const { calls } = api({ callback: () => respond(409, { msg: help }) });
+    const { findByText } = renderContinue('youtube');
+    expect(await findByText(help)).toBeTruthy();
+    expect(saveCalls(calls)).toEqual([]);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('shows both page names and the failure reason before reporting partial completion', async () => {
+    const { calls } = api({
+      callback: () =>
+        respond(200, {
+          id: 'login',
+          inBetweenSteps: true,
+          multiAdd: true,
+          maxNew: 2,
+          pages: facebookPages,
+        }),
+      save: () =>
+        respond(200, {
+          success: false,
+          saved: [{ index: 0, id: 'page-1', name: 'Shop page' }],
+          failed: [{ index: 1, error: 'The workspace is full' }],
+        }),
+    });
+    const view = renderContinue('facebook');
+    fireEvent.click(await view.findByText('Shop page'));
+    fireEvent.click(view.getByText('Brand page'));
+    fireEvent.click(view.getByText('Save'));
+    expect(
+      await view.findByText(/Shop page.*Brand page.*The workspace is full/)
+    ).toBeTruthy();
+    expect(savedSelection(saveCalls(calls)[0].body)).toEqual({
+      pages: [{ page: 'page-1' }, { page: 'page-2' }],
+    });
+    expect(push).not.toHaveBeenCalled();
+  });
+});
+
+describe('a Connect Link batch in the recipient’s picker', () => {
+  it.each(['anonymous', 'signed into the other merchant'])(
+    'uses the public save route and reports page results when %s',
+    async session => {
+      if (session === 'anonymous') window.sessionStorage.clear();
+      else window.sessionStorage.setItem('showorg', 'other-merchant');
+      const { calls } = api({
+        callback: () => respond(200, {
+          id: 'selection-from-issuer', inBetweenSteps: true, publicSelection: true,
+          multiAdd: true, maxNew: 2, pages: facebookPages,
+          returnURL: 'https://merchant.example/complete',
+        }),
+        save: () => respond(201, {
+          success: false, saved: [{ index: 0, id: 'page-1', name: 'Shop page' }],
+          failed: [{ index: 1, error: 'The workspace is full' }],
+        }),
+      });
+      const view = renderContinue('facebook');
+      fireEvent.click(await view.findByText('Shop page'));
+      fireEvent.click(view.getByText('Brand page'));
+      fireEvent.click(view.getByText('Save'));
+      expect((await view.findByRole('status')).textContent).toMatch(/Shop page.*Brand page.*The workspace is full/);
+      expect(saveCalls(calls).map(c => c.url)).toEqual([
+        '/integrations/public/provider/selection-from-issuer/connect',
+      ]);
+      expect(savedSelection(saveCalls(calls)[0].body)).toEqual({
+        pages: [{ page: 'page-1' }, { page: 'page-2' }],
+      });
+      expect(calls.some(c => c.url === '/user/self' || c.url === '/integrations/list')).toBe(false);
+      fireEvent.click(view.getByText('Done'));
+      expect(push.mock.calls[0][0]).toContain('https://merchant.example/complete?added=facebook');
+      expect(window.sessionStorage.getItem('showorg')).toBe(
+        session === 'anonymous' ? null : 'other-merchant'
+      );
+    }
+  );
 });

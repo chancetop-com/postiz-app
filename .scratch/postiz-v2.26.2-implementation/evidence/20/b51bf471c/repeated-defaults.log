@@ -1,0 +1,32 @@
+                  id                  | reviewAskCount | reviewAskedAt | reviewClickedAt | reviewOptOutAt | reviewBannerClosedAt 
+--------------------------------------+----------------+---------------+-----------------+----------------+----------------------
+ aaaaaaaa-0000-4000-8000-000000000001 |              0 | NULL          | NULL            | NULL           | NULL
+ aaaaaaaa-0000-4000-8000-000000000002 |              0 | NULL          | NULL            | NULL           | NULL
+ aaaaaaaa-0000-4000-8000-000000000003 |              0 | NULL          | NULL            | NULL           | NULL
+(3 rows)
+
+        id         | mediaId | source 
+-------------------+---------+--------
+ credit-image-acme | NULL    | NULL
+ credit-image-beta | NULL    | NULL
+ credit-video-acme | NULL    | NULL
+(3 rows)
+
+                  id                  | publishedAt 
+--------------------------------------+-------------
+ ffffffff-0000-4000-8000-000000000001 | NULL
+ ffffffff-0000-4000-8000-000000000002 | NULL
+ ffffffff-0000-4000-8000-000000000003 | NULL
+ ffffffff-0000-4000-8000-000000000004 | NULL
+ ffffffff-0000-4000-8000-000000000005 | NULL
+ ffffffff-0000-4000-8000-000000000006 | NULL
+ ffffffff-0000-4000-8000-000000000007 | NULL
+ ffffffff-0000-4000-8000-000000000008 | NULL
+ ffffffff-0000-4000-8000-000000000009 | NULL
+ ffffffff-0000-4000-8000-000000000010 | NULL
+ ffffffff-0000-4000-8000-000000000011 | NULL
+ ffffffff-0000-4000-8000-000000000012 | NULL
+ ffffffff-0000-4000-8000-000000000013 | NULL
+ ffffffff-0000-4000-8000-000000000014 | NULL
+(14 rows)
+

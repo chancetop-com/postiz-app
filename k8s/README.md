@@ -10,6 +10,16 @@ from a snapshot of the **repository root** (`.`) using the root `.dockerignore`
 rules (see [ADR-0001](../docs/adr/0001-acr-layered-build-cache.md)). Source
 files are never copied into `k8s/`, and no directory-sync utility is required.
 
+## Ingress client addresses
+
+The bundled nginx appends its TCP peer to `X-Forwarded-For`. The API trusts the
+local nginx hop. When an ingress or load balancer fronts nginx, set
+`POSTIZ_TRUSTED_PROXIES` to a comma-separated list of the proxy IPs or CIDRs
+the pod actually sees. Each trusted proxy must append the peer it observed or
+overwrite the header with that peer. Express walks the chain from the socket to
+the first untrusted address for public request quotas. Use ranges dedicated to
+trusted proxies so other workloads cannot supply the client address.
+
 ## Actions & Manual Boundary
 
 These are separate actions on purpose. None of them implies the next one.

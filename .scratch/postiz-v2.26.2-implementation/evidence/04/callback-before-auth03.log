@@ -1,0 +1,184 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-04
+
+stdout | tests/channel-multistep-binding.test.ts > YouTube > binds the picked channel instead of the first one in the list
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Facebook Page > binds the picked page with that page token
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Facebook Page > leaves a different existing binding in the same organisation alone
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Facebook Page > reuses the existing row when the same page is bound again
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Instagram (Facebook Business) > binds the picked Instagram account on top of its page token
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Instagram (Facebook Business) > does not write another organisation’s row
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects a selection for another organisation
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects an integration that is already bound
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects an unknown integration
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects a provider that cannot resolve a page, and writes nothing
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a newer grant when an older dashboard page lookup finishes late
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a separately reconnected target page when the source login has not changed
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a disconnected pending channel inactive (already disconnected: true)
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a disconnected pending channel inactive (already disconnected: false)
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > preserves a change to source.disabled during page lookup
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > preserves a change to target.disabled during page lookup
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > preserves a change to target.refreshNeeded during page lookup
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > propagates a platform refusal without touching the row
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > dashboard page batches > rejects a batch of length 0 before contacting the provider
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > dashboard page batches > rejects a batch of length 101 before contacting the provider
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > dashboard page batches > reports original indices, ignores duplicates and binds the first confirmed page to the login
+Encryption provider: no provider
+
+ ✓ tests/channel-multistep-binding.test.ts (21 tests) 29ms
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: YouTube 0-channel OAuth > rejects 0-channel YouTube OAuth without creating a row or consuming a slot, then succeeds on retry when channel exists
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'youtube' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'linkedin' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'tiktok' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'tiktok-business' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'facebook' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'instagram' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'instagram-standalone' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-old during an in-flight refresh
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-new during an in-flight refresh
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Historical YouTube pending-selection rows > classifies legacy YouTube inBetweenSteps=true row as non-pending while preserving name, picture, id, and refreshNeeded
+Encryption provider: no provider
+Encryption provider: no provider
+
+ ❯ tests/dashboard-channel-reconnect.test.ts (11 tests | 10 failed) 16ms
+     × rejects 0-channel YouTube OAuth without creating a row or consuming a slot, then succeeds on retry when channel exists 8ms
+     × attributes 'youtube' callback to initiating org-a even after switching to org-b mid-flow 2ms
+     × attributes 'linkedin' callback to initiating org-a even after switching to org-b mid-flow 1ms
+     × attributes 'tiktok' callback to initiating org-a even after switching to org-b mid-flow 1ms
+     × attributes 'tiktok-business' callback to initiating org-a even after switching to org-b mid-flow 1ms
+     × attributes 'facebook' callback to initiating org-a even after switching to org-b mid-flow 0ms
+     × attributes 'instagram' callback to initiating org-a even after switching to org-b mid-flow 0ms
+     × attributes 'instagram-standalone' callback to initiating org-a even after switching to org-b mid-flow 0ms
+     × preserves the reconnect to root-old during an in-flight refresh 1ms
+     × preserves the reconnect to root-new during an in-flight refresh 0ms
+     ✓ classifies legacy YouTube inBetweenSteps=true row as non-pending while preserving name, picture, id, and refreshNeeded 1ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 10 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/dashboard-channel-reconnect.test.ts > Ticket 05: YouTube 0-channel OAuth > rejects 0-channel YouTube OAuth without creating a row or consuming a slot, then succeeds on retry when channel exists
+AssertionError: expected [Function] to throw error including 'This Google account has no YouTube ch…' but got 'storedVerifier is not defined'
+
+Expected: "This Google account has no YouTube channel, please create one or connect the Google account that owns your channel"
+Received: "storedVerifier is not defined"
+
+ ❯ tests/dashboard-channel-reconnect.test.ts:62:6
+     60|         timezone: '0',
+     61|       } as any)
+     62|     ).rejects.toThrow(
+       |      ^
+     63|       'This Google account has no YouTube channel, please create one o…
+     64|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/10]⎯
+
+ FAIL  tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'youtube' callback to initiating org-a even after switching to org-b mid-flow
+ FAIL  tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'linkedin' callback to initiating org-a even after switching to org-b mid-flow
+ FAIL  tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'tiktok' callback to initiating org-a even after switching to org-b mid-flow
+ FAIL  tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'tiktok-business' callback to initiating org-a even after switching to org-b mid-flow
+ FAIL  tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'facebook' callback to initiating org-a even after switching to org-b mid-flow
+ FAIL  tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'instagram' callback to initiating org-a even after switching to org-b mid-flow
+ FAIL  tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'instagram-standalone' callback to initiating org-a even after switching to org-b mid-flow
+ReferenceError: storedVerifier is not defined
+ ❯ NoAuthIntegrationsController.finishOAuth apps/backend/src/api/routes/no.auth.integrations.controller.ts:112:9
+    110|       : integrationProvider.customFields
+    111|       ? 'none'
+    112|       : storedVerifier;
+       |         ^
+    113|     if (!storedVerifier || (stateProvider && stateProvider !== integra…
+    114|       // The state expires after an hour and is deleted once used (pag…
+ ❯ NoAuthIntegrationsController.connectSocialMedia apps/backend/src/api/routes/no.auth.integrations.controller.ts:59:28
+ ❯ tests/dashboard-channel-reconnect.test.ts:164:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/10]⎯
+
+ FAIL  tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-old during an in-flight refresh
+ FAIL  tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-new during an in-flight refresh
+ReferenceError: storedVerifier is not defined
+ ❯ NoAuthIntegrationsController.finishOAuth apps/backend/src/api/routes/no.auth.integrations.controller.ts:112:9
+    110|       : integrationProvider.customFields
+    111|       ? 'none'
+    112|       : storedVerifier;
+       |         ^
+    113|     if (!storedVerifier || (stateProvider && stateProvider !== integra…
+    114|       // The state expires after an hour and is deleted once used (pag…
+ ❯ NoAuthIntegrationsController.connectSocialMedia apps/backend/src/api/routes/no.auth.integrations.controller.ts:59:28
+ ❯ tests/dashboard-channel-reconnect.test.ts:304:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/10]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  10 failed | 22 passed (32)
+   Start at  19:57:57
+   Duration  4.22s (transform 1.53s, setup 0ms, import 6.70s, tests 45ms, environment 0ms)
+

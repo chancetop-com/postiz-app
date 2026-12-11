@@ -1,0 +1,8 @@
+product=1e0c846049485e3c6afd982e7c6e1ab8878d183f
+test_branch=9d300f22f68935c81c6c02897958171e739e97cd
+dependencies=/private/tmp/postiz-wf01/node_modules
+v22.22.3
+9.15.0
+v2262=1
+legacy=0
+browser=0

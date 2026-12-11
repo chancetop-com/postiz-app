@@ -1,0 +1,54 @@
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"10.6.1"})
+
+> gitroom@1.0.0 test:runtime-contract /private/tmp/postiz-v2262-19
+> bash k8s/tests/runtime-contract.test.sh
+
+  ok   Node pin matches package.json
+  ok   pnpm pin matches package.json
+  ok   builder dependency stage uses full Node
+  ok   runtime base uses slim Node
+  ok   dependencies use the lockfile
+  ok   pruning uses installed dependencies
+  ok   pruning uses the local pnpm store
+  ok   app compilation shares the install
+  ok   runtime inherits the checked production dependencies
+  ok   cloud uses in-file parent BASE_IMAGE=base
+  ok   cloud uses in-file parent DEPS_IMAGE=deps
+  ok   cloud uses in-file parent RUNTIME_DEPS_IMAGE=runtime-deps
+  ok   Dockerfile runtime does not re-copy builder node_modules
+  ok   Dockerfile builds workspace with pnpm run build
+  ok   Dockerfile copies compiled backend dist
+  ok   Dockerfile copies compiled orchestrator dist
+  ok   Dockerfile copies Prisma schema for startup sync
+  ok   Dockerfile copies startup entrypoint
+  ok   Dockerfile copies nginx config
+  ok   Dockerfile copies PM2 ecosystem config
+  ok   Dockerfile exposes port 5000
+  ok   Dockerfile uses startup schema-sync entrypoint
+  ok   Dockerfile starts nginx and pm2-runtime
+  ok   the install and runtime stages include the pixel downloader
+  ok   the pruned runtime loads the Azure Blob SDK
+healthcheck
+  ok   HEALTHCHECK hits /api/
+  ok   the HEALTHCHECK command does not hit /api/health
+runtime configuration
+  ok   Dockerfile declares no NEXT_PUBLIC_* build args
+  ok   Dockerfile sets no NEXT_PUBLIC_* env values
+  ok   build-local.sh passes no NEXT_PUBLIC_* build args
+  ok   build-postiz.sh passes no NEXT_PUBLIC_* build args
+  ok   client modules do not read NEXT_PUBLIC_* from process.env
+next output
+  ok   Dockerfile keeps the complete .next output
+  ok   release strips private maps from the whole Next output
+  ok   Dockerfile keeps the frontend public directory
+  ok   Dockerfile keeps the frontend package.json
+  ok   Dockerfile keeps the frontend next.config.js
+pm2 process set
+ok   three apps: backend, frontend, orchestrator
+ok   backend runs the real Nest output path
+ok   orchestrator runs the real Nest output path
+ok   frontend PM2 cwd is explicit
+ok   frontend runs the hoisted Next entry
+ok   frontend starts with next start on 4200
+
+runtime-contract: 43 passed, 0 failed

@@ -1,0 +1,71 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/postiz-security.3zgCyjAJ
+
+stdout | tests/security/browser.test.ts
+Backend started successfully on port 0
+
+stdout | tests/security/browser.test.ts
+Headless Chromium 158.0.8127.108
+
+stdout | tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+mp4 {
+  status: 200,
+  type: 'video/mp4',
+  sniff: 'nosniff',
+  policy: "default-src 'none'; sandbox",
+  body: '0123456789'
+}
+
+stdout | tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+mov {
+  status: 200,
+  type: 'video/mp4',
+  sniff: 'nosniff',
+  policy: "default-src 'none'; sandbox",
+  body: '0123456789'
+}
+
+stdout | tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+m4v {
+  status: 200,
+  type: 'video/mp4',
+  sniff: 'nosniff',
+  policy: "default-src 'none'; sandbox",
+  body: '0123456789'
+}
+
+stdout | tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+webm {
+  status: 200,
+  type: 'video/mp4',
+  sniff: 'nosniff',
+  policy: "default-src 'none'; sandbox",
+  body: '0123456789'
+}
+
+stdout | tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+bytes=2-5 [ 206, 'bytes 2-5/10', '2345' ]
+
+stdout | tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+bytes=20- [ 416, 'bytes */10', '' ]
+
+stdout | tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+Browser document type video/mp4
+
+ ✓ tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium 373ms
+stdout | tests/security/browser.test.ts > 05 Chromium receives 415 for plain text and preflights a supported JSON request from the configured frontend
+Copilot {
+  plain: 415,
+  json: 201,
+  methods: [ 'POST', 'OPTIONS', 'POST' ],
+  messages: [ { message: 'local' } ]
+}
+
+ ✓ tests/security/browser.test.ts > 05 Chromium receives 415 for plain text and preflights a supported JSON request from the configured frontend 187ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  19:56:16
+   Duration  5.22s (transform 852ms, setup 0ms, import 3.29s, tests 1.81s, environment 0ms)
+

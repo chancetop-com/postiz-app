@@ -11,14 +11,17 @@ export function useMediaUpload() {
     async <P extends UploadPurpose>(
       file: Blob,
       name: string,
-      purpose: P
+      purpose: P,
+      options: { creditIds?: string[] } = {}
     ): Promise<UploadResult<P>> => {
       if (storageProvider === 'azure')
-        return uploadAzureMedia(fetch, file, name, purpose);
+        return uploadAzureMedia(fetch, file, name, purpose, options);
 
       const body = new FormData();
       body.append('file', file, name);
       if (purpose === 'thumbnail') body.append('preventSave', 'true');
+      if (options.creditIds?.length)
+        body.append('creditIds', options.creditIds.join(','));
       const response = await fetch('/media/upload-simple', {
         method: 'POST',
         body,

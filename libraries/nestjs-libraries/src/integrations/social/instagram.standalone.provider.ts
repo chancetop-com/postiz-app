@@ -99,6 +99,21 @@ export class InstagramStandaloneProvider
     return instagramProvider.handleErrors(body, status);
   }
 
+  private async getAccount(accessToken: string) {
+    const response = await fetch(
+      `https://graph.instagram.com/${META_GRAPH_API_VERSION}/me?fields=user_id,username,name,profile_picture_url&access_token=${accessToken}`
+    );
+    const account = await response.json().catch(() => null);
+    if (!response.ok || !account?.user_id) {
+      console.error('Instagram account lookup failed', {
+        status: response.status,
+        code: account?.error?.code,
+      });
+      throw new Error('Instagram account lookup failed');
+    }
+    return account;
+  }
+
   async refreshToken(refresh_token: string): Promise<AuthTokenDetails> {
     const { access_token } = await (
       await fetch(
@@ -106,16 +121,8 @@ export class InstagramStandaloneProvider
       )
     ).json();
 
-    const {
-      user_id,
-      name,
-      username,
-      profile_picture_url = '',
-    } = await (
-      await fetch(
-        `https://graph.instagram.com/${META_GRAPH_API_VERSION}/me?fields=user_id,username,name,profile_picture_url&access_token=${access_token}`
-      )
-    ).json();
+    const { user_id, name, username, profile_picture_url } =
+      await this.getAccount(access_token);
 
     return {
       id: user_id,
@@ -198,21 +205,31 @@ export class InstagramStandaloneProvider
       this.checkScopes(this.scopes, getAccessToken.permissions);
     } catch (err) {
       const { access_token: shortLivedToken, ...exchange } = getAccessToken;
+      let me: string | undefined;
+      try {
+        me = !access_token
+          ? undefined
+          : await (
+              await fetch(
+                `https://graph.instagram.com/${META_GRAPH_API_VERSION}/me?fields=user_id,username&access_token=${access_token}`
+              )
+            ).text();
+      } catch (e) {
+        me = String(e);
+      }
       console.error(
         'Instagram standalone scope check failed:',
         JSON.stringify({
           ...exchange,
           longLived: { hasToken: !!access_token, expires_in, ...all },
+          me,
         })
       );
       throw err;
     }
 
-    const { user_id, name, username, profile_picture_url } = await (
-      await fetch(
-        `https://graph.instagram.com/${META_GRAPH_API_VERSION}/me?fields=user_id,username,name,profile_picture_url&access_token=${access_token}`
-      )
-    ).json();
+    const { user_id, name, username, profile_picture_url } =
+      await this.getAccount(access_token);
 
     return {
       id: user_id,

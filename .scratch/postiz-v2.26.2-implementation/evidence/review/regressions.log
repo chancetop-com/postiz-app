@@ -1,0 +1,256 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-review-fix
+
+stdout | tests/channel-credentials.test.ts > rotating credentials of already-bound channels > keeps refreshing the remaining channels when one refresh fails
+Encryption provider: no provider
+
+ ✓ tests/channel-credentials.test.ts > rotating credentials of already-bound channels > keeps refreshing the remaining channels when one refresh fails 759ms
+stdout | tests/channel-credentials.test.ts > rotating credentials of already-bound channels > treats an empty refreshed token as a failure, never as success
+Encryption provider: no provider
+
+ ✓ tests/channel-credentials.test.ts > rotating credentials of already-bound channels > treats an empty refreshed token as a failure, never as success 755ms
+stdout | tests/channel-credentials.test.ts > rotating credentials of already-bound channels > rotates LinkedIn credentials only for live siblings in the same organization
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > concurrent refresh of one channel > renews a pending page without completing selection or reconnecting a disconnected sibling
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > concurrent refresh of one channel > keeps the winning credentials when a batch refresh races a single refresh
+Encryption provider: no provider
+
+ ✓ tests/channel-credentials.test.ts > rotating credentials of already-bound channels > rotates LinkedIn credentials only for live siblings in the same organization 1ms
+ ✓ tests/channel-credentials.test.ts > concurrent refresh of one channel > renews a pending page without completing selection or reconnecting a disconnected sibling 1ms
+ ✓ tests/channel-credentials.test.ts > concurrent refresh of one channel > keeps the winning credentials when a batch refresh races a single refresh 253ms
+stdout | tests/channel-credentials.test.ts > concurrent refresh of one channel > notifies only the attempt that first flags a broken channel
+Encryption provider: no provider
+
+stderr | tests/channel-credentials.test.ts > concurrent refresh of one channel > notifies only the attempt that first flags a broken channel
+Could not refresh facebook integration integration-1 revoked
+
+stderr | tests/channel-credentials.test.ts > concurrent refresh of one channel > notifies only the attempt that first flags a broken channel
+Could not refresh facebook integration integration-1 revoked
+
+ ✓ tests/channel-credentials.test.ts > concurrent refresh of one channel > notifies only the attempt that first flags a broken channel 3007ms
+stdout | tests/channel-credentials.test.ts > pages and shared accounts keep their exact associations > refreshes a root and two pages of one account without mixing their tokens
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > pages and shared accounts keep their exact associations > refreshing one organization leaves the same account in another byte-identical
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > encryption provider configuration > keeps synthetic legacy tokens in their original form through a write and read
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > refresh with grouped pages of the same account > flags the channel when the token refresh itself fails
+Encryption provider: no provider
+
+ ✓ tests/channel-credentials.test.ts > pages and shared accounts keep their exact associations > refreshes a root and two pages of one account without mixing their tokens 1ms
+ ✓ tests/channel-credentials.test.ts > pages and shared accounts keep their exact associations > refreshing one organization leaves the same account in another byte-identical 0ms
+ ✓ tests/channel-credentials.test.ts > encryption provider configuration > rejects a misspelled provider before credentials can be written 1ms
+ ✓ tests/channel-credentials.test.ts > encryption provider configuration > keeps synthetic legacy tokens in their original form through a write and read 1ms
+stderr | tests/channel-credentials.test.ts > refresh with grouped pages of the same account > flags the channel when the token refresh itself fails
+Could not refresh paged-provider integration integration-1 invalid grant
+
+ ✓ tests/channel-credentials.test.ts > refresh with grouped pages of the same account > flags the channel when the token refresh itself fails 3005ms
+stdout | tests/channel-credentials.test.ts > reconnect persistence > stores the freshly authenticated refresh token and expiration
+reconnect
+
+stdout | tests/channel-credentials.test.ts > reconnect persistence > does not persist anything when the reauthorised account is rejected
+reconnect
+
+stdout | tests/channel-credentials.test.ts > old root lookup > still finds a root id that a deleted account stored as md5
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > old root lookup > still finds a root id that a deleted account stored as md5
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > old root lookup > does not invent an underscore-suffixed root id
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > real PostgreSQL credential matrix
+Encryption provider: no provider
+
+ ✓ tests/channel-credentials.test.ts > provider-specific credential reads > reports an already published Instagram container with an unknown media ID for manual verification 1ms
+ ✓ tests/channel-credentials.test.ts > provider-specific credential reads > classifies a successful publish response without a media ID as unconfirmed 0ms
+ ✓ tests/channel-credentials.test.ts > provider-specific credential reads > reads an old Instagram single token as the whole access token 2ms
+ ✓ tests/channel-credentials.test.ts > provider-specific credential reads > reads the combined page/user token format 1ms
+ ✓ tests/channel-credentials.test.ts > provider-specific credential reads > publishes a combined Instagram credential with the page half only 1ms
+ ✓ tests/channel-credentials.test.ts > provider-specific credential reads > publishes with a legacy Skool JWT without reconnecting 4ms
+ ✓ tests/channel-credentials.test.ts > provider-specific credential reads > reads Skool credentials stored as an AES-encrypted JSON blob 1ms
+ ✓ tests/channel-credentials.test.ts > provider-specific credential reads > reads a legacy Skool JWT without forcing a reconnect 1ms
+ ✓ tests/channel-credentials.test.ts > provider-specific credential reads > does not repair a malformed Skool credential into something usable 1ms
+ ✓ tests/channel-credentials.test.ts > reconnect persistence > stores the freshly authenticated refresh token and expiration 1ms
+ ✓ tests/channel-credentials.test.ts > reconnect persistence > does not persist anything when the reauthorised account is rejected 0ms
+ ✓ tests/channel-credentials.test.ts > old root lookup > still finds a root id that a deleted account stored as md5 0ms
+ ✓ tests/channel-credentials.test.ts > old root lookup > does not invent an underscore-suffixed root id 0ms
+ ✓ tests/channel-credentials.test.ts > real PostgreSQL credential matrix > preserves a channel of another platform with the same native identifier 6ms
+ ✓ tests/channel-credentials.test.ts > real PostgreSQL credential matrix > preserves a deleted channel when a single-step link has the same native ID on another platform 18ms
+ ✓ tests/channel-credentials.test.ts > real PostgreSQL credential matrix > rolls back a provider migration when the final slot check rejects it 10ms
+ ✓ tests/channel-credentials.test.ts > real PostgreSQL credential matrix > serializes bindings competing for the final channel slot (dashboard contender=false) 31ms
+ ✓ tests/channel-credentials.test.ts > real PostgreSQL credential matrix > serializes bindings competing for the final channel slot (dashboard contender=true) 20ms
+ ✓ tests/channel-credentials.test.ts > real PostgreSQL credential matrix > lists every old binding from the repository, page and public API without credentials 5ms
+stdout | tests/channel-credentials.test.ts > real PostgreSQL credential matrix > persists a reconnect of an old page into PostgreSQL without moving the root
+reconnect
+
+ ✓ tests/channel-credentials.test.ts > real PostgreSQL credential matrix > refreshes the six dashboard channels, pages and history, and keeps going after a failure 1650ms
+ ✓ tests/channel-credentials.test.ts > real PostgreSQL credential matrix > persists a reconnect of an old page into PostgreSQL without moving the root 11ms
+ ✓ tests/channel-credentials.test.ts > real PostgreSQL credential matrix > reuses the winning concurrent rotation and publishes the next Tumblr post with it 1019ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback inside the popup > refreshes the opener and then closes, without navigating 67ms
+stderr | tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > uses the signed link state for a signed-in recipient
+An empty string ("") was passed to the src attribute. This may cause the browser to download the whole page again over the network. To fix this, either do not render the element at all or pass null to src instead of an empty string.
+
+stderr | tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > keeps the chooser open with page feedback on last-slot rejection and preserves Org B session on retry
+An empty string ("") was passed to the src attribute. This may cause the browser to download the whole page again over the network. To fix this, either do not render the element at all or pass null to src instead of an empty string.
+An empty string ("") was passed to the src attribute. This may cause the browser to download the whole page again over the network. To fix this, either do not render the element at all or pass null to src instead of an empty string.
+
+stderr | tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > redirects to returnURL with the rejection message and keeps Org B session intact
+An empty string ("") was passed to the src attribute. This may cause the browser to download the whole page again over the network. To fix this, either do not render the element at all or pass null to src instead of an empty string.
+
+ ✓ tests/channel-connect-callback.test.tsx > the callback inside the popup > still refreshes on 412 without claiming success 55ms
+ ✓ tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > keeps the query string of a custom return address after a two-step save 27ms
+ ✓ tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > uses the signed link state for a signed-in recipient 9ms
+ ✓ tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > keeps the chooser open with page feedback on last-slot rejection and preserves Org B session on retry 24ms
+ ✓ tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > redirects to returnURL with the rejection message and keeps Org B session intact 11ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > forwards the TikTok Business auth_code from a tab session without an auth cookie 58ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > keeps anonymous public callbacks inline even with a stale auth cookie 6ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > navigates the current window after a successful connect 56ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > navigates the current window on 412 53ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > shows an anonymous precondition refusal as an error 3ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > returns an authorization failure without letting its message alter the merchant query 55ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > honours a returnURL without leaving a popup behind 54ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > keeps the query string already on a custom return address 55ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > sends an anonymous recipient with a return address away from Postiz 53ms
+ ✓ tests/channel-multistep-selection.test.tsx > a failed save keeps the popup on the selection > shows the platform error, reports nothing and stays open 48ms
+ ✓ tests/channel-multistep-selection.test.tsx > a failed save keeps the popup on the selection > treats a 412 on the save as the same non-binding failure 16ms
+ ✓ tests/channel-multistep-selection.test.tsx > a failed save keeps the popup on the selection > recovers when the save request itself throws 10ms
+ ✓ tests/channel-multistep-selection.test.tsx > a failed save keeps the popup on the selection > clears the previous error when the save is retried 11ms
+ ✓ tests/channel-multistep-selection.test.tsx > a successful save is the only thing that reports completion > reports once with type and provider, then closes, then nothing else 8ms
+ ✓ tests/channel-multistep-selection.test.tsx > a successful save is the only thing that reports completion > sends nothing until Save, even after a candidate was picked 10ms
+ ✓ tests/channel-multistep-selection.test.tsx > a successful save is the only thing that reports completion > submits one save even when Save is clicked twice 7ms
+ ✓ tests/channel-multistep-selection.test.tsx > a successful save is the only thing that reports completion > saves exactly the picked account for 'youtube' 7ms
+ ✓ tests/channel-multistep-selection.test.tsx > a successful save is the only thing that reports completion > saves exactly the picked account for 'facebook' 9ms
+ ✓ tests/channel-multistep-selection.test.tsx > a successful save is the only thing that reports completion > saves exactly the picked account for 'instagram' 7ms
+ ✓ tests/channel-multistep-selection.test.tsx > the two-step save keeps the link organization > falls back to the public save by state when the tab organization does not own the channel 7ms
+ ✓ tests/channel-multistep-selection.test.tsx > the two-step save keeps the link organization > keeps the chooser and retries only the state-bound save after a failed fallback 12ms
+ ✓ tests/channel-multistep-selection.test.tsx > the two-step save keeps the link organization > saves an anonymous recipient only through the public endpoint 8ms
+ ✓ tests/channel-multistep-selection.test.tsx > the two-step save keeps the link organization > saves a recipient signed into the link organization through its own endpoint 9ms
+ ✓ tests/channel-multistep-selection.test.tsx > the chooser follows the candidate list > shows the provider empty state for no candidates and reports nothing 3ms
+ ✓ tests/channel-multistep-selection.test.tsx > the chooser follows the candidate list > still asks for an explicit save when only one candidate exists 10ms
+ ✓ tests/channel-multistep-selection.test.tsx > the chooser follows the candidate list > closes without pretending to notify when the opener is gone 7ms
+ ✓ tests/channel-multistep-selection.test.tsx > the chooser follows the candidate list > keeps the popup session identity on the save request 8ms
+ ✓ tests/channel-multistep-selection.test.tsx > the two-step provider in an ordinary window > navigates the current window after the save instead of messaging a popup 7ms
+ ✓ tests/channel-multistep-selection.test.tsx > a provider-side cancel or callback failure in the popup > shows the callback error, reports nothing and does not redirect or close 4ms
+ ✓ tests/channel-multistep-selection.test.tsx > a provider-side cancel or callback failure in the popup > treats a provider cancel as the same non-binding failure 3ms
+ ✓ tests/channel-multistep-selection.test.tsx > dashboard OAuth guidance and batch receipts > submits the TikTok Business auth_code when the merchant reconnects 55ms
+ ✓ tests/channel-multistep-selection.test.tsx > dashboard OAuth guidance and batch receipts > shows the YouTube zero-channel recovery guidance without announcing a connection 4ms
+ ✓ tests/channel-multistep-selection.test.tsx > dashboard OAuth guidance and batch receipts > shows both page names and the failure reason before reporting partial completion 9ms
+ ✓ tests/channel-multistep-selection.test.tsx > a Connect Link batch in the recipient’s picker > uses the public save route and reports page results when anonymous 18ms
+ ✓ tests/channel-multistep-selection.test.tsx > a Connect Link batch in the recipient’s picker > uses the public save route and reports page results when signed into the other merchant 10ms
+stderr | tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > reports each outcome when the facebook receiver rejects
+Facebook pixel rejected Purchase: {"error":"test rejection"}
+
+stderr | tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > reports each outcome when the x receiver rejects
+X pixel rejected Purchase: 503 {"error":"test rejection"}
+
+stderr | tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > reports each outcome when the linkedin receiver rejects
+LinkedIn pixel rejected Purchase: 503 {"error":"test rejection"}
+
+stderr | tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > sends WonClient once across a redelivery (initial pixel outcome=rejected)
+Facebook pixel rejected Purchase: {"error":"test rejection"}
+
+stderr | tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > sends WonClient once across a redelivery (initial pixel outcome=x-rejected)
+X pixel rejected Purchase: 503 {"error":"test rejection"}
+
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > returns the browser event ID and attributes only the signed-in route to its user 147ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > reports each outcome when the facebook receiver rejects 6ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > reports each outcome when the x receiver rejects 5ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > reports each outcome when the linkedin receiver rejects 2ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > identifies the visitor and reports skips with Facebook CAPI enabled=true 1ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > identifies the visitor and reports skips with Facebook CAPI enabled=false 1ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > requires a durable enqueue before acknowledgement and retries transient Stripe reads in the activity 3ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > exposes a terminal delivery to operators without resending it 0ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > exposes a terminal delivery to operators without resending it 1ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > sends WonClient once across a redelivery (initial pixel outcome=delivered) 4ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > sends WonClient once across a redelivery (initial pixel outcome=rejected) 4ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > sends WonClient once across a redelivery (initial pixel outcome=skipped) 4ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > sends WonClient once across a redelivery (initial pixel outcome=x-rejected) 2ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > sends WonClient for a merchant shared account converting from a pre-upgrade $0 trial to first paid invoice 53ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > sends 0 LeadJourney requests and 0 purchase tracking events on a $0 trial invoice 1ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > sends 0 LeadJourney requests and 0 purchase tracking events on a subsequent renewal after an earlier positive payment 2ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > sends 0 LeadJourney requests when LeadJourney is unconfigured, while still running existing purchase tracking 2ms
+ ✓ tests/channel-public-connect-link.test.ts > upstream eligibility > can link every dashboard platform 1ms
+ ✓ tests/channel-public-connect-link.test.ts > upstream eligibility > can link eligible platforms outside the dashboard list 0ms
+ ✓ tests/channel-public-connect-link.test.ts > upstream eligibility > refuses platforms that need fields, an instance, web3 or an extension 1ms
+ ✓ tests/channel-public-connect-link.test.ts > upstream eligibility > follows HIDDEN_PROVIDERS 0ms
+ ✓ tests/channel-public-connect-link.test.ts > link creation > issues a one-hour link for a platform outside the dashboard list 7ms
+ ✓ tests/channel-public-connect-link.test.ts > link creation > refuses a redirect URL with a fragment or without http(s) 1ms
+ ✓ tests/channel-public-connect-link.test.ts > reading the link > shows only the platform and the return host, never the signing organisation 0ms
+ ✓ tests/channel-public-connect-link.test.ts > reading the link > rejects a missing or expired token 1ms
+ ✓ tests/channel-public-connect-link.test.ts > start and retry > writes the signing organisation into each state and keeps the link for a retry 1ms
+ ✓ tests/channel-public-connect-link.test.ts > the provider callback > writes the binding into the organisation that signed the link 1ms
+ ✓ tests/channel-public-connect-link.test.ts > the provider callback > returns a callback error when the issuing Connect Link expires during consent 0ms
+ ✓ tests/channel-public-connect-link.test.ts > the provider callback > rejects a new single-step link callback when the signing org is at its channel limit 0ms
+ ✓ tests/channel-public-connect-link.test.ts > the provider callback > allows reconnecting an existing single-step channel even when the signing org is at its channel limit 1ms
+ ✓ tests/channel-public-connect-link.test.ts > the provider callback > rejects a state that was never issued or already used 0ms
+ ✓ tests/channel-public-connect-link.test.ts > link-bound page selection > allows an abandoned chooser to restart and commits only the confirmed page 1ms
+ ✓ tests/channel-public-connect-link.test.ts > link-bound page selection > exposes the disabled reason and rejects selecting an ungranted page 0ms
+ ✓ tests/channel-public-connect-link.test.ts > link-bound page selection > returns the signed address when the provider has no manageable pages 0ms
+ ✓ tests/channel-public-connect-link.test.ts > link-bound page selection > returns the configured address on a cancelled provider callback 0ms
+ ✓ tests/channel-public-connect-link.test.ts > link-bound page selection > serializes two concurrent multi-step confirmations racing for the last slot and restores the rejected selection for retry 1ms
+ ✓ tests/channel-public-connect-link.test.ts > the MCP tool > returns a link for an eligible outside-six platform 1ms
+ ✓ tests/channel-public-connect-link.test.ts > the MCP tool > returns an error for an unsupported platform instead of a link 1ms
+ ✓ tests/checkout-pixels.test.tsx > uses the checkout event ID from the backend for all three browser pixels 10ms
+ ✓ tests/digest-review-invitations.test.ts > delivers one occurrence per recipient and includes a signed review action only for the eligible account 4ms
+ ✓ tests/digest-review-invitations.test.ts > continues an unmarked v1 run with its historical messages and delivery IDs 1ms
+ ✓ tests/digest-review-invitations.test.ts > keeps an otherwise eligible recipient’s banner and invitation hidden when Stripe is disabled 0ms
+ ✓ tests/digest-review-invitations.test.ts > honors a recipient’s email opt-out independently of closing their calendar banner 0ms
+ ✓ tests/digest-review-invitations.test.ts > respects the email review schedule at 15 days after ask 1 0ms
+ ✓ tests/digest-review-invitations.test.ts > respects the email review schedule at 40 days after ask 2 0ms
+ ✓ tests/digest-review-invitations.test.ts > respects the email review schedule at 40 days after ask 3 0ms
+ ✓ tests/digest-review-invitations.test.ts > respects the email review schedule at 400 days after ask 3 0ms
+ ✓ tests/digest-review-invitations.test.ts > omits a digest invitation when the recipient opts out during a claim 49ms
+stdout | tests/calendar-thread-search.test.ts > Calendar thread search
+Encryption provider: no provider
+
+ ✓ tests/calendar-thread-search.test.ts > Calendar thread search > returns the current organization’s thread root when only a reply matches and opens the full thread 104ms
+ ✓ tests/calendar-thread-search.test.ts > Calendar thread search > matches a phrase and a word across inline formatting in a reply 14ms
+ ✓ tests/calendar-thread-search.test.ts > Calendar thread search > returns the active publishing, review and prepared badges shown in the calendar 18ms
+ ✓ tests/calendar-thread-search.test.ts > Calendar thread search > searches in two tabs, saves the thread and continues an empty page in Chinese 18743ms
+stdout | tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL
+Encryption provider: local
+
+ ✓ tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > completes an authorization issued by the public API for the issuing organization 39ms
+ ✓ tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > completes an authorization issued by the enterprise for the issuing organization 17ms
+stdout | tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > continues a current Connect Link through encrypted page selection
+Encryption provider: local
+
+stdout | tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > continues a pre-upgrade Connect Link through encrypted page selection
+Encryption provider: local
+
+stdout | tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > preserves the stored channel and its encrypted credentials on a conflicting save, then reconnects the owner
+Encryption provider: local
+
+ ✓ tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > continues a current Connect Link through encrypted page selection 23ms
+ ✓ tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > continues a pre-upgrade Connect Link through encrypted page selection 29ms
+ ✓ tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > rejects an unknown state and leaves a provider-bound receipt usable by its issuer 12ms
+ ✓ tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > allows the same custom-fields receipt to retry a rejected save once 14ms
+ ✓ tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > preserves the stored channel and its encrypted credentials on a conflicting save, then reconnects the owner 26ms
+stdout | tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > serializes two credential-based registrations for one identity
+Encryption provider: local
+
+ ✓ tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > serializes two credential-based registrations for one identity 22ms
+stdout | tests/designer-azure-credits.test.ts > carries designer credit IDs through Azure grant and confirmation, preserving keys, SAS and zero-charge ordinary uploads
+Stored media and charge [{"id":"5c00eeb0-efe1-48ae-ab7d-d0f77e5e699d","type":"ai_images","credits":1,"source":"design_editor","organizationId":"6aedaf4a-63cd-4186-a45e-42ecc327dcaf","mediaId":"004758ac-eb25-440f-8295-28b6972c3b1b","mediaOwner":"6aedaf4a-63cd-4186-a45e-42ecc327dcaf","path":"https://127.0.0.1:49832/postiz/dev/6aedaf4a-63cd-4186-a45e-42ecc327dcaf/05459f4b278ccaa1810ef7be7cc753f4836cc22342e5885323497708d162572b.png"}]
+
+stdout | tests/designer-azure-credits.test.ts > carries designer credit IDs through Azure grant and confirmation, preserving keys, SAS and zero-charge ordinary uploads
+Stored media and charge []
+
+ ✓ tests/designer-azure-credits.test.ts > carries designer credit IDs through Azure grant and confirmation, preserving keys, SAS and zero-charge ordinary uploads 2178ms
+ ✓ tests/designer-azure-credits.test.ts > exports only the first page and its credits from a two-page Polotno design 1497ms
+
+ Test Files  10 passed (10)
+      Tests  136 passed (136)
+   Start at  21:45:21
+   Duration  51.94s (transform 1.34s, setup 0ms, import 15.48s, tests 34.79s, environment 546ms)
+

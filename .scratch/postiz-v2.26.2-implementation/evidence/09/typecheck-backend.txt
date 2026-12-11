@@ -1,0 +1,19 @@
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"9.15.0"})
+
+> gitroom@1.0.0 typecheck:backend /private/tmp/postiz-v2262-09
+> tsc --noEmit --incremental false -p apps/backend/tsconfig.build.json
+
+apps/backend/src/api/routes/no.auth.integrations.controller.ts(112,9): error TS2304: Cannot find name 'storedVerifier'.
+apps/backend/src/api/routes/no.auth.integrations.controller.ts(113,10): error TS2304: Cannot find name 'storedVerifier'.
+apps/backend/src/api/routes/no.auth.integrations.controller.ts(113,29): error TS2304: Cannot find name 'stateProvider'.
+apps/backend/src/api/routes/no.auth.integrations.controller.ts(113,46): error TS2304: Cannot find name 'stateProvider'.
+apps/backend/src/api/routes/no.auth.integrations.controller.ts(501,51): error TS2339: Property 'channelsLeft' does not exist on type 'PermissionsService'.
+apps/backend/src/api/routes/posts.controller.ts(174,31): error TS2339: Property 'searchPosts' does not exist on type 'PostsService'.
+apps/backend/src/services/auth/auth.service.ts(364,10): error TS2339: Property '_trackService' does not exist on type 'AuthService'.
+libraries/nestjs-libraries/src/services/stripe.service.ts(1686,11): error TS2554: Expected 1 arguments, but got 8.
+libraries/nestjs-libraries/src/track/track.service.ts(73,12): error TS2552: Cannot find name 'response'. Did you mean 'Response'?
+libraries/nestjs-libraries/src/track/track.service.ts(75,48): error TS2304: Cannot find name 'tt'.
+libraries/nestjs-libraries/src/track/track.service.ts(76,17): error TS2552: Cannot find name 'response'. Did you mean 'Response'?
+libraries/nestjs-libraries/src/track/track.service.ts(81,13): error TS2552: Cannot find name 'response'. Did you mean 'Response'?
+libraries/nestjs-libraries/src/track/track.service.ts(83,64): error TS2304: Cannot find name 'tt'.
+ ELIFECYCLE  Command failed with exit code 2.

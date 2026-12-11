@@ -1,0 +1,303 @@
+diff --git a/apps/backend/src/api/routes/media.controller.ts b/apps/backend/src/api/routes/media.controller.ts
+index 80f1d16ac..62bc974dd 100644
+--- a/apps/backend/src/api/routes/media.controller.ts
++++ b/apps/backend/src/api/routes/media.controller.ts
+@@ -65,10 +65,25 @@ export class MediaController {
+     }
+ 
+     try {
++      const image = await this._mediaService.generateImage(
++        prompt,
++        org,
++        isPicturePrompt
++      );
++
++      // only the design editor calls this route directly, and it keeps the
++      // image on its canvas until the design is saved
++      if (!isPicturePrompt) {
++        await this._subscriptionService.setCreditSource(
++          org.id,
++          image.creditId,
++          'design_editor'
++        );
++      }
++
+       return {
+-        output:
+-          'data:image/png;base64,' +
+-          (await this._mediaService.generateImage(prompt, org, isPicturePrompt)),
++        output: 'data:image/png;base64,' + image.output,
++        creditId: image.creditId,
+       };
+     } catch (err) {
+       // the last credit went to a request that was running at the same moment
+@@ -90,7 +105,14 @@ export class MediaController {
+       return false;
+     }
+ 
+-    return this._mediaService.storeMedia(org.id, image.output);
++    const media = await this._mediaService.storeMedia(org.id, image.output);
++    await this._subscriptionService.linkCreditsToMedia(
++      org.id,
++      [image.creditId],
++      media.id
++    );
++
++    return media;
+   }
+ 
+   @Post('/azure/uploads')
+@@ -171,7 +193,8 @@ export class MediaController {
+   async uploadSimple(
+     @GetOrgFromRequest() org: Organization,
+     @UploadedFile('file') file: Express.Multer.File,
+-    @Body('preventSave') preventSave: string = 'false'
++    @Body('preventSave') preventSave: string = 'false',
++    @Body('creditIds') creditIds?: string
+   ) {
+     if (!file) {
+       throw new BadRequestException('No file provided');
+@@ -181,12 +204,23 @@ export class MediaController {
+       return { path: file.path };
+     }
+ 
+-    return this._mediaService.saveFile(
++    const media = await this._mediaService.saveFile(
+       org.id,
+       file.filename,
+       file.path,
+       file.originalname
+     );
++
++    // the AI images the design editor generated and kept in this design
++    if (creditIds) {
++      await this._subscriptionService.linkCreditsToMedia(
++        org.id,
++        creditIds.split(','),
++        media.id
++      );
++    }
++
++    return media;
+   }
+ 
+   @Post('/complete-multipart-upload')
+@@ -236,10 +270,12 @@ export class MediaController {
+   }
+ 
+   @Post('/video/function')
+-  videoFunction(
+-    @Body() body: VideoFunctionDto
+-  ) {
+-    return this._mediaService.videoFunction(body.identifier, body.functionName, body.params);
++  videoFunction(@Body() body: VideoFunctionDto) {
++    return this._mediaService.videoFunction(
++      body.identifier,
++      body.functionName,
++      body.params
++    );
+   }
+ 
+   @Get('/generate-video/:type/allowed')
+diff --git a/apps/frontend/src/components/launches/polonto.tsx b/apps/frontend/src/components/launches/polonto.tsx
+index a224e2c72..fb8bf27b2 100644
+--- a/apps/frontend/src/components/launches/polonto.tsx
++++ b/apps/frontend/src/components/launches/polonto.tsx
+@@ -35,6 +35,15 @@ const CloseContext = createContext({
+   close: {} as any,
+   setMedia: {} as any,
+ });
++// the AI images still in the design, so their credits point at the saved media
++const aiCreditIds = (elements: any[]): string[] => [
++  ...new Set(
++    elements.flatMap((element) => [
++      ...(element.custom?.creditId ? [element.custom.creditId] : []),
++      ...aiCreditIds(element.children || []),
++    ])
++  ),
++];
+ const ActionControls = ({ store }: any) => {
+   const t = useT();
+   const close = useContext(CloseContext);
+@@ -53,7 +62,10 @@ const ActionControls = ({ store }: any) => {
+           setError('');
+           try {
+             const blob: Blob = await store.toBlob();
+-            const data = await upload(blob, 'media.png', 'media');
++            const creditIds = aiCreditIds(store.toJSON().pages);
++            const data = await upload(blob, 'media.png', 'media', {
++              creditIds,
++            });
+             if (!data.id || !data.path)
+               throw new Error('Missing saved design.');
+             close.setMedia([{ id: data.id, path: data.path }]);
+diff --git a/libraries/helpers/src/utils/media.upload.ts b/libraries/helpers/src/utils/media.upload.ts
+index 690f67b08..3df7275c1 100644
+--- a/libraries/helpers/src/utils/media.upload.ts
++++ b/libraries/helpers/src/utils/media.upload.ts
+@@ -28,6 +28,7 @@ export interface AzureUploadRequest {
+   contentType: string;
+   size: number;
+   purpose: UploadPurpose;
++  creditIds?: string;
+ }
+ 
+ export function getMediaFilename(path?: string | null) {
+diff --git a/libraries/nestjs-libraries/src/chat/tools/generate.image.tool.ts b/libraries/nestjs-libraries/src/chat/tools/generate.image.tool.ts
+index ab2fb0d05..ead2352e2 100644
+--- a/libraries/nestjs-libraries/src/chat/tools/generate.image.tool.ts
++++ b/libraries/nestjs-libraries/src/chat/tools/generate.image.tool.ts
+@@ -42,7 +42,9 @@ export class GenerateImageTool implements AgentToolInterface {
+       }),
+       execute: async (inputData, context) => {
+         checkAuth(inputData, context);
+-        const org = JSON.parse((context?.requestContext as any)?.get('organization') as string);
++        const org = JSON.parse(
++          (context?.requestContext as any)?.get('organization') as string
++        );
+         try {
+           // Same credit gate as the dashboard's /media/generate-image route -
+           // only enforced when billing is enabled (cloud), self-hosted is free
+@@ -58,10 +60,17 @@ export class GenerateImageTool implements AgentToolInterface {
+             org
+           );
+ 
+-          return await this._mediaService.storeMedia(
++          const media = await this._mediaService.storeMedia(
+             org.id,
+-            'data:image/png;base64,' + image
++            'data:image/png;base64,' + image.output
+           );
++          await this._subscriptionService.linkCreditsToMedia(
++            org.id,
++            [image.creditId],
++            media.id
++          );
++
++          return media;
+         } catch (err) {
+           if (err instanceof HttpException && err.getStatus() === 402) {
+             return {
+diff --git a/libraries/nestjs-libraries/src/database/prisma/media/media.service.ts b/libraries/nestjs-libraries/src/database/prisma/media/media.service.ts
+index f17c904ab..62eddc749 100644
+--- a/libraries/nestjs-libraries/src/database/prisma/media/media.service.ts
++++ b/libraries/nestjs-libraries/src/database/prisma/media/media.service.ts
+@@ -178,7 +178,19 @@ export class MediaService {
+       this.azureUploadExtension(request)
+     );
+     if (request.purpose === 'thumbnail') return { path: upload.path };
+-    return this._mediaRepository.saveAzureMedia(merchantId, uploadId, upload);
++    const media = await this._mediaRepository.saveAzureMedia(
++      merchantId,
++      uploadId,
++      upload
++    );
++    if (request.creditIds) {
++      await this._subscriptionService.linkCreditsToMedia(
++        merchantId,
++        request.creditIds.split(','),
++        media.id
++      );
++    }
++    return media;
+   }
+ 
+   async tiffPreview(org: string, id: string) {
+@@ -251,12 +263,15 @@ export class MediaService {
+       const generating = await this._subscriptionService.useCredit(
+         org,
+         'ai_images',
+-        async () => {
++        async (creditId) => {
+           if (generatePromptFirst) {
+             prompt = await this._openAi.generatePromptForPicture(prompt);
+             console.log('Prompt:', prompt);
+           }
+-          return this._openAi.generateImage(prompt);
++          return {
++            output: await this._openAi.generateImage(prompt),
++            creditId,
++          };
+         },
+         !!process.env.STRIPE_PUBLISHABLE_KEY
+       );
+@@ -807,19 +822,30 @@ export class MediaService {
+     try {
+       const video = await this.validateVideoRequest(org, body);
+ 
+-      return await this._subscriptionService.useCredit(
++      const { media, creditId } = await this._subscriptionService.useCredit(
+         org,
+         'ai_videos',
+-        async () => {
++        async (creditId) => {
+           const loadedData = await video.instance.process(
+             body.output,
+             body.customParams,
+             org.id
+           );
+ 
+-          return this.storeMedia(org.id, loadedData);
++          return {
++            media: await this.storeMedia(org.id, loadedData),
++            creditId,
++          };
+         }
+       );
++
++      await this._subscriptionService.linkCreditsToMedia(
++        org.id,
++        [creditId],
++        media.id
++      );
++
++      return media;
+     } catch (err) {
+       throw generationError(err);
+     }
+diff --git a/libraries/react-shared-libraries/src/helpers/azure.upload.ts b/libraries/react-shared-libraries/src/helpers/azure.upload.ts
+index 3b85082bf..1e973d070 100644
+--- a/libraries/react-shared-libraries/src/helpers/azure.upload.ts
++++ b/libraries/react-shared-libraries/src/helpers/azure.upload.ts
+@@ -25,6 +25,7 @@ export type UploadResult<P extends UploadPurpose> = P extends 'media'
+   : PathResult;
+ 
+ interface UploadOptions {
++  creditIds?: string[];
+   fallbackContentType?: string;
+   onProgress?: (bytes: number) => void;
+   signal?: AbortSignal;
+@@ -53,6 +54,9 @@ export async function uploadAzureMedia<P extends UploadPurpose>(
+     size: file.size,
+     contentType,
+     purpose,
++    ...(options.creditIds?.length
++      ? { creditIds: options.creditIds.join(',') }
++      : {}),
+   };
+   const grant = await post('', request);
+   if (!grant.ok) throw new Error('Could not authorize the media upload.');
+diff --git a/libraries/react-shared-libraries/src/helpers/use.media.upload.ts b/libraries/react-shared-libraries/src/helpers/use.media.upload.ts
+index 0168f164c..87b71134a 100644
+--- a/libraries/react-shared-libraries/src/helpers/use.media.upload.ts
++++ b/libraries/react-shared-libraries/src/helpers/use.media.upload.ts
+@@ -11,14 +11,17 @@ export function useMediaUpload() {
+     async <P extends UploadPurpose>(
+       file: Blob,
+       name: string,
+-      purpose: P
++      purpose: P,
++      options: { creditIds?: string[] } = {}
+     ): Promise<UploadResult<P>> => {
+       if (storageProvider === 'azure')
+-        return uploadAzureMedia(fetch, file, name, purpose);
++        return uploadAzureMedia(fetch, file, name, purpose, options);
+ 
+       const body = new FormData();
+       body.append('file', file, name);
+       if (purpose === 'thumbnail') body.append('preventSave', 'true');
++      if (options.creditIds?.length)
++        body.append('creditIds', options.creditIds.join(','));
+       const response = await fetch('/media/upload-simple', {
+         method: 'POST',
+         body,

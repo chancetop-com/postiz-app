@@ -23,6 +23,12 @@ const redis = vi.hoisted(() => {
         return 'OK';
       }
     ),
+    replaceIfEqual: async (key: string, expected: string, replacement: string) => {
+      const current = store.get(key);
+      if (current?.value !== expected) return 0;
+      store.set(key, { ...current, value: replacement });
+      return 1;
+    },
     del: vi.fn(async (key: string) => (store.delete(key) ? 1 : 0)),
   };
 });
@@ -246,6 +252,9 @@ describe('start and retry', () => {
     expect(first.url).toBe('https://platform.example/oauth?state=state-1');
     expect(second.url).toBe('https://platform.example/oauth?state=state-2');
     for (const n of [1, 2]) {
+      expect(redis.store.get(`provider:state-${n}`)).toEqual({
+        value: 'x', ex: 'EX', ttl: 3600,
+      });
       expect(
         JSON.parse(redis.store.get(`connectOAuth:state-${n}`)!.value)
       ).toEqual({ token, codeVerifier: `verifier-${n}` });
@@ -286,7 +295,10 @@ describe('the provider callback', () => {
         getAllowedSocialsIntegrations: () => ['tiktok'],
         getSocialIntegration: () => providerForCallback(),
       } as any,
-      { claimConnectAuthorization: async () => undefined, ...integrationService },
+      Object.assign(service(['tiktok']), {
+        claimConnectAuthorization: async () => undefined,
+        ...integrationService,
+      }),
       { startRefreshWorkflow: vi.fn(async () => undefined) } as any,
       {
         getOrgById: vi.fn(async () => ({ id: 'org-a', isTrailing: false })),
@@ -330,6 +342,14 @@ describe('the provider callback', () => {
     // the OAuth state is single-use, the link itself stays valid for a retry
     expect(redis.store.has('login:state-1')).toBe(false);
     expect(redis.store.has('redirect:state-1')).toBe(false);
+  });
+
+  it('returns a callback error when the issuing Connect Link expires during consent', async () => {
+    const links = new ConnectLinkRepository();
+    await links.storeLink('expiring-token', { org: 'org-a', integration: 'tiktok' });
+    await links.startAuthorization('expiring-state', 'expiring-token', 'verifier', 'tiktok');
+    await redis.del('connectLink:expiring-token');
+    await expect(links.claimAuthorization('expiring-state', 'tiktok')).rejects.toMatchObject({ status: 400 });
   });
 
   it('rejects a new single-step link callback when the signing org is at its channel limit', async () => {

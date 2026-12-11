@@ -1,0 +1,37 @@
+[33mThe plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the [1mresolve.tsconfigPaths[22m option. You can remove the plugin and set [1mresolve.tsconfigPaths: true[22m in your Vite config instead.[39m
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/private/var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/postiz-security.DID5IXOZ[39m
+
+[90mstdout[2m | tests/security-psa-v2261.test.ts[2m > [22m[2mPSA-2026-AD91TP: WordPress post type validation on PostActivity -> WordpressProvider[2m > [22m[2mpublishes when the declared WordPress post type is present on the connected site
+[22m[39mUploading image to WordPress https://fixtureaccount.blob.core.windows.net/postiz/dev/org-1/cover.png
+
+[90mstdout[2m | tests/security-psa-v2261.test.ts[2m > [22m[2mPSA-2026-X4710P & PSA-2026-6B4FK5: Auth plain-text errors, Redis OAuth handoff ref, and merchant SSO[2m > [22m[2mPSA-2026-6B4FK5: enforces server-side Redis handoff ref (rejects raw/expired/cross-provider tokens) and keeps production self-registration closed
+[22m[39mCould have registered to newsletter: oauth@example.test
+
+[90mstderr[2m | tests/security-psa-v2261.test.ts[2m > [22m[2mPSA-2026-AE19ST: AI image monthly quota concurrency across Dashboard & MCP[2m > [22m[2mallows only 1 generation when Dashboard and MCP race for the last credit, refunds on error, and isolates org B
+[22m[39mAI generation failed: OpenAI 500
+
+ [32m✓[39m tests/security-psa-v2261.test.ts[2m > [22mPSA-2026-AD91TP: WordPress post type validation on PostActivity -> WordpressProvider[2m > [22mrejects a removed/undeclared WordPress post type before cover download or post write[32m 5[2mms[22m[39m
+ [32m✓[39m tests/security-psa-v2261.test.ts[2m > [22mPSA-2026-AD91TP: WordPress post type validation on PostActivity -> WordpressProvider[2m > [22mpublishes when the declared WordPress post type is present on the connected site[32m 3[2mms[22m[39m
+ [32m✓[39m tests/security-psa-v2261.test.ts[2m > [22mPSA-2026-X4710P & PSA-2026-6B4FK5: Auth plain-text errors, Redis OAuth handoff ref, and merchant SSO[2m > [22mPSA-2026-6B4FK5: enforces server-side Redis handoff ref (rejects raw/expired/cross-provider tokens) and keeps production self-registration closed[32m 4[2mms[22m[39m
+ [32m✓[39m tests/security-psa-v2261.test.ts[2m > [22mPSA-2026-2EAZAA: Telegram server-confirmed pairing isolation[2m > [22mbinds org A and org B to their respective server-paired chats and rejects expired/unpaired codes[32m 1[2mms[22m[39m
+ [32m✓[39m tests/security-psa-v2261.test.ts[2m > [22mPSA-2026-XG31KA: Discord guild channel ownership check on post & comment[2m > [22mblocks both post and comment with 0 sends when the channel is not in the connected guild[32m 1[2mms[22m[39m
+ [32m✓[39m tests/security-psa-v2261.test.ts[2m > [22mPSA-2026-6DAJ4T: Workspace tags cross-org update isolation[2m > [22mupdates own org tag and rejects cross-org tag edit leaving both orgs unchanged[32m 0[2mms[22m[39m
+ [32m✓[39m tests/security-psa-v2261.test.ts[2m > [22mPSA-2026-AE19ST: AI image monthly quota concurrency across Dashboard & MCP[2m > [22mallows only 1 generation when Dashboard and MCP race for the last credit, refunds on error, and isolates org B[32m 66[2mms[22m[39m
+[90mstdout[2m | tests/security-psa-v2261-ui.test.tsx[2m > [22m[2mPSA-2026-5N2BTF: Public post preview HTML sanitization (/p/[id])[2m > [22m[2mstrips arbitrary data-editor-note, script, and data: img while preserving mention attrs, links, formatting, and media
+[22m[39m🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ [32m✓[39m tests/security-psa-v2261-ui.test.tsx[2m > [22mPSA-2026-5N2BTF: Public post preview HTML sanitization (/p/[id])[2m > [22mstrips arbitrary data-editor-note, script, and data: img while preserving mention attrs, links, formatting, and media[33m 530[2mms[22m[39m
+ [32m✓[39m tests/security-psa-v2261-ui.test.tsx[2m > [22mPSA-2026-W6DCQ0: Editor channel preview escaped text rendering[2m > [22mGeneralPreviewComponent (browser/x) renders encoded angle brackets and ampersands as literal text without creating script elements[32m 8[2mms[22m[39m
+ [32m✓[39m tests/security-psa-v2261-ui.test.tsx[2m > [22mPSA-2026-W6DCQ0: Editor channel preview escaped text rendering[2m > [22mFacebookPreview renders encoded angle brackets and ampersands as literal text without creating script elements[32m 6[2mms[22m[39m
+ [32m✓[39m tests/security-psa-v2261-ui.test.tsx[2m > [22mPSA-2026-W6DCQ0: Editor channel preview escaped text rendering[2m > [22mInstagramPreview renders encoded angle brackets and ampersands as literal text without creating script elements[32m 4[2mms[22m[39m
+ [32m✓[39m tests/security-psa-v2261-ui.test.tsx[2m > [22mPSA-2026-W6DCQ0: Editor channel preview escaped text rendering[2m > [22mLinkedinPreview renders encoded angle brackets and ampersands as literal text without creating script elements[32m 6[2mms[22m[39m
+ [32m✓[39m tests/security-psa-v2261-ui.test.tsx[2m > [22mPSA-2026-W6DCQ0: Editor channel preview escaped text rendering[2m > [22mPinterestPreview renders encoded angle brackets and ampersands as literal text without creating script elements[32m 5[2mms[22m[39m
+ [32m✓[39m tests/security-psa-v2261-ui.test.tsx[2m > [22mPSA-2026-W6DCQ0: Editor channel preview escaped text rendering[2m > [22mTiktokPreview renders encoded angle brackets and ampersands as literal text without creating script elements[32m 4[2mms[22m[39m
+ [32m✓[39m tests/security-psa-v2261-ui.test.tsx[2m > [22mPSA-2026-W6DCQ0: Editor channel preview escaped text rendering[2m > [22mYoutubePreview renders encoded angle brackets and ampersands as literal text without creating script elements[32m 3[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m15 passed[39m[22m[90m (15)[39m
+[2m   Start at [22m 19:46:41
+[2m   Duration [22m 4.44s[2m (transform 866ms, setup 0ms, import 3.19s, tests 649ms, environment 352ms)[22m
+

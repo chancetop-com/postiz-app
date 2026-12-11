@@ -1,0 +1,154 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-13
+
+ ✓ tests/azure-narrated-slides.test.ts > Azure narrated slides & video-options gating > hides image-text-slides in video-options on Azure and shows it on Cloudflare + RunPod 2ms
+ ✓ tests/azure-narrated-slides.test.ts > Azure narrated slides & video-options gating > rejects image-text-slides on Azure in VideoDto validation, generateVideoAllowed, generateVideo, and startGenerateVideo without consuming credits or starting workflows 5ms
+ ✓ tests/azure-narrated-slides.test.ts > Azure narrated slides & video-options gating > preserves Cloudflare + RunPod image-text-slides generation when configured 5017ms
+stdout | tests/instagram-location-settings.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stderr | tests/instagram-location-settings.test.tsx
+Lit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information.
+
+ ✓ tests/instagram-location-settings.test.tsx > Instagram Location setting > stores the location picked from the search results 584ms
+ ✓ tests/instagram-location-settings.test.tsx > Instagram Location setting > does not show a manual ID subtitle for a searched location without an address 550ms
+ ✓ tests/instagram-location-settings.test.tsx > Instagram Location setting > refreshes the same search when the active channel changes 551ms
+ ✓ tests/instagram-location-settings.test.tsx > Instagram Location setting > renders a location loaded after mount from the form value 17ms
+ ✓ tests/instagram-location-settings.test.tsx > Instagram Location setting > shows the request-failure message when the search fails 533ms
+ ✓ tests/instagram-location-settings.test.tsx > Instagram Location setting > explains missing public Page metadata approval without claiming there is no match 536ms
+ ✓ tests/instagram-location-settings.test.tsx > Instagram Location setting > shows the empty-result message that is distinct from a failure 525ms
+ ✓ tests/instagram-location-settings.test.tsx > Instagram Location setting > does not render the Location control for Instagram Standalone 5ms
+ ✓ tests/instagram-location-settings.test.tsx > Instagram Location setting > restores the control and the selected value when switching back from Story 11ms
+ ✓ tests/instagram-location-settings.test.tsx > Instagram Location setting > opens in manual Facebook Page ID mode by default with Enter Location ID first and the ID guide 19ms
+ ✓ tests/instagram-location-settings.test.tsx > Instagram Location setting > applies a manual Facebook Page ID on Enter and shows Facebook Page ID subtitle when name is omitted 9ms
+ ✓ tests/instagram-location-settings.test.tsx > Instagram Location setting > shows ID subtitle even when explicit display name matches the Page ID 13ms
+ ✓ tests/instagram-location-settings.test.tsx > Instagram Location setting > submits manual Location ID when pressing Enter in the display name input 9ms
+ ✓ tests/instagram-location-settings.test.tsx > Instagram Location setting > rejects non-numeric manual Location IDs with inline validation and blocks Enter submit 10ms
+ ✓ tests/instagram-location-settings.test.tsx > Instagram Location setting > ignores Enter while composing with an IME or when Safari fires keyCode 229 11ms
+ ✓ tests/instagram-location-settings.test.tsx > Instagram Location setting > resets manual inputs on Cancel and returns to default manual mode after cancelling search 531ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon) > v2 upload acceptance, 429 retry, and v1 fallback > accepts HTTP 200 from /api/v2/media across postPending, post, and comment without calling v1 41ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon) > v2 upload acceptance, 429 retry, and v1 fallback > accepts HTTP 201 from /api/v2/media across postPending, post, and comment without calling v1 11ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon) > v2 upload acceptance, 429 retry, and v1 fallback > accepts HTTP 202 from /api/v2/media across postPending, post, and comment without calling v1 12ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon) > v2 upload acceptance, 429 retry, and v1 fallback > on v2 HTTP 404, re-reads source and falls back to v1 preserving bytes, filename, and alt text 15ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon) > v2 upload acceptance, 429 retry, and v1 fallback > on v2 HTTP 422, re-reads source and falls back to v1 preserving bytes, filename, and alt text 12ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon) > v2 upload acceptance, 429 retry, and v1 fallback > retries v2 on 429 on 5s schedule (up to 4 total attempts) and succeeds if retry returns 202 2ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon) > v2 upload acceptance, 429 retry, and v1 fallback > stops after 4 v2 attempts when 429 persists 4ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon) > v2 upload acceptance, 429 retry, and v1 fallback > classifies v1 final failures: 422 -> BadBody with v1 detail, 401 -> RefreshToken 4ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon) > source-read failures, transport failures, and legacy media ID polling > propagates initial source-read failure without calling v2 or v1 1ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon) > source-read failures, transport failures, and legacy media ID polling > propagates source-read failure on v1 re-read without calling v1 1ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon) > source-read failures, transport failures, and legacy media ID polling > propagates transport failure (no HTTP response) on v2 without calling v1 2ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon) > source-read failures, transport failures, and legacy media ID polling > legacy tasks with existing mediaId only poll that ID (zero source reads or uploads) 2ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon) > thread reply idempotency on HTTP retry > reuses the same non-empty Idempotency-Key, in_reply_to_id, and media_ids on 500 -> 200 retry so only 1 reply is saved 3ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon) > missing media ID handling > postPending aborts with exact message when single attachment returns 202 {} 1ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon) > missing media ID handling > post aborts with exact message when single attachment returns 202 {} 1ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon) > missing media ID handling > comment aborts with exact message when single attachment returns 202 {} 1ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon) > missing media ID handling > postPending aborts entire post/reply with 0 status creates when 1 of 2 attachments lacks an ID 3ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon) > missing media ID handling > post aborts entire post/reply with 0 status creates when 1 of 2 attachments lacks an ID 2ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon) > missing media ID handling > comment aborts entire post/reply with 0 status creates when 1 of 2 attachments lacks an ID 2ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon-custom) > v2 upload acceptance, 429 retry, and v1 fallback > accepts HTTP 200 from /api/v2/media across postPending, post, and comment without calling v1 13ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon-custom) > v2 upload acceptance, 429 retry, and v1 fallback > accepts HTTP 201 from /api/v2/media across postPending, post, and comment without calling v1 10ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon-custom) > v2 upload acceptance, 429 retry, and v1 fallback > accepts HTTP 202 from /api/v2/media across postPending, post, and comment without calling v1 11ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon-custom) > v2 upload acceptance, 429 retry, and v1 fallback > on v2 HTTP 404, re-reads source and falls back to v1 preserving bytes, filename, and alt text 18ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon-custom) > v2 upload acceptance, 429 retry, and v1 fallback > on v2 HTTP 422, re-reads source and falls back to v1 preserving bytes, filename, and alt text 25ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon-custom) > v2 upload acceptance, 429 retry, and v1 fallback > retries v2 on 429 on 5s schedule (up to 4 total attempts) and succeeds if retry returns 202 7ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon-custom) > v2 upload acceptance, 429 retry, and v1 fallback > stops after 4 v2 attempts when 429 persists 8ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon-custom) > v2 upload acceptance, 429 retry, and v1 fallback > classifies v1 final failures: 422 -> BadBody with v1 detail, 401 -> RefreshToken 4ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon-custom) > source-read failures, transport failures, and legacy media ID polling > propagates initial source-read failure without calling v2 or v1 1ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon-custom) > source-read failures, transport failures, and legacy media ID polling > propagates source-read failure on v1 re-read without calling v1 1ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon-custom) > source-read failures, transport failures, and legacy media ID polling > propagates transport failure (no HTTP response) on v2 without calling v1 1ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon-custom) > source-read failures, transport failures, and legacy media ID polling > legacy tasks with existing mediaId only poll that ID (zero source reads or uploads) 3ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon-custom) > thread reply idempotency on HTTP retry > reuses the same non-empty Idempotency-Key, in_reply_to_id, and media_ids on 500 -> 200 retry so only 1 reply is saved 3ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon-custom) > missing media ID handling > postPending aborts with exact message when single attachment returns 202 {} 1ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon-custom) > missing media ID handling > post aborts with exact message when single attachment returns 202 {} 1ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon-custom) > missing media ID handling > comment aborts with exact message when single attachment returns 202 {} 1ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon-custom) > missing media ID handling > postPending aborts entire post/reply with 0 status creates when 1 of 2 attachments lacks an ID 1ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon-custom) > missing media ID handling > post aborts entire post/reply with 0 status creates when 1 of 2 attachments lacks an ID 2ms
+ ✓ tests/mastodon-delivery.test.ts > Mastodon delivery (mastodon-custom) > missing media ID handling > comment aborts entire post/reply with 0 status creates when 1 of 2 attachments lacks an ID 3ms
+stdout | tests/instagram-ai-settings.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stderr | tests/instagram-ai-settings.test.tsx
+Lit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information.
+
+ ✓ tests/instagram-ai-settings.test.tsx > Instagram "Made with AI" setting > shows the control on both post and Story and preserves the selected value when switching 54ms
+ ✓ tests/instagram-ai-settings.test.tsx > Instagram "Made with AI" setting > shows and toggles the control for an Instagram Standalone post and Story 10ms
+ ✓ tests/instagram-ai-settings.test.tsx > Instagram "Made with AI" setting > hydrates pre-upgrade is_ai_generated into made_with_ai on Story and lets made_with_ai take precedence 14ms
+ ✓ tests/replace-scheduled-attachments.test.ts > Replace scheduled attachments (Public API, MCP & SAU) > replaces attachments on a recurring QUEUE post via Public API & MCP while preserving intervalInDays, ms publishDate, batch, comments, automationId, and sibling overrides 26ms
+ ✓ tests/replace-scheduled-attachments.test.ts > Replace scheduled attachments (Public API, MCP & SAU) > allows clearing attachments ([]) when channel permits text-only, and rejects [] when channel requires media 8ms
+ ✓ tests/replace-scheduled-attachments.test.ts > Replace scheduled attachments (Public API, MCP & SAU) > rejects cross-org posts, comment IDs, completed posts, and expired QUEUE posts 7ms
+ ✓ tests/replace-scheduled-attachments.test.ts > Replace scheduled attachments (Public API, MCP & SAU) > scopes PostsService.updateMedia DB lookup to current organizationId and undeleted records while preserving allowed external URLs 1ms
+ ✓ tests/replace-scheduled-attachments.test.ts > Replace scheduled attachments (Public API, MCP & SAU) > SAU: resolves verifiable org media, writes attachments inside lock transaction, triggers 412 re-prepare on pre-downloaded change, verifies UI reopen & desktop handoff, and rejects edits after upload lock 5ms
+ ✓ tests/replace-scheduled-attachments.test.ts > Replace scheduled attachments (Public API, MCP & SAU) > SAU: preserves ordered images and detects order change on pre-download re-validation 4ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > ar translates made_with_ai 2ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > bn translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > de translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > en translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > es translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > fr translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > he translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > it translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > ja translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > ka_ge translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > ko translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > pt translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > ru translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > tr translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > vi translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > zh translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > uses the approved en disclosure wording 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > uses the approved zh disclosure wording 0ms
+ ✓ tests/instagram-location.test.ts > InstagramDto location field > accepts a location with an id, a name and an optional address 3ms
+ ✓ tests/instagram-location.test.ts > InstagramDto location field > accepts a location without an address 0ms
+ ✓ tests/instagram-location.test.ts > InstagramDto location field > rejects a location without an id or a name 0ms
+ ✓ tests/instagram-location.test.ts > InstagramDto location field > rejects a numeric Page id when validating raw settings 0ms
+ ✓ tests/instagram-location.test.ts > Instagram location search at the platform boundary > searches Facebook Pages with the user token and the fields needed for a location 2ms
+ ✓ tests/instagram-location.test.ts > Instagram location search at the platform boundary > reports missing public Page metadata approval as no_permission 0ms
+ ✓ tests/instagram-location.test.ts > Instagram location search at the platform boundary > reports a transport failure as error, not as an empty result 0ms
+ ✓ tests/instagram-location.test.ts > Instagram location search at the platform boundary > adds appsecret_proof only when FACEBOOK_APP_SECRET is configured 1ms
+ ✓ tests/instagram-location.test.ts > Instagram location search at the platform boundary > falls back to the user token when the token has no page part 0ms
+ ✓ tests/instagram-location.test.ts > Instagram location search at the platform boundary > does not call Facebook for an empty query 0ms
+ ✓ tests/instagram-location.test.ts > Instagram location search at the platform boundary > keeps only Pages that have location data and builds a readable address 0ms
+ ✓ tests/instagram-location.test.ts > Instagram location search at the platform boundary > returns at most 20 results 0ms
+ ✓ tests/instagram-location.test.ts > Instagram location search at the platform boundary > propagates a refresh-token failure 1ms
+ ✓ tests/instagram-location.test.ts > Instagram location search at the platform boundary > throws a refresh-token for a 200 Graph error envelope that means the token is dead 1ms
+ ✓ tests/instagram-location.test.ts > Instagram location search at the platform boundary > reports a Graph error envelope as a request failure 0ms
+ ✓ tests/instagram-location.test.ts > Instagram location search at the platform boundary > reports a Graph rate limit envelope as a request failure 0ms
+ ✓ tests/instagram-location.test.ts > Instagram location search at the platform boundary > reports a plain failure as a request failure 0ms
+ ✓ tests/instagram-location.test.ts > Instagram location payload placement > sends the whole location ID 102938475610293 on a single image 1ms
+ ✓ tests/instagram-location.test.ts > Instagram location payload placement > sends the whole location ID Page & Café #1 on a single image 0ms
+ ✓ tests/instagram-location.test.ts > Instagram location payload placement > sends location_id on a single Facebook Login video/Reel container 0ms
+ ✓ tests/instagram-location.test.ts > Instagram location payload placement > sends the whole location ID 102938475610293 only on the carousel parent 1ms
+ ✓ tests/instagram-location.test.ts > Instagram location payload placement > sends the whole location ID Page & Café #1 only on the carousel parent 0ms
+ ✓ tests/instagram-location.test.ts > Instagram location payload placement > never sends location_id on a Story, even when the setting is kept 0ms
+ ✓ tests/instagram-location.test.ts > Instagram location payload placement > never sends location_id with Instagram Standalone 0ms
+ ✓ tests/instagram-location.test.ts > Instagram location payload placement > never sends location_id on an Instagram Standalone carousel parent 0ms
+ ✓ tests/instagram-location.test.ts > Instagram location payload placement > never sends location_id on an Instagram Standalone carousel parent even if pendingData carries locationId 0ms
+ ✓ tests/instagram-location.test.ts > Instagram location payload placement > omits location_id when no location was selected 0ms
+ ✓ tests/instagram-location.test.ts > Instagram invalid location error > classifies INSTAGRAM_PLATFORM_API__INVALID_LOCATION_ID as a readable bad body 0ms
+ ✓ tests/instagram-location.test.ts > Instagram invalid location error > rejects postPending with a non-retryable bad body when the location is invalid 0ms
+ ✓ tests/instagram-ai-disclosure.test.ts > Instagram AI disclosure at the platform boundary > labels a single Facebook Login image container 3ms
+ ✓ tests/instagram-ai-disclosure.test.ts > Instagram AI disclosure at the platform boundary > labels a single Facebook Login video/Reel container 0ms
+ ✓ tests/instagram-ai-disclosure.test.ts > Instagram AI disclosure at the platform boundary > keeps the AI flag off carousel children and puts it on the parent container 1ms
+ ✓ tests/instagram-ai-disclosure.test.ts > Instagram AI disclosure at the platform boundary > omits the AI flag from the carousel parent when it was not selected 1ms
+ ✓ tests/instagram-ai-disclosure.test.ts > Instagram AI disclosure at the platform boundary > labels an image Story when made_with_ai is true and omits when false 1ms
+ ✓ tests/instagram-ai-disclosure.test.ts > Instagram AI disclosure at the platform boundary > labels a video Story when made_with_ai is true 0ms
+ ✓ tests/instagram-ai-disclosure.test.ts > Instagram AI disclosure at the platform boundary > omits the AI flag on a single image when made_with_ai is false 0ms
+ ✓ tests/instagram-ai-disclosure.test.ts > Instagram AI disclosure at the platform boundary > omits the AI flag on a single image when made_with_ai is missing 0ms
+ ✓ tests/instagram-ai-disclosure.test.ts > Instagram AI disclosure at the platform boundary > labels a single Instagram Standalone image on the Instagram Graph host 0ms
+ ✓ tests/instagram-ai-disclosure.test.ts > Instagram AI disclosure at the platform boundary > labels a single Instagram Standalone video/Reel on the Instagram Graph host 0ms
+ ✓ tests/instagram-ai-disclosure.test.ts > Instagram AI disclosure at the platform boundary > labels Instagram Standalone image and video Stories on the Instagram Graph host 0ms
+ ✓ tests/instagram-ai-disclosure.test.ts > Instagram AI disclosure at the platform boundary > labels an Instagram Standalone carousel parent, not its children 0ms
+ ✓ tests/instagram-ai-disclosure.test.ts > Instagram AI disclosure at the platform boundary > honors pre-upgrade is_ai_generated on scheduled posts and Stories when made_with_ai is absent, with made_with_ai taking precedence 0ms
+ ✓ tests/instagram-ai-disclosure.test.ts > Instagram AI disclosure at the platform boundary > honors in-flight carousel pendingData.isAiGenerated on finalizePost when madeWithAi is absent 0ms
+ ✓ tests/instagram-ai-disclosure.test.ts > Instagram AI disclosure at the platform boundary > resumes an in-flight carousel with legacy isAiGenerated + locationId and reuses carouselId without recreating containers 1ms
+ ✓ tests/instagram-account-lookup.test.ts > rejects a failed account lookup and records the Graph error code without logging credentials 4ms
+ ✓ tests/instagram-account-lookup.test.ts > records the diagnostic /me response when scopes are missing and preserves the scope failure 1ms
+ ✓ tests/instagram-account-lookup.test.ts > returns the looked-up account after a successful exchange 2ms
+ ✓ tests/instagram-account-lookup.test.ts > refreshes the same account with its new token and previous picture fallback 0ms
+
+ Test Files  9 passed (9)
+      Tests  132 passed (132)
+   Start at  20:12:14
+   Duration  19.03s (transform 1.10s, setup 0ms, import 8.14s, tests 9.46s, environment 398ms)
+

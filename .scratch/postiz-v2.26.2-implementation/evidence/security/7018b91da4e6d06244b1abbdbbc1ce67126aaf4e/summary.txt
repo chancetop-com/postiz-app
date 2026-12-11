@@ -1,0 +1,9 @@
+product=7018b91da4e6d06244b1abbdbbc1ce67126aaf4e
+test_source=product
+test_branch=7018b91da4e6d06244b1abbdbbc1ce67126aaf4e
+dependencies=/private/tmp/wf07/repro/node_modules
+v22.22.3
+9.15.0
+v2262=1
+legacy=0
+browser=0

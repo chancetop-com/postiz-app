@@ -1,0 +1,37 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-10
+
+stdout | tests/organization-credit-usage.test.ts > selected organization credit usage > reconciles both merchants across the current and previous periods through HTTP
+Alpha Merchant HTTP 200, current and previous: [{"from":"2026-11-30T16:00:00.000Z","to":null,"hasMore":true,"rows":[{"id":"5fa8eeb3-01e4-4b11-8c29-7c7ca830baf1","type":"ai_images","credits":11,"createdAt":"2026-11-30T16:00:00.000Z","source":"design_editor","path":"/uploads/c5127006-13ae-4ae3-a822-7e86b7a28279.png","clips":null}]},{"from":"2026-10-31T16:00:00.000Z","to":"2026-11-30T16:00:00.000Z","hasMore":false,"rows":[{"id":"5fee1134-4a41-4423-8d1b-6eb65f301385","type":"ai_images","credits":12,"createdAt":"2026-11-29T16:00:00.000Z","source":null,"path":null,"clips":null}]}]
+
+stdout | tests/organization-credit-usage.test.ts > selected organization credit usage > reconciles both merchants across the current and previous periods through HTTP
+Beta Merchant HTTP 200, current and previous: [{"from":"2026-11-30T16:00:00.000Z","to":null,"hasMore":true,"rows":[{"id":"e3e75a02-eef0-411b-b924-9ee7093b8d32","type":"ai_images","credits":21,"createdAt":"2026-11-30T16:00:00.000Z","source":"design_editor","path":"/uploads/4c2cdfe6-9e70-4495-8707-496b4c2cd479.png","clips":null}]},{"from":"2026-10-31T16:00:00.000Z","to":"2026-11-30T16:00:00.000Z","hasMore":false,"rows":[{"id":"3e81492a-08a8-4d4d-a73e-ddeb2547b622","type":"ai_images","credits":22,"createdAt":"2026-11-29T16:00:00.000Z","source":null,"path":null,"clips":null}]}]
+
+stdout | tests/organization-credit-usage.test.ts > selected organization credit usage > reconciles both merchants across the current and previous periods through HTTP
+Free Merchant HTTP 404 {"statusCode":404,"message":"No subscription found"}
+
+ ✓ tests/organization-credit-usage.test.ts > selected organization credit usage > reconciles both merchants across the current and previous periods through HTTP 83ms
+ × tests/organization-credit-usage.test.ts > selected organization credit usage > switches impersonated organizations and shows each source and saved media on the right period 1093ms
+   → expected [ '1 Dec, 2026 00:00', …(3) ] to include 'Design editor'
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/organization-credit-usage.test.ts > selected organization credit usage > switches impersonated organizations and shows each source and saved media on the right period
+AssertionError: expected [ '1 Dec, 2026 00:00', …(3) ] to include 'Design editor'
+ ❯ tests/organization-credit-usage.test.ts:166:61
+    164|       expect(await row.getByRole('link').getAttribute('href')).toBe('/…
+    165|       expect(await row.getByRole('cell').allTextContents()).toContain(…
+    166|       expect(await row.getByRole('cell').allTextContents()).toContain(…
+       |                                                             ^
+    167|       const previous = request(1);
+    168|       await page.getByRole('button', {name: 'Previous period'}).click(…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  20:06:05
+   Duration  9.43s (transform 1.14s, setup 0ms, import 6.60s, tests 2.23s, environment 0ms)
+

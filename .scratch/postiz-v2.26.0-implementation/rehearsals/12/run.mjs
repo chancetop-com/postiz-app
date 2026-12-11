@@ -165,7 +165,7 @@ function candidateBundleInfo() {
       totals: replay.totals,
       // The ticket-14 generator records the revision it was generated on; it
       // is not the candidate revision that just replayed the fixtures.
-      fixtureGenerationRevision: replay.candidate?.revision,
+      fixtureGenerationRevision: replay.fixtures?.generationRevision ?? replay.candidate?.revision,
     };
   } catch (err) {
     return { error: err.message };
@@ -179,7 +179,7 @@ async function runReplay() {
     [
       join(
         REPO_ROOT,
-        '.scratch/postiz-stable-merge-implementation/rehearsals/14/run.mjs'
+        'tests/replay/run.mjs'
       ),
       'replay',
     ],

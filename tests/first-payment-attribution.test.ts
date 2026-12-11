@@ -1,7 +1,26 @@
 import http from 'node:http';
+import { createHash } from 'node:crypto';
+import { PublicController } from '@gitroom/backend/api/routes/public.controller';
+import { UsersController } from '@gitroom/backend/api/routes/users.controller';
 import type { AddressInfo } from 'node:net';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import type Stripe from 'stripe';
+import { ModuleRef } from '@nestjs/core';
+import { Test } from '@nestjs/testing';
+import { TrackService } from '@gitroom/nestjs-libraries/track/track.service';
+import { PixelProviderManager } from '@gitroom/nestjs-libraries/track/pixel.provider.manager';
+import { FacebookPixelProvider } from '@gitroom/nestjs-libraries/track/providers/facebook.pixel.provider';
+import { XPixelProvider } from '@gitroom/nestjs-libraries/track/providers/x.pixel.provider';
+import { LinkedInPixelProvider } from '@gitroom/nestjs-libraries/track/providers/linkedin.pixel.provider';
 
 const stripeMock = vi.hoisted(() => ({
   subscriptionsRetrieve: vi.fn(),
@@ -35,7 +54,10 @@ vi.mock('stripe', async (importOriginal) => {
 });
 
 import { PaymentActivity } from '@gitroom/orchestrator/activities/payment.activity';
-import { UnconfirmedPurchaseDelivery, RejectedPurchaseDelivery } from '@gitroom/nestjs-libraries/services/attribution/attribution.provider.interface';
+import {
+  UnconfirmedPurchaseDelivery,
+  RejectedPurchaseDelivery,
+} from '@gitroom/nestjs-libraries/services/attribution/attribution.provider.interface';
 import StripeReal from 'stripe';
 import { StripeController } from '@gitroom/backend/api/routes/stripe.controller';
 import { PaymentService } from '@gitroom/nestjs-libraries/services/payment/payment.service';
@@ -57,12 +79,9 @@ interface RecordedPostback {
   body: Record<string, unknown>;
 }
 
-const buildHarness = (usersById: Record<string, any>) => {
+const buildHarness = (pixels: TrackService, usersById: Record<string, any>) => {
   const userService = {
     getUserById: vi.fn(async (id: string) => usersById[id] ?? null),
-  };
-  const trackService = {
-    track: vi.fn().mockResolvedValue(undefined),
   };
   const claimed = new Set<string>();
   const subscriptionService = {
@@ -98,13 +117,18 @@ const buildHarness = (usersById: Record<string, any>) => {
     subscriptionService as never,
     organizationService as never,
     userService as never,
-    trackService as never,
+    pixels,
     attributionService,
-    { client: { getRawClient: () => ({ workflow: { start: enqueue } }) } } as never
+    {
+      client: { getRawClient: () => ({ workflow: { start: enqueue } }) },
+    } as never
   );
+  const activities: Promise<void>[] = [];
   const enqueue = vi.fn(async (_workflow: string, { args }: any) => {
     // The durable handoff and the activity are tested separately below.
-    void stripeService.trackFirstPayment(args[0]).catch(() => {});
+    const activity = stripeService.trackFirstPayment(args[0]);
+    activity.catch(() => {}); // The webhook returns before the activity settles.
+    activities.push(activity);
   });
 
   const paymentModuleRef = {
@@ -122,7 +146,13 @@ const buildHarness = (usersById: Record<string, any>) => {
   );
   const controller = new StripeController(paymentService);
 
-  return { controller, trackService, userService, subscriptionService, enqueue, stripeService };
+  return {
+    controller,
+    subscriptionService,
+    enqueue,
+    stripeService,
+    settleActivities: () => Promise.allSettled(activities),
+  };
 };
 
 const signInvoicePaidWebhook = (invoice: Record<string, unknown>) => {
@@ -146,32 +176,52 @@ const signInvoicePaidWebhook = (invoice: Record<string, unknown>) => {
 
 describe('Ticket 15: LeadJourney first-payment attribution via Stripe webhook', () => {
   let server: http.Server;
+  let pixels: TrackService;
+  let pixelReceipts: RecordedPostback[];
+  let rejectedPixel: string | undefined;
+  const pixelHosts: Record<string, string> = {
+    'graph.facebook.com': 'facebook',
+    'ads-api.x.com': 'x',
+    'api.linkedin.com': 'linkedin',
+  };
   let receiverUrl: string;
   let received: RecordedPostback[];
   const originalEnv = { ...process.env };
 
   beforeAll(async () => {
+    const module = await Test.createTestingModule({
+      providers: [FacebookPixelProvider, XPixelProvider, LinkedInPixelProvider],
+    }).compile();
+    pixels = new TrackService(new PixelProviderManager(module.get(ModuleRef)));
     received = [];
     server = http.createServer((req, res) => {
       const chunks: Buffer[] = [];
       req.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
       req.on('end', () => {
         const raw = Buffer.concat(chunks).toString('utf8');
-        received.push({
+        const isPixel = req.url?.startsWith('/pixel/');
+        (isPixel ? pixelReceipts : received).push({
           method: req.method || '',
           url: req.url || '',
           authorization: req.headers.authorization,
           contentType: req.headers['content-type'],
           body: raw ? JSON.parse(raw) : {},
         });
-        res.statusCode = 200;
+        res.statusCode =
+          rejectedPixel && req.url === `/pixel/${rejectedPixel}` ? 503 : 200;
         res.setHeader('Content-Type', 'application/json');
-        res.end(JSON.stringify({ ok: true }));
+        const result =
+          res.statusCode !== 200
+            ? { error: 'test rejection' }
+            : req.url === '/pixel/x'
+            ? { data: { conversions_processed: 1 } }
+            : { ok: true };
+        res.end(JSON.stringify(result));
       });
     });
 
-    await new Promise<void>((resolve) => {
-      server.listen(0, '127.0.0.1', () => resolve());
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject).listen(0, '127.0.0.1', resolve);
     });
     const addr = server.address() as AddressInfo;
     receiverUrl = `http://127.0.0.1:${addr.port}/leadjourney/postback`;
@@ -185,6 +235,28 @@ describe('Ticket 15: LeadJourney first-payment attribution via Stripe webhook', 
 
   beforeEach(() => {
     received = [];
+    pixelReceipts = [];
+    rejectedPixel = undefined;
+    const localFetch = fetch;
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      const parsed = new URL(url);
+      const pixel = pixelHosts[parsed.hostname];
+      if (pixel)
+        return localFetch(new URL(`/pixel/${pixel}`, receiverUrl), init);
+      if (url === receiverUrl) return localFetch(url, init);
+      throw new Error(`Unexpected test request to ${parsed.hostname}`);
+    });
+    Object.assign(process.env, {
+      NEXT_PUBLIC_FACEBOOK_PIXEL: 'fb-pixel',
+      FACEBOOK_PIXEL_ACCESS_TOKEN: 'fb-token',
+      NEXT_PUBLIC_X_PIXEL: 'x-pixel',
+      X_PIXEL_ACCESS_TOKEN: 'x-token',
+      NEXT_PUBLIC_X_PIXEL_EVENTS: 'Purchase:x-purchase',
+      NEXT_PUBLIC_LINKEDIN_PIXEL: 'li-pixel',
+      LINKEDIN_PIXEL_ACCESS_TOKEN: 'li-token',
+      LINKEDIN_PIXEL_API_EVENTS: 'Purchase:1234',
+      FRONTEND_URL: 'https://postiz.example.test',
+    });
     vi.clearAllMocks();
     stripeMock.subscriptionsList.mockResolvedValue({ data: [] });
     process.env.STRIPE_SIGNING_KEY = WEBHOOK_SECRET;
@@ -193,11 +265,128 @@ describe('Ticket 15: LeadJourney first-payment attribution via Stripe webhook', 
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     process.env = { ...originalEnv };
   });
 
+  it('returns the browser event ID and attributes only the signed-in route to its user', async () => {
+    const module = await Test.createTestingModule({
+      controllers: [PublicController, UsersController],
+      providers: [{ provide: TrackService, useValue: pixels }],
+    })
+      .useMocker(() => ({}))
+      .compile();
+    const app = module.createNestApplication({ logger: false });
+    const email = 'pixel-fixture@example.test';
+    app.use((req: any, _res: unknown, next: () => void) => {
+      if (req.path === '/user/t') req.user = { id: 'pixel-user', email };
+      next();
+    });
+    await app.listen(0, '127.0.0.1');
+    try {
+      // The provider fetch adapter permits only the three local receivers.
+      // Use a separate client for the two application requests.
+      const { request } = await import('undici');
+      for (const path of ['/public/t', '/user/t']) {
+        const response = await request((await app.getUrl()) + path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            tt: TrackEnum.Purchase,
+            twclid: 'test-click',
+            additional: { value: 2, currency: 'eur' },
+          }),
+        });
+        expect(response.statusCode).toBe(200);
+        const { track } = (await response.body.json()) as { track: string };
+        await vi.waitFor(() => {
+          const delivery = pixelReceipts.find(
+            (r) =>
+              r.url === '/pixel/x' &&
+              r.body.conversions[0].conversion_id === track
+          );
+          expect(delivery).toBeDefined();
+          const conversion = delivery!.body.conversions[0];
+          expect(conversion).toMatchObject({
+            value: '2.00',
+            price_currency: 'EUR',
+            event_id: 'tw-x-pixel-purchase',
+          });
+          const identities = conversion.identifiers;
+          expect(identities).toContainEqual({ twclid: 'test-click' });
+          const emailId = {
+            hashed_email: createHash('sha256').update(email).digest('hex'),
+          };
+          if (path === '/user/t') expect(identities).toContainEqual(emailId);
+          else expect(identities).not.toContainEqual(emailId);
+        });
+      }
+    } finally {
+      await app.close();
+    }
+  });
+
+  it.each(['facebook', 'x', 'linkedin'])(
+    'reports each outcome when the %s receiver rejects',
+    async (failed) => {
+      rejectedPixel = failed;
+      const result = await pixels.track({
+        eventId: 'invoice-55',
+        event: TrackEnum.Purchase,
+        userAgent: 'browser',
+        identifiers: { twclid: 'x-click', li_fat_id: 'li-click' },
+      });
+      expect(result).toEqual({
+        facebook: 'delivered',
+        x: 'delivered',
+        linkedin: 'delivered',
+        [failed]: 'rejected',
+      });
+      expect(pixelReceipts.map((r) => r.url).sort()).toEqual([
+        '/pixel/facebook',
+        '/pixel/linkedin',
+        '/pixel/x',
+      ]);
+    }
+  );
+
+  it.each([true, false])(
+    'identifies the visitor and reports skips with Facebook CAPI enabled=%s',
+    async (enabled) => {
+      if (!enabled) delete process.env.FACEBOOK_PIXEL_ACCESS_TOKEN;
+      const cookie = vi.fn();
+      const { identifiers } = pixels.identify(
+        { cookies: {} } as any,
+        { cookie } as any,
+        { fbclid: 'ad-123' }
+      );
+      const names = cookie.mock.calls.map(([name]) => name).sort();
+      expect(names).toEqual(enabled ? ['_fbc', '_fbp', 'track'] : ['track']);
+      if (enabled) {
+        expect(identifiers).toMatchObject({
+          fbc: expect.stringMatching(/^fb\.1\.\d+\.ad-123$/),
+          fbp: expect.stringMatching(/^fb\.1\./),
+        });
+      } else {
+        expect(identifiers).not.toHaveProperty('fbc');
+        expect(identifiers).not.toHaveProperty('fbp');
+      }
+      const outcomes = await pixels.track({
+        eventId: 'missing-matches',
+        event: TrackEnum.Purchase,
+        identifiers,
+      });
+      expect(outcomes).toEqual({
+        facebook: 'skipped',
+        x: 'skipped',
+        linkedin: 'skipped',
+      });
+      expect(pixelReceipts).toEqual([]);
+    }
+  );
+
   it('requires a durable enqueue before acknowledgement and retries transient Stripe reads in the activity', async () => {
-    const { controller, enqueue, stripeService } = buildHarness({});
+    const { controller, enqueue, stripeService } = buildHarness(pixels, {});
     const invoice = {
       id: 'in_queue_retry',
       subscription: 'sub_retry',
@@ -235,7 +424,7 @@ describe('Ticket 15: LeadJourney first-payment attribution via Stripe webhook', 
   it.each([UnconfirmedPurchaseDelivery, RejectedPurchaseDelivery])(
     'exposes a terminal delivery to operators without resending it',
     async (Problem) => {
-      const { stripeService } = buildHarness({});
+      const { stripeService } = buildHarness(pixels, {});
       vi.spyOn(stripeService, 'trackFirstPayment').mockRejectedValueOnce(
         new Problem('inspect this invoice')
       );
@@ -252,92 +441,125 @@ describe('Ticket 15: LeadJourney first-payment attribution via Stripe webhook', 
     }
   );
 
-  it.each([false, true])('sends WonClient once across a redelivery (initial pixel failure=%s)', async (pixelFailure) => {
-    const user = {
-      id: 'user-std-1',
-      email: 'buyer@example.test',
-      name: 'Buyer',
-      lastName: 'Standard',
-      ip: '198.51.100.10',
-      agent: 'Mozilla/5.0',
-    };
-    const { controller, trackService, subscriptionService } = buildHarness({ [user.id]: user });
-
-    if (pixelFailure) trackService.track.mockResolvedValueOnce(false);
-    const invoice = {
-      id: 'in_std_first_1',
-      object: 'invoice',
-      customer: 'cus_std_1',
-      amount_paid: 1234,
-      amount_remaining: 0,
-      currency: 'usd',
-      created: 1700000200,
-      billing_reason: 'subscription_create',
-      status_transitions: { paid_at: 1700000200 },
-      parent: {
-        subscription_details: {
-          subscription: 'sub_std_1',
-        },
-      },
-    };
-
-    stripeMock.subscriptionsRetrieve.mockResolvedValue({
-      id: 'sub_std_1',
-      status: 'active',
-      metadata: {
-        service: 'gitroom',
-        userId: user.id,
-        fbc: 'fb.1.1700000000.abc',
-        fbp: 'fb.1.1700000000.def',
-      },
-    });
-    stripeMock.invoicesList.mockResolvedValue({
-      data: [invoice],
-    });
-
-    const { rawBody, signature } = signInvoicePaidWebhook(invoice);
-    const result = await controller.stripe({
-      rawBody,
-      headers: { 'stripe-signature': signature },
-    } as any);
-
-    expect(result).toEqual({ ok: true });
-
-    await vi.waitFor(() => {
-      expect(received).toHaveLength(1);
-    });
-
-    await controller.stripe({ rawBody, headers: { 'stripe-signature': signature } } as any);
-    await vi.waitFor(() =>
-      expect(subscriptionService.claimFirstPayment).toHaveBeenCalledTimes(4)
-    );
-    expect(received).toHaveLength(1);
-
-    expect(received[0]).toEqual({
-      method: 'POST',
-      url: '/leadjourney/postback',
-      authorization: `Bearer ${LJ_SECRET}`,
-      contentType: 'application/json',
-      body: {
-        type: 'WonClient',
+  it.each(['delivered', 'rejected', 'skipped', 'x-rejected'])(
+    'sends WonClient once across a redelivery (initial pixel outcome=%s)',
+    async (firstOutcome) => {
+      const user = {
+        id: 'user-std-1',
         email: 'buyer@example.test',
-        revenue: 12.34,
-      },
-    });
-    expect('currency' in received[0].body).toBe(false);
+        name: 'Buyer',
+        lastName: 'Standard',
+        ip: '198.51.100.10',
+        agent: 'Mozilla/5.0',
+      };
+      const { controller, settleActivities, subscriptionService } =
+        buildHarness(pixels, { [user.id]: user });
 
-    expect(trackService.track).toHaveBeenCalledTimes(pixelFailure ? 2 : 1);
-    expect(trackService.track).toHaveBeenCalledWith(
-      'in_std_first_1',
-      user.ip,
-      user.agent,
-      TrackEnum.Purchase,
-      { value: 12.34, currency: 'usd' },
-      'fb.1.1700000000.abc',
-      user,
-      'fb.1.1700000000.def'
-    );
-  });
+      if (firstOutcome === 'skipped')
+        delete process.env.FACEBOOK_PIXEL_ACCESS_TOKEN;
+      if (firstOutcome === 'rejected') rejectedPixel = 'facebook';
+      if (firstOutcome === 'x-rejected') rejectedPixel = 'x';
+      const invoice = {
+        id: 'in_std_first_1',
+        object: 'invoice',
+        customer: 'cus_std_1',
+        amount_paid: 1234,
+        amount_remaining: 0,
+        currency: 'usd',
+        created: 1700000200,
+        billing_reason: 'subscription_create',
+        status_transitions: { paid_at: 1700000200 },
+        parent: {
+          subscription_details: {
+            subscription: 'sub_std_1',
+          },
+        },
+      };
+
+      stripeMock.subscriptionsRetrieve.mockResolvedValue({
+        id: 'sub_std_1',
+        status: 'active',
+        metadata: {
+          service: 'gitroom',
+          userId: user.id,
+          fbc: 'fb.1.1700000000.abc',
+          fbp: 'fb.1.1700000000.def',
+        },
+      });
+      stripeMock.invoicesList.mockResolvedValue({
+        data: [invoice],
+      });
+
+      const { rawBody, signature } = signInvoicePaidWebhook(invoice);
+      const result = await controller.stripe({
+        rawBody,
+        headers: { 'stripe-signature': signature },
+      } as any);
+
+      expect(result).toEqual({ ok: true });
+
+      const [firstAttempt] = await settleActivities();
+      if (firstOutcome === 'rejected') {
+        expect(firstAttempt).toMatchObject({
+          status: 'rejected',
+          reason: new Error('Facebook did not acknowledge the purchase'),
+        });
+      } else {
+        expect(firstAttempt.status).toBe('fulfilled');
+      }
+      expect(received).toHaveLength(1);
+      expect(
+        pixelReceipts.filter((r) => r.url === '/pixel/facebook')
+      ).toHaveLength(firstOutcome === 'skipped' ? 0 : 1);
+      // Enable Facebook on redelivery, to prove that a skipped delivery was closed.
+      process.env.FACEBOOK_PIXEL_ACCESS_TOKEN = 'fb-token';
+      rejectedPixel = undefined;
+      await controller.stripe({
+        rawBody,
+        headers: { 'stripe-signature': signature },
+      } as any);
+      expect((await settleActivities())[1].status).toBe('fulfilled');
+      expect(subscriptionService.claimFirstPayment).toHaveBeenCalledTimes(4);
+      expect(received).toHaveLength(1);
+
+      expect(received[0]).toEqual({
+        method: 'POST',
+        url: '/leadjourney/postback',
+        authorization: `Bearer ${LJ_SECRET}`,
+        contentType: 'application/json',
+        body: {
+          type: 'WonClient',
+          email: 'buyer@example.test',
+          revenue: 12.34,
+        },
+      });
+      expect('currency' in received[0].body).toBe(false);
+
+      const facebook = pixelReceipts.filter((r) => r.url === '/pixel/facebook');
+      expect(facebook).toHaveLength(
+        firstOutcome === 'skipped' ? 0 : firstOutcome === 'rejected' ? 2 : 1
+      );
+      for (const receipt of facebook) {
+        expect(receipt.body.data).toMatchObject([
+          {
+            event_id: 'in_std_first_1',
+            event_name: 'Purchase',
+            custom_data: { value: 12.34, currency: 'USD' },
+            user_data: {
+              fbc: 'fb.1.1700000000.abc',
+              fbp: 'fb.1.1700000000.def',
+            },
+          },
+        ]);
+      }
+      expect(
+        pixelReceipts.find((r) => r.url === '/pixel/x')?.body.conversions
+      ).toMatchObject([{ conversion_id: 'in_std_first_1' }]);
+      expect(
+        pixelReceipts.find((r) => r.url === '/pixel/linkedin')?.body.eventId
+      ).toBe('in_std_first_1-Purchase');
+    }
+  );
 
   it('sends WonClient for a merchant shared account converting from a pre-upgrade $0 trial to first paid invoice', async () => {
     const merchantUser = {
@@ -348,7 +570,7 @@ describe('Ticket 15: LeadJourney first-payment attribution via Stripe webhook', 
       ip: '198.51.100.20',
       agent: 'Mozilla/5.0',
     };
-    const { controller, trackService } = buildHarness({
+    const { controller, settleActivities } = buildHarness(pixels, {
       [merchantUser.id]: merchantUser,
     });
 
@@ -416,17 +638,16 @@ describe('Ticket 15: LeadJourney first-payment attribution via Stripe webhook', 
     });
     expect('currency' in received[0].body).toBe(false);
 
-    expect(trackService.track).toHaveBeenCalledTimes(1);
-    expect(trackService.track).toHaveBeenCalledWith(
-      'in_merchant_paid_1',
-      merchantUser.ip,
-      merchantUser.agent,
-      TrackEnum.Purchase,
-      { value: 12.34, currency: 'usd' },
-      undefined,
-      merchantUser,
-      undefined
-    );
+    await settleActivities();
+    expect(
+      pixelReceipts.find((r) => r.url === '/pixel/facebook')?.body.data
+    ).toMatchObject([
+      {
+        event_id: 'in_merchant_paid_1',
+        event_name: 'Purchase',
+        custom_data: { value: 12.34, currency: 'USD' },
+      },
+    ]);
   });
 
   it('sends 0 LeadJourney requests and 0 purchase tracking events on a $0 trial invoice', async () => {
@@ -438,7 +659,9 @@ describe('Ticket 15: LeadJourney first-payment attribution via Stripe webhook', 
       ip: '198.51.100.30',
       agent: 'Mozilla/5.0',
     };
-    const { controller, trackService } = buildHarness({ [user.id]: user });
+    const { controller, settleActivities } = buildHarness(pixels, {
+      [user.id]: user,
+    });
 
     const trialInvoice = {
       id: 'in_trial_zero',
@@ -463,10 +686,10 @@ describe('Ticket 15: LeadJourney first-payment attribution via Stripe webhook', 
     } as any);
 
     expect(result).toEqual({ ok: true });
-    await new Promise((r) => setTimeout(r, 50));
+    await settleActivities();
 
     expect(received).toHaveLength(0);
-    expect(trackService.track).not.toHaveBeenCalled();
+    expect(pixelReceipts).toHaveLength(0);
   });
 
   it('sends 0 LeadJourney requests and 0 purchase tracking events on a subsequent renewal after an earlier positive payment', async () => {
@@ -478,7 +701,9 @@ describe('Ticket 15: LeadJourney first-payment attribution via Stripe webhook', 
       ip: '198.51.100.40',
       agent: 'Mozilla/5.0',
     };
-    const { controller, trackService } = buildHarness({ [user.id]: user });
+    const { controller, settleActivities } = buildHarness(pixels, {
+      [user.id]: user,
+    });
 
     const firstPaidInvoice = {
       id: 'in_first_paid',
@@ -515,9 +740,11 @@ describe('Ticket 15: LeadJourney first-payment attribution via Stripe webhook', 
         userId: user.id,
       },
     });
-    stripeMock.invoicesList.mockResolvedValueOnce({ data: [renewalInvoice], has_more: true }).mockResolvedValue({
-      data: [firstPaidInvoice],
-    });
+    stripeMock.invoicesList
+      .mockResolvedValueOnce({ data: [renewalInvoice], has_more: true })
+      .mockResolvedValue({
+        data: [firstPaidInvoice],
+      });
 
     const { rawBody, signature } = signInvoicePaidWebhook(renewalInvoice);
     const result = await controller.stripe({
@@ -527,12 +754,14 @@ describe('Ticket 15: LeadJourney first-payment attribution via Stripe webhook', 
 
     expect(result).toEqual({ ok: true });
     await vi.waitFor(() => {
-      expect(stripeMock.invoicesList).toHaveBeenCalledWith(expect.objectContaining({ starting_after: renewalInvoice.id }));
+      expect(stripeMock.invoicesList).toHaveBeenCalledWith(
+        expect.objectContaining({ starting_after: renewalInvoice.id })
+      );
     });
-    await new Promise((r) => setTimeout(r, 50));
+    await settleActivities();
 
     expect(received).toHaveLength(0);
-    expect(trackService.track).not.toHaveBeenCalled();
+    expect(pixelReceipts).toHaveLength(0);
   });
 
   it('sends 0 LeadJourney requests when LeadJourney is unconfigured, while still running existing purchase tracking', async () => {
@@ -547,7 +776,9 @@ describe('Ticket 15: LeadJourney first-payment attribution via Stripe webhook', 
       ip: '198.51.100.50',
       agent: 'Mozilla/5.0',
     };
-    const { controller, trackService } = buildHarness({ [user.id]: user });
+    const { controller, settleActivities } = buildHarness(pixels, {
+      [user.id]: user,
+    });
 
     const invoice = {
       id: 'in_unconfigured_first',
@@ -585,21 +816,16 @@ describe('Ticket 15: LeadJourney first-payment attribution via Stripe webhook', 
     } as any);
 
     expect(result).toEqual({ ok: true });
-    await vi.waitFor(() => {
-      expect(trackService.track).toHaveBeenCalledTimes(1);
-    });
-    await new Promise((r) => setTimeout(r, 50));
-
+    await settleActivities();
     expect(received).toHaveLength(0);
-    expect(trackService.track).toHaveBeenCalledWith(
-      'in_unconfigured_first',
-      user.ip,
-      user.agent,
-      TrackEnum.Purchase,
-      { value: 12.34, currency: 'usd' },
-      undefined,
-      user,
-      undefined
-    );
+    expect(
+      pixelReceipts.find((r) => r.url === '/pixel/facebook')?.body.data
+    ).toMatchObject([
+      {
+        event_id: 'in_unconfigured_first',
+        event_name: 'Purchase',
+        custom_data: { value: 12.34, currency: 'USD' },
+      },
+    ]);
   });
 });

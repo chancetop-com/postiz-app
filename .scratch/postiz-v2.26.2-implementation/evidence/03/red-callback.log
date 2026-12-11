@@ -1,0 +1,47 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-03
+
+ ❯ tests/channel-public-connect-link.test.ts (20 tests | 1 failed | 19 skipped) 5ms
+     ↓ can link every dashboard platform
+     ↓ can link eligible platforms outside the dashboard list
+     ↓ refuses platforms that need fields, an instance, web3 or an extension
+     ↓ follows HIDDEN_PROVIDERS
+     ↓ issues a one-hour link for a platform outside the dashboard list
+     ↓ refuses a redirect URL with a fragment or without http(s)
+     ↓ shows only the platform and the return host, never the signing organisation
+     ↓ rejects a missing or expired token
+     ↓ writes the signing organisation into each state and keeps the link for a retry
+     ↓ writes the binding into the organisation that signed the link
+     ↓ rejects a new single-step link callback when the signing org is at its channel limit
+     × allows reconnecting an existing single-step channel even when the signing org is at its channel limit 4ms
+     ↓ rejects a state that was never issued or already used
+     ↓ allows an abandoned chooser to restart and commits only the confirmed page
+     ↓ exposes the disabled reason and rejects selecting an ungranted page
+     ↓ returns the signed address when the provider has no manageable pages
+     ↓ returns the configured address on a cancelled provider callback
+     ↓ serializes two concurrent multi-step confirmations racing for the last slot and restores the rejected selection for retry
+     ↓ returns a link for an eligible outside-six platform
+     ↓ returns an error for an unsupported platform instead of a link
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/channel-public-connect-link.test.ts > the provider callback > allows reconnecting an existing single-step channel even when the signing org is at its channel limit
+HttpException: Could not connect the channel
+ ❯ NoAuthIntegrationsController.connectSocialMedia apps/backend/src/api/routes/no.auth.integrations.controller.ts:76:13
+     74|           ? err.message
+     75|           : 'Could not connect the channel';
+     76|       throw new HttpException({ message, returnURL: link.redirectUrl }…
+       |             ^
+     77|     }
+     78|   }
+ ❯ tests/channel-public-connect-link.test.ts:402:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 19 skipped (20)
+   Start at  19:51:25
+   Duration  3.25s (transform 978ms, setup 0ms, import 3.14s, tests 5ms, environment 0ms)
+

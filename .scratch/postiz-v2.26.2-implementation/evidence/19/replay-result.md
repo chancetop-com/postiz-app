@@ -1,0 +1,3 @@
+# Post-review workflow replay
+
+On `1f22c5647ccb5f69d9366bdf8aecc239bbb431b5`, the root `pnpm test:replay` command exited zero. All 16 historical executions and all five additional receipt histories passed. The original set includes separate parent and child executions of a repeating post. The supplemental set covers a sleeping post, pre-downloaded media, desktop handoff, platform polling and review polling. The console records one passing line per execution and the tested commit. The replay tool also wrote its standard ignored local report. [Invocation](replay.command) · [Raw console](replay.log)

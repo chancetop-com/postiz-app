@@ -1,0 +1,85 @@
+1792da311dc2911a2d961d318d56ee08bae5d6e8
+2026-12-10T12:07:43.361Z [INFO] asset workflow-bundle-2f87f8e8fe7a4af962d3.js 1.37 MiB [emitted] [immutable] (name: main)
+runtime modules 937 bytes 4 modules
+modules by path ../postiz-wf01/node_modules/@temporalio/ 332 KiB
+  modules by path ../postiz-wf01/node_modules/@temporalio/common/ 148 KiB 34 modules
+  modules by path ../postiz-wf01/node_modules/@temporalio/workflow/ 184 KiB 21 modules
+modules by path ../postiz-wf01/node_modules/nexus-rpc/lib/ 25.6 KiB 17 modules
+modules by path ./ 2.73 KiB
+  modules by path ./.digest-history-g9DpHN/workflows/ 2.35 KiB 2 modules
+  ./.scratch/postiz-v2.26.2-implementation/evidence/14/short-digest-timer.cjs 283 bytes [built] [code generated]
+  ./.digest-history-g9DpHN/signals/email.signal.ts 103 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+../postiz-wf01/node_modules/long/umd/index.js 49.8 KiB [built] [code generated]
+webpack 5.105.4 compiled successfully in 520 ms
+2026-12-10T12:07:43.365Z [INFO] Workflow bundle created { size: '1.37MB' }
+2026-12-10T12:07:43.885Z [INFO] asset workflow-bundle-d96d59fbf894f98114ca.js 1.36 MiB [emitted] [immutable] (name: main)
+modules by path ../postiz-wf01/node_modules/@temporalio/ 332 KiB
+  modules by path ../postiz-wf01/node_modules/@temporalio/common/ 148 KiB 34 modules
+  modules by path ../postiz-wf01/node_modules/@temporalio/workflow/ 184 KiB
+    ../postiz-wf01/node_modules/@temporalio/workflow/lib/worker-interface.js 12.6 KiB [built] [code generated]
+    + 20 modules
+modules by path ../postiz-wf01/node_modules/nexus-rpc/lib/ 25.6 KiB 17 modules
+modules by path ./ 3.49 KiB
+  modules by path ./apps/orchestrator/src/workflows/ 2.9 KiB 2 modules
+  ./.scratch/postiz-v2.26.2-implementation/evidence/14/short-digest-timer.cjs 283 bytes [built] [code generated]
+  ./apps/orchestrator/src/signals/email.signal.ts 320 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+../postiz-wf01/node_modules/long/umd/index.js 49.8 KiB [built] [code generated]
+webpack 5.105.4 compiled successfully in 512 ms
+2026-12-10T12:07:43.889Z [INFO] Workflow bundle created { size: '1.36MB' }
+time=2026-12-10T20:07:43.932 level=WARN msg="Cluster Id in Cluster Metadata config is not a valid uuid. Generating a new Cluster Id" component=metadata-initializer
+baseline 0969bbe39ae9e44006f6eda49e686527a5aa81c0 server 127.0.0.1:56918
+Temporal CLI 1.10.2 (Server 1.32.3, UI 2.56.4)
+
+Temporal Server:      localhost:56918
+Temporal Persistence: in-memory
+Temporal Metrics:     http://localhost:56919/metrics
+2026-12-10T12:07:44.239Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:07:44.241Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:07:44.364Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:07:44.364Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:07:44.367Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:07:44.367Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+2026-12-10T12:07:44.531Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:07:44.531Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:07:45.740Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'fake_replay_queue-0',
+  state: 'RUNNING'
+}
+{"label":"before","workflowId":"before-upgrade","runId":"01a25fda-2f76-7da0-b518-7cca9062e17e","markers":["digest-recipient-delivery-id"],"deliveries":[{"to":"eligible@example.test","subject":"Sent","html":"Published.","deliveryId":"digest_01a25fda-2f76-7da0-b518-7cca9062e17e_eligible"},{"to":"recent@example.test","subject":"Sent","html":"Published.","deliveryId":"digest_01a25fda-2f76-7da0-b518-7cca9062e17e_recent"}],"replay":"passed"}
+2026-12-10T12:07:46.840Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'fake_replay_queue-1',
+  state: 'RUNNING'
+}
+{"label":"after","workflowId":"after-upgrade","runId":"01a25fda-3097-7cc1-abd4-43a53c4b58e2","markers":["review-ask-digest","digest-recipient-delivery-id"],"deliveries":[{"to":"eligible@example.test","subject":"Sent","html":"Published. [local invitation]","deliveryId":"digest_01a25fda-3097-7cc1-abd4-43a53c4b58e2_eligible"},{"to":"recent@example.test","subject":"Sent","html":"Published.","deliveryId":"digest_01a25fda-3097-7cc1-abd4-43a53c4b58e2_recent"}],"replay":"passed"}
+2026-12-10T12:07:46.855Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:07:46.855Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:07:46.858Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:07:46.858Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+2026-12-10T12:07:59.044Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'fake_replay_queue-0',
+  state: 'DRAINED'
+}
+2026-12-10T12:07:59.044Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'fake_replay_queue-0',
+  state: 'STOPPED'
+}
+2026-12-10T12:07:59.044Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'fake_replay_queue-1',
+  state: 'DRAINED'
+}
+2026-12-10T12:07:59.044Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'fake_replay_queue-1',
+  state: 'STOPPED'
+}

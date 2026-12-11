@@ -1,22 +1,33 @@
 import { proxyActivities } from '@temporalio/workflow';
-import { VideoActivity } from '@gitroom/orchestrator/activities/video.activity';
+import type { VideoActivity } from '@gitroom/orchestrator/activities/video.activity';
 import type { VideoDto } from '@gitroom/nestjs-libraries/dtos/videos/video.dto';
 
-// Generating a video consumes a credit, so a failed attempt is never retried
-const { generateVideo } = proxyActivities<VideoActivity>({
+const options = {
   startToCloseTimeout: '40 minute',
   taskQueue: 'main',
-  retry: {
-    maximumAttempts: 1,
-  },
+} as const;
+const legacy = proxyActivities<VideoActivity>({
+  ...options,
+  retry: { maximumAttempts: 1 },
+});
+const recoverable = proxyActivities<VideoActivity>({
+  ...options,
+  retry: { maximumAttempts: 5 },
 });
 
 export async function generateVideoWorkflow({
   organizationId,
   body,
+  mediaId,
+  requestKey,
 }: {
   organizationId: string;
   body: VideoDto;
+  mediaId?: string;
+  requestKey?: string;
 }) {
-  return generateVideo(organizationId, body);
+  // Old histories have no stable operation identity and retain their single attempt.
+  return mediaId
+    ? recoverable.generateVideo(organizationId, body, mediaId, requestKey)
+    : legacy.generateVideo(organizationId, body);
 }

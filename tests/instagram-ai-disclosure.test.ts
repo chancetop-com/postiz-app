@@ -452,6 +452,7 @@ describe('Instagram AI disclosure at the platform boundary', () => {
       message: 'caption',
       isAiGenerated: true,
       locationId: '102938475610293',
+      collaborators: ['previous_collaborator', 'second_creator'],
     } as any;
 
     const readyChildren = await provider.checkPostStatus(
@@ -473,7 +474,11 @@ describe('Instagram AI disclosure at the platform boundary', () => {
     const [parent] = containerCreates(calls);
     expect(parent.url).toContain('media_type=CAROUSEL');
     expect(aiFlag(parent.url)).toBe('true');
-    expect(new URL(parent.url).searchParams.get('location_id')).toBe('102938475610293');
+    const params = new URL(parent.url).searchParams;
+    expect(params.get('location_id')).toBe('102938475610293');
+    expect(JSON.parse(params.get('collaborators')!)).toEqual([
+      'previous_collaborator', 'second_creator',
+    ]);
     expect(calls.filter((c) => c.url.includes('/media_publish?'))).toHaveLength(0);
 
     calls.length = 0;

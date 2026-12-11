@@ -1,0 +1,16 @@
+--- .scratch/postiz-v2.26.2-implementation/evidence/20/before-merchant-inventory.tsv	2026-12-10 20:37:44
++++ .scratch/postiz-v2.26.2-implementation/evidence/20/after-merchant-inventory.tsv	2026-12-10 20:37:53
+@@ -21,11 +21,11 @@
+ pk.browser_occurrences	d601aef2ff70d67f11d823905931068b
+ pk.notifications	72fb2829726f5b04587fca18a5d329f2
+ digest.table.organizations	1a7dcfb8cd64e4948092cedf59617fd6
+-digest.table.users	9e78ce04ac9de22cc0b232d994b21e65
++digest.table.users	7f337c450b019f3aa9bd58c89e5241dd
+ digest.table.user_organizations	1e415012bfd78c22e8df2652bec987c9
+ digest.table.media	f6820a3555a181bc6ceaaf6f8524b342
+ digest.table.integrations	a08ccfa01a27f4dccb2244d4ef334cb1
+-digest.table.posts	cee2b984eb4e1919c1f17e68afa43e3e
++digest.table.posts	529de6c65a413cfa662b517eb4be6a55
+ digest.table.browser_occurrences	eda8ec3f0eb7f3de7afe8d5729c4ef26
+ digest.table.notifications	cdf5b93ed7c8340d1acc4f819235ca99
+ digest.integrations.credentials	96d8131e36c1f4f2dbc00581bafc10e5

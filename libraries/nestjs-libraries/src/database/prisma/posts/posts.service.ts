@@ -27,6 +27,7 @@ import {
 } from '@prisma/client';
 import { GetPostsDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.dto';
 import { GetPostsListDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.list.dto';
+import { SearchPostsDto } from '@gitroom/nestjs-libraries/dtos/posts/search.posts.dto';
 import { groupBy, shuffle, uniqBy } from 'lodash';
 import { CreateGeneratedPostsDto } from '@gitroom/nestjs-libraries/dtos/generator/create.generated.posts.dto';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
@@ -47,7 +48,10 @@ import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
 dayjs.extend(utc);
 import * as Sentry from '@sentry/nestjs';
 import { TemporalService } from 'nestjs-temporal-core';
-import { TypedSearchAttributes } from '@temporalio/common';
+import {
+  TypedSearchAttributes,
+  WorkflowExecutionAlreadyStartedError,
+} from '@temporalio/common';
 import {
   organizationId,
   postId as postIdSearchParam,
@@ -177,6 +181,10 @@ export class PostsService {
     }
 
     return [];
+  }
+
+  getPostAtPublishDeadline(postId: string, orgId: string) {
+    return this._postRepository.getPost(postId, false, orgId, true, true);
   }
 
   async getPostById(postId: string, orgId: string) {
@@ -673,6 +681,10 @@ export class PostsService {
     );
   }
 
+  searchPosts(orgId: string, query: SearchPostsDto) {
+    return this._postRepository.searchPosts(orgId, query);
+  }
+
   async updateMedia(
     id: string,
     images: string | any[] | null,
@@ -1123,6 +1135,22 @@ export class PostsService {
     return this._postRepository.getPostByForWebhookId(id, integrationId);
   }
 
+  private postWorkflowOptions(
+    taskQueue: string,
+    postId: string,
+    orgId: string
+  ) {
+    return {
+      workflowId: `post_${postId}`,
+      taskQueue: 'main',
+      args: [{ taskQueue, postId, organizationId: orgId }],
+      typedSearchAttributes: new TypedSearchAttributes([
+        { key: postIdSearchParam, value: postId },
+        { key: organizationId, value: orgId },
+      ]),
+    };
+  }
+
   async startWorkflow(
     taskQueue: string,
     postId: string,
@@ -1177,26 +1205,8 @@ export class PostsService {
       await this._temporalService.client
         .getRawClient()
         ?.workflow.start('postWorkflowV112', {
-          workflowId: `post_${postId}`,
-          taskQueue: 'main',
+          ...this.postWorkflowOptions(taskQueue, postId, orgId),
           workflowIdConflictPolicy: 'TERMINATE_EXISTING',
-          args: [
-            {
-              taskQueue: taskQueue,
-              postId: postId,
-              organizationId: orgId,
-            },
-          ],
-          typedSearchAttributes: new TypedSearchAttributes([
-            {
-              key: postIdSearchParam,
-              value: postId,
-            },
-            {
-              key: organizationId,
-              value: orgId,
-            },
-          ]),
         });
     } catch (err) {}
   }
@@ -1845,12 +1855,13 @@ export class PostsService {
     user?: BrowserChannelActor
   ) {
     const getPostById = await this._postRepository.getPostById(id, orgId);
-
     if (!getPostById) {
       throw new NotFoundException('Post not found');
     }
 
-    const browser = isBrowserChannel(getPostById.integration.providerIdentifier);
+    const browser = isBrowserChannel(
+      getPostById.integration.providerIdentifier
+    );
     const isPublishedCalendarUpdate =
       action === 'update' &&
       (getPostById.state === 'PUBLISHED' ||
@@ -1874,29 +1885,50 @@ export class PostsService {
     };
     // schedule: Set status to QUEUE and change date (reschedule the post)
     // update: Just change the date without changing the status
-    const { post: newDate, startWorkflow } = await this._postRepository.changeDate(
-      orgId,
-      id,
-      date,
-      getPostById.state === 'DRAFT',
-      action,
-      republish,
-      assertBrowserPostingAllowed,
-      workflowId
-    );
+    const { post: newDate, startWorkflow } =
+      await this._postRepository.changeDate(
+        orgId,
+        id,
+        date,
+        getPostById.state === 'DRAFT',
+        action,
+        republish,
+        assertBrowserPostingAllowed,
+        workflowId
+      );
 
     if (startWorkflow) {
-      try {
-        await this.startWorkflow(
-          getPostById.integration.providerIdentifier
-            .split('-')[0]
-            .toLowerCase(),
-          getPostById.id,
-          orgId,
-          newDate.state === 'DRAFT' ? 'DRAFT' : 'QUEUE',
-          newDate.browserWorkflowId
-        );
-      } catch (err) {}
+      const taskQueue = getPostById.integration.providerIdentifier
+        .split('-')[0]
+        .toLowerCase();
+      if (!browser && action === 'update') {
+        // Only the initial timer consumes this signal. A provider activity
+        // already in progress keeps its run and writes its own receipt.
+        try {
+          await this._temporalService.client
+            .getRawClient()
+            .workflow.signalWithStart('postWorkflowV112', {
+              ...this.postWorkflowOptions(taskQueue, id, orgId),
+              signal: 'postScheduleChanged',
+              signalArgs: [],
+              workflowIdConflictPolicy: 'USE_EXISTING',
+              workflowIdReusePolicy: 'ALLOW_DUPLICATE_FAILED_ONLY',
+            });
+        } catch (error) {
+          if (!(error instanceof WorkflowExecutionAlreadyStartedError))
+            throw error;
+        }
+      } else {
+        try {
+          await this.startWorkflow(
+            taskQueue,
+            id,
+            orgId,
+            newDate.state,
+            newDate.browserWorkflowId
+          );
+        } catch (err) {}
+      }
     }
 
     return newDate;

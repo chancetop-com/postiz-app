@@ -1,0 +1,38 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-12
+
+stdout | tests/calendar-thread-search.test.ts > Calendar thread search
+Encryption provider: no provider
+
+ × tests/calendar-thread-search.test.ts > Calendar thread search > returns the current organization’s thread root when only a reply matches and opens the full thread 17ms
+   → expected 500 to be 200 // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/calendar-thread-search.test.ts > Calendar thread search > returns the current organization’s thread root when only a reply matches and opens the full thread
+AssertionError: expected 500 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 500
+
+ ❯ get tests/calendar-thread-search.test.ts:38:24
+     36|   async function get(org: string, path: string) {
+     37|     const res = await fetch(baseUrl + path, { headers: { auth, showorg…
+     38|     expect(res.status).toBe(200);
+       |                        ^
+     39|     return res.json();
+     40|   }
+ ❯ tests/calendar-thread-search.test.ts:90:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  19:52:43
+   Duration  5.94s (transform 548ms, setup 0ms, import 2.72s, tests 3.12s, environment 0ms)
+

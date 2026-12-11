@@ -1,0 +1,27 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-08
+
+stdout | tests/browser-notification-workflow.test.ts > uses failure preferences and plain subjects for a fail browser failure
+Email service provider: no provider
+
+stdout | tests/browser-notification-workflow.test.ts > uses failure preferences and plain subjects for a fail browser failure
+undefined
+
+stdout | tests/browser-notification-workflow.test.ts > uses failure preferences and plain subjects for a info browser failure
+Email service provider: no provider
+
+stdout | tests/browser-notification-workflow.test.ts > uses failure preferences and plain subjects for a info browser failure
+undefined
+
+ ✓ tests/browser-notification-workflow.test.ts > uses failure preferences and plain subjects for a fail browser failure 5ms
+ ✓ tests/browser-notification-workflow.test.ts > uses failure preferences and plain subjects for a info browser failure 1ms
+ ↓ tests/browser-notification-workflow.test.ts > signals both a new and an existing digest once per publication across worker replay
+ ↓ tests/browser-notification-workflow.test.ts > reuses a recipient delivery ID on retry and gives the next digest its own ID
+ ↓ tests/browser-notification-workflow.test.ts > retries a signal after a closed or full digest run explicitly rejects it
+
+ Test Files  1 passed (1)
+      Tests  2 passed | 3 skipped (5)
+   Start at  20:10:31
+   Duration  7.30s (transform 2.42s, setup 0ms, import 7.05s, tests 7ms, environment 0ms)
+

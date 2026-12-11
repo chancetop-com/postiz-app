@@ -1,0 +1,571 @@
+table	AcceptedOrganizationInvite
+table	Announcement
+table	AutoPost
+table	Automation
+table	AutomationOptOut
+table	AutomationRun
+table	BrowserPostOccurrence
+table	BrowserProfileBinding
+table	BrowserPublicationDelivery
+table	BrowserPublishingMerchant
+table	Clipping
+table	ClippingClip
+table	Comments
+table	Credits
+table	Customer
+table	Errors
+table	ExisingPlugData
+table	FirstPaymentConversion
+table	GitHub
+table	Integration
+table	IntegrationsWebhooks
+table	ItemUser
+table	Media
+table	Mentions
+table	Messages
+table	MessagesGroup
+table	Notifications
+table	OAuthApp
+table	OAuthAuthorization
+table	OAuthSelfHostedAuthorization
+table	OrderItems
+table	Orders
+table	Organization
+table	PayoutProblems
+table	Plugs
+table	PopularPosts
+table	Post
+table	Sets
+table	Signatures
+table	SocialMediaAgency
+table	SocialMediaAgencyNiche
+table	Star
+table	Subscription
+table	Tags
+table	TagsPosts
+table	ThirdParty
+table	Trending
+table	TrendingLog
+table	UsedCodes
+table	User
+table	UserOrganization
+table	Webhooks
+table	mastra_agent_versions
+table	mastra_agents
+table	mastra_ai_spans
+table	mastra_background_tasks
+table	mastra_channel_config
+table	mastra_channel_installations
+table	mastra_dataset_items
+table	mastra_dataset_versions
+table	mastra_datasets
+table	mastra_evals
+table	mastra_experiment_results
+table	mastra_experiments
+table	mastra_favorites
+table	mastra_knowledge_activity
+table	mastra_knowledge_cursors
+table	mastra_knowledge_mentions
+table	mastra_knowledge_nodes
+table	mastra_knowledge_records
+table	mastra_knowledge_semantic_outbox
+table	mastra_mcp_client_versions
+table	mastra_mcp_clients
+table	mastra_mcp_server_versions
+table	mastra_mcp_servers
+table	mastra_messages
+table	mastra_notifications
+table	mastra_observational_memory
+table	mastra_prompt_block_versions
+table	mastra_prompt_blocks
+table	mastra_resources
+table	mastra_schedule_triggers
+table	mastra_schedules
+table	mastra_scorer_definition_versions
+table	mastra_scorer_definitions
+table	mastra_scorers
+table	mastra_skill_blobs
+table	mastra_skill_versions
+table	mastra_skills
+table	mastra_thread_state
+table	mastra_threads
+table	mastra_tool_provider_connections
+table	mastra_traces
+table	mastra_workflow_definitions
+table	mastra_workflow_snapshot
+table	mastra_workspace_versions
+table	mastra_workspaces
+index	AcceptedOrganizationInvite	AcceptedOrganizationInvite_pkey	t	t	CREATE UNIQUE INDEX "AcceptedOrganizationInvite_pkey" ON public."AcceptedOrganizationInvite" USING btree ("userId", "inviteId")
+index	Announcement	Announcement_pkey	t	t	CREATE UNIQUE INDEX "Announcement_pkey" ON public."Announcement" USING btree (id)
+index	AutoPost	AutoPost_deletedAt_idx	t	t	CREATE INDEX "AutoPost_deletedAt_idx" ON public."AutoPost" USING btree ("deletedAt")
+index	AutoPost	AutoPost_pkey	t	t	CREATE UNIQUE INDEX "AutoPost_pkey" ON public."AutoPost" USING btree (id)
+index	Automation	Automation_deletedAt_idx	t	t	CREATE INDEX "Automation_deletedAt_idx" ON public."Automation" USING btree ("deletedAt")
+index	Automation	Automation_organizationId_idx	t	t	CREATE INDEX "Automation_organizationId_idx" ON public."Automation" USING btree ("organizationId")
+index	Automation	Automation_pkey	t	t	CREATE UNIQUE INDEX "Automation_pkey" ON public."Automation" USING btree (id)
+index	AutomationOptOut	AutomationOptOut_pkey	t	t	CREATE UNIQUE INDEX "AutomationOptOut_pkey" ON public."AutomationOptOut" USING btree (id)
+index	AutomationOptOut	AutomationOptOut_platform_accountId_senderId_key	t	t	CREATE UNIQUE INDEX "AutomationOptOut_platform_accountId_senderId_key" ON public."AutomationOptOut" USING btree (platform, "accountId", "senderId")
+index	AutomationRun	AutomationRun_automationId_releaseId_senderId_key	t	t	CREATE UNIQUE INDEX "AutomationRun_automationId_releaseId_senderId_key" ON public."AutomationRun" USING btree ("automationId", "releaseId", "senderId")
+index	AutomationRun	AutomationRun_automationId_senderId_createdAt_idx	t	t	CREATE INDEX "AutomationRun_automationId_senderId_createdAt_idx" ON public."AutomationRun" USING btree ("automationId", "senderId", "createdAt")
+index	AutomationRun	AutomationRun_createdAt_idx	t	t	CREATE INDEX "AutomationRun_createdAt_idx" ON public."AutomationRun" USING btree ("createdAt")
+index	AutomationRun	AutomationRun_integrationId_eventId_key	t	t	CREATE UNIQUE INDEX "AutomationRun_integrationId_eventId_key" ON public."AutomationRun" USING btree ("integrationId", "eventId")
+index	AutomationRun	AutomationRun_integrationId_status_createdAt_idx	t	t	CREATE INDEX "AutomationRun_integrationId_status_createdAt_idx" ON public."AutomationRun" USING btree ("integrationId", status, "createdAt")
+index	AutomationRun	AutomationRun_organizationId_quotaReservedAt_idx	t	t	CREATE INDEX "AutomationRun_organizationId_quotaReservedAt_idx" ON public."AutomationRun" USING btree ("organizationId", "quotaReservedAt")
+index	AutomationRun	AutomationRun_organizationId_senderId_createdAt_idx	t	t	CREATE INDEX "AutomationRun_organizationId_senderId_createdAt_idx" ON public."AutomationRun" USING btree ("organizationId", "senderId", "createdAt")
+index	AutomationRun	AutomationRun_organizationId_status_createdAt_idx	t	t	CREATE INDEX "AutomationRun_organizationId_status_createdAt_idx" ON public."AutomationRun" USING btree ("organizationId", status, "createdAt")
+index	AutomationRun	AutomationRun_pkey	t	t	CREATE UNIQUE INDEX "AutomationRun_pkey" ON public."AutomationRun" USING btree (id)
+index	AutomationRun	AutomationRun_platform_accountId_recipientId_idx	t	t	CREATE INDEX "AutomationRun_platform_accountId_recipientId_idx" ON public."AutomationRun" USING btree (platform, "accountId", "recipientId")
+index	AutomationRun	AutomationRun_platform_accountId_senderId_idx	t	t	CREATE INDEX "AutomationRun_platform_accountId_senderId_idx" ON public."AutomationRun" USING btree (platform, "accountId", "senderId")
+index	AutomationRun	AutomationRun_postId_idx	t	t	CREATE INDEX "AutomationRun_postId_idx" ON public."AutomationRun" USING btree ("postId")
+index	BrowserPostOccurrence	BrowserPostOccurrence_pkey	t	t	CREATE UNIQUE INDEX "BrowserPostOccurrence_pkey" ON public."BrowserPostOccurrence" USING btree ("workflowId")
+index	BrowserPostOccurrence	BrowserPostOccurrence_postId_dueAt_idx	t	t	CREATE INDEX "BrowserPostOccurrence_postId_dueAt_idx" ON public."BrowserPostOccurrence" USING btree ("postId", "dueAt")
+index	BrowserPostOccurrence	BrowserPostOccurrence_reviewRequiredAt_idx	t	t	CREATE INDEX "BrowserPostOccurrence_reviewRequiredAt_idx" ON public."BrowserPostOccurrence" USING btree ("reviewRequiredAt")
+index	BrowserPostOccurrence	BrowserPostOccurrence_revocationPending_workflowId_idx	t	t	CREATE INDEX "BrowserPostOccurrence_revocationPending_workflowId_idx" ON public."BrowserPostOccurrence" USING btree ("revocationPending", "workflowId")
+index	BrowserProfileBinding	BrowserProfileBinding_id_organizationId_key	t	t	CREATE UNIQUE INDEX "BrowserProfileBinding_id_organizationId_key" ON public."BrowserProfileBinding" USING btree (id, "organizationId")
+index	BrowserProfileBinding	BrowserProfileBinding_organizationId_provider_profileId_key	t	t	CREATE UNIQUE INDEX "BrowserProfileBinding_organizationId_provider_profileId_key" ON public."BrowserProfileBinding" USING btree ("organizationId", provider, "profileId")
+index	BrowserProfileBinding	BrowserProfileBinding_pkey	t	t	CREATE UNIQUE INDEX "BrowserProfileBinding_pkey" ON public."BrowserProfileBinding" USING btree (id)
+index	BrowserPublicationDelivery	BrowserPublicationDelivery_organizationId_workflowId_idx	t	t	CREATE INDEX "BrowserPublicationDelivery_organizationId_workflowId_idx" ON public."BrowserPublicationDelivery" USING btree ("organizationId", "workflowId")
+index	BrowserPublicationDelivery	BrowserPublicationDelivery_pkey	t	t	CREATE UNIQUE INDEX "BrowserPublicationDelivery_pkey" ON public."BrowserPublicationDelivery" USING btree ("workflowId")
+index	BrowserPublishingMerchant	BrowserPublishingMerchant_pkey	t	t	CREATE UNIQUE INDEX "BrowserPublishingMerchant_pkey" ON public."BrowserPublishingMerchant" USING btree ("organizationId")
+index	Clipping	Clipping_deletedAt_idx	t	t	CREATE INDEX "Clipping_deletedAt_idx" ON public."Clipping" USING btree ("deletedAt")
+index	Clipping	Clipping_organizationId_idx	t	t	CREATE INDEX "Clipping_organizationId_idx" ON public."Clipping" USING btree ("organizationId")
+index	Clipping	Clipping_pkey	t	t	CREATE UNIQUE INDEX "Clipping_pkey" ON public."Clipping" USING btree (id)
+index	ClippingClip	ClippingClip_clippingId_idx	t	t	CREATE INDEX "ClippingClip_clippingId_idx" ON public."ClippingClip" USING btree ("clippingId")
+index	ClippingClip	ClippingClip_pkey	t	t	CREATE UNIQUE INDEX "ClippingClip_pkey" ON public."ClippingClip" USING btree (id)
+index	Comments	Comments_createdAt_idx	t	t	CREATE INDEX "Comments_createdAt_idx" ON public."Comments" USING btree ("createdAt")
+index	Comments	Comments_deletedAt_idx	t	t	CREATE INDEX "Comments_deletedAt_idx" ON public."Comments" USING btree ("deletedAt")
+index	Comments	Comments_organizationId_idx	t	t	CREATE INDEX "Comments_organizationId_idx" ON public."Comments" USING btree ("organizationId")
+index	Comments	Comments_parentId_idx	t	t	CREATE INDEX "Comments_parentId_idx" ON public."Comments" USING btree ("parentId")
+index	Comments	Comments_pkey	t	t	CREATE UNIQUE INDEX "Comments_pkey" ON public."Comments" USING btree (id)
+index	Comments	Comments_postId_idx	t	t	CREATE INDEX "Comments_postId_idx" ON public."Comments" USING btree ("postId")
+index	Comments	Comments_resolvedAt_idx	t	t	CREATE INDEX "Comments_resolvedAt_idx" ON public."Comments" USING btree ("resolvedAt")
+index	Comments	Comments_userId_idx	t	t	CREATE INDEX "Comments_userId_idx" ON public."Comments" USING btree ("userId")
+index	Credits	Credits_createdAt_idx	t	t	CREATE INDEX "Credits_createdAt_idx" ON public."Credits" USING btree ("createdAt")
+index	Credits	Credits_organizationId_idx	t	t	CREATE INDEX "Credits_organizationId_idx" ON public."Credits" USING btree ("organizationId")
+index	Credits	Credits_pkey	t	t	CREATE UNIQUE INDEX "Credits_pkey" ON public."Credits" USING btree (id)
+index	Customer	Customer_orgId_name_deletedAt_key	t	t	CREATE UNIQUE INDEX "Customer_orgId_name_deletedAt_key" ON public."Customer" USING btree ("orgId", name, "deletedAt")
+index	Customer	Customer_pkey	t	t	CREATE UNIQUE INDEX "Customer_pkey" ON public."Customer" USING btree (id)
+index	Errors	Errors_createdAt_idx	t	t	CREATE INDEX "Errors_createdAt_idx" ON public."Errors" USING btree ("createdAt")
+index	Errors	Errors_createdAt_platform_idx	t	t	CREATE INDEX "Errors_createdAt_platform_idx" ON public."Errors" USING btree ("createdAt", platform)
+index	Errors	Errors_organizationId_idx	t	t	CREATE INDEX "Errors_organizationId_idx" ON public."Errors" USING btree ("organizationId")
+index	Errors	Errors_pkey	t	t	CREATE UNIQUE INDEX "Errors_pkey" ON public."Errors" USING btree (id)
+index	ExisingPlugData	ExisingPlugData_integrationId_methodName_value_key	t	t	CREATE UNIQUE INDEX "ExisingPlugData_integrationId_methodName_value_key" ON public."ExisingPlugData" USING btree ("integrationId", "methodName", value)
+index	ExisingPlugData	ExisingPlugData_pkey	t	t	CREATE UNIQUE INDEX "ExisingPlugData_pkey" ON public."ExisingPlugData" USING btree (id)
+index	FirstPaymentConversion	FirstPaymentConversion_pkey	t	t	CREATE UNIQUE INDEX "FirstPaymentConversion_pkey" ON public."FirstPaymentConversion" USING btree ("subscriptionId", destination)
+index	GitHub	GitHub_login_idx	t	t	CREATE INDEX "GitHub_login_idx" ON public."GitHub" USING btree (login)
+index	GitHub	GitHub_organizationId_idx	t	t	CREATE INDEX "GitHub_organizationId_idx" ON public."GitHub" USING btree ("organizationId")
+index	GitHub	GitHub_pkey	t	t	CREATE UNIQUE INDEX "GitHub_pkey" ON public."GitHub" USING btree (id)
+index	Integration	Integration_createdAt_idx	t	t	CREATE INDEX "Integration_createdAt_idx" ON public."Integration" USING btree ("createdAt")
+index	Integration	Integration_customerId_idx	t	t	CREATE INDEX "Integration_customerId_idx" ON public."Integration" USING btree ("customerId")
+index	Integration	Integration_deletedAt_idx	t	t	CREATE INDEX "Integration_deletedAt_idx" ON public."Integration" USING btree ("deletedAt")
+index	Integration	Integration_disabled_idx	t	t	CREATE INDEX "Integration_disabled_idx" ON public."Integration" USING btree (disabled)
+index	Integration	Integration_inBetweenSteps_idx	t	t	CREATE INDEX "Integration_inBetweenSteps_idx" ON public."Integration" USING btree ("inBetweenSteps")
+index	Integration	Integration_internalId_idx	t	t	CREATE INDEX "Integration_internalId_idx" ON public."Integration" USING btree ("internalId")
+index	Integration	Integration_organizationId_idx	t	t	CREATE INDEX "Integration_organizationId_idx" ON public."Integration" USING btree ("organizationId")
+index	Integration	Integration_organizationId_internalId_key	t	t	CREATE UNIQUE INDEX "Integration_organizationId_internalId_key" ON public."Integration" USING btree ("organizationId", "internalId")
+index	Integration	Integration_pkey	t	t	CREATE UNIQUE INDEX "Integration_pkey" ON public."Integration" USING btree (id)
+index	Integration	Integration_providerIdentifier_idx	t	t	CREATE INDEX "Integration_providerIdentifier_idx" ON public."Integration" USING btree ("providerIdentifier")
+index	Integration	Integration_refreshNeeded_idx	t	t	CREATE INDEX "Integration_refreshNeeded_idx" ON public."Integration" USING btree ("refreshNeeded")
+index	Integration	Integration_rootInternalId_idx	t	t	CREATE INDEX "Integration_rootInternalId_idx" ON public."Integration" USING btree ("rootInternalId")
+index	Integration	Integration_updatedAt_idx	t	t	CREATE INDEX "Integration_updatedAt_idx" ON public."Integration" USING btree ("updatedAt")
+index	IntegrationsWebhooks	IntegrationsWebhooks_integrationId_idx	t	t	CREATE INDEX "IntegrationsWebhooks_integrationId_idx" ON public."IntegrationsWebhooks" USING btree ("integrationId")
+index	IntegrationsWebhooks	IntegrationsWebhooks_integrationId_webhookId_key	t	t	CREATE UNIQUE INDEX "IntegrationsWebhooks_integrationId_webhookId_key" ON public."IntegrationsWebhooks" USING btree ("integrationId", "webhookId")
+index	IntegrationsWebhooks	IntegrationsWebhooks_pkey	t	t	CREATE UNIQUE INDEX "IntegrationsWebhooks_pkey" ON public."IntegrationsWebhooks" USING btree ("integrationId", "webhookId")
+index	IntegrationsWebhooks	IntegrationsWebhooks_webhookId_idx	t	t	CREATE INDEX "IntegrationsWebhooks_webhookId_idx" ON public."IntegrationsWebhooks" USING btree ("webhookId")
+index	ItemUser	ItemUser_key_idx	t	t	CREATE INDEX "ItemUser_key_idx" ON public."ItemUser" USING btree (key)
+index	ItemUser	ItemUser_pkey	t	t	CREATE UNIQUE INDEX "ItemUser_pkey" ON public."ItemUser" USING btree (id)
+index	ItemUser	ItemUser_userId_idx	t	t	CREATE INDEX "ItemUser_userId_idx" ON public."ItemUser" USING btree ("userId")
+index	ItemUser	ItemUser_userId_key_key	t	t	CREATE UNIQUE INDEX "ItemUser_userId_key_key" ON public."ItemUser" USING btree ("userId", key)
+index	Media	Media_organizationId_createdAt_deletedAt_status_idx	t	t	CREATE INDEX "Media_organizationId_createdAt_deletedAt_status_idx" ON public."Media" USING btree ("organizationId", "createdAt", "deletedAt", status)
+index	Media	Media_pkey	t	t	CREATE UNIQUE INDEX "Media_pkey" ON public."Media" USING btree (id)
+index	Mentions	Mentions_createdAt_idx	t	t	CREATE INDEX "Mentions_createdAt_idx" ON public."Mentions" USING btree ("createdAt")
+index	Mentions	Mentions_pkey	t	t	CREATE UNIQUE INDEX "Mentions_pkey" ON public."Mentions" USING btree (name, username, platform, image)
+index	Messages	Messages_createdAt_idx	t	t	CREATE INDEX "Messages_createdAt_idx" ON public."Messages" USING btree ("createdAt")
+index	Messages	Messages_deletedAt_idx	t	t	CREATE INDEX "Messages_deletedAt_idx" ON public."Messages" USING btree ("deletedAt")
+index	Messages	Messages_groupId_idx	t	t	CREATE INDEX "Messages_groupId_idx" ON public."Messages" USING btree ("groupId")
+index	Messages	Messages_pkey	t	t	CREATE UNIQUE INDEX "Messages_pkey" ON public."Messages" USING btree (id)
+index	MessagesGroup	MessagesGroup_buyerId_sellerId_key	t	t	CREATE UNIQUE INDEX "MessagesGroup_buyerId_sellerId_key" ON public."MessagesGroup" USING btree ("buyerId", "sellerId")
+index	MessagesGroup	MessagesGroup_buyerOrganizationId_idx	t	t	CREATE INDEX "MessagesGroup_buyerOrganizationId_idx" ON public."MessagesGroup" USING btree ("buyerOrganizationId")
+index	MessagesGroup	MessagesGroup_createdAt_idx	t	t	CREATE INDEX "MessagesGroup_createdAt_idx" ON public."MessagesGroup" USING btree ("createdAt")
+index	MessagesGroup	MessagesGroup_pkey	t	t	CREATE UNIQUE INDEX "MessagesGroup_pkey" ON public."MessagesGroup" USING btree (id)
+index	MessagesGroup	MessagesGroup_updatedAt_idx	t	t	CREATE INDEX "MessagesGroup_updatedAt_idx" ON public."MessagesGroup" USING btree ("updatedAt")
+index	Notifications	Notifications_createdAt_idx	t	t	CREATE INDEX "Notifications_createdAt_idx" ON public."Notifications" USING btree ("createdAt")
+index	Notifications	Notifications_organizationId_createdAt_deletedAt_idx	t	t	CREATE INDEX "Notifications_organizationId_createdAt_deletedAt_idx" ON public."Notifications" USING btree ("organizationId", "createdAt", "deletedAt")
+index	Notifications	Notifications_organizationId_idx	t	t	CREATE INDEX "Notifications_organizationId_idx" ON public."Notifications" USING btree ("organizationId")
+index	Notifications	Notifications_pkey	t	t	CREATE UNIQUE INDEX "Notifications_pkey" ON public."Notifications" USING btree (id)
+index	OAuthApp	OAuthApp_clientId_idx	t	t	CREATE INDEX "OAuthApp_clientId_idx" ON public."OAuthApp" USING btree ("clientId")
+index	OAuthApp	OAuthApp_clientId_key	t	t	CREATE UNIQUE INDEX "OAuthApp_clientId_key" ON public."OAuthApp" USING btree ("clientId")
+index	OAuthApp	OAuthApp_deletedAt_idx	t	t	CREATE INDEX "OAuthApp_deletedAt_idx" ON public."OAuthApp" USING btree ("deletedAt")
+index	OAuthApp	OAuthApp_dynamic_idx	t	t	CREATE INDEX "OAuthApp_dynamic_idx" ON public."OAuthApp" USING btree (dynamic)
+index	OAuthApp	OAuthApp_organizationId_deletedAt_key	t	t	CREATE UNIQUE INDEX "OAuthApp_organizationId_deletedAt_key" ON public."OAuthApp" USING btree ("organizationId", "deletedAt")
+index	OAuthApp	OAuthApp_organizationId_idx	t	t	CREATE INDEX "OAuthApp_organizationId_idx" ON public."OAuthApp" USING btree ("organizationId")
+index	OAuthApp	OAuthApp_pkey	t	t	CREATE UNIQUE INDEX "OAuthApp_pkey" ON public."OAuthApp" USING btree (id)
+index	OAuthAuthorization	OAuthAuthorization_accessToken_idx	t	t	CREATE INDEX "OAuthAuthorization_accessToken_idx" ON public."OAuthAuthorization" USING btree ("accessToken")
+index	OAuthAuthorization	OAuthAuthorization_authorizationCode_idx	t	t	CREATE INDEX "OAuthAuthorization_authorizationCode_idx" ON public."OAuthAuthorization" USING btree ("authorizationCode")
+index	OAuthAuthorization	OAuthAuthorization_oauthAppId_idx	t	t	CREATE INDEX "OAuthAuthorization_oauthAppId_idx" ON public."OAuthAuthorization" USING btree ("oauthAppId")
+index	OAuthAuthorization	OAuthAuthorization_oauthAppId_userId_organizationId_key	t	t	CREATE UNIQUE INDEX "OAuthAuthorization_oauthAppId_userId_organizationId_key" ON public."OAuthAuthorization" USING btree ("oauthAppId", "userId", "organizationId")
+index	OAuthAuthorization	OAuthAuthorization_organizationId_idx	t	t	CREATE INDEX "OAuthAuthorization_organizationId_idx" ON public."OAuthAuthorization" USING btree ("organizationId")
+index	OAuthAuthorization	OAuthAuthorization_pkey	t	t	CREATE UNIQUE INDEX "OAuthAuthorization_pkey" ON public."OAuthAuthorization" USING btree (id)
+index	OAuthAuthorization	OAuthAuthorization_revokedAt_idx	t	t	CREATE INDEX "OAuthAuthorization_revokedAt_idx" ON public."OAuthAuthorization" USING btree ("revokedAt")
+index	OAuthAuthorization	OAuthAuthorization_userId_idx	t	t	CREATE INDEX "OAuthAuthorization_userId_idx" ON public."OAuthAuthorization" USING btree ("userId")
+index	OAuthSelfHostedAuthorization	OAuthSelfHostedAuthorization_accessToken_idx	t	t	CREATE INDEX "OAuthSelfHostedAuthorization_accessToken_idx" ON public."OAuthSelfHostedAuthorization" USING btree ("accessToken")
+index	OAuthSelfHostedAuthorization	OAuthSelfHostedAuthorization_authorizationCode_idx	t	t	CREATE INDEX "OAuthSelfHostedAuthorization_authorizationCode_idx" ON public."OAuthSelfHostedAuthorization" USING btree ("authorizationCode")
+index	OAuthSelfHostedAuthorization	OAuthSelfHostedAuthorization_oauthAppId_idx	t	t	CREATE INDEX "OAuthSelfHostedAuthorization_oauthAppId_idx" ON public."OAuthSelfHostedAuthorization" USING btree ("oauthAppId")
+index	OAuthSelfHostedAuthorization	OAuthSelfHostedAuthorization_pkey	t	t	CREATE UNIQUE INDEX "OAuthSelfHostedAuthorization_pkey" ON public."OAuthSelfHostedAuthorization" USING btree (id)
+index	OrderItems	OrderItems_integrationId_idx	t	t	CREATE INDEX "OrderItems_integrationId_idx" ON public."OrderItems" USING btree ("integrationId")
+index	OrderItems	OrderItems_orderId_idx	t	t	CREATE INDEX "OrderItems_orderId_idx" ON public."OrderItems" USING btree ("orderId")
+index	OrderItems	OrderItems_pkey	t	t	CREATE UNIQUE INDEX "OrderItems_pkey" ON public."OrderItems" USING btree (id)
+index	Orders	Orders_buyerId_idx	t	t	CREATE INDEX "Orders_buyerId_idx" ON public."Orders" USING btree ("buyerId")
+index	Orders	Orders_createdAt_idx	t	t	CREATE INDEX "Orders_createdAt_idx" ON public."Orders" USING btree ("createdAt")
+index	Orders	Orders_messageGroupId_idx	t	t	CREATE INDEX "Orders_messageGroupId_idx" ON public."Orders" USING btree ("messageGroupId")
+index	Orders	Orders_pkey	t	t	CREATE UNIQUE INDEX "Orders_pkey" ON public."Orders" USING btree (id)
+index	Orders	Orders_sellerId_idx	t	t	CREATE INDEX "Orders_sellerId_idx" ON public."Orders" USING btree ("sellerId")
+index	Orders	Orders_updatedAt_idx	t	t	CREATE INDEX "Orders_updatedAt_idx" ON public."Orders" USING btree ("updatedAt")
+index	Organization	Organization_apiKey_idx	t	t	CREATE INDEX "Organization_apiKey_idx" ON public."Organization" USING btree ("apiKey")
+index	Organization	Organization_deletedAt_idx	t	t	CREATE INDEX "Organization_deletedAt_idx" ON public."Organization" USING btree ("deletedAt")
+index	Organization	Organization_paymentId_idx	t	t	CREATE INDEX "Organization_paymentId_idx" ON public."Organization" USING btree ("paymentId")
+index	Organization	Organization_pkey	t	t	CREATE UNIQUE INDEX "Organization_pkey" ON public."Organization" USING btree (id)
+index	Organization	Organization_streakSince_idx	t	t	CREATE INDEX "Organization_streakSince_idx" ON public."Organization" USING btree ("streakSince")
+index	PayoutProblems	PayoutProblems_pkey	t	t	CREATE UNIQUE INDEX "PayoutProblems_pkey" ON public."PayoutProblems" USING btree (id)
+index	Plugs	Plugs_organizationId_idx	t	t	CREATE INDEX "Plugs_organizationId_idx" ON public."Plugs" USING btree ("organizationId")
+index	Plugs	Plugs_pkey	t	t	CREATE UNIQUE INDEX "Plugs_pkey" ON public."Plugs" USING btree (id)
+index	Plugs	Plugs_plugFunction_integrationId_key	t	t	CREATE UNIQUE INDEX "Plugs_plugFunction_integrationId_key" ON public."Plugs" USING btree ("plugFunction", "integrationId")
+index	PopularPosts	PopularPosts_pkey	t	t	CREATE UNIQUE INDEX "PopularPosts_pkey" ON public."PopularPosts" USING btree (id)
+index	Post	Post_batchId_idx	t	t	CREATE INDEX "Post_batchId_idx" ON public."Post" USING btree ("batchId")
+index	Post	Post_createdAt_idx	t	t	CREATE INDEX "Post_createdAt_idx" ON public."Post" USING btree ("createdAt")
+index	Post	Post_group_idx	t	t	CREATE INDEX "Post_group_idx" ON public."Post" USING btree ("group")
+index	Post	Post_integrationId_idx	t	t	CREATE INDEX "Post_integrationId_idx" ON public."Post" USING btree ("integrationId")
+index	Post	Post_intervalInDays_idx	t	t	CREATE INDEX "Post_intervalInDays_idx" ON public."Post" USING btree ("intervalInDays")
+index	Post	Post_lastMessageId_idx	t	t	CREATE INDEX "Post_lastMessageId_idx" ON public."Post" USING btree ("lastMessageId")
+index	Post	Post_organizationId_idx	t	t	CREATE INDEX "Post_organizationId_idx" ON public."Post" USING btree ("organizationId")
+index	Post	Post_organizationId_intervalInDays_idx	t	t	CREATE INDEX "Post_organizationId_intervalInDays_idx" ON public."Post" USING btree ("organizationId", "intervalInDays")
+index	Post	Post_organizationId_publishDate_state_deletedAt_idx	t	t	CREATE INDEX "Post_organizationId_publishDate_state_deletedAt_idx" ON public."Post" USING btree ("organizationId", "publishDate", state, "deletedAt")
+index	Post	Post_parentPostId_idx	t	t	CREATE INDEX "Post_parentPostId_idx" ON public."Post" USING btree ("parentPostId")
+index	Post	Post_pkey	t	t	CREATE UNIQUE INDEX "Post_pkey" ON public."Post" USING btree (id)
+index	Post	Post_publishDate_idx	t	t	CREATE INDEX "Post_publishDate_idx" ON public."Post" USING btree ("publishDate")
+index	Post	Post_publishDate_state_deletedAt_parentPostId_integrationId_idx	t	t	CREATE INDEX "Post_publishDate_state_deletedAt_parentPostId_integrationId_idx" ON public."Post" USING btree ("publishDate", state, "deletedAt", "parentPostId", "integrationId", "organizationId", "creationMethod")
+index	Post	Post_releaseId_idx	t	t	CREATE INDEX "Post_releaseId_idx" ON public."Post" USING btree ("releaseId")
+index	Post	Post_state_idx	t	t	CREATE INDEX "Post_state_idx" ON public."Post" USING btree (state)
+index	Post	Post_submittedForOrderId_idx	t	t	CREATE INDEX "Post_submittedForOrderId_idx" ON public."Post" USING btree ("submittedForOrderId")
+index	Sets	Sets_organizationId_idx	t	t	CREATE INDEX "Sets_organizationId_idx" ON public."Sets" USING btree ("organizationId")
+index	Sets	Sets_pkey	t	t	CREATE UNIQUE INDEX "Sets_pkey" ON public."Sets" USING btree (id)
+index	Signatures	Signatures_createdAt_idx	t	t	CREATE INDEX "Signatures_createdAt_idx" ON public."Signatures" USING btree ("createdAt")
+index	Signatures	Signatures_deletedAt_idx	t	t	CREATE INDEX "Signatures_deletedAt_idx" ON public."Signatures" USING btree ("deletedAt")
+index	Signatures	Signatures_organizationId_idx	t	t	CREATE INDEX "Signatures_organizationId_idx" ON public."Signatures" USING btree ("organizationId")
+index	Signatures	Signatures_pkey	t	t	CREATE UNIQUE INDEX "Signatures_pkey" ON public."Signatures" USING btree (id)
+index	SocialMediaAgency	SocialMediaAgency_deletedAt_idx	t	t	CREATE INDEX "SocialMediaAgency_deletedAt_idx" ON public."SocialMediaAgency" USING btree ("deletedAt")
+index	SocialMediaAgency	SocialMediaAgency_id_idx	t	t	CREATE INDEX "SocialMediaAgency_id_idx" ON public."SocialMediaAgency" USING btree (id)
+index	SocialMediaAgency	SocialMediaAgency_pkey	t	t	CREATE UNIQUE INDEX "SocialMediaAgency_pkey" ON public."SocialMediaAgency" USING btree (id)
+index	SocialMediaAgency	SocialMediaAgency_userId_idx	t	t	CREATE INDEX "SocialMediaAgency_userId_idx" ON public."SocialMediaAgency" USING btree ("userId")
+index	SocialMediaAgency	SocialMediaAgency_userId_key	t	t	CREATE UNIQUE INDEX "SocialMediaAgency_userId_key" ON public."SocialMediaAgency" USING btree ("userId")
+index	SocialMediaAgencyNiche	SocialMediaAgencyNiche_pkey	t	t	CREATE UNIQUE INDEX "SocialMediaAgencyNiche_pkey" ON public."SocialMediaAgencyNiche" USING btree ("agencyId", niche)
+index	Star	Star_login_date_key	t	t	CREATE UNIQUE INDEX "Star_login_date_key" ON public."Star" USING btree (login, date)
+index	Star	Star_pkey	t	t	CREATE UNIQUE INDEX "Star_pkey" ON public."Star" USING btree (id)
+index	Subscription	Subscription_deletedAt_idx	t	t	CREATE INDEX "Subscription_deletedAt_idx" ON public."Subscription" USING btree ("deletedAt")
+index	Subscription	Subscription_organizationId_idx	t	t	CREATE INDEX "Subscription_organizationId_idx" ON public."Subscription" USING btree ("organizationId")
+index	Subscription	Subscription_organizationId_key	t	t	CREATE UNIQUE INDEX "Subscription_organizationId_key" ON public."Subscription" USING btree ("organizationId")
+index	Subscription	Subscription_pkey	t	t	CREATE UNIQUE INDEX "Subscription_pkey" ON public."Subscription" USING btree (id)
+index	Tags	Tags_deletedAt_idx	t	t	CREATE INDEX "Tags_deletedAt_idx" ON public."Tags" USING btree ("deletedAt")
+index	Tags	Tags_orgId_idx	t	t	CREATE INDEX "Tags_orgId_idx" ON public."Tags" USING btree ("orgId")
+index	Tags	Tags_pkey	t	t	CREATE UNIQUE INDEX "Tags_pkey" ON public."Tags" USING btree (id)
+index	TagsPosts	TagsPosts_pkey	t	t	CREATE UNIQUE INDEX "TagsPosts_pkey" ON public."TagsPosts" USING btree ("postId", "tagId")
+index	TagsPosts	TagsPosts_postId_tagId_key	t	t	CREATE UNIQUE INDEX "TagsPosts_postId_tagId_key" ON public."TagsPosts" USING btree ("postId", "tagId")
+index	ThirdParty	ThirdParty_deletedAt_idx	t	t	CREATE INDEX "ThirdParty_deletedAt_idx" ON public."ThirdParty" USING btree ("deletedAt")
+index	ThirdParty	ThirdParty_organizationId_idx	t	t	CREATE INDEX "ThirdParty_organizationId_idx" ON public."ThirdParty" USING btree ("organizationId")
+index	ThirdParty	ThirdParty_organizationId_internalId_key	t	t	CREATE UNIQUE INDEX "ThirdParty_organizationId_internalId_key" ON public."ThirdParty" USING btree ("organizationId", "internalId")
+index	ThirdParty	ThirdParty_pkey	t	t	CREATE UNIQUE INDEX "ThirdParty_pkey" ON public."ThirdParty" USING btree (id)
+index	Trending	Trending_hash_idx	t	t	CREATE INDEX "Trending_hash_idx" ON public."Trending" USING btree (hash)
+index	Trending	Trending_language_key	t	t	CREATE UNIQUE INDEX "Trending_language_key" ON public."Trending" USING btree (language)
+index	Trending	Trending_pkey	t	t	CREATE UNIQUE INDEX "Trending_pkey" ON public."Trending" USING btree (id)
+index	TrendingLog	TrendingLog_pkey	t	t	CREATE UNIQUE INDEX "TrendingLog_pkey" ON public."TrendingLog" USING btree (id)
+index	UsedCodes	UsedCodes_code_idx	t	t	CREATE INDEX "UsedCodes_code_idx" ON public."UsedCodes" USING btree (code)
+index	UsedCodes	UsedCodes_pkey	t	t	CREATE UNIQUE INDEX "UsedCodes_pkey" ON public."UsedCodes" USING btree (id)
+index	User	User_account_idx	t	t	CREATE INDEX "User_account_idx" ON public."User" USING btree (account)
+index	User	User_deletedAt_idx	t	t	CREATE INDEX "User_deletedAt_idx" ON public."User" USING btree ("deletedAt")
+index	User	User_email_providerName_key	t	t	CREATE UNIQUE INDEX "User_email_providerName_key" ON public."User" USING btree (email, "providerName")
+index	User	User_inviteId_idx	t	t	CREATE INDEX "User_inviteId_idx" ON public."User" USING btree ("inviteId")
+index	User	User_lastOnline_idx	t	t	CREATE INDEX "User_lastOnline_idx" ON public."User" USING btree ("lastOnline")
+index	User	User_lastReadNotifications_idx	t	t	CREATE INDEX "User_lastReadNotifications_idx" ON public."User" USING btree ("lastReadNotifications")
+index	User	User_pictureId_idx	t	t	CREATE INDEX "User_pictureId_idx" ON public."User" USING btree ("pictureId")
+index	User	User_pkey	t	t	CREATE UNIQUE INDEX "User_pkey" ON public."User" USING btree (id)
+index	User	User_providerId_providerName_idx	t	t	CREATE INDEX "User_providerId_providerName_idx" ON public."User" USING btree ("providerId", "providerName")
+index	UserOrganization	UserOrganization_disabled_idx	t	t	CREATE INDEX "UserOrganization_disabled_idx" ON public."UserOrganization" USING btree (disabled)
+index	UserOrganization	UserOrganization_organizationId_idx	t	t	CREATE INDEX "UserOrganization_organizationId_idx" ON public."UserOrganization" USING btree ("organizationId")
+index	UserOrganization	UserOrganization_pkey	t	t	CREATE UNIQUE INDEX "UserOrganization_pkey" ON public."UserOrganization" USING btree (id)
+index	UserOrganization	UserOrganization_userId_organizationId_key	t	t	CREATE UNIQUE INDEX "UserOrganization_userId_organizationId_key" ON public."UserOrganization" USING btree ("userId", "organizationId")
+index	Webhooks	Webhooks_deletedAt_idx	t	t	CREATE INDEX "Webhooks_deletedAt_idx" ON public."Webhooks" USING btree ("deletedAt")
+index	Webhooks	Webhooks_organizationId_idx	t	t	CREATE INDEX "Webhooks_organizationId_idx" ON public."Webhooks" USING btree ("organizationId")
+index	Webhooks	Webhooks_pkey	t	t	CREATE UNIQUE INDEX "Webhooks_pkey" ON public."Webhooks" USING btree (id)
+index	mastra_agent_versions	mastra_agent_versions_pkey	t	t	CREATE UNIQUE INDEX mastra_agent_versions_pkey ON public.mastra_agent_versions USING btree (id)
+index	mastra_agents	mastra_agents_pkey	t	t	CREATE UNIQUE INDEX mastra_agents_pkey ON public.mastra_agents USING btree (id)
+index	mastra_ai_spans	mastra_ai_spans_entitytype_entityid_idx	t	t	CREATE INDEX mastra_ai_spans_entitytype_entityid_idx ON public.mastra_ai_spans USING btree ("entityType", "entityId")
+index	mastra_ai_spans	mastra_ai_spans_entitytype_entityname_idx	t	t	CREATE INDEX mastra_ai_spans_entitytype_entityname_idx ON public.mastra_ai_spans USING btree ("entityType", "entityName")
+index	mastra_ai_spans	mastra_ai_spans_metadata_gin_idx	t	t	CREATE INDEX mastra_ai_spans_metadata_gin_idx ON public.mastra_ai_spans USING gin (metadata)
+index	mastra_ai_spans	mastra_ai_spans_name_idx	t	t	CREATE INDEX mastra_ai_spans_name_idx ON public.mastra_ai_spans USING btree (name)
+index	mastra_ai_spans	mastra_ai_spans_orgid_userid_idx	t	t	CREATE INDEX mastra_ai_spans_orgid_userid_idx ON public.mastra_ai_spans USING btree ("organizationId", "userId")
+index	mastra_ai_spans	mastra_ai_spans_parentspanid_startedat_idx	t	t	CREATE INDEX mastra_ai_spans_parentspanid_startedat_idx ON public.mastra_ai_spans USING btree ("parentSpanId", "startedAt" DESC)
+index	mastra_ai_spans	mastra_ai_spans_spantype_startedat_idx	t	t	CREATE INDEX mastra_ai_spans_spantype_startedat_idx ON public.mastra_ai_spans USING btree ("spanType", "startedAt" DESC)
+index	mastra_ai_spans	mastra_ai_spans_tags_gin_idx	t	t	CREATE INDEX mastra_ai_spans_tags_gin_idx ON public.mastra_ai_spans USING gin (tags)
+index	mastra_ai_spans	mastra_ai_spans_traceid_startedat_idx	t	t	CREATE INDEX mastra_ai_spans_traceid_startedat_idx ON public.mastra_ai_spans USING btree ("traceId", "startedAt" DESC)
+index	mastra_ai_spans	public_mastra_ai_spans_name_idx	t	t	CREATE INDEX public_mastra_ai_spans_name_idx ON public.mastra_ai_spans USING btree (name)
+index	mastra_ai_spans	public_mastra_ai_spans_parentspanid_startedat_idx	t	t	CREATE INDEX public_mastra_ai_spans_parentspanid_startedat_idx ON public.mastra_ai_spans USING btree ("parentSpanId", "startedAt" DESC)
+index	mastra_ai_spans	public_mastra_ai_spans_spantype_startedat_idx	t	t	CREATE INDEX public_mastra_ai_spans_spantype_startedat_idx ON public.mastra_ai_spans USING btree ("spanType", "startedAt" DESC)
+index	mastra_ai_spans	public_mastra_ai_spans_traceid_spanid_pk	t	t	CREATE UNIQUE INDEX public_mastra_ai_spans_traceid_spanid_pk ON public.mastra_ai_spans USING btree ("traceId", "spanId")
+index	mastra_ai_spans	public_mastra_ai_spans_traceid_startedat_idx	t	t	CREATE INDEX public_mastra_ai_spans_traceid_startedat_idx ON public.mastra_ai_spans USING btree ("traceId", "startedAt" DESC)
+index	mastra_background_tasks	mastra_background_tasks_pkey	t	t	CREATE UNIQUE INDEX mastra_background_tasks_pkey ON public.mastra_background_tasks USING btree (id)
+index	mastra_background_tasks	mastra_bg_tasks_agent_status_idx	t	t	CREATE INDEX mastra_bg_tasks_agent_status_idx ON public.mastra_background_tasks USING btree (agent_id, status)
+index	mastra_background_tasks	mastra_bg_tasks_status_created_at_idx	t	t	CREATE INDEX mastra_bg_tasks_status_created_at_idx ON public.mastra_background_tasks USING btree (status, "createdAt")
+index	mastra_background_tasks	mastra_bg_tasks_thread_idx	t	t	CREATE INDEX mastra_bg_tasks_thread_idx ON public.mastra_background_tasks USING btree (thread_id, "createdAt")
+index	mastra_background_tasks	mastra_bg_tasks_tool_call_idx	t	t	CREATE INDEX mastra_bg_tasks_tool_call_idx ON public.mastra_background_tasks USING btree (tool_call_id)
+index	mastra_channel_config	mastra_channel_config_pkey	t	t	CREATE UNIQUE INDEX mastra_channel_config_pkey ON public.mastra_channel_config USING btree (platform)
+index	mastra_channel_installations	idx_channel_installations_platform_agent	t	t	CREATE INDEX idx_channel_installations_platform_agent ON public.mastra_channel_installations USING btree (platform, "agentId")
+index	mastra_channel_installations	idx_channel_installations_webhook	t	t	CREATE UNIQUE INDEX idx_channel_installations_webhook ON public.mastra_channel_installations USING btree ("webhookId")
+index	mastra_channel_installations	mastra_channel_installations_pkey	t	t	CREATE UNIQUE INDEX mastra_channel_installations_pkey ON public.mastra_channel_installations USING btree (id)
+index	mastra_dataset_items	idx_dataset_items_dataset_validto	t	t	CREATE INDEX idx_dataset_items_dataset_validto ON public.mastra_dataset_items USING btree ("datasetId", "validTo")
+index	mastra_dataset_items	idx_dataset_items_dataset_validto_deleted	t	t	CREATE INDEX idx_dataset_items_dataset_validto_deleted ON public.mastra_dataset_items USING btree ("datasetId", "validTo", "isDeleted")
+index	mastra_dataset_items	idx_dataset_items_dataset_version	t	t	CREATE INDEX idx_dataset_items_dataset_version ON public.mastra_dataset_items USING btree ("datasetId", "datasetVersion")
+index	mastra_dataset_items	idx_dataset_items_external_id_history	t	t	CREATE INDEX idx_dataset_items_external_id_history ON public.mastra_dataset_items USING btree ("datasetId", "externalId", "datasetVersion")
+index	mastra_dataset_items	idx_dataset_items_org_project	t	t	CREATE INDEX idx_dataset_items_org_project ON public.mastra_dataset_items USING btree ("organizationId", "projectId")
+index	mastra_dataset_items	mastra_dataset_items_pkey	t	t	CREATE UNIQUE INDEX mastra_dataset_items_pkey ON public.mastra_dataset_items USING btree (id, "datasetVersion")
+index	mastra_dataset_versions	idx_dataset_versions_dataset_version	t	t	CREATE INDEX idx_dataset_versions_dataset_version ON public.mastra_dataset_versions USING btree ("datasetId", version)
+index	mastra_dataset_versions	idx_dataset_versions_dataset_version_unique	t	t	CREATE UNIQUE INDEX idx_dataset_versions_dataset_version_unique ON public.mastra_dataset_versions USING btree ("datasetId", version)
+index	mastra_dataset_versions	mastra_dataset_versions_pkey	t	t	CREATE UNIQUE INDEX mastra_dataset_versions_pkey ON public.mastra_dataset_versions USING btree (id)
+index	mastra_datasets	idx_datasets_candidate	t	t	CREATE INDEX idx_datasets_candidate ON public.mastra_datasets USING btree ("candidateKey", "candidateId")
+index	mastra_datasets	idx_datasets_org_project	t	t	CREATE INDEX idx_datasets_org_project ON public.mastra_datasets USING btree ("organizationId", "projectId")
+index	mastra_datasets	mastra_datasets_pkey	t	t	CREATE UNIQUE INDEX mastra_datasets_pkey ON public.mastra_datasets USING btree (id)
+index	mastra_evals	public_mastra_evals_agent_name_created_at_idx	t	t	CREATE INDEX public_mastra_evals_agent_name_created_at_idx ON public.mastra_evals USING btree (agent_name, created_at DESC)
+index	mastra_experiment_results	idx_experiment_results_exp_item_attempt	t	t	CREATE UNIQUE INDEX idx_experiment_results_exp_item_attempt ON public.mastra_experiment_results USING btree ("experimentId", "itemId", attempt)
+index	mastra_experiment_results	idx_experiment_results_experimentid	t	t	CREATE INDEX idx_experiment_results_experimentid ON public.mastra_experiment_results USING btree ("experimentId")
+index	mastra_experiment_results	idx_experiment_results_org_project	t	t	CREATE INDEX idx_experiment_results_org_project ON public.mastra_experiment_results USING btree ("organizationId", "projectId")
+index	mastra_experiment_results	idx_experiment_results_tags_gin	t	t	CREATE INDEX idx_experiment_results_tags_gin ON public.mastra_experiment_results USING gin (tags)
+index	mastra_experiment_results	mastra_experiment_results_pkey	t	t	CREATE UNIQUE INDEX mastra_experiment_results_pkey ON public.mastra_experiment_results USING btree (id)
+index	mastra_experiments	idx_experiments_datasetid	t	t	CREATE INDEX idx_experiments_datasetid ON public.mastra_experiments USING btree ("datasetId")
+index	mastra_experiments	idx_experiments_grouping	t	t	CREATE INDEX idx_experiments_grouping ON public.mastra_experiments USING btree ("experimentSetId", "comparisonId", "variantId", "trialIndex")
+index	mastra_experiments	idx_experiments_org_project	t	t	CREATE INDEX idx_experiments_org_project ON public.mastra_experiments USING btree ("organizationId", "projectId")
+index	mastra_experiments	mastra_experiments_pkey	t	t	CREATE UNIQUE INDEX mastra_experiments_pkey ON public.mastra_experiments USING btree (id)
+index	mastra_favorites	idx_favorites_entity	t	t	CREATE INDEX idx_favorites_entity ON public.mastra_favorites USING btree ("entityType", "entityId")
+index	mastra_favorites	mastra_favorites_pkey	t	t	CREATE UNIQUE INDEX mastra_favorites_pkey ON public.mastra_favorites USING btree ("userId", "entityType", "entityId")
+index	mastra_knowledge_activity	idx_knowledge_activity_latest	t	t	CREATE INDEX idx_knowledge_activity_latest ON public.mastra_knowledge_activity USING btree (id DESC)
+index	mastra_knowledge_activity	mastra_knowledge_activity_pkey	t	t	CREATE UNIQUE INDEX mastra_knowledge_activity_pkey ON public.mastra_knowledge_activity USING btree (id)
+index	mastra_knowledge_cursors	mastra_knowledge_cursors_pkey	t	t	CREATE UNIQUE INDEX mastra_knowledge_cursors_pkey ON public.mastra_knowledge_cursors USING btree ("sourceThreadId", agent)
+index	mastra_knowledge_mentions	idx_knowledge_mentions_record	t	t	CREATE INDEX idx_knowledge_mentions_record ON public.mastra_knowledge_mentions USING btree ("recordId", "sourceType", "sourceId")
+index	mastra_knowledge_mentions	mastra_knowledge_mentions_pkey	t	t	CREATE UNIQUE INDEX mastra_knowledge_mentions_pkey ON public.mastra_knowledge_mentions USING btree ("sourceType", "sourceId", "recordId")
+index	mastra_knowledge_nodes	idx_knowledge_nodes_identity	t	t	CREATE UNIQUE INDEX idx_knowledge_nodes_identity ON public.mastra_knowledge_nodes USING btree (type, "scopeKey", "canonicalName")
+index	mastra_knowledge_nodes	idx_knowledge_nodes_scope	t	t	CREATE INDEX idx_knowledge_nodes_scope ON public.mastra_knowledge_nodes USING btree ("scopeKey", type)
+index	mastra_knowledge_nodes	mastra_knowledge_nodes_pkey	t	t	CREATE UNIQUE INDEX mastra_knowledge_nodes_pkey ON public.mastra_knowledge_nodes USING btree (id)
+index	mastra_knowledge_records	idx_knowledge_records_node_latest	t	t	CREATE INDEX idx_knowledge_records_node_latest ON public.mastra_knowledge_records USING btree (node, id DESC)
+index	mastra_knowledge_records	idx_knowledge_records_thread_latest	t	t	CREATE INDEX idx_knowledge_records_thread_latest ON public.mastra_knowledge_records USING btree ("sourceThreadId", id DESC)
+index	mastra_knowledge_records	mastra_knowledge_records_pkey	t	t	CREATE UNIQUE INDEX mastra_knowledge_records_pkey ON public.mastra_knowledge_records USING btree (id)
+index	mastra_knowledge_semantic_outbox	idx_knowledge_outbox_claim	t	t	CREATE INDEX idx_knowledge_outbox_claim ON public.mastra_knowledge_semantic_outbox USING btree (status, "availableAt", "createdAt")
+index	mastra_knowledge_semantic_outbox	idx_knowledge_outbox_idempotency	t	t	CREATE UNIQUE INDEX idx_knowledge_outbox_idempotency ON public.mastra_knowledge_semantic_outbox USING btree ("idempotencyKey")
+index	mastra_knowledge_semantic_outbox	mastra_knowledge_semantic_outbox_pkey	t	t	CREATE UNIQUE INDEX mastra_knowledge_semantic_outbox_pkey ON public.mastra_knowledge_semantic_outbox USING btree (id)
+index	mastra_mcp_client_versions	idx_mcp_client_versions_client_version	t	t	CREATE UNIQUE INDEX idx_mcp_client_versions_client_version ON public.mastra_mcp_client_versions USING btree ("mcpClientId", "versionNumber")
+index	mastra_mcp_client_versions	mastra_mcp_client_versions_pkey	t	t	CREATE UNIQUE INDEX mastra_mcp_client_versions_pkey ON public.mastra_mcp_client_versions USING btree (id)
+index	mastra_mcp_clients	mastra_mcp_clients_pkey	t	t	CREATE UNIQUE INDEX mastra_mcp_clients_pkey ON public.mastra_mcp_clients USING btree (id)
+index	mastra_mcp_server_versions	idx_mcp_server_versions_server_version	t	t	CREATE UNIQUE INDEX idx_mcp_server_versions_server_version ON public.mastra_mcp_server_versions USING btree ("mcpServerId", "versionNumber")
+index	mastra_mcp_server_versions	mastra_mcp_server_versions_pkey	t	t	CREATE UNIQUE INDEX mastra_mcp_server_versions_pkey ON public.mastra_mcp_server_versions USING btree (id)
+index	mastra_mcp_servers	mastra_mcp_servers_pkey	t	t	CREATE UNIQUE INDEX mastra_mcp_servers_pkey ON public.mastra_mcp_servers USING btree (id)
+index	mastra_messages	mastra_messages_pkey	t	t	CREATE UNIQUE INDEX mastra_messages_pkey ON public.mastra_messages USING btree (id)
+index	mastra_messages	mastra_messages_thread_id_createdat_idx	t	t	CREATE INDEX mastra_messages_thread_id_createdat_idx ON public.mastra_messages USING btree (thread_id, "createdAt" DESC)
+index	mastra_messages	public_mastra_messages_thread_id_createdat_idx	t	t	CREATE INDEX public_mastra_messages_thread_id_createdat_idx ON public.mastra_messages USING btree (thread_id, "createdAt" DESC)
+index	mastra_notifications	idx_notifications_coalescing	t	t	CREATE INDEX idx_notifications_coalescing ON public.mastra_notifications USING btree ("threadId", source, kind, status, "agentId", "resourceId", "dedupeKey", "coalesceKey")
+index	mastra_notifications	idx_notifications_due	t	t	CREATE INDEX idx_notifications_due ON public.mastra_notifications USING btree (status, "deliverAt", "summaryAt")
+index	mastra_notifications	idx_notifications_thread_status_updated	t	t	CREATE INDEX idx_notifications_thread_status_updated ON public.mastra_notifications USING btree ("threadId", status, "updatedAt")
+index	mastra_observational_memory	idx_om_lookup_key	t	t	CREATE INDEX idx_om_lookup_key ON public.mastra_observational_memory USING btree ("lookupKey")
+index	mastra_observational_memory	mastra_observational_memory_pkey	t	t	CREATE UNIQUE INDEX mastra_observational_memory_pkey ON public.mastra_observational_memory USING btree (id)
+index	mastra_prompt_block_versions	idx_prompt_block_versions_block_version	t	t	CREATE UNIQUE INDEX idx_prompt_block_versions_block_version ON public.mastra_prompt_block_versions USING btree ("blockId", "versionNumber")
+index	mastra_prompt_block_versions	mastra_prompt_block_versions_pkey	t	t	CREATE UNIQUE INDEX mastra_prompt_block_versions_pkey ON public.mastra_prompt_block_versions USING btree (id)
+index	mastra_prompt_blocks	mastra_prompt_blocks_pkey	t	t	CREATE UNIQUE INDEX mastra_prompt_blocks_pkey ON public.mastra_prompt_blocks USING btree (id)
+index	mastra_resources	mastra_resources_pkey	t	t	CREATE UNIQUE INDEX mastra_resources_pkey ON public.mastra_resources USING btree (id)
+index	mastra_schedule_triggers	idx_mastra_schedule_triggers_schedule_fire	t	t	CREATE INDEX idx_mastra_schedule_triggers_schedule_fire ON public.mastra_schedule_triggers USING btree (schedule_id, actual_fire_at DESC)
+index	mastra_schedule_triggers	mastra_schedule_triggers_pkey	t	t	CREATE UNIQUE INDEX mastra_schedule_triggers_pkey ON public.mastra_schedule_triggers USING btree (id)
+index	mastra_schedules	idx_mastra_schedules_status_next_fire	t	t	CREATE INDEX idx_mastra_schedules_status_next_fire ON public.mastra_schedules USING btree (status, next_fire_at)
+index	mastra_schedules	mastra_schedules_pkey	t	t	CREATE UNIQUE INDEX mastra_schedules_pkey ON public.mastra_schedules USING btree (id)
+index	mastra_scorer_definition_versions	idx_scorer_definition_versions_def_version	t	t	CREATE UNIQUE INDEX idx_scorer_definition_versions_def_version ON public.mastra_scorer_definition_versions USING btree ("scorerDefinitionId", "versionNumber")
+index	mastra_scorer_definition_versions	mastra_scorer_definition_versions_pkey	t	t	CREATE UNIQUE INDEX mastra_scorer_definition_versions_pkey ON public.mastra_scorer_definition_versions USING btree (id)
+index	mastra_scorer_definitions	mastra_scorer_definitions_pkey	t	t	CREATE UNIQUE INDEX mastra_scorer_definitions_pkey ON public.mastra_scorer_definitions USING btree (id)
+index	mastra_scorers	mastra_scorers_pkey	t	t	CREATE UNIQUE INDEX mastra_scorers_pkey ON public.mastra_scorers USING btree (id)
+index	mastra_scorers	mastra_scores_trace_id_span_id_created_at_idx	t	t	CREATE INDEX mastra_scores_trace_id_span_id_created_at_idx ON public.mastra_scorers USING btree ("traceId", "spanId", "createdAt" DESC)
+index	mastra_scorers	public_mastra_scores_trace_id_span_id_created_at_idx	t	t	CREATE INDEX public_mastra_scores_trace_id_span_id_created_at_idx ON public.mastra_scorers USING btree ("traceId", "spanId", "createdAt" DESC)
+index	mastra_skill_blobs	mastra_skill_blobs_pkey	t	t	CREATE UNIQUE INDEX mastra_skill_blobs_pkey ON public.mastra_skill_blobs USING btree (hash)
+index	mastra_skill_versions	idx_skill_versions_skill_version	t	t	CREATE UNIQUE INDEX idx_skill_versions_skill_version ON public.mastra_skill_versions USING btree ("skillId", "versionNumber")
+index	mastra_skill_versions	mastra_skill_versions_pkey	t	t	CREATE UNIQUE INDEX mastra_skill_versions_pkey ON public.mastra_skill_versions USING btree (id)
+index	mastra_skills	mastra_skills_pkey	t	t	CREATE UNIQUE INDEX mastra_skills_pkey ON public.mastra_skills USING btree (id)
+index	mastra_thread_state	mastra_thread_state_pkey	t	t	CREATE UNIQUE INDEX mastra_thread_state_pkey ON public.mastra_thread_state USING btree ("threadId", type)
+index	mastra_threads	mastra_threads_pkey	t	t	CREATE UNIQUE INDEX mastra_threads_pkey ON public.mastra_threads USING btree (id)
+index	mastra_threads	mastra_threads_resourceid_createdat_idx	t	t	CREATE INDEX mastra_threads_resourceid_createdat_idx ON public.mastra_threads USING btree ("resourceId", "createdAt" DESC)
+index	mastra_threads	public_mastra_threads_resourceid_createdat_idx	t	t	CREATE INDEX public_mastra_threads_resourceid_createdat_idx ON public.mastra_threads USING btree ("resourceId", "createdAt" DESC)
+index	mastra_tool_provider_connections	idx_tool_provider_connections_author	t	t	CREATE INDEX idx_tool_provider_connections_author ON public.mastra_tool_provider_connections USING btree ("authorId", "providerId", toolkit)
+index	mastra_tool_provider_connections	mastra_tool_provider_connections_pkey	t	t	CREATE UNIQUE INDEX mastra_tool_provider_connections_pkey ON public.mastra_tool_provider_connections USING btree ("authorId", "providerId", "connectionId")
+index	mastra_traces	mastra_traces_pkey	t	t	CREATE UNIQUE INDEX mastra_traces_pkey ON public.mastra_traces USING btree (id)
+index	mastra_traces	public_mastra_traces_name_starttime_idx	t	t	CREATE INDEX public_mastra_traces_name_starttime_idx ON public.mastra_traces USING btree (name, "startTime" DESC)
+index	mastra_workflow_definitions	idx_workflow_definitions_status	t	t	CREATE INDEX idx_workflow_definitions_status ON public.mastra_workflow_definitions USING btree (status)
+index	mastra_workflow_definitions	mastra_workflow_definitions_pkey	t	t	CREATE UNIQUE INDEX mastra_workflow_definitions_pkey ON public.mastra_workflow_definitions USING btree (id)
+index	mastra_workflow_snapshot	mastra_workflow_snapshot_name_createdat_idx	t	t	CREATE INDEX mastra_workflow_snapshot_name_createdat_idx ON public.mastra_workflow_snapshot USING btree (workflow_name, "createdAt" DESC)
+index	mastra_workflow_snapshot	public_mastra_workflow_snapshot_workflow_name_run_id_key	t	t	CREATE UNIQUE INDEX public_mastra_workflow_snapshot_workflow_name_run_id_key ON public.mastra_workflow_snapshot USING btree (workflow_name, run_id)
+index	mastra_workspace_versions	idx_workspace_versions_workspace_version	t	t	CREATE UNIQUE INDEX idx_workspace_versions_workspace_version ON public.mastra_workspace_versions USING btree ("workspaceId", "versionNumber")
+index	mastra_workspace_versions	mastra_workspace_versions_pkey	t	t	CREATE UNIQUE INDEX mastra_workspace_versions_pkey ON public.mastra_workspace_versions USING btree (id)
+index	mastra_workspaces	mastra_workspaces_pkey	t	t	CREATE UNIQUE INDEX mastra_workspaces_pkey ON public.mastra_workspaces USING btree (id)
+constraint	"AcceptedOrganizationInvite"	AcceptedOrganizationInvite_pkey	p	t	PRIMARY KEY ("userId", "inviteId")
+constraint	"AcceptedOrganizationInvite"	AcceptedOrganizationInvite_userId_fkey	f	t	FOREIGN KEY ("userId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE CASCADE
+constraint	"Announcement"	Announcement_pkey	p	t	PRIMARY KEY (id)
+constraint	"AutoPost"	AutoPost_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"AutoPost"	AutoPost_pkey	p	t	PRIMARY KEY (id)
+constraint	"Automation"	Automation_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Automation"	Automation_pkey	p	t	PRIMARY KEY (id)
+constraint	"AutomationOptOut"	AutomationOptOut_pkey	p	t	PRIMARY KEY (id)
+constraint	"AutomationRun"	AutomationRun_automationId_fkey	f	t	FOREIGN KEY ("automationId") REFERENCES "Automation"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"AutomationRun"	AutomationRun_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"AutomationRun"	AutomationRun_pkey	p	t	PRIMARY KEY (id)
+constraint	"BrowserPostOccurrence"	BrowserPostOccurrence_pkey	p	t	PRIMARY KEY ("workflowId")
+constraint	"BrowserPostOccurrence"	BrowserPostOccurrence_postId_fkey	f	t	FOREIGN KEY ("postId") REFERENCES "Post"(id) ON UPDATE CASCADE ON DELETE CASCADE
+constraint	"BrowserProfileBinding"	BrowserProfileBinding_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "BrowserPublishingMerchant"("organizationId") ON UPDATE CASCADE ON DELETE CASCADE
+constraint	"BrowserProfileBinding"	BrowserProfileBinding_pkey	p	t	PRIMARY KEY (id)
+constraint	"BrowserPublicationDelivery"	BrowserPublicationDelivery_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE CASCADE
+constraint	"BrowserPublicationDelivery"	BrowserPublicationDelivery_pkey	p	t	PRIMARY KEY ("workflowId")
+constraint	"BrowserPublishingMerchant"	BrowserPublishingMerchant_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE CASCADE
+constraint	"BrowserPublishingMerchant"	BrowserPublishingMerchant_pkey	p	t	PRIMARY KEY ("organizationId")
+constraint	"Clipping"	Clipping_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Clipping"	Clipping_pkey	p	t	PRIMARY KEY (id)
+constraint	"ClippingClip"	ClippingClip_clippingId_fkey	f	t	FOREIGN KEY ("clippingId") REFERENCES "Clipping"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"ClippingClip"	ClippingClip_pkey	p	t	PRIMARY KEY (id)
+constraint	"Comments"	Comments_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Comments"	Comments_parentId_fkey	f	t	FOREIGN KEY ("parentId") REFERENCES "Comments"(id) ON UPDATE CASCADE ON DELETE SET NULL
+constraint	"Comments"	Comments_pkey	p	t	PRIMARY KEY (id)
+constraint	"Comments"	Comments_postId_fkey	f	t	FOREIGN KEY ("postId") REFERENCES "Post"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Comments"	Comments_userId_fkey	f	t	FOREIGN KEY ("userId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE SET NULL
+constraint	"Credits"	Credits_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Credits"	Credits_pkey	p	t	PRIMARY KEY (id)
+constraint	"Customer"	Customer_orgId_fkey	f	t	FOREIGN KEY ("orgId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Customer"	Customer_pkey	p	t	PRIMARY KEY (id)
+constraint	"Errors"	Errors_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Errors"	Errors_pkey	p	t	PRIMARY KEY (id)
+constraint	"Errors"	Errors_postId_fkey	f	t	FOREIGN KEY ("postId") REFERENCES "Post"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"ExisingPlugData"	ExisingPlugData_integrationId_fkey	f	t	FOREIGN KEY ("integrationId") REFERENCES "Integration"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"ExisingPlugData"	ExisingPlugData_pkey	p	t	PRIMARY KEY (id)
+constraint	"FirstPaymentConversion"	FirstPaymentConversion_pkey	p	t	PRIMARY KEY ("subscriptionId", destination)
+constraint	"GitHub"	GitHub_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"GitHub"	GitHub_pkey	p	t	PRIMARY KEY (id)
+constraint	"Integration"	Integration_browserBindingId_organizationId_fkey	f	t	FOREIGN KEY ("browserBindingId", "organizationId") REFERENCES "BrowserProfileBinding"(id, "organizationId") ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Integration"	Integration_customerId_fkey	f	t	FOREIGN KEY ("customerId") REFERENCES "Customer"(id) ON UPDATE CASCADE ON DELETE SET NULL
+constraint	"Integration"	Integration_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Integration"	Integration_pkey	p	t	PRIMARY KEY (id)
+constraint	"IntegrationsWebhooks"	IntegrationsWebhooks_integrationId_fkey	f	t	FOREIGN KEY ("integrationId") REFERENCES "Integration"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"IntegrationsWebhooks"	IntegrationsWebhooks_pkey	p	t	PRIMARY KEY ("integrationId", "webhookId")
+constraint	"IntegrationsWebhooks"	IntegrationsWebhooks_webhookId_fkey	f	t	FOREIGN KEY ("webhookId") REFERENCES "Webhooks"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"ItemUser"	ItemUser_pkey	p	t	PRIMARY KEY (id)
+constraint	"ItemUser"	ItemUser_userId_fkey	f	t	FOREIGN KEY ("userId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Media"	Media_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Media"	Media_pkey	p	t	PRIMARY KEY (id)
+constraint	"Mentions"	Mentions_pkey	p	t	PRIMARY KEY (name, username, platform, image)
+constraint	"Messages"	Messages_groupId_fkey	f	t	FOREIGN KEY ("groupId") REFERENCES "MessagesGroup"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Messages"	Messages_pkey	p	t	PRIMARY KEY (id)
+constraint	"MessagesGroup"	MessagesGroup_buyerId_fkey	f	t	FOREIGN KEY ("buyerId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"MessagesGroup"	MessagesGroup_buyerOrganizationId_fkey	f	t	FOREIGN KEY ("buyerOrganizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"MessagesGroup"	MessagesGroup_pkey	p	t	PRIMARY KEY (id)
+constraint	"MessagesGroup"	MessagesGroup_sellerId_fkey	f	t	FOREIGN KEY ("sellerId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Notifications"	Notifications_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Notifications"	Notifications_pkey	p	t	PRIMARY KEY (id)
+constraint	"OAuthApp"	OAuthApp_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE SET NULL
+constraint	"OAuthApp"	OAuthApp_pictureId_fkey	f	t	FOREIGN KEY ("pictureId") REFERENCES "Media"(id) ON UPDATE CASCADE ON DELETE SET NULL
+constraint	"OAuthApp"	OAuthApp_pkey	p	t	PRIMARY KEY (id)
+constraint	"OAuthAuthorization"	OAuthAuthorization_oauthAppId_fkey	f	t	FOREIGN KEY ("oauthAppId") REFERENCES "OAuthApp"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"OAuthAuthorization"	OAuthAuthorization_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"OAuthAuthorization"	OAuthAuthorization_pkey	p	t	PRIMARY KEY (id)
+constraint	"OAuthAuthorization"	OAuthAuthorization_userId_fkey	f	t	FOREIGN KEY ("userId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"OAuthSelfHostedAuthorization"	OAuthSelfHostedAuthorization_oauthAppId_fkey	f	t	FOREIGN KEY ("oauthAppId") REFERENCES "OAuthApp"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"OAuthSelfHostedAuthorization"	OAuthSelfHostedAuthorization_pkey	p	t	PRIMARY KEY (id)
+constraint	"OrderItems"	OrderItems_integrationId_fkey	f	t	FOREIGN KEY ("integrationId") REFERENCES "Integration"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"OrderItems"	OrderItems_orderId_fkey	f	t	FOREIGN KEY ("orderId") REFERENCES "Orders"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"OrderItems"	OrderItems_pkey	p	t	PRIMARY KEY (id)
+constraint	"Orders"	Orders_buyerId_fkey	f	t	FOREIGN KEY ("buyerId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Orders"	Orders_messageGroupId_fkey	f	t	FOREIGN KEY ("messageGroupId") REFERENCES "MessagesGroup"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Orders"	Orders_pkey	p	t	PRIMARY KEY (id)
+constraint	"Orders"	Orders_sellerId_fkey	f	t	FOREIGN KEY ("sellerId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Organization"	Organization_pkey	p	t	PRIMARY KEY (id)
+constraint	"PayoutProblems"	PayoutProblems_orderId_fkey	f	t	FOREIGN KEY ("orderId") REFERENCES "Orders"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"PayoutProblems"	PayoutProblems_pkey	p	t	PRIMARY KEY (id)
+constraint	"PayoutProblems"	PayoutProblems_postId_fkey	f	t	FOREIGN KEY ("postId") REFERENCES "Post"(id) ON UPDATE CASCADE ON DELETE SET NULL
+constraint	"PayoutProblems"	PayoutProblems_userId_fkey	f	t	FOREIGN KEY ("userId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Plugs"	Plugs_integrationId_fkey	f	t	FOREIGN KEY ("integrationId") REFERENCES "Integration"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Plugs"	Plugs_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Plugs"	Plugs_pkey	p	t	PRIMARY KEY (id)
+constraint	"PopularPosts"	PopularPosts_pkey	p	t	PRIMARY KEY (id)
+constraint	"Post"	Post_integrationId_fkey	f	t	FOREIGN KEY ("integrationId") REFERENCES "Integration"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Post"	Post_lastMessageId_fkey	f	t	FOREIGN KEY ("lastMessageId") REFERENCES "Messages"(id) ON UPDATE CASCADE ON DELETE SET NULL
+constraint	"Post"	Post_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Post"	Post_parentPostId_fkey	f	t	FOREIGN KEY ("parentPostId") REFERENCES "Post"(id) ON UPDATE CASCADE ON DELETE SET NULL
+constraint	"Post"	Post_pkey	p	t	PRIMARY KEY (id)
+constraint	"Post"	Post_submittedForOrderId_fkey	f	t	FOREIGN KEY ("submittedForOrderId") REFERENCES "Orders"(id) ON UPDATE CASCADE ON DELETE SET NULL
+constraint	"Post"	Post_submittedForOrganizationId_fkey	f	t	FOREIGN KEY ("submittedForOrganizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE SET NULL
+constraint	"Sets"	Sets_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Sets"	Sets_pkey	p	t	PRIMARY KEY (id)
+constraint	"Signatures"	Signatures_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Signatures"	Signatures_pkey	p	t	PRIMARY KEY (id)
+constraint	"SocialMediaAgency"	SocialMediaAgency_logoId_fkey	f	t	FOREIGN KEY ("logoId") REFERENCES "Media"(id) ON UPDATE CASCADE ON DELETE SET NULL
+constraint	"SocialMediaAgency"	SocialMediaAgency_pkey	p	t	PRIMARY KEY (id)
+constraint	"SocialMediaAgency"	SocialMediaAgency_userId_fkey	f	t	FOREIGN KEY ("userId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"SocialMediaAgencyNiche"	SocialMediaAgencyNiche_agencyId_fkey	f	t	FOREIGN KEY ("agencyId") REFERENCES "SocialMediaAgency"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"SocialMediaAgencyNiche"	SocialMediaAgencyNiche_pkey	p	t	PRIMARY KEY ("agencyId", niche)
+constraint	"Star"	Star_pkey	p	t	PRIMARY KEY (id)
+constraint	"Subscription"	Subscription_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Subscription"	Subscription_pkey	p	t	PRIMARY KEY (id)
+constraint	"Tags"	Tags_orgId_fkey	f	t	FOREIGN KEY ("orgId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Tags"	Tags_pkey	p	t	PRIMARY KEY (id)
+constraint	"TagsPosts"	TagsPosts_pkey	p	t	PRIMARY KEY ("postId", "tagId")
+constraint	"TagsPosts"	TagsPosts_postId_fkey	f	t	FOREIGN KEY ("postId") REFERENCES "Post"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"TagsPosts"	TagsPosts_tagId_fkey	f	t	FOREIGN KEY ("tagId") REFERENCES "Tags"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"ThirdParty"	ThirdParty_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"ThirdParty"	ThirdParty_pkey	p	t	PRIMARY KEY (id)
+constraint	"Trending"	Trending_pkey	p	t	PRIMARY KEY (id)
+constraint	"TrendingLog"	TrendingLog_pkey	p	t	PRIMARY KEY (id)
+constraint	"UsedCodes"	UsedCodes_orgId_fkey	f	t	FOREIGN KEY ("orgId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"UsedCodes"	UsedCodes_pkey	p	t	PRIMARY KEY (id)
+constraint	"User"	User_pictureId_fkey	f	t	FOREIGN KEY ("pictureId") REFERENCES "Media"(id) ON UPDATE CASCADE ON DELETE SET NULL
+constraint	"User"	User_pkey	p	t	PRIMARY KEY (id)
+constraint	"UserOrganization"	UserOrganization_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"UserOrganization"	UserOrganization_pkey	p	t	PRIMARY KEY (id)
+constraint	"UserOrganization"	UserOrganization_userId_fkey	f	t	FOREIGN KEY ("userId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Webhooks"	Webhooks_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+constraint	"Webhooks"	Webhooks_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_agent_versions	mastra_agent_versions_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_agents	mastra_agents_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_ai_spans	public_mastra_ai_spans_traceid_spanid_pk	p	t	PRIMARY KEY ("traceId", "spanId")
+constraint	mastra_background_tasks	mastra_background_tasks_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_channel_config	mastra_channel_config_pkey	p	t	PRIMARY KEY (platform)
+constraint	mastra_channel_installations	mastra_channel_installations_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_dataset_items	mastra_dataset_items_pkey	p	t	PRIMARY KEY (id, "datasetVersion")
+constraint	mastra_dataset_versions	mastra_dataset_versions_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_datasets	mastra_datasets_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_experiment_results	mastra_experiment_results_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_experiments	mastra_experiments_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_favorites	mastra_favorites_pkey	p	t	PRIMARY KEY ("userId", "entityType", "entityId")
+constraint	mastra_knowledge_activity	mastra_knowledge_activity_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_knowledge_cursors	mastra_knowledge_cursors_pkey	p	t	PRIMARY KEY ("sourceThreadId", agent)
+constraint	mastra_knowledge_mentions	mastra_knowledge_mentions_pkey	p	t	PRIMARY KEY ("sourceType", "sourceId", "recordId")
+constraint	mastra_knowledge_nodes	mastra_knowledge_nodes_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_knowledge_records	mastra_knowledge_records_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_knowledge_semantic_outbox	mastra_knowledge_semantic_outbox_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_mcp_client_versions	mastra_mcp_client_versions_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_mcp_clients	mastra_mcp_clients_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_mcp_server_versions	mastra_mcp_server_versions_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_mcp_servers	mastra_mcp_servers_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_messages	mastra_messages_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_observational_memory	mastra_observational_memory_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_prompt_block_versions	mastra_prompt_block_versions_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_prompt_blocks	mastra_prompt_blocks_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_resources	mastra_resources_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_schedule_triggers	mastra_schedule_triggers_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_schedules	mastra_schedules_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_scorer_definition_versions	mastra_scorer_definition_versions_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_scorer_definitions	mastra_scorer_definitions_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_scorers	mastra_scorers_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_skill_blobs	mastra_skill_blobs_pkey	p	t	PRIMARY KEY (hash)
+constraint	mastra_skill_versions	mastra_skill_versions_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_skills	mastra_skills_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_thread_state	mastra_thread_state_pkey	p	t	PRIMARY KEY ("threadId", type)
+constraint	mastra_threads	mastra_threads_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_tool_provider_connections	mastra_tool_provider_connections_pkey	p	t	PRIMARY KEY ("authorId", "providerId", "connectionId")
+constraint	mastra_traces	mastra_traces_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_workflow_definitions	mastra_workflow_definitions_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_workspace_versions	mastra_workspace_versions_pkey	p	t	PRIMARY KEY (id)
+constraint	mastra_workspaces	mastra_workspaces_pkey	p	t	PRIMARY KEY (id)

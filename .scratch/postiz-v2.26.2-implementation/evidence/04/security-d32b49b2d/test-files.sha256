@@ -1,0 +1,6 @@
+001878cd514c7f43ca66b29905edf795ed775d770ec1663ed79f6947cd68e5c0  tests/security/browser.test.ts
+a192840d398703c632f54399df3d90e36a32d7586ee0631e5e03130c4743b08b  tests/security/channel-authorization.test.ts
+dea99b5efb0e0fe214f559f62d068c02bbbe6bcfcb616cc03d5eba565c53ff5b  tests/security/policies.test.ts
+8314db1a59c55dc3ee53aa63bb5ee9cf2f54176d9491104b35c56b9630a0f8d1  tests/fixtures/dashboard-harness.ts
+272d079256d209bece4aa014b459a8a0962c5aef33646f92781b2117c4665090  tests/security-psa-v2261-ui.test.tsx
+bb5e148cff981da959c27e1fa4658fbaf1fe9bb4bfed1f266db0859d7f9e75ae  tests/security-psa-v2261.test.ts

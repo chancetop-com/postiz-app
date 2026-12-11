@@ -1,6 +1,17 @@
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { ExecutionContext, Injectable } from '@nestjs/common';
 import { Request } from 'express';
+import { isIP } from 'node:net';
+
+function clientIp(req: Record<string, any>): string {
+  const ip = isIP(req.ip) ? req.ip : req.socket?.remoteAddress;
+  if (!ip || !isIP(ip)) return 'unknown';
+  // The same network address can reach Express through IPv4 or a mapped
+  // IPv6 socket. URL's IPv6 serializer also normalizes alternative spellings.
+  return new URL(
+    'http://[' + (isIP(ip) === 4 ? '::ffff:' : '') + ip.split('%')[0] + ']'
+  ).hostname;
+}
 
 const isPublicComment = (method: string, url: string) =>
   method === 'POST' && /^\/public\/posts\/[^/]+\/comments/.test(url);
@@ -25,10 +36,7 @@ export class ThrottlerBehindProxyGuard extends ThrottlerGuard {
     req: Record<string, any>
   ): Promise<string> {
     if (!req.org) {
-      const forwarded = String(req.headers?.['x-forwarded-for'] || '')
-        .split(',')[0]
-        .trim();
-      return 'ip_' + (forwarded || req.ip || 'unknown');
+      return 'ip_' + clientIp(req);
     }
 
     return (
@@ -44,7 +52,6 @@ export class ThrottlerRealIpGuard extends ThrottlerGuard {
   protected override async getTracker(
     req: Record<string, any>
   ): Promise<string> {
-    const forwarded = String(req.headers?.['x-forwarded-for'] || '');
-    return forwarded.split(',')[0].trim() || req.ip;
+    return clientIp(req);
   }
 }

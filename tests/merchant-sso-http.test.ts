@@ -283,7 +283,8 @@ describe('merchant SSO over HTTP', () => {
       headers: {
         Origin: 'http://localhost:4302',
         'Access-Control-Request-Method': 'GET',
-        'Access-Control-Request-Headers': 'auth,showorg,impersonate',
+        'Access-Control-Request-Headers':
+          'auth,showorg,impersonate,idempotency-key',
       },
     });
 
@@ -294,6 +295,9 @@ describe('merchant SSO over HTTP', () => {
     expect(preflight.headers.get('access-control-allow-headers')).toContain('auth');
     expect(preflight.headers.get('access-control-allow-headers')).toContain('showorg');
     expect(preflight.headers.get('access-control-allow-headers')).toContain('impersonate');
+    expect(
+      preflight.headers.get('access-control-allow-headers')?.toLowerCase()
+    ).toContain('idempotency-key');
 
     const exchange = await postSso('code-cors');
     expect(exchange.headers.get('access-control-expose-headers')).toContain('auth');

@@ -1,0 +1,22 @@
+[startup-sync] cwd=/private/tmp/postiz-v2262-20 command=pnpm run prisma-db-push
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"10.6.1"})
+
+> gitroom@1.0.0 prisma-db-push /private/tmp/postiz-v2262-20
+> prisma db push --schema ./libraries/nestjs-libraries/src/database/prisma/schema.prisma
+
+Prisma schema loaded from libraries/nestjs-libraries/src/database/prisma/schema.prisma
+Datasource "db": PostgreSQL database "upgrade20_fail", schema "public" at "127.0.0.1:55420"
+Error: ERROR: must be owner of table Credits
+   0: sql_schema_connector::apply_migration::migration_step
+           with step=AlterTable(AlterTable { table_ids: MigrationPair { previous: TableId(13), next: TableId(17) }, changes: [AddColumn { column_id: TableColumnId(151), has_virtual_default: false }, AddColumn { column_id: TableColumnId(152), has_virtual_default: false }] })
+             at schema-engine/connectors/sql-schema-connector/src/apply_migration.rs:21
+   1: sql_schema_connector::apply_migration::apply_migration
+             at schema-engine/connectors/sql-schema-connector/src/apply_migration.rs:10
+   2: schema_core::state::SchemaPush
+             at schema-engine/core/src/state.rs:503
+
+ ELIFECYCLE  Command failed with exit code 1.
+[startup-sync] schema sync FAILED with exit 1.
+[startup-sync] refusing to start: sh -c touch "$1"; exec node --experimental-require-module apps/backend/dist/apps/backend/src/main.js sh /var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/tmp.v7iW2O9VXi/started
+[startup-sync] the database keeps its rows and whatever the failed sync already changed.
+[startup-sync] inspect the error above before retrying; do not drop tables or data to force a start.

@@ -123,6 +123,7 @@ if [ -f "$BUILD_CACHE_HELPER" ]; then
     apps/extension/package.json
     apps/frontend/package.json
     apps/frontend/scripts/fetch-gtm.mjs
+    apps/frontend/scripts/fetch-pixels.mjs
     apps/orchestrator/package.json
     apps/sdk/package.json
     libraries/nestjs-libraries/src/database/prisma/schema.prisma

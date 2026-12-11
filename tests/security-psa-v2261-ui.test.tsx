@@ -57,7 +57,7 @@ describe('PSA-2026-5N2BTF: Public post preview HTML sanitization (/p/[id])', () 
             '<p data-editor-note="internal-secret">Hello <strong>world</strong></p>' +
             '<p><a href="https://example.com/docs" target="_blank" rel="noopener noreferrer">Docs</a></p>' +
             '<p><span data-mention-id="u-1" data-mention-label="@alice">@alice</span></p>' +
-            '<script>alert(1)</script>' +
+            '<script type="application/json">{}</script>' +
             '<img src="data:image/png;base64,AAAA" alt="bad" />',
           image: JSON.stringify([
             { name: 'photo.png', path: 'https://cdn.example.test/photo.png' },
@@ -131,7 +131,7 @@ describe('PSA-2026-W6DCQ0: Editor channel preview escaped text rendering', () =>
             {
               id: 'draft-1',
               content:
-                '<p>Book &lt;Title&gt; &amp; &lt;script&gt;alert(1)&lt;/script&gt; <span data-mention-id="m-1">@bob</span></p>',
+                '<p>Book &lt;Title&gt; &amp; &lt;script type="application/json"&gt;{}&lt;/script&gt; <span data-mention-id="m-1">@bob</span></p>',
               image: [],
             },
           ],
@@ -153,7 +153,7 @@ describe('PSA-2026-W6DCQ0: Editor channel preview escaped text rendering', () =>
     ['TiktokPreview', 'tiktok', TiktokPreview],
     ['YoutubePreview', 'youtube', YoutubePreview],
   ] as const)(
-    '%s renders encoded angle brackets and ampersands as literal text without script execution',
+    '%s renders encoded angle brackets and ampersands as literal text without creating script elements',
     (_label, identifier, Component) => {
       const { container } = render(
         <PreviewHarness identifier={identifier} Component={Component} />
@@ -161,7 +161,7 @@ describe('PSA-2026-W6DCQ0: Editor channel preview escaped text rendering', () =>
 
       expect(container.querySelectorAll('script')).toHaveLength(0);
       expect(container.textContent).toContain('Book <Title> &');
-      expect(container.textContent).toContain('<script>alert(1)</script>');
+      expect(container.textContent).toContain('<script type="application/json">{}</script>');
     }
   );
 });

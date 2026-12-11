@@ -73,3 +73,17 @@ describe('multipart upload through the shared fetch', () => {
     ).rejects.toThrow('upload rejected');
   });
 });
+
+it('lets the generator release its editor lock when a billing dialog handles the response', async () => {
+  const paywall = Response.json({ message: 'Trial limit' }, { status: 406 });
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(paywall));
+  const afterRequest = vi.fn().mockResolvedValue(false);
+  const request = customFetch({ baseUrl: 'http://api', afterRequest });
+  const response = await request(
+    '/media/generate-video',
+    { method: 'POST' },
+    { returnHandledResponse: true }
+  );
+  expect(afterRequest).toHaveBeenCalledOnce();
+  expect(response.status).toBe(406);
+});

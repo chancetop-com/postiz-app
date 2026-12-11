@@ -1,13 +1,17 @@
 // @vitest-environment jsdom
 import React, { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
-import { Register } from '@gitroom/frontend/components/auth/register';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { Register, RegisterAfter } from '@gitroom/frontend/components/auth/register';
 
 const query = vi.hoisted(() => ({ value: '' }));
+const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(query.value),
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push }),
+}));
+vi.mock('@gitroom/react/helpers/variable.context', () => ({
+  useVariables: () => ({ facebookPixel: 'test-pixel' }),
 }));
 vi.mock('@gitroom/frontend/components/auth/providers/google.provider', () => ({
   GoogleProvider: () => null,
@@ -33,8 +37,39 @@ vi.mock('@gitroom/frontend/components/layout/loading', () => ({
 }));
 
 beforeEach(() => {
+  push.mockClear();
   window.sessionStorage.clear();
   query.value = 'provider=GITHUB&code=provider-code&state=login-nonce';
+});
+
+it.each([
+  { activate: true, next: '/auth/activate', invite: 'signed-invite' },
+  { activate: false, next: '/auth/login', invite: null },
+])('uses the server signup event and follows $next', async ({ activate, next, invite }) => {
+  const fbq = vi.fn();
+  vi.stubGlobal('fbq', fbq);
+  window.sessionStorage.setItem('org-invite', 'signed-invite');
+  const api = vi.fn(async () => Response.json(
+    { track: 'registration-id' },
+    { headers: activate ? { activate: 'true' } : {} }
+  ));
+  vi.stubGlobal('fetch', api);
+  render(<RegisterAfter token="" provider="LOCAL" />);
+  for (const [field, value] of Object.entries({
+    email: 'invited@example.test', password: 'sample-password', company: 'Test team',
+  })) {
+    fireEvent.change(document.querySelector(`input[name="${field}"]`)!, { target: { value } });
+  }
+  fireEvent.submit(document.querySelector('form')!);
+
+  await waitFor(() => expect(push).toHaveBeenCalledWith(next));
+  expect(api).toHaveBeenCalledTimes(1);
+  expect(api).toHaveBeenCalledWith('/auth/register', expect.objectContaining({
+    headers: expect.objectContaining({ 'org-invite': 'signed-invite' }),
+    body: expect.stringContaining('"trackSignup":true'),
+  }));
+  expect(fbq).toHaveBeenCalledWith('track', 'CompleteRegistration', undefined, { eventID: 'registration-id' });
+  expect(window.sessionStorage.getItem('org-invite')).toBe(invite);
 });
 afterEach(() => {
   cleanup();

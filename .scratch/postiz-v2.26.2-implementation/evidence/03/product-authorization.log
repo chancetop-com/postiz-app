@@ -1,0 +1,239 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-03
+
+stdout | tests/channel-authorization-upgrade.test.ts > commits a submitted custom-fields form only once when its save overlaps a duplicate submission
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/channel-authorization-upgrade.test.ts > honors the remaining lifetime of a pre-upgrade authorization without a provider marker
+Encryption provider: no provider
+Encryption provider: no provider
+
+ ✓ tests/channel-authorization-upgrade.test.ts > commits a submitted custom-fields form only once when its save overlaps a duplicate submission 37ms
+stdout | tests/channel-authorization-upgrade.test.ts > preserves the original expiry and reconnect context after an unsuccessful save
+Encryption provider: no provider
+Encryption provider: no provider
+
+ ✓ tests/channel-authorization-upgrade.test.ts > honors the remaining lifetime of a pre-upgrade authorization without a provider marker 1125ms
+stdout | tests/channel-authorization-upgrade.test.ts > publishes the callback verifier only after its provider binding has been stored
+Encryption provider: no provider
+Encryption provider: no provider
+
+ ✓ tests/channel-authorization-upgrade.test.ts > preserves the original expiry and reconnect context after an unsuccessful save 1132ms
+ ✓ tests/channel-authorization-upgrade.test.ts > publishes the callback verifier only after its provider binding has been stored 3ms
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: YouTube 0-channel OAuth > rejects 0-channel YouTube OAuth without creating a row or consuming a slot, then succeeds on retry when channel exists
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: YouTube 0-channel OAuth > rejects 0-channel YouTube OAuth without creating a row or consuming a slot, then succeeds on retry when channel exists
+Failed to fetch pages: NotEnoughScopes {
+  message: 'This Google account has no YouTube channel, please create one or connect the Google account that owns your channel'
+}
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: YouTube 0-channel OAuth > rejects 0-channel YouTube OAuth without creating a row or consuming a slot, then succeeds on retry when channel exists
+Failed to upload profile picture: Error: Unsafe URL
+    at LocalStorage.uploadSimple (/private/tmp/postiz-v2262-03/libraries/nestjs-libraries/src/upload/local.storage.ts:61:15)
+    at IntegrationService.createOrUpdateIntegration (/private/tmp/postiz-v2262-03/libraries/nestjs-libraries/src/database/prisma/integrations/integration.service.ts:196:29)
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'youtube' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'youtube' callback to initiating org-a even after switching to org-b mid-flow
+Failed to upload profile picture: Error: Unsafe URL
+    at LocalStorage.uploadSimple (/private/tmp/postiz-v2262-03/libraries/nestjs-libraries/src/upload/local.storage.ts:61:15)
+    at IntegrationService.createOrUpdateIntegration (/private/tmp/postiz-v2262-03/libraries/nestjs-libraries/src/database/prisma/integrations/integration.service.ts:196:29)
+    at NoAuthIntegrationsController.finishOAuth (/private/tmp/postiz-v2262-03/apps/backend/src/api/routes/no.auth.integrations.controller.ts:371:7)
+    at /private/tmp/postiz-v2262-03/tests/dashboard-channel-reconnect.test.ts:156:21
+    at async file:///private/tmp/postiz-wf01/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20
+
+ ✓ tests/dashboard-channel-reconnect.test.ts > Ticket 05: YouTube 0-channel OAuth > rejects 0-channel YouTube OAuth without creating a row or consuming a slot, then succeeds on retry when channel exists 56ms
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'linkedin' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'linkedin' callback to initiating org-a even after switching to org-b mid-flow
+Failed to upload profile picture: Error: Unsafe URL
+    at LocalStorage.uploadSimple (/private/tmp/postiz-v2262-03/libraries/nestjs-libraries/src/upload/local.storage.ts:61:15)
+    at IntegrationService.createOrUpdateIntegration (/private/tmp/postiz-v2262-03/libraries/nestjs-libraries/src/database/prisma/integrations/integration.service.ts:196:29)
+    at NoAuthIntegrationsController.finishOAuth (/private/tmp/postiz-v2262-03/apps/backend/src/api/routes/no.auth.integrations.controller.ts:371:7)
+    at /private/tmp/postiz-v2262-03/tests/dashboard-channel-reconnect.test.ts:156:21
+    at async file:///private/tmp/postiz-wf01/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20
+
+ ✓ tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'youtube' callback to initiating org-a even after switching to org-b mid-flow 97ms
+ ✓ tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'linkedin' callback to initiating org-a even after switching to org-b mid-flow 69ms
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'tiktok' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'tiktok' callback to initiating org-a even after switching to org-b mid-flow
+Failed to upload profile picture: Error: Unsafe URL
+    at LocalStorage.uploadSimple (/private/tmp/postiz-v2262-03/libraries/nestjs-libraries/src/upload/local.storage.ts:61:15)
+    at IntegrationService.createOrUpdateIntegration (/private/tmp/postiz-v2262-03/libraries/nestjs-libraries/src/database/prisma/integrations/integration.service.ts:196:29)
+    at NoAuthIntegrationsController.finishOAuth (/private/tmp/postiz-v2262-03/apps/backend/src/api/routes/no.auth.integrations.controller.ts:371:7)
+    at /private/tmp/postiz-v2262-03/tests/dashboard-channel-reconnect.test.ts:156:21
+    at async file:///private/tmp/postiz-wf01/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'facebook' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'facebook' callback to initiating org-a even after switching to org-b mid-flow
+Failed to upload profile picture: Error: Unsafe URL
+    at LocalStorage.uploadSimple (/private/tmp/postiz-v2262-03/libraries/nestjs-libraries/src/upload/local.storage.ts:61:15)
+    at IntegrationService.createOrUpdateIntegration (/private/tmp/postiz-v2262-03/libraries/nestjs-libraries/src/database/prisma/integrations/integration.service.ts:196:29)
+    at NoAuthIntegrationsController.finishOAuth (/private/tmp/postiz-v2262-03/apps/backend/src/api/routes/no.auth.integrations.controller.ts:371:7)
+    at /private/tmp/postiz-v2262-03/tests/dashboard-channel-reconnect.test.ts:156:21
+    at async file:///private/tmp/postiz-wf01/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'instagram' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'instagram' callback to initiating org-a even after switching to org-b mid-flow
+Failed to upload profile picture: Error: Unsafe URL
+    at LocalStorage.uploadSimple (/private/tmp/postiz-v2262-03/libraries/nestjs-libraries/src/upload/local.storage.ts:61:15)
+    at IntegrationService.createOrUpdateIntegration (/private/tmp/postiz-v2262-03/libraries/nestjs-libraries/src/database/prisma/integrations/integration.service.ts:196:29)
+    at NoAuthIntegrationsController.finishOAuth (/private/tmp/postiz-v2262-03/apps/backend/src/api/routes/no.auth.integrations.controller.ts:371:7)
+    at /private/tmp/postiz-v2262-03/tests/dashboard-channel-reconnect.test.ts:156:21
+    at async file:///private/tmp/postiz-wf01/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'instagram-standalone' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+ ✓ tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'tiktok' callback to initiating org-a even after switching to org-b mid-flow 30ms
+ ✓ tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'facebook' callback to initiating org-a even after switching to org-b mid-flow 18ms
+ ✓ tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'instagram' callback to initiating org-a even after switching to org-b mid-flow 35ms
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'instagram-standalone' callback to initiating org-a even after switching to org-b mid-flow
+Failed to upload profile picture: Error: Unsafe URL
+    at LocalStorage.uploadSimple (/private/tmp/postiz-v2262-03/libraries/nestjs-libraries/src/upload/local.storage.ts:61:15)
+    at IntegrationService.createOrUpdateIntegration (/private/tmp/postiz-v2262-03/libraries/nestjs-libraries/src/database/prisma/integrations/integration.service.ts:196:29)
+    at NoAuthIntegrationsController.finishOAuth (/private/tmp/postiz-v2262-03/apps/backend/src/api/routes/no.auth.integrations.controller.ts:371:7)
+    at /private/tmp/postiz-v2262-03/tests/dashboard-channel-reconnect.test.ts:156:21
+    at async file:///private/tmp/postiz-wf01/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-old during an in-flight refresh
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-old during an in-flight refresh
+reconnect
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-old during an in-flight refresh
+Failed to upload profile picture: Error: Unsafe URL
+    at LocalStorage.uploadSimple (/private/tmp/postiz-v2262-03/libraries/nestjs-libraries/src/upload/local.storage.ts:61:15)
+    at IntegrationService.createOrUpdateIntegration (/private/tmp/postiz-v2262-03/libraries/nestjs-libraries/src/database/prisma/integrations/integration.service.ts:196:29)
+    at NoAuthIntegrationsController.finishOAuth (/private/tmp/postiz-v2262-03/apps/backend/src/api/routes/no.auth.integrations.controller.ts:371:7)
+    at /private/tmp/postiz-v2262-03/tests/dashboard-channel-reconnect.test.ts:280:5
+    at async file:///private/tmp/postiz-wf01/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-new during an in-flight refresh
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-new during an in-flight refresh
+reconnect
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-new during an in-flight refresh
+Failed to upload profile picture: Error: Unsafe URL
+    at LocalStorage.uploadSimple (/private/tmp/postiz-v2262-03/libraries/nestjs-libraries/src/upload/local.storage.ts:61:15)
+    at IntegrationService.createOrUpdateIntegration (/private/tmp/postiz-v2262-03/libraries/nestjs-libraries/src/database/prisma/integrations/integration.service.ts:196:29)
+    at NoAuthIntegrationsController.finishOAuth (/private/tmp/postiz-v2262-03/apps/backend/src/api/routes/no.auth.integrations.controller.ts:371:7)
+    at /private/tmp/postiz-v2262-03/tests/dashboard-channel-reconnect.test.ts:280:5
+    at async file:///private/tmp/postiz-wf01/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Historical YouTube pending-selection rows > classifies legacy YouTube inBetweenSteps=true row as non-pending while preserving name, picture, id, and refreshNeeded
+Encryption provider: no provider
+Encryption provider: no provider
+
+ ✓ tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all 6 channels preserves initiating org > attributes 'instagram-standalone' callback to initiating org-a even after switching to org-b mid-flow 35ms
+ ✓ tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-old during an in-flight refresh 42ms
+ ✓ tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-new during an in-flight refresh 22ms
+ ✓ tests/dashboard-channel-reconnect.test.ts > Ticket 05: Historical YouTube pending-selection rows > classifies legacy YouTube inBetweenSteps=true row as non-pending while preserving name, picture, id, and refreshNeeded 1ms
+stdout | tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL
+Encryption provider: local
+
+ ✓ tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > completes an authorization issued by the public API for the issuing organization 564ms
+ ✓ tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > completes an authorization issued by the enterprise for the issuing organization 82ms
+stdout | tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > continues a current Connect Link through encrypted page selection
+Encryption provider: local
+
+ ✓ tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > continues a current Connect Link through encrypted page selection 331ms
+stdout | tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > continues a pre-upgrade Connect Link through encrypted page selection
+Encryption provider: local
+
+ ✓ tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > continues a pre-upgrade Connect Link through encrypted page selection 749ms
+ ✓ tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > rejects an unknown state and leaves a provider-bound receipt usable by its issuer 217ms
+ ✓ tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > allows the same custom-fields receipt to retry a rejected save once 122ms
+stdout | tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > preserves the stored channel and its encrypted credentials on a conflicting save, then reconnects the owner
+Encryption provider: local
+
+ ✓ tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > preserves the stored channel and its encrypted credentials on a conflicting save, then reconnects the owner 206ms
+stdout | tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > serializes two credential-based registrations for one identity
+Encryption provider: local
+
+ ✓ tests/channel-authorization-storage.test.ts > channel authorization through HTTP with PostgreSQL > serializes two credential-based registrations for one identity 72ms
+ ✓ tests/channel-public-connect-link.test.ts > upstream eligibility > can link every dashboard platform 2ms
+ ✓ tests/channel-public-connect-link.test.ts > upstream eligibility > can link eligible platforms outside the dashboard list 0ms
+ ✓ tests/channel-public-connect-link.test.ts > upstream eligibility > refuses platforms that need fields, an instance, web3 or an extension 1ms
+ ✓ tests/channel-public-connect-link.test.ts > upstream eligibility > follows HIDDEN_PROVIDERS 0ms
+ ✓ tests/channel-public-connect-link.test.ts > link creation > issues a one-hour link for a platform outside the dashboard list 10ms
+ ✓ tests/channel-public-connect-link.test.ts > link creation > refuses a redirect URL with a fragment or without http(s) 1ms
+ ✓ tests/channel-public-connect-link.test.ts > reading the link > shows only the platform and the return host, never the signing organisation 0ms
+ ✓ tests/channel-public-connect-link.test.ts > reading the link > rejects a missing or expired token 1ms
+ ✓ tests/channel-public-connect-link.test.ts > start and retry > writes the signing organisation into each state and keeps the link for a retry 10ms
+ ✓ tests/channel-public-connect-link.test.ts > the provider callback > writes the binding into the organisation that signed the link 1ms
+ ✓ tests/channel-public-connect-link.test.ts > the provider callback > returns a callback error when the issuing Connect Link expires during consent 0ms
+ ✓ tests/channel-public-connect-link.test.ts > the provider callback > rejects a new single-step link callback when the signing org is at its channel limit 1ms
+ ✓ tests/channel-public-connect-link.test.ts > the provider callback > allows reconnecting an existing single-step channel even when the signing org is at its channel limit 1ms
+ ✓ tests/channel-public-connect-link.test.ts > the provider callback > rejects a state that was never issued or already used 0ms
+ ✓ tests/channel-public-connect-link.test.ts > link-bound page selection > allows an abandoned chooser to restart and commits only the confirmed page 1ms
+ ✓ tests/channel-public-connect-link.test.ts > link-bound page selection > exposes the disabled reason and rejects selecting an ungranted page 0ms
+ ✓ tests/channel-public-connect-link.test.ts > link-bound page selection > returns the signed address when the provider has no manageable pages 0ms
+ ✓ tests/channel-public-connect-link.test.ts > link-bound page selection > returns the configured address on a cancelled provider callback 0ms
+ ✓ tests/channel-public-connect-link.test.ts > link-bound page selection > serializes two concurrent multi-step confirmations racing for the last slot and restores the rejected selection for retry 1ms
+ ✓ tests/channel-public-connect-link.test.ts > the MCP tool > returns a link for an eligible outside-six platform 1ms
+ ✓ tests/channel-public-connect-link.test.ts > the MCP tool > returns an error for an unsupported platform instead of a link 1ms
+stdout | tests/security/channel-authorization.test.ts > 01 accepts the selected provider and rejects a mismatched callback before the provider is contacted
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 02 retains a custom-fields state after a storage failure and consumes it after a successful retry
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 03 allows a same-provider reconnect and rejects a conflicting provider before a credential write
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when dashboard issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when public API issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when enterprise issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when Connect Link issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+ ✓ tests/security/channel-authorization.test.ts > 01 accepts the selected provider and rejects a mismatched callback before the provider is contacted 8ms
+ ✓ tests/security/channel-authorization.test.ts > 02 retains a custom-fields state after a storage failure and consumes it after a successful retry 2ms
+ ✓ tests/security/channel-authorization.test.ts > 03 allows a same-provider reconnect and rejects a conflicting provider before a credential write 8ms
+ ✓ tests/security/channel-authorization.test.ts > 08 binds the provider when dashboard issues a normal authorization 1ms
+ ✓ tests/security/channel-authorization.test.ts > 08 binds the provider when public API issues a normal authorization 1ms
+ ✓ tests/security/channel-authorization.test.ts > 08 binds the provider when enterprise issues a normal authorization 2ms
+ ✓ tests/security/channel-authorization.test.ts > 08 binds the provider when Connect Link issues a normal authorization 0ms
+
+ Test Files  5 passed (5)
+      Tests  50 passed (50)
+   Start at  20:03:18
+   Duration  83.45s (transform 13.84s, setup 0ms, import 74.79s, tests 5.47s, environment 0ms)
+

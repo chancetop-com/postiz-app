@@ -1,0 +1,41 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-03
+
+stdout | tests/channel-authorization-upgrade.test.ts > publishes the callback verifier only after its provider binding has been stored
+Encryption provider: no provider
+Encryption provider: no provider
+
+ ❯ tests/channel-authorization-upgrade.test.ts (4 tests | 1 failed | 3 skipped) 5ms
+   ↓ commits a submitted custom-fields form only once when its save overlaps a duplicate submission
+   ↓ honors the remaining lifetime of a pre-upgrade authorization without a provider marker
+   ↓ preserves the original expiry and reconnect context after an unsuccessful save
+   × publishes the callback verifier only after its provider binding has been stored 5ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/channel-authorization-upgrade.test.ts > publishes the callback verifier only after its provider binding has been stored
+AssertionError: expected '66a479b2-9441-4a84-bd1f-7a259a3ad37b' to be falsy
+
+- Expected:
+false
+
++ Received:
+"66a479b2-9441-4a84-bd1f-7a259a3ad37b"
+
+ ❯ tests/channel-authorization-upgrade.test.ts:115:55
+    113|   });
+    114|   await h.authController.getIntegrationUrl('wordpress', '', '', '', ''…
+    115|   expect(await ioRedis.get(`login:${receipt.state}`)).toBeFalsy();
+       |                                                       ^
+    116| });
+    117|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 skipped (4)
+   Start at  20:01:26
+   Duration  2.81s (transform 745ms, setup 0ms, import 2.69s, tests 5ms, environment 0ms)
+

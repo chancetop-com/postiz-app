@@ -1,7 +1,6 @@
 import { Body, Controller, Param, Post, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
-import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
@@ -102,14 +101,17 @@ export class EnterpriseController {
       const { codeVerifier, state, url } =
         await integrationProvider.generateAuthUrl();
 
-      if (load.refreshId) {
-        await ioRedis.set(`refresh:${state}`, load.refreshId, 'EX', 3600);
-      }
-
-      await ioRedis.set(`webhookUrl:${state}`, load.webhookUrl, 'EX', 3600);
-      await ioRedis.set(`redirect:${state}`, load.redirectUrl, 'EX', 3600);
-      await ioRedis.set(`organization:${state}`, org.id, 'EX', 3600);
-      await ioRedis.set(`login:${state}`, codeVerifier, 'EX', 3600);
+      await this._integrationService.storeChannelAuthorization(
+        state,
+        org.id,
+        integrationProvider.identifier,
+        codeVerifier,
+        {
+          refresh: load.refreshId || undefined,
+          webhookUrl: load.webhookUrl,
+          redirect: load.redirectUrl,
+        }
+      );
 
       return url;
     } catch (err) {}

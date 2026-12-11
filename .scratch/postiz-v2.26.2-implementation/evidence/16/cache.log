@@ -1,0 +1,64 @@
+k8s/lib/build-cache.sh (public CLI contract)
+  ok   build-cache.sh exists
+  ok   base-tag exits 0 on valid fixture
+  ok   base-tag is deterministic across repeated calls
+  ok   base-tag incorporates Node version, pnpm version, and 12-hex Dockerfile digest (node22.23.4-pnpm10.6.1-2a3962756279)
+  ok   mutating pinned Node version changes base-tag
+  ok   mutating pinned pnpm version changes base-tag
+  ok   mutating k8s/Dockerfile changes base-tag
+  ok   mutating unrelated app source leaves base-tag unchanged
+  ok   deps-hash exits 0 on valid fixture
+  ok   deps-hash is deterministic across repeated calls
+  ok   deps-hash is a 16-char lowercase hex digest (64a5c0721907e0be)
+  ok   mutating .npmrc changes deps-hash
+  ok   mutating package.json changes deps-hash
+  ok   mutating pnpm-lock.yaml changes deps-hash
+  ok   mutating pnpm-workspace.yaml changes deps-hash
+  ok   mutating apps/backend/package.json changes deps-hash
+  ok   mutating apps/commands/package.json changes deps-hash
+  ok   mutating apps/extension/package.json changes deps-hash
+  ok   mutating apps/frontend/package.json changes deps-hash
+  ok   mutating apps/frontend/scripts/fetch-gtm.mjs changes deps-hash
+  ok   mutating apps/frontend/scripts/fetch-pixels.mjs changes deps-hash
+  ok   mutating apps/orchestrator/package.json changes deps-hash
+  ok   mutating apps/sdk/package.json changes deps-hash
+  ok   mutating libraries/nestjs-libraries/src/database/prisma/schema.prisma changes deps-hash
+  ok   mutating .dockerignore changes deps-hash
+  ok   runtime healthcheck leaves base tag unchanged
+  ok   runtime healthcheck leaves builder deps unchanged
+  ok   runtime healthcheck leaves runtime deps unchanged
+  ok   prune recipe leaves builder deps unchanged
+  ok   prune recipe invalidates runtime deps for unchanged parent IDs
+  ok   install recipe leaves base tag unchanged
+  ok   install recipe changes builder deps
+  ok   passing a different --base-tag changes deps-hash
+  ok   mutating app source leaves deps-hash unchanged
+  ok   validate-inputs exits 0 when all required files exist
+  ok   validate-inputs exits 0 on the real repository root
+  ok   validate-inputs exits 1 when required inputs are missing
+  ok   validate-inputs error lists all missing required inputs
+  ok   deps-hash exits non-zero when a required input is missing
+  ok   check-worktree exits 0 on a clean repo
+  ok   check-worktree reports clean on a clean repo
+  ok   default-tag returns 12-char HEAD sha on clean repo
+  ok   default-tag --allow-dirty does not append -dirty on clean repo
+  ok   check-worktree rejects modified tracked file with exit 2
+  ok   dirty worktree error guides operator to --allow-dirty
+  ok   check-worktree accepts modified tracked file with --allow-dirty
+  ok   check-worktree reports dirty with --allow-dirty
+  ok   default-tag --allow-dirty appends -dirty suffix on modified repo
+  ok   check-worktree rejects staged modification without --allow-dirty
+  ok   check-worktree accepts staged modification with --allow-dirty
+  ok   check-worktree rejects untracked file without --allow-dirty
+  ok   check-worktree accepts untracked file with --allow-dirty
+  ok   default-tag --allow-dirty appends -dirty suffix on untracked file
+  ok   check-worktree rejects non-git directory with exit 2
+  ok   CLI node-version matches real repo package.json
+  ok   CLI pnpm-version matches real repo package.json
+  ok   CLI prisma-version matches real repo package.json
+  ok   CLI base-tag exits 0 on real repo
+  ok   CLI base-tag matches pinned toolchain + 12-hex digest on real repo (node22.23.4-pnpm10.6.1-aa2212d1bf7b)
+  ok   CLI deps-hash exits 0 on real repo
+  ok   CLI deps-hash returns 16-hex digest on real repo (56c5a3dd12b9e7b0)
+
+cache-layers: 61 passed, 0 failed

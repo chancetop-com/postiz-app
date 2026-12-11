@@ -12,6 +12,7 @@ export const getCorsOptions = (): CorsOptions => ({
   ...(!process.env.NOT_SECURED ? { credentials: true } : {}),
   allowedHeaders: [
     'Content-Type',
+    'Idempotency-Key',
     'Authorization',
     'auth',
     'showorg',
@@ -43,11 +44,7 @@ export const getCorsOptions = (): CorsOptions => ({
     // Optional: the Canva app calls the public API from its iframe origin
     // (browsers send it lowercase, e.g. https://app-aabbcc.canva-apps.com)
     ...(process.env.CANVA_APP_ORIGIN
-      ? [
-          process.env.CANVA_APP_ORIGIN.trim()
-            .replace(/\/+$/, '')
-            .toLowerCase(),
-        ]
+      ? [process.env.CANVA_APP_ORIGIN.trim().replace(/\/+$/, '').toLowerCase()]
       : []),
   ],
 });

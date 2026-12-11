@@ -1,0 +1,64 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-14
+
+ ✓ tests/digest-review-invitations.test.ts > delivers one occurrence per recipient and includes a signed review action only for the eligible account 4ms
+ × tests/digest-review-invitations.test.ts > continues an unmarked v1 run with its historical messages and delivery IDs 4ms
+   → expected "vi.fn()" to not be called at all, but actually been called 2 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "eligible",
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "recent",
+    ]
+
+
+Number of calls: 2
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/digest-review-invitations.test.ts > continues an unmarked v1 run with its historical messages and delivery IDs
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 2 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "eligible",
+    ]
+
+  2nd vi.fn() call:
+
+    Array [
+      "recent",
+    ]
+
+
+Number of calls: 2
+
+ ❯ tests/digest-review-invitations.test.ts:124:55
+    122|   workflow.patched.mockImplementation((marker) => marker === 'digest-r…
+    123|   await digestEmailWorkflow({ organizationId: 'synthetic-org' });
+    124|   expect(workflow.activities.claimReviewAskEmail).not.toHaveBeenCalled…
+       |                                                       ^
+    125|   expect(eligible.reviewAskCount).toBe(0);
+    126|   expect(workflow.activities.sendEmailAsync.mock.calls.map((delivery) …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  19:58:20
+   Duration  720ms (transform 132ms, setup 0ms, import 587ms, tests 9ms, environment 0ms)
+

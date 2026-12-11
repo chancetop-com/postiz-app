@@ -1,17 +1,44 @@
 import { HttpException, Injectable } from '@nestjs/common';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 
+type CallbackField =
+  | 'login'
+  | 'provider'
+  | 'organization'
+  | 'external'
+  | 'refresh'
+  | 'onboarding'
+  | 'webhookUrl'
+  | 'redirect';
+
+export type ChannelAuthorizationOptions = Partial<
+  Record<
+    'external' | 'refresh' | 'onboarding' | 'webhookUrl' | 'redirect',
+    string
+  >
+>;
+
 interface ConnectLink {
   org: string;
   integration: string;
   redirectUrl?: string;
   redirectTo?: string;
+  allowMultiple?: boolean;
 }
 
 const lifetime = 3600;
 
 @Injectable()
 export class ConnectLinkRepository {
+  readCallbackField(state: string, field: CallbackField) {
+    return ioRedis.get(`${field}:${state}`);
+  }
+
+  clearCallbackFields(state: string, ...fields: CallbackField[]) {
+    if (fields.length)
+      return ioRedis.del(...fields.map((field) => `${field}:${state}`));
+  }
+
   storeLink(token: string, link: ConnectLink) {
     return ioRedis.set(
       `connectLink:${token}`,
@@ -21,17 +48,42 @@ export class ConnectLinkRepository {
     );
   }
 
-  async loadLink(token: string): Promise<ConnectLink> {
+  async loadLink(token: string, expiredStatus = 404): Promise<ConnectLink> {
     const value = await ioRedis.get(`connectLink:${token}`);
     if (!value)
       throw new HttpException(
         'This connection link expired, please ask for a new one',
-        404
+        expiredStatus
       );
     return JSON.parse(value);
   }
 
-  startAuthorization(state: string, token: string, codeVerifier: string) {
+  async storeChannelAuthorization(
+    state: string,
+    org: string,
+    provider: string,
+    verifier: string,
+    options: ChannelAuthorizationOptions = {}
+  ) {
+    // The verifier makes a receipt usable. Publish it last, with the same
+    // expiry as its owner and provider, including after a partial Redis write.
+    const expiresAt = Date.now() + lifetime * 1000;
+    for (const [field, value] of Object.entries(options)) {
+      if (value !== undefined)
+        await ioRedis.set(`${field}:${state}`, value, 'PXAT', expiresAt);
+    }
+    await ioRedis.set(`provider:${state}`, provider, 'PXAT', expiresAt);
+    await ioRedis.set(`organization:${state}`, org, 'PXAT', expiresAt);
+    await ioRedis.set(`login:${state}`, verifier, 'PXAT', expiresAt);
+  }
+
+  async startAuthorization(
+    state: string,
+    token: string,
+    codeVerifier: string,
+    provider: string
+  ) {
+    await ioRedis.set(`provider:${state}`, provider, 'EX', lifetime);
     return ioRedis.set(
       `connectOAuth:${state}`,
       JSON.stringify({ token, codeVerifier }),
@@ -48,7 +100,7 @@ export class ConnectLinkRepository {
       token: string;
       codeVerifier: string;
     };
-    const link = await this.loadLink(token);
+    const link = await this.loadLink(token, 400);
     if (link.integration !== provider || !(await ioRedis.del(key))) {
       throw new HttpException(
         'Invalid connection state for this provider',
@@ -56,6 +108,29 @@ export class ConnectLinkRepository {
       );
     }
     return { ...link, token, codeVerifier };
+  }
+
+  async saveWithCustomFieldsState<T>(
+    { state, verifier }: { state: string; verifier: string },
+    save: () => Promise<T>
+  ): Promise<T> {
+    const key = `login:${state}`;
+    // An empty verifier reserves this submission until its original expiry.
+    if (!(await ioRedis.replaceIfEqual(key, verifier, ''))) {
+      throw new HttpException(
+        'This connection state expired or was already used',
+        400
+      );
+    }
+    let result: T;
+    try {
+      result = await save();
+    } catch (error) {
+      await ioRedis.replaceIfEqual(key, '', verifier);
+      throw error;
+    }
+    await ioRedis.del(key);
+    return result;
   }
 
   storeSelection(state: string, id: string, value: string) {
@@ -75,6 +150,21 @@ export class ConnectLinkRepository {
         400
       );
     return value;
+  }
+
+  async claimSelection(state: string, id: string) {
+    const value = await this.readSelection(state, id);
+    const key = `connectSelection:${state}:${id}`;
+    // Keep the original expiry. An empty value consumes the whole selection,
+    // including while the provider and database are processing its pages.
+    if (!(await ioRedis.replaceIfEqual(key, value, ''))) {
+      throw new HttpException('This selection was already used', 400);
+    }
+    return value;
+  }
+
+  restoreSelection(state: string, id: string, value: string) {
+    return ioRedis.replaceIfEqual(`connectSelection:${state}:${id}`, '', value);
   }
 
   async consumeSelection(state: string, id: string) {

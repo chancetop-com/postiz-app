@@ -16,6 +16,7 @@ import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.reque
 import { Organization, User } from '@prisma/client';
 import { GetPostsDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.dto';
 import { GetPostsListDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.list.dto';
+import { SearchPostsDto } from '@gitroom/nestjs-libraries/dtos/posts/search.posts.dto';
 import {
   BrowserScheduleCheck,
   CheckBrowserSchedulePolicy,
@@ -163,6 +164,14 @@ export class PostsController {
     @Query() query: GetPostsListDto
   ) {
     return this._postsService.getPostsList(org.id, query);
+  }
+
+  @Get('/search')
+  searchPosts(
+    @GetOrgFromRequest() org: Organization,
+    @Query() query: SearchPostsDto
+  ) {
+    return this._postsService.searchPosts(org.id, query);
   }
 
   @Get('/old')

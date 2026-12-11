@@ -1,0 +1,8 @@
+Credits	mediaId	7	text	YES	NULL	text	NULL	NULL	NULL	NULL
+Credits	source	8	text	YES	NULL	text	NULL	NULL	NULL	NULL
+Post	publishedAt	34	timestamp without time zone	YES	NULL	timestamp	NULL	NULL	NULL	3
+User	reviewAskCount	28	integer	NO	0	int4	NULL	32	0	NULL
+User	reviewAskedAt	29	timestamp without time zone	YES	NULL	timestamp	NULL	NULL	NULL	3
+User	reviewBannerClosedAt	30	timestamp without time zone	YES	NULL	timestamp	NULL	NULL	NULL	3
+User	reviewClickedAt	31	timestamp without time zone	YES	NULL	timestamp	NULL	NULL	NULL	3
+User	reviewOptOutAt	32	timestamp without time zone	YES	NULL	timestamp	NULL	NULL	NULL	3

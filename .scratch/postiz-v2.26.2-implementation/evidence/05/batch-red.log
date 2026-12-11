@@ -1,0 +1,42 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-05
+
+stdout | tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis
+Encryption provider: local
+
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > offers the issuer-authorized multi-page picker for a link issued by API 62ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > offers the issuer-authorized multi-page picker for a link issued by MCP 12ms
+ × tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > saves and refreshes the issuer’s pages for a recipient who is anonymous 17ms
+   → expected 400 to be 201 // Object.is equality
+ × tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > saves and refreshes the issuer’s pages for a recipient who is signed into another organization 13ms
+   → expected 400 to be 201 // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > saves and refreshes the issuer’s pages for a recipient who is anonymous
+ FAIL  tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > saves and refreshes the issuer’s pages for a recipient who is signed into another organization
+AssertionError: expected 400 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 400
+
+ ❯ tests/connect-link-page-batch.test.ts:169:29
+    167|     const { save } = await choose(await issue('API', true), session);
+    168|     const response = await save({ pages: [{ page: '501' }, { page: '50…
+    169|     expect(response.status).toBe(201);
+       |                             ^
+    170|     expect(await response.json()).toEqual({
+    171|       success: true, saved: [
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 2 passed (4)
+   Start at  20:12:58
+   Duration  3.11s (transform 618ms, setup 0ms, import 2.85s, tests 158ms, environment 0ms)
+

@@ -1,0 +1,31 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-10
+
+stdout | tests/organization-credit-usage.test.ts > selected organization credit usage > reconciles both merchants across the current and previous periods through HTTP
+Alpha Merchant HTTP 200, current and previous: [{"from":"2026-11-30T16:00:00.000Z","to":null,"hasMore":true,"rows":[{"id":"da5e4deb-29fa-47fe-9e62-af7b3dc7a7f8","type":"ai_images","credits":11,"createdAt":"2026-11-30T16:00:00.000Z","source":"design_editor","path":"/uploads/414d7dc1-3112-42eb-b33a-4caec5e2a5d9.png","clips":null}]},{"from":"2026-10-31T16:00:00.000Z","to":"2026-11-30T16:00:00.000Z","hasMore":false,"rows":[{"id":"7434a87c-35b3-4594-9743-ac5e5d33be0c","type":"ai_images","credits":12,"createdAt":"2026-11-29T16:00:00.000Z","source":null,"path":null,"clips":null}]}]
+
+stdout | tests/organization-credit-usage.test.ts > selected organization credit usage > reconciles both merchants across the current and previous periods through HTTP
+Beta Merchant HTTP 200, current and previous: [{"from":"2026-11-30T16:00:00.000Z","to":null,"hasMore":true,"rows":[{"id":"1ed3acb7-d209-4de9-8023-aeebb25730b6","type":"ai_images","credits":21,"createdAt":"2026-11-30T16:00:00.000Z","source":"design_editor","path":"/uploads/cd9c154d-1b96-4d76-857d-01141d278196.png","clips":null}]},{"from":"2026-10-31T16:00:00.000Z","to":"2026-11-30T16:00:00.000Z","hasMore":false,"rows":[{"id":"ac3d84d2-d967-4084-9f79-0ae2ae4ecf28","type":"ai_images","credits":22,"createdAt":"2026-11-29T16:00:00.000Z","source":null,"path":null,"clips":null}]}]
+
+stdout | tests/organization-credit-usage.test.ts > selected organization credit usage > reconciles both merchants across the current and previous periods through HTTP
+Free Merchant HTTP 404 {"statusCode":404,"message":"No subscription found"}
+
+ ✓ tests/organization-credit-usage.test.ts > selected organization credit usage > reconciles both merchants across the current and previous periods through HTTP 173ms
+stdout | tests/organization-credit-usage.test.ts > selected organization credit usage > switches impersonated organizations and shows each source and saved media on the right period
+Alpha Merchant 158.0.8127.108 displayed 11 and 12 using membership efc5e50a-1a28-4307-864b-db6069a1c44c
+
+stdout | tests/organization-credit-usage.test.ts > selected organization credit usage > switches impersonated organizations and shows each source and saved media on the right period
+Beta Merchant 158.0.8127.108 displayed 21 and 22 using membership 4f07b89c-b3d1-4e1c-b4bb-c05b343ce552
+
+ ✓ tests/organization-credit-usage.test.ts > selected organization credit usage > switches impersonated organizations and shows each source and saved media on the right period 2282ms
+stdout | tests/credit-usage-context.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/credit-usage-context.test.tsx > discards the previous merchant’s usage, balance and period when the selected organization changes within one SWR cache 223ms
+
+ Test Files  2 passed (2)
+      Tests  3 passed (3)
+   Start at  20:08:44
+   Duration  13.29s (transform 1.70s, setup 0ms, import 7.03s, tests 4.95s, environment 859ms)
+

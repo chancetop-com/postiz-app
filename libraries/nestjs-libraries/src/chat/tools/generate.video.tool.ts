@@ -43,11 +43,15 @@ export class GenerateVideoTool implements AgentToolInterface {
                     Here are the type of video that can be generated:
                     ${this._videoManager
                       .getAllVideos()
-                      .map((p) => "-" + p.title)
+                      .map((p) => '-' + p.title)
                       .join('\n')}
       `,
       inputSchema: z.object({
         identifier: z.string(),
+        requestKey: z
+          .string()
+          .optional()
+          .describe('Reuse this key when retrying the same generation.'),
         output: z.enum(['vertical', 'horizontal']),
         customParams: z.array(
           z.object({
@@ -62,19 +66,28 @@ export class GenerateVideoTool implements AgentToolInterface {
       }),
       execute: async (inputData, context) => {
         checkAuth(inputData, context);
-        const org = JSON.parse((context?.requestContext as any)?.get('organization') as string);
+        const org = JSON.parse(
+          (context?.requestContext as any)?.get('organization') as string
+        );
         try {
-          const value = await this._mediaService.startGenerateVideo(org, {
-            type: inputData.identifier,
-            output: inputData.output,
-            customParams: inputData.customParams.reduce(
-              (all: Record<string, any>, current: { key: string; value: any }) => ({
-                ...all,
-                [current.key]: current.value,
-              }),
-              {} as Record<string, any>
-            ),
-          });
+          const value = await this._mediaService.startGenerateVideo(
+            org,
+            {
+              type: inputData.identifier,
+              output: inputData.output,
+              customParams: inputData.customParams.reduce(
+                (
+                  all: Record<string, any>,
+                  current: { key: string; value: any }
+                ) => ({
+                  ...all,
+                  [current.key]: current.value,
+                }),
+                {} as Record<string, any>
+              ),
+            },
+            inputData.requestKey
+          );
 
           return {
             jobId: value.jobId,
@@ -89,7 +102,7 @@ export class GenerateVideoTool implements AgentToolInterface {
               ? err.message
               : String(err);
           return {
-            error: `Video generation failed: ${message}. The user's video credit was not used.`,
+            error: `Video generation failed: ${message}`,
           };
         }
       },

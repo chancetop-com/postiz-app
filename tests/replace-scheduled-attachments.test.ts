@@ -375,6 +375,8 @@ describe('Replace scheduled attachments (Public API, MCP & SAU)', () => {
   const orgB = 'org-b';
 
   beforeAll(async () => {
+    // Model the December 2026 pre-upgrade calendar with its future scheduled rows.
+    vi.setSystemTime(new Date('2026-12-01T00:00:00.000Z'));
     vi.stubEnv('FRONTEND_URL', 'http://localhost:4200');
     vi.stubEnv('NEXT_PUBLIC_UPLOAD_STATIC_DIRECTORY', 'uploads');
     vi.stubEnv('STORAGE_PROVIDER', 'local');
@@ -445,6 +447,7 @@ describe('Replace scheduled attachments (Public API, MCP & SAU)', () => {
 
   afterAll(async () => {
     await app?.close();
+    vi.useRealTimers();
     vi.unstubAllEnvs();
   });
 

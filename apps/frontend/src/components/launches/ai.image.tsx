@@ -1,3 +1,4 @@
+import { v4 as uuid } from 'uuid';
 import { Button } from '@gitroom/react/form/button';
 import { FC, useCallback, useState } from 'react';
 import clsx from 'clsx';
@@ -36,6 +37,8 @@ const AiImageModal: FC<{
   const setLocked = useLaunchStore((p) => p.setLocked);
   const [prompt, setPrompt] = useState('');
   const [style, setStyle] = useState(list[0]);
+  const [requestKey] = useState(uuid);
+  const [saving, setSaving] = useState(false);
 
   const generate = useCallback(async () => {
     if (!prompt.trim()) {
@@ -46,13 +49,15 @@ const AiImageModal: FC<{
       return;
     }
 
+    setSaving(true);
     setLoading(true);
-    close();
     setLocked(true);
     try {
-      const image = await (
-        await fetch('/media/generate-image-with-prompt', {
+      const response = await fetch(
+        '/media/generate-image-with-prompt',
+        {
           method: 'POST',
+          headers: { 'Idempotency-Key': requestKey },
           body: JSON.stringify({
             prompt: `
 <!-- description -->
@@ -65,15 +70,48 @@ ${style}
 
 `,
           }),
-        })
-      ).json();
-      if (image) {
-        onChange(image);
+        },
+        { returnHandledResponse: true }
+      );
+      const image = await response.json();
+      if (!response.ok || !image?.id || !image?.path) {
+        throw new Error(
+          image?.message ||
+            t(
+              'image_generation_failed',
+              'Image generation failed. Please try again.'
+            )
+        );
       }
-    } catch (e) {}
-    setLocked(false);
-    setLoading(false);
-  }, [prompt, style, onChange]);
+      onChange(image);
+      close();
+    } catch (error) {
+      toaster.show(
+        error instanceof Error
+          ? error.message
+          : t(
+              'image_generation_failed',
+              'Image generation failed. Please try again.'
+            ),
+        'warning'
+      );
+    } finally {
+      setLocked(false);
+      setLoading(false);
+      setSaving(false);
+    }
+  }, [
+    prompt,
+    style,
+    onChange,
+    close,
+    fetch,
+    requestKey,
+    setLoading,
+    setLocked,
+    t,
+    toaster,
+  ]);
 
   return (
     <div className="flex flex-col gap-[16px]">
@@ -109,7 +147,13 @@ ${style}
         </div>
       </div>
       <div className="flex">
-        <Button type="button" onClick={generate} className="flex-1">
+        <Button
+          type="button"
+          disabled={saving}
+          loading={saving}
+          onClick={generate}
+          className="flex-1"
+        >
           {t('generate', 'Generate')}
         </Button>
       </div>

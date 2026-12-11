@@ -8,6 +8,7 @@ import {
 import { MediaRepository } from '@gitroom/nestjs-libraries/database/prisma/media/media.repository';
 import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
 import { generationError } from '@gitroom/nestjs-libraries/openai/generation.error';
+import { GENERATION_CREDIT_PREFIX } from '../subscriptions/generation-credit';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 import { Organization, Prisma } from '@prisma/client';
 import { SaveMediaInformationDto } from '@gitroom/nestjs-libraries/dtos/media/save.media.information.dto';
@@ -23,6 +24,7 @@ import { TemporalService } from 'nestjs-temporal-core';
 import {
   TypedSearchAttributes,
   WorkflowExecutionAlreadyStartedError,
+  WorkflowNotFoundError,
 } from '@temporalio/common';
 import { organizationId } from '@gitroom/nestjs-libraries/temporal/temporal.search.attribute';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
@@ -50,7 +52,8 @@ import {
   isTiffPath,
   MAX_UPLOAD_IMAGE_BYTES,
 } from '@gitroom/helpers/utils/media.upload';
-import { randomBytes } from 'crypto';
+import { randomBytes, randomUUID } from 'crypto';
+import { v5 as uuidv5 } from 'uuid';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { isSafePublicHttpsUrl } from '@gitroom/nestjs-libraries/dtos/webhooks/webhook.url.validator';
 import { ssrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
@@ -178,7 +181,19 @@ export class MediaService {
       this.azureUploadExtension(request)
     );
     if (request.purpose === 'thumbnail') return { path: upload.path };
-    return this._mediaRepository.saveAzureMedia(merchantId, uploadId, upload);
+    const media = await this._mediaRepository.saveAzureMedia(
+      merchantId,
+      uploadId,
+      upload
+    );
+    if (request.creditIds) {
+      await this._subscriptionService.linkCreditsToMedia(
+        merchantId,
+        request.creditIds.split(','),
+        media.id
+      );
+    }
+    return media;
   }
 
   async tiffPreview(org: string, id: string) {
@@ -251,12 +266,15 @@ export class MediaService {
       const generating = await this._subscriptionService.useCredit(
         org,
         'ai_images',
-        async () => {
+        async (creditId) => {
           if (generatePromptFirst) {
             prompt = await this._openAi.generatePromptForPicture(prompt);
             console.log('Prompt:', prompt);
           }
-          return this._openAi.generateImage(prompt);
+          return {
+            output: await this._openAi.generateImage(prompt),
+            creditId,
+          };
         },
         !!process.env.STRIPE_PUBLISHABLE_KEY
       );
@@ -264,6 +282,120 @@ export class MediaService {
       return generating;
     } catch (err) {
       throw generationError(err);
+    }
+  }
+
+  async generateSavedImage(
+    org: Organization,
+    prompt: string,
+    elaborate: boolean,
+    requestKey?: string
+  ) {
+    return this.generateSavedMedia(
+      org,
+      'ai_images',
+      [prompt, elaborate],
+      requestKey,
+      async () => {
+        const description = elaborate
+          ? await this._openAi.generatePromptForPicture(prompt)
+          : prompt;
+        return (
+          'data:image/png;base64,' +
+          (await this._openAi.generateImage(description))
+        );
+      }
+    );
+  }
+
+  private generationIdentity(
+    org: string,
+    type: string,
+    input: unknown,
+    requestKey?: string
+  ) {
+    // A keyless retry may recover only unfinished work with exactly this input.
+    // A supplied operation key also identifies a completed response after a timeout.
+    const fingerprint = JSON.stringify(
+      [org, type, input, requestKey || null],
+      (_key, value) =>
+        value && typeof value === 'object' && !Array.isArray(value)
+          ? Object.fromEntries(
+              Object.keys(value)
+                .sort()
+                .map((k) => [k, value[k]])
+            )
+          : value
+    );
+    const prefix = GENERATION_CREDIT_PREFIX + uuidv5(fingerprint, uuidv5.URL) + ':';
+    const keyedId = requestKey ? uuidv5(prefix, uuidv5.URL) : undefined;
+    return { prefix, keyedId };
+  }
+
+  private async generateSavedMedia(
+    org: Organization,
+    type: 'ai_images' | 'ai_videos',
+    input: unknown,
+    requestKey: string | undefined,
+    generate: () => Promise<string>,
+    workflowMediaId?: string
+  ) {
+    const { prefix, keyedId } = this.generationIdentity(
+      org.id,
+      type,
+      input,
+      requestKey
+    );
+    const mediaId =
+      keyedId ||
+      workflowMediaId ||
+      (await this._mediaRepository.unfinishedGenerationId(org.id, prefix)) ||
+      randomUUID();
+    const previous = () =>
+      this._mediaRepository.findGeneratedMedia(org.id, mediaId);
+    let staged = await previous();
+    if (!staged) {
+      const receipt = { creditId: prefix + mediaId, mediaId };
+      try {
+        staged = await this._subscriptionService.useCredit(
+          org,
+          type,
+          async (creditId, reservedAt) => {
+            const path = await this.storage.uploadSimple(
+              await generate(),
+              org.id
+            );
+            return this._mediaRepository.stageGeneratedMedia(
+              org.id,
+              mediaId,
+              creditId,
+              reservedAt,
+              path
+            );
+          },
+          type === 'ai_videos' || !!process.env.STRIPE_PUBLISHABLE_KEY,
+          receipt
+        );
+      } catch (error) {
+        // A concurrent attempt may already have staged the file, or the
+        // database may have committed registration before losing its response.
+        staged = await previous();
+        if (!staged) throw generationError(error);
+      }
+    }
+    if (staged.status === 'ready') return staged;
+    try {
+      return await this._mediaRepository.finishGeneratedMedia(
+        org.id,
+        staged.id,
+        prefix + staged.id
+      );
+    } catch {
+      const committed = await previous();
+      if (committed?.status === 'ready') return committed;
+      throw new ServiceUnavailableException(
+        'Your media was generated. Retry this request to finish saving it with the reserved credit.'
+      );
     }
   }
 
@@ -775,18 +907,6 @@ export class MediaService {
   }
 
   private async validateVideoRequest(org: Organization, body: VideoDto) {
-    const totalCredits = await this._subscriptionService.checkCredits(
-      org,
-      'ai_videos'
-    );
-
-    if (totalCredits.credits <= 0) {
-      throw new SubscriptionException({
-        action: AuthorizationActions.Create,
-        section: Sections.VIDEOS_PER_MONTH,
-      });
-    }
-
     const video = this._videoManager.getVideoByName(body.type);
     if (!video || !video.available) {
       throw new HttpException(`Video type ${body.type} is not available`, 400);
@@ -803,22 +923,21 @@ export class MediaService {
     return video;
   }
 
-  async generateVideo(org: Organization, body: VideoDto) {
+  async generateVideo(
+    org: Organization,
+    body: VideoDto,
+    requestKey?: string,
+    workflowMediaId?: string
+  ) {
     try {
       const video = await this.validateVideoRequest(org, body);
-
-      return await this._subscriptionService.useCredit(
+      return await this.generateSavedMedia(
         org,
         'ai_videos',
-        async () => {
-          const loadedData = await video.instance.process(
-            body.output,
-            body.customParams,
-            org.id
-          );
-
-          return this.storeMedia(org.id, loadedData);
-        }
+        body,
+        requestKey,
+        () => video.instance.process(body.output, body.customParams, org.id),
+        workflowMediaId
       );
     } catch (err) {
       throw generationError(err);
@@ -827,36 +946,78 @@ export class MediaService {
 
   // Generating a video takes minutes, longer than an MCP request can stay open,
   // so the generation runs in a workflow and the caller polls its status by job id
-  async startGenerateVideo(org: Organization, body: VideoDto) {
-    // validated here as well as in the workflow so bad input fails before a job exists
-    try {
-      await this.validateVideoRequest(org, body);
-    } catch (err) {
-      throw generationError(err);
-    }
-
+  async startGenerateVideo(
+    org: Organization,
+    body: VideoDto,
+    requestKey?: string
+  ) {
+    await this.validateVideoRequest(org, body);
     const client = this._temporalService.client.getRawClient();
-    if (!client) {
-      throw new HttpException('Video generation is not available', 503);
-    }
+    if (!client)
+      throw new ServiceUnavailableException(
+        'Video generation is not available'
+      );
 
-    const jobId = `video_${org.id}_${makeId(10)}`;
-    await client.workflow.start('generateVideoWorkflow', {
-      workflowId: jobId,
-      taskQueue: 'main',
-      args: [
-        {
-          organizationId: org.id,
-          body,
-        },
-      ],
-      typedSearchAttributes: new TypedSearchAttributes([
-        {
-          key: organizationId,
-          value: org.id,
-        },
-      ]),
-    });
+    const { prefix, keyedId } = this.generationIdentity(
+      org.id,
+      'ai_videos',
+      body,
+      requestKey
+    );
+    const unfinishedId = await this._mediaRepository.unfinishedGenerationId(
+      org.id,
+      prefix
+    );
+    const mediaId = keyedId || unfinishedId || randomUUID();
+    const previous = await this._mediaRepository.findGeneratedMedia(
+      org.id,
+      mediaId
+    );
+    const jobId = `video_${org.id}_${mediaId}`;
+    if (previous || requestKey || unfinishedId) {
+      try {
+        const { status } = await client.workflow.getHandle(jobId).describe();
+        if (status.name === 'RUNNING' || status.name === 'COMPLETED')
+          return { jobId };
+      } catch (error) {
+        if (!(error instanceof WorkflowNotFoundError)) throw error;
+      }
+    }
+    if (
+      !previous &&
+      !unfinishedId &&
+      (await this._subscriptionService.checkCredits(org, 'ai_videos'))
+        .credits <= 0
+    ) {
+      throw new SubscriptionException({
+        action: AuthorizationActions.Create,
+        section: Sections.VIDEOS_PER_MONTH,
+      });
+    }
+    try {
+      await client.workflow.start('generateVideoWorkflow', {
+        workflowId: jobId,
+        workflowIdConflictPolicy: 'USE_EXISTING',
+        workflowIdReusePolicy: 'ALLOW_DUPLICATE_FAILED_ONLY',
+        taskQueue: 'main',
+        args: [
+          {
+            organizationId: org.id,
+            body,
+            requestKey,
+            mediaId,
+          },
+        ],
+        typedSearchAttributes: new TypedSearchAttributes([
+          {
+            key: organizationId,
+            value: org.id,
+          },
+        ]),
+      });
+    } catch (error) {
+      if (!(error instanceof WorkflowExecutionAlreadyStartedError)) throw error;
+    }
 
     return { jobId };
   }

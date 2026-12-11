@@ -1,0 +1,37 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/postiz-security.yzC2sVNW
+
+stdout | tests/security-psa-v2261.test.ts > PSA-2026-AD91TP: WordPress post type validation on PostActivity -> WordpressProvider > publishes when the declared WordPress post type is present on the connected site
+Uploading image to WordPress https://fixtureaccount.blob.core.windows.net/postiz/dev/org-1/cover.png
+
+stdout | tests/security-psa-v2261.test.ts > PSA-2026-X4710P & PSA-2026-6B4FK5: Auth plain-text errors, Redis OAuth handoff ref, and merchant SSO > PSA-2026-6B4FK5: enforces server-side Redis handoff ref (rejects raw/expired/cross-provider tokens) and keeps production self-registration closed
+Could have registered to newsletter: oauth@example.test
+
+stderr | tests/security-psa-v2261.test.ts > PSA-2026-AE19ST: AI image monthly quota concurrency across Dashboard & MCP > allows only 1 generation when Dashboard and MCP race for the last credit, refunds on error, and isolates org B
+AI generation failed: OpenAI 500
+
+ ✓ tests/security-psa-v2261.test.ts > PSA-2026-AD91TP: WordPress post type validation on PostActivity -> WordpressProvider > rejects a removed/undeclared WordPress post type before cover download or post write 5ms
+ ✓ tests/security-psa-v2261.test.ts > PSA-2026-AD91TP: WordPress post type validation on PostActivity -> WordpressProvider > publishes when the declared WordPress post type is present on the connected site 3ms
+ ✓ tests/security-psa-v2261.test.ts > PSA-2026-X4710P & PSA-2026-6B4FK5: Auth plain-text errors, Redis OAuth handoff ref, and merchant SSO > PSA-2026-6B4FK5: enforces server-side Redis handoff ref (rejects raw/expired/cross-provider tokens) and keeps production self-registration closed 5ms
+ ✓ tests/security-psa-v2261.test.ts > PSA-2026-2EAZAA: Telegram server-confirmed pairing isolation > binds org A and org B to their respective server-paired chats and rejects expired/unpaired codes 2ms
+ ✓ tests/security-psa-v2261.test.ts > PSA-2026-XG31KA: Discord guild channel ownership check on post & comment > blocks both post and comment with 0 sends when the channel is not in the connected guild 1ms
+ ✓ tests/security-psa-v2261.test.ts > PSA-2026-6DAJ4T: Workspace tags cross-org update isolation > updates own org tag and rejects cross-org tag edit leaving both orgs unchanged 1ms
+ ✓ tests/security-psa-v2261.test.ts > PSA-2026-AE19ST: AI image monthly quota concurrency across Dashboard & MCP > allows only 1 generation when Dashboard and MCP race for the last credit, refunds on error, and isolates org B 67ms
+stdout | tests/security-psa-v2261-ui.test.tsx > PSA-2026-5N2BTF: Public post preview HTML sanitization (/p/[id]) > strips arbitrary data-editor-note, script, and data: img while preserving mention attrs, links, formatting, and media
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/security-psa-v2261-ui.test.tsx > PSA-2026-5N2BTF: Public post preview HTML sanitization (/p/[id]) > strips arbitrary data-editor-note, script, and data: img while preserving mention attrs, links, formatting, and media 477ms
+ ✓ tests/security-psa-v2261-ui.test.tsx > PSA-2026-W6DCQ0: Editor channel preview escaped text rendering > GeneralPreviewComponent (browser/x) renders encoded angle brackets and ampersands as literal text without creating script elements 9ms
+ ✓ tests/security-psa-v2261-ui.test.tsx > PSA-2026-W6DCQ0: Editor channel preview escaped text rendering > FacebookPreview renders encoded angle brackets and ampersands as literal text without creating script elements 7ms
+ ✓ tests/security-psa-v2261-ui.test.tsx > PSA-2026-W6DCQ0: Editor channel preview escaped text rendering > InstagramPreview renders encoded angle brackets and ampersands as literal text without creating script elements 5ms
+ ✓ tests/security-psa-v2261-ui.test.tsx > PSA-2026-W6DCQ0: Editor channel preview escaped text rendering > LinkedinPreview renders encoded angle brackets and ampersands as literal text without creating script elements 7ms
+ ✓ tests/security-psa-v2261-ui.test.tsx > PSA-2026-W6DCQ0: Editor channel preview escaped text rendering > PinterestPreview renders encoded angle brackets and ampersands as literal text without creating script elements 6ms
+ ✓ tests/security-psa-v2261-ui.test.tsx > PSA-2026-W6DCQ0: Editor channel preview escaped text rendering > TiktokPreview renders encoded angle brackets and ampersands as literal text without creating script elements 4ms
+ ✓ tests/security-psa-v2261-ui.test.tsx > PSA-2026-W6DCQ0: Editor channel preview escaped text rendering > YoutubePreview renders encoded angle brackets and ampersands as literal text without creating script elements 4ms
+
+ Test Files  2 passed (2)
+      Tests  15 passed (15)
+   Start at  20:10:22
+   Duration  4.77s (transform 1.16s, setup 0ms, import 3.70s, tests 606ms, environment 234ms)
+

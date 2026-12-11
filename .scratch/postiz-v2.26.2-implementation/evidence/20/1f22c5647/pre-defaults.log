@@ -1,0 +1,4 @@
+ERROR:  42703: column "reviewAskCount" does not exist
+LINE 1: SELECT id, "reviewAskCount", "reviewAskedAt", "reviewClicked...
+                   ^
+LOCATION:  errorMissingColumn, parse_relation.c:3716

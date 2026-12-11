@@ -1,11 +1,12 @@
 import { RejectedPurchaseDelivery, UnconfirmedPurchaseDelivery } from '@gitroom/nestjs-libraries/services/attribution/attribution.provider.interface';
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import {
   PrismaRepository,
   PrismaTransaction,
 } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
 import dayjs from 'dayjs';
 import { randomUUID } from 'node:crypto';
+import { GENERATION_CREDIT_PREFIX } from './generation-credit';
 
 @Injectable()
 export class SubscriptionRepository {
@@ -17,6 +18,8 @@ export class SubscriptionRepository {
     private readonly _user: PrismaRepository<'user'>,
     private readonly _credits: PrismaRepository<'credits'>,
     private _usedCodes: PrismaRepository<'usedCodes'>,
+    private _media: PrismaRepository<'media'>,
+    private _clipping: PrismaRepository<'clipping'>,
     private _transaction: PrismaTransaction
   ) {}
 
@@ -357,18 +360,20 @@ export class SubscriptionRepository {
   reserveCredit(
     organizationId: string,
     type: string,
-    limit?: { from: dayjs.Dayjs; max: number }
+    limit?: { from: dayjs.Dayjs; max: number },
+    generation?: { creditId: string; mediaId: string }
   ) {
     const data = {
+      ...(generation && { id: generation.creditId }),
       organizationId,
       credits: 1,
       type,
     };
 
-    if (!limit) {
+    if (!limit && !generation) {
       return this._credits.model.credits.create({
         data,
-        select: { id: true },
+        select: { id: true, updatedAt: true },
       });
     }
 
@@ -376,32 +381,71 @@ export class SubscriptionRepository {
       await tx.organization.update({
         where: { id: organizationId },
         data: { updatedAt: new Date() },
-        select: { id: true },
+        select: { id: true, updatedAt: true },
       });
 
-      const used = await tx.credits.groupBy({
-        by: ['organizationId'],
-        where: {
-          organizationId,
-          type,
-          createdAt: {
-            gte: limit.from.toDate(),
+      if (generation) {
+        const previous = await tx.credits.findUnique({
+          where: { id: generation.creditId },
+        });
+        if (previous) {
+          // A dead worker may leave a reservation before uploading any asset.
+          // The longest generation activity has a 40-minute time budget.
+          if (
+            Date.now() - previous.updatedAt.getTime() > 2 * 60 * 60 * 1000 &&
+            !previous.mediaId &&
+            !(await tx.media.findUnique({ where: { id: generation.mediaId } }))
+          ) {
+            return tx.credits.update({
+              where: { id: previous.id },
+              data: { updatedAt: new Date() },
+              select: { id: true, updatedAt: true },
+            });
+          }
+          throw new ConflictException(
+            'This generation is already in progress.'
+          );
+        }
+      }
+      if (limit) {
+        const used = await tx.credits.groupBy({
+          by: ['organizationId'],
+          where: {
+            organizationId,
+            type,
+            createdAt: {
+              gte: limit.from.toDate(),
+            },
           },
-        },
-        _sum: {
-          credits: true,
-        },
-      });
+          _sum: {
+            credits: true,
+          },
+        });
 
-      if ((used?.[0]?._sum?.credits || 0) >= limit.max) {
-        return null;
+        if ((used?.[0]?._sum?.credits || 0) >= limit.max) {
+          return null;
+        }
       }
 
       return tx.credits.create({
         data,
-        select: { id: true },
+        select: { id: true, updatedAt: true },
       });
     });
+  }
+
+  refundUnstagedMedia(
+    organizationId: string,
+    generation: { creditId: string; mediaId: string },
+    reservedAt: Date
+  ) {
+    return this._transaction.model.$transaction(
+      (tx) => tx.$executeRaw`
+      DELETE FROM "Credits" WHERE id = ${generation.creditId} AND "organizationId" = ${organizationId}
+        AND "mediaId" IS NULL AND "updatedAt" = ${reservedAt}
+        AND NOT EXISTS (SELECT 1 FROM "Media" WHERE id = ${generation.mediaId} AND "organizationId" = ${organizationId})
+    `
+    );
   }
 
   // The caller picks the id, so charging the same work twice is one row
@@ -473,6 +517,77 @@ export class SubscriptionRepository {
     });
 
     return -(load?._sum?.credits || 0);
+  }
+
+  // Only unlinked image and video usage of the same organization, so an id
+  // sent by a client cannot point another organization's credit at its media
+  updateCreditsUsage(
+    organizationId: string,
+    ids: string[],
+    data: { mediaId?: string; source?: string }
+  ) {
+    return this._credits.model.credits.updateMany({
+      where: {
+        id: { in: ids, not: { startsWith: GENERATION_CREDIT_PREFIX } },
+        organizationId,
+        type: { in: ['ai_images', 'ai_videos'] },
+        credits: { gt: 0 },
+        mediaId: null,
+      },
+      data,
+    });
+  }
+
+  getCreditsUsage(organizationId: string, from: dayjs.Dayjs, to?: dayjs.Dayjs) {
+    return this._credits.model.credits.findMany({
+      where: {
+        organizationId,
+        createdAt: {
+          gte: from.toDate(),
+          ...(to ? { lt: to.toDate() } : {}),
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        type: true,
+        credits: true,
+        createdAt: true,
+        mediaId: true,
+        source: true,
+      },
+    });
+  }
+
+  async hasCreditsBefore(organizationId: string, before: dayjs.Dayjs) {
+    return !!(await this._credits.model.credits.findFirst({
+      where: {
+        organizationId,
+        createdAt: { lt: before.toDate() },
+      },
+      select: { id: true },
+    }));
+  }
+
+  getMediaPaths(organizationId: string, ids: string[]) {
+    return this._media.model.media.findMany({
+      where: { id: { in: ids }, organizationId },
+      select: { id: true, path: true },
+    });
+  }
+
+  getClippingsClips(organizationId: string, ids: string[]) {
+    return this._clipping.model.clipping.findMany({
+      where: { id: { in: ids }, organizationId },
+      select: {
+        id: true,
+        clips: {
+          where: { status: 'completed', path: { not: null } },
+          orderBy: { createdAt: 'asc' },
+          select: { id: true, title: true, path: true },
+        },
+      },
+    });
   }
 
   deleteCreditsFrom(organizationId: string, from: dayjs.Dayjs, type: string) {

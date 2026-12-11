@@ -1,0 +1,4 @@
+3880af5d83e0f67c21b026c0b4e4b66d84079e65 wf05: drop release-from-tag.yml
+3880af5d8 wf05: drop release-from-tag.yml
+fcfc48359 wf05: projection merge of v2.26.2, conflicts take custom
+2ba85086a projection: main tree onto v2.26.1

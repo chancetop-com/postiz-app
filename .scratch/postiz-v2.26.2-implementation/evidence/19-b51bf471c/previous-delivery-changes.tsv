@@ -1,0 +1,12 @@
+relative_file	full_name	occurrence	first_delivery	revised_delivery
+tests/azure-generated-media.test.ts	keeps copied channel avatars under the connected organization during login and page selection	1	failed	passed
+tests/browser-publishing-http.test.ts	browser publishing API declines a revoked channel before upload and retains the reason on its calendar card (recovered workflow)	1	failed	passed
+tests/browser-publishing-http.test.ts	browser publishing API declines a revoked channel before upload and retains the reason on its calendar card (scheduled workflow)	1	failed	passed
+tests/browser-publishing-http.test.ts	browser publishing API keeps the second selected account eligible after a login failure or cancellation on the first	1	failed	passed
+tests/browser-publishing-http.test.ts	browser publishing API lists the bound channels alongside official accounts only while discovery is enabled	1	failed	passed
+tests/browser-publishing-http.test.ts	browser publishing API prepares an immediate explicit ordinary Chrome test target without reporting a publication	1	failed	passed
+tests/browser-publishing-http.test.ts	browser publishing API publishes TikTok and Instagram drafts through their bound CLI actions and keeps late processing subordinate to the final receipt	1	failed	passed
+tests/browser-publishing-http.test.ts	browser publishing API publishes each regional video and photo occurrence on its selected channel without a work ID	1	failed	passed
+tests/browser-publishing-http.test.ts	browser publishing API recovers missed workflow starts inside the original claim window and expires an older root	1	failed	passed
+tests/browser-publishing-http.test.ts	browser publishing API schedules one authorized video through Temporal, the Gateway, the desktop and the original calendar card	1	failed	passed
+tests/browser-publishing-http.test.ts	browser publishing API starts the next daily occurrence with a distinct Temporal ID at its actual scheduled instant	1	failed	passed

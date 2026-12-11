@@ -1,0 +1,47 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-07
+
+stdout | tests/auth-standard-routes.test.ts > account activation > answers showorg when the activation tab presents the accepted invitation
+Could have registered to newsletter: merchant@example.test
+
+stdout | tests/auth-standard-routes.test.ts > account activation > restores only an active accepted membership in a fresh activation tab (active=true)
+Could have registered to newsletter: merchant@example.test
+
+stdout | tests/auth-standard-routes.test.ts > account activation > restores only an active accepted membership in a fresh activation tab (active=false)
+Could have registered to newsletter: merchant@example.test
+
+stdout | tests/auth-standard-routes.test.ts > account activation > lets an upgraded account choose among active legacy memberships when the invite has no stored target
+Could have registered to newsletter: merchant@example.test
+
+stdout | tests/auth-standard-routes.test.ts > account activation > does not emit showorg on activation for another recipient
+Could have registered to newsletter: other@example.test
+
+stderr | tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > reports each outcome when the facebook receiver rejects
+Facebook pixel rejected Purchase: {"error":"test rejection"}
+
+stderr | tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > reports each outcome when the x receiver rejects
+X pixel rejected Purchase: 503 {"error":"test rejection"}
+
+stderr | tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > reports each outcome when the linkedin receiver rejects
+LinkedIn pixel rejected Purchase: 503 {"error":"test rejection"}
+
+stderr | tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > sends WonClient once across a redelivery (initial pixel outcome=rejected)
+Facebook pixel rejected Purchase: {"error":"test rejection"}
+
+stderr | tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > sends WonClient once across a redelivery (initial pixel outcome=x-rejected)
+X pixel rejected Purchase: 503 {"error":"test rejection"}
+
+ ✓ tests/first-payment-attribution.test.ts (16 tests) 107ms
+stdout | tests/oauth-register-session.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/auth-standard-routes.test.ts (32 tests) 1762ms
+ ✓ tests/oauth-register-session.test.tsx (10 tests) 195ms
+ ✓ tests/checkout-pixels.test.tsx (1 test) 12ms
+
+ Test Files  4 passed (4)
+      Tests  59 passed (59)
+   Start at  20:01:34
+   Duration  3.51s (transform 1.05s, setup 0ms, import 3.88s, tests 2.08s, environment 451ms)
+

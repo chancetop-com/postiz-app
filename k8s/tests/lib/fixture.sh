@@ -25,6 +25,7 @@ TEST_FIXTURE_BASE_FILES=(
   apps/frontend/tailwind.config.cjs
   apps/frontend/postcss.config.mjs
   apps/frontend/scripts/fetch-gtm.mjs
+  apps/frontend/scripts/fetch-pixels.mjs
   apps/orchestrator/package.json
   apps/orchestrator/tsconfig.build.json
   apps/sdk/package.json

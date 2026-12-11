@@ -1,0 +1,39 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-16
+
+ ✓ tests/startup-sync.test.ts > container startup database sync > runs the official root sync before starting the application 1595ms
+ ✓ tests/startup-sync.test.ts > container startup database sync > stops the container without starting the application when the sync fails 744ms
+ ✓ tests/startup-sync.test.ts > container startup database sync > serves the deployed GTM script and clears stale assets on failure or disablement 3414ms
+stdout | tests/optional-services-mcp.test.ts > continues to serve the health route when MCP startup rejects
+Backend started successfully on port 0
+
+ ✓ tests/optional-services-mcp.test.ts > continues to serve the health route when MCP startup rejects 8590ms
+ ✓ tests/startup-sync.test.ts > container startup database sync > prepares the configured pixel scripts before the frontend starts 2881ms
+ ✓ tests/startup-sync.test.ts > container startup database sync > passes the exit code of the application command through 1172ms
+ ✓ tests/startup-sync.test.ts > container startup database sync > refuses to run without a command instead of exiting zero 372ms
+ ✓ tests/runtime-sentry.test.tsx > initializes server telemetry from the environment and DSN 93ms
+ ✓ tests/runtime-sentry.test.tsx > initializes edge telemetry from the environment and DSN 11ms
+ ✓ tests/runtime-sentry.test.tsx > sets the browser release for app version "" 47ms
+ ✓ tests/runtime-sentry.test.tsx > sets the browser release for app version "local-version" 7ms
+stdout | tests/billing-theme.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/billing-theme.test.tsx > uses the Stripe checkout appearance for the "" theme 46ms
+ ✓ tests/billing-theme.test.tsx > uses the Stripe checkout appearance for the "dark" theme 11ms
+ ✓ tests/recurring-maintenance-workers.test.ts > registers both recurring maintenance workflows on main only when cron is enabled 4ms
+ ✓ tests/recurring-maintenance-workers.test.ts > only registers workflow bundles on main and selected provider workers () 1ms
+ ✓ tests/recurring-maintenance-workers.test.ts > only registers workflow bundles on main and selected provider workers (bluesky, bluesky, email) 0ms
+ ✓ tests/optional-services-core-flows.test.ts > core flows without optional services > uploads local media for the authenticated organization 942ms
+ ✓ tests/optional-services-core-flows.test.ts > core flows without optional services > submits a scheduled post through the internal posts API 259ms
+ ✓ tests/optional-services-core-flows.test.ts > core flows without optional services > serves the anonymous public preview with no session 12ms
+ ✓ tests/optional-services-core-flows.test.ts > media processing configuration gate > stays off for local storage even when RunPod is configured 0ms
+ ✓ tests/optional-services-core-flows.test.ts > media processing configuration gate > stays off until both RunPod values are present 1ms
+ ✓ tests/optional-services-core-flows.test.ts > media processing configuration gate > creates no processor while it is off 2ms
+ ✓ tests/optional-services-core-flows.test.ts > media processing configuration gate > turns on only for cloud storage with both RunPod values 0ms
+
+ Test Files  6 passed (6)
+      Tests  23 passed (23)
+   Start at  20:02:54
+   Duration  39.34s (transform 10.15s, setup 0ms, import 31.22s, tests 20.79s, environment 2.94s)
+

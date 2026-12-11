@@ -1,0 +1,140 @@
+[33mThe plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the [1mresolve.tsconfigPaths[22m option. You can remove the plugin and set [1mresolve.tsconfigPaths: true[22m in your Vite config instead.[39m
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/private/var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/postiz-security.WtVC7KuO[39m
+
+[90mstdout[2m | tests/security/channel-authorization.test.ts[2m > [22m[2m01 accepts the selected provider and rejects a mismatched callback before the provider is contacted
+[22m[39mEncryption provider: no provider
+Encryption provider: no provider
+
+[90mstdout[2m | tests/security/channel-authorization.test.ts[2m > [22m[2m02 retains a custom-fields state after a storage failure and consumes it after a successful retry
+[22m[39mEncryption provider: no provider
+Encryption provider: no provider
+
+[90mstdout[2m | tests/security/channel-authorization.test.ts[2m > [22m[2m03 allows a same-provider reconnect and rejects a conflicting provider before a credential write
+[22m[39mEncryption provider: no provider
+Encryption provider: no provider
+
+[90mstdout[2m | tests/security/channel-authorization.test.ts[2m > [22m[2m08 binds the provider when dashboard issues a normal authorization
+[22m[39mEncryption provider: no provider
+Encryption provider: no provider
+
+[90mstdout[2m | tests/security/channel-authorization.test.ts[2m > [22m[2m08 binds the provider when public API issues a normal authorization
+[22m[39mEncryption provider: no provider
+Encryption provider: no provider
+
+[90mstdout[2m | tests/security/channel-authorization.test.ts[2m > [22m[2m08 binds the provider when enterprise issues a normal authorization
+[22m[39mEncryption provider: no provider
+Encryption provider: no provider
+
+[90mstdout[2m | tests/security/channel-authorization.test.ts[2m > [22m[2m08 binds the provider when Connect Link issues a normal authorization
+[22m[39mEncryption provider: no provider
+Encryption provider: no provider
+
+ [31m×[39m tests/security/channel-authorization.test.ts[2m > [22m01 accepts the selected provider and rejects a mismatched callback before the provider is contacted[32m 5[2mms[22m[39m
+[31m   → storedVerifier is not defined[39m
+ [31m×[39m tests/security/channel-authorization.test.ts[2m > [22m02 retains a custom-fields state after a storage failure and consumes it after a successful retry[32m 3[2mms[22m[39m
+[31m   → expected [Function] to throw error including 'storage unavailable' but got 'storedVerifier is not defined'[39m
+ [31m×[39m tests/security/channel-authorization.test.ts[2m > [22m03 allows a same-provider reconnect and rejects a conflicting provider before a credential write[32m 1[2mms[22m[39m
+[31m   → storedVerifier is not defined[39m
+ [32m✓[39m tests/security/channel-authorization.test.ts[2m > [22m08 binds the provider when dashboard issues a normal authorization[32m 0[2mms[22m[39m
+ [32m✓[39m tests/security/channel-authorization.test.ts[2m > [22m08 binds the provider when public API issues a normal authorization[32m 1[2mms[22m[39m
+ [32m✓[39m tests/security/channel-authorization.test.ts[2m > [22m08 binds the provider when enterprise issues a normal authorization[32m 2[2mms[22m[39m
+ [31m×[39m tests/security/channel-authorization.test.ts[2m > [22m08 binds the provider when Connect Link issues a normal authorization[32m 1[2mms[22m[39m
+[31m   → expected undefined to be 'wordpress' // Object.is equality[39m
+ [32m✓[39m tests/security/policies.test.ts[2m > [22m06 OAuth redirect policy[2m > [22mchecks create, update and an existing static app with https://client.example.test/return[32m 4[2mms[22m[39m
+ [32m✓[39m tests/security/policies.test.ts[2m > [22m06 OAuth redirect policy[2m > [22mchecks create, update and an existing static app with http://localhost/return[32m 1[2mms[22m[39m
+ [32m✓[39m tests/security/policies.test.ts[2m > [22m06 OAuth redirect policy[2m > [22mchecks create, update and an existing static app with ftp://client.example.test/return[32m 1[2mms[22m[39m
+ [32m✓[39m tests/security/policies.test.ts[2m > [22m07 privileged organization API[2m > [22mchecks the membership of a platform super administrator with role USER[32m 0[2mms[22m[39m
+ [32m✓[39m tests/security/policies.test.ts[2m > [22m07 privileged organization API[2m > [22mchecks the membership of a platform super administrator with role ADMIN[32m 0[2mms[22m[39m
+ [32m✓[39m tests/security/policies.test.ts[2m > [22m07 privileged organization API[2m > [22mchecks the membership of a platform super administrator with role SUPERADMIN[32m 0[2mms[22m[39m
+ [32m✓[39m tests/security/policies.test.ts[2m > [22m09 resolves the fixed ws from the root and each overridden consumer[33m 386[2mms[22m[39m
+ [31m×[39m tests/security/policies.test.ts[2m > [22m10 keeps angle brackets in a post attribute encoded and preserves the formatted body and mention[32m 5[2mms[22m[39m
+[31m   → expected '<p><strong>Update</strong> <a href="h…' to contain 'title="Q &lt; R &gt; S"'[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 5 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m tests/security/channel-authorization.test.ts[2m > [22m01 accepts the selected provider and rejects a mismatched callback before the provider is contacted
+[31m[1mReferenceError[22m: storedVerifier is not defined[39m
+[36m [2m❯[22m NoAuthIntegrationsController.finishOAuth apps/backend/src/api/routes/no.auth.integrations.controller.ts:[2m113:5[22m[39m
+    [90m111|[39m       [33m?[39m [32m'none'[39m
+    [90m112|[39m       [33m:[39m storedVerifier[33m;[39m
+    [90m113|[39m     if (!storedVerifier || (stateProvider && stateProvider !== integra…
+    [90m   |[39m     [31m^[39m
+    [90m114|[39m       // The state expires after an hour and is deleted once used (pag…
+    [90m115|[39m       [35mthrow[39m [35mnew[39m [33mHttpException[39m(
+[90m [2m❯[22m NoAuthIntegrationsController.connectSocialMedia apps/backend/src/api/routes/no.auth.integrations.controller.ts:[2m59:28[22m[39m
+[90m [2m❯[22m tests/security/channel-authorization.test.ts:[2m43:3[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/security/channel-authorization.test.ts[2m > [22m02 retains a custom-fields state after a storage failure and consumes it after a successful retry
+[31m[1mAssertionError[22m: expected [Function] to throw error including 'storage unavailable' but got 'storedVerifier is not defined'[39m
+
+Expected: [32m"stor[7mage unavailable[27m"[39m
+Received: [31m"stor[7medVerifier is not defined[27m"[39m
+
+[36m [2m❯[22m tests/security/channel-authorization.test.ts:[2m55:32[22m[39m
+    [90m 53|[39m   [35mconst[39m state [33m=[39m [35mawait[39m h[33m.[39m[34missue[39m()[33m;[39m
+    [90m 54|[39m   vi.spyOn(h.store.integration, 'upsert').mockRejectedValueOnce(new Er…
+    [90m 55|[39m   [35mawait[39m [34mexpect[39m(h[33m.[39m[34mfinish[39m(state))[33m.[39mrejects[33m.[39m[34mtoThrow[39m([32m'storage unavailable'[39m)[33m;[39m
+    [90m   |[39m                                [31m^[39m
+    [90m 56|[39m   [35mawait[39m h[33m.[39m[34mfinish[39m(state)[33m;[39m
+    [90m 57|[39m   [34mexpect[39m(h[33m.[39mstore[33m.[39mrows)[33m.[39m[34mtoHaveLength[39m([34m1[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/security/channel-authorization.test.ts[2m > [22m03 allows a same-provider reconnect and rejects a conflicting provider before a credential write
+[31m[1mReferenceError[22m: storedVerifier is not defined[39m
+[36m [2m❯[22m NoAuthIntegrationsController.finishOAuth apps/backend/src/api/routes/no.auth.integrations.controller.ts:[2m113:5[22m[39m
+    [90m111|[39m       [33m?[39m [32m'none'[39m
+    [90m112|[39m       [33m:[39m storedVerifier[33m;[39m
+    [90m113|[39m     if (!storedVerifier || (stateProvider && stateProvider !== integra…
+    [90m   |[39m     [31m^[39m
+    [90m114|[39m       // The state expires after an hour and is deleted once used (pag…
+    [90m115|[39m       [35mthrow[39m [35mnew[39m [33mHttpException[39m(
+[90m [2m❯[22m NoAuthIntegrationsController.connectSocialMedia apps/backend/src/api/routes/no.auth.integrations.controller.ts:[2m59:28[22m[39m
+[90m [2m❯[22m tests/security/channel-authorization.test.ts:[2m65:3[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/security/channel-authorization.test.ts[2m > [22m08 binds the provider when Connect Link issues a normal authorization
+[31m[1mAssertionError[22m: expected undefined to be 'wordpress' // Object.is equality[39m
+
+[32m- Expected:[39m
+"wordpress"
+
+[31m+ Received:[39m
+undefined
+
+[36m [2m❯[22m tests/security/channel-authorization.test.ts:[2m100:50[22m[39m
+    [90m 98|[39m   }
+    [90m 99|[39m   [34mexpect[39m(state)[33m.[39m[34mtoBeTruthy[39m()[33m;[39m
+    [90m100|[39m   [34mexpect[39m([35mawait[39m ioRedis[33m.[39m[35mget[39m([32m`provider:[39m[36m${[39mstate[36m}[39m[32m`[39m))[33m.[39m[34mtoBe[39m(provider)[33m;[39m
+    [90m   |[39m                                                  [31m^[39m
+    [90m101|[39m })[33m;[39m
+    [90m102|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/security/policies.test.ts[2m > [22m10 keeps angle brackets in a post attribute encoded and preserves the formatted body and mention
+[31m[1mAssertionError[22m: expected '<p><strong>Update</strong> <a href="h…' to contain 'title="Q &lt; R &gt; S"'[39m
+
+Expected: [32m"title="Q &lt; R &gt; S""[39m
+Received: [31m"<p><strong>Update</strong> <a href="https://docs.example.test" title="Q < R > S">table</a> local-team:@team</p>"[39m
+
+[36m [2m❯[22m tests/security/policies.test.ts:[2m68:18[22m[39m
+    [90m 66|[39m   const post = '<p><strong>Update</strong> <a href="https://docs.examp…
+    [90m 67|[39m   const output = stripHtmlValidation('html', post, false, false, false…
+    [90m 68|[39m   [34mexpect[39m(output)[33m.[39m[34mtoContain[39m([32m'title="Q &lt; R &gt; S"'[39m)[33m;[39m
+    [90m   |[39m                  [31m^[39m
+    [90m 69|[39m   [34mexpect[39m(output)[33m.[39m[34mtoContain[39m([32m'<strong>Update</strong>'[39m)[33m;[39m
+    [90m 70|[39m   [34mexpect[39m(output)[33m.[39m[34mtoContain[39m([32m'local-team:@team'[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m2 failed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[31m5 failed[39m[22m[2m | [22m[1m[32m10 passed[39m[22m[90m (15)[39m
+[2m   Start at [22m 19:45:50
+[2m   Duration [22m 5.68s[2m (transform 699ms, setup 0ms, import 5.04s, tests 412ms, environment 0ms)[22m
+

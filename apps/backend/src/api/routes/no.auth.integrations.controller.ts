@@ -9,7 +9,6 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { ConnectIntegrationDto } from '@gitroom/nestjs-libraries/dtos/integrations/connect.integration.dto';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
@@ -85,6 +84,7 @@ export class NoAuthIntegrationsController {
       token: string;
       codeVerifier: string;
       redirectUrl?: string;
+      allowMultiple?: boolean;
     }
   ) {
     if (
@@ -92,69 +92,38 @@ export class NoAuthIntegrationsController {
         .getAllowedSocialsIntegrations()
         .includes(integration)
     ) {
-      throw new Error('Integration not allowed');
+      throw new HttpException('Integration not allowed', 400);
     }
 
     const integrationProvider =
       this._integrationManager.getSocialIntegration(integration);
 
     const telegram = integration === 'telegram';
-    const dashboardTelegram =
-      telegram && !link
-        ? await this._integrationService.telegramCallbackState(body.state)
-        : undefined;
-    const getCodeVerifier = link
-      ? link.codeVerifier
-      : dashboardTelegram
-      ? dashboardTelegram.verifier
-      : integrationProvider.customFields
-      ? 'none'
-      : await ioRedis.get(`login:${body.state}`);
-    if (!getCodeVerifier) {
-      // The state expires after an hour and is deleted once used (page reload)
-      throw new HttpException(
-        'This connection link expired or was already used, please connect the channel again',
-        400
-      );
-    }
-
-    const organization =
-      link?.org ??
-      (dashboardTelegram
-        ? dashboardTelegram.org
-        : await ioRedis.get(`organization:${body.state}`));
-    if (!organization) throw new HttpException('Organization not found', 400);
+    const {
+      verifier: storedVerifier,
+      organization,
+      dashboardTelegram,
+    } = await this._integrationService.callbackAuthorization(
+      body.state,
+      integration,
+      link
+    );
     const org = await this._organizationService.getOrgById(organization);
     if (!org || org.deletedAt)
       throw new HttpException('Organization not found', 404);
 
-    if (!link && !integrationProvider.customFields && !telegram) {
-      await ioRedis.del(`login:${body.state}`);
-    }
-
-    const details = integrationProvider.externalUrl
-      ? await ioRedis.get(`external:${body.state}`)
-      : undefined;
-
-    if (details) {
-      await ioRedis.del(`external:${body.state}`);
-    }
-
-    const refresh = link
-      ? undefined
-      : dashboardTelegram
-      ? dashboardTelegram.refresh
-      : await ioRedis.get(`refresh:${body.state}`);
-    if (refresh && !telegram) {
-      await ioRedis.del(`refresh:${body.state}`);
-    }
-
-    const onboarding = dashboardTelegram
-      ? dashboardTelegram.onboarding
-      : await ioRedis.get(`onboarding:${body.state}`);
-    if (onboarding && !telegram) {
-      await ioRedis.del(`onboarding:${body.state}`);
-    }
+    const retryable = !link && !!integrationProvider.customFields;
+    const { details, refresh, onboarding } =
+      await this._integrationService.beginCallback(
+        body.state,
+        {
+          link: !!link,
+          telegram,
+          retryable,
+          external: !!integrationProvider.externalUrl,
+        },
+        dashboardTelegram
+      );
 
     // the login that did a reconnect, the channel's root moves to it
     let reconnectedBy: string | undefined;
@@ -175,13 +144,15 @@ export class NoAuthIntegrationsController {
       try {
         const auth = telegram
           ? await this._integrationService.authenticateTelegram(
-              getCodeVerifier,
+              storedVerifier,
               dashboardTelegram ? body.state : undefined
             )
           : await integrationProvider.authenticate(
               {
                 code: body.code,
-                codeVerifier: getCodeVerifier,
+                codeVerifier: integrationProvider.customFields
+                  ? 'none'
+                  : storedVerifier,
                 refresh: link ? undefined : body.refresh,
               },
               details ? JSON.parse(details) : undefined
@@ -303,7 +274,16 @@ export class NoAuthIntegrationsController {
         },
         +body.timezone
       );
-      return { ...pending, onboarding: false, returnURL: link.redirectUrl };
+      const picker =
+        link.allowMultiple === true && integrationProvider.multiAdd
+          ? await this.multiplePagePicker(org.id, pending.pages, 0)
+          : {};
+      return {
+        ...pending,
+        ...picker,
+        onboarding: false,
+        returnURL: link.redirectUrl,
+      };
     }
 
     // Fetch pages if this is a two-step provider and not a refresh, before
@@ -344,15 +324,14 @@ export class NoAuthIntegrationsController {
           )
         : undefined;
 
+    const existing = await this._integrationService.getIntegrationByInternalId(
+      org.id,
+      String(id)
+    );
+
     // The guard skips this route (no org on the request), and the plan was
     // checked when the auth URL was made, up to an hour ago
-    if (
-      !migration &&
-      !(await this._integrationService.getIntegrationByInternalId(
-        org.id,
-        String(id)
-      ))
-    ) {
+    if (!migration && !existing) {
       const ability = await this._permissionsService.check(
         org.id,
         org.createdAt,
@@ -396,6 +375,15 @@ export class NoAuthIntegrationsController {
           : undefined,
         {
           ...(!link && { dashboard: true }),
+          ...((integrationProvider.customFields ||
+            integrationProvider.isWeb3 ||
+            integrationProvider.externalUrl ||
+            integrationProvider.isChromeExtension) && {
+            requireSameProvider: true,
+          }),
+          ...(retryable && {
+            customFieldsState: { state: body.state, verifier: storedVerifier },
+          }),
           ...(migration && {
             migration: {
               id: migration.id,
@@ -415,6 +403,9 @@ export class NoAuthIntegrationsController {
         }
       );
 
+    if (retryable) {
+      await this._integrationService.completeCustomFieldsCallback(body.state);
+    }
     this._refreshIntegrationService
       .startRefreshWorkflow(org.id, createUpdate.id, integrationProvider)
       .catch((err) => {
@@ -431,7 +422,11 @@ export class NoAuthIntegrationsController {
         org.id
       );
     }
-    const webhookUrl = await ioRedis.get(`webhookUrl:${body.state}`);
+    const { webhookUrl, returnURL } =
+      await this._integrationService.callbackDestinations(
+        body.state,
+        link?.redirectUrl
+      );
     if (webhookUrl) {
       try {
         await fetch(webhookUrl, {
@@ -447,14 +442,19 @@ export class NoAuthIntegrationsController {
         });
       } catch (err) {}
 
-      await ioRedis.del(`webhookUrl:${body.state}`);
     }
+    await this._integrationService.completeCallbackDestinations(
+      body.state,
+      webhookUrl,
+      returnURL
+    );
 
-    const returnURL =
-      link?.redirectUrl ?? (await ioRedis.get(`redirect:${body.state}`));
-    if (returnURL) {
-      await ioRedis.del(`redirect:${body.state}`);
-    }
+    const multiAdd =
+      integrationProvider.multiAdd && (!link || link.allowMultiple === true);
+    const picker =
+      multiAdd && pages.length
+        ? await this.multiplePagePicker(org.id, pages, 1)
+        : {};
 
     const extensionToken = integrationProvider.isChromeExtension
       ? AuthService.signJWT({
@@ -479,11 +479,42 @@ export class NoAuthIntegrationsController {
       ...safeIntegration,
       onboarding: onboarding === 'true',
       pages,
+      ...(multiAdd && { multiAdd: true }),
+      ...picker,
       ...(returnURL ? { returnURL } : {}),
       ...(extensionToken ? { extensionToken } : {}),
     };
   }
 
+  // A pending dashboard login has already occupied a slot. A Connect Link
+  // keeps its credentials in Redis until the recipient actually selects pages.
+  private async multiplePagePicker<T extends { id: string }>(
+    org: string,
+    pages: T[],
+    reservedSlots: number
+  ) {
+    const connected = new Set(
+      (await this._integrationService.getIntegrationsList(org))
+        .filter((channel) => !channel.refreshNeeded)
+        .map((channel) => channel.internalId)
+    );
+    const limit = await this._permissionsService.channelLimit(org);
+    return {
+      multiAdd: true,
+      pages: pages.map((page) => ({
+        ...page,
+        connected: connected.has(String(page.id)),
+      })),
+      maxNew:
+        limit === undefined
+          ? undefined
+          : Math.max(0, limit - connected.size) + reservedSlots,
+    };
+  }
+
+  // Capped per IP, since a save can ask the platform about many pages
+  @UseGuards(ThrottlerRealIpGuard)
+  @Throttle({ default: { limit: 30, ttl: 3600000 } })
   @Post('/public/provider/:id/connect')
   async saveProviderPage(@Param('id') id: string, @Body() body: any) {
     if (!body.state) {
@@ -494,14 +525,15 @@ export class NoAuthIntegrationsController {
       return this._integrationService.completeConnectLinkPage(
         body.state,
         id,
-        String(body.page ?? body.id),
+        body,
         (org) => this._permissionsService.channelLimit(org)
       );
     }
     return this._integrationService.completeDashboardSelection(
       body.state,
       id,
-      body
+      body,
+      (org) => this._permissionsService.channelLimit(org)
     );
   }
 

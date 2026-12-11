@@ -1,0 +1,61 @@
+[startup-sync] cwd=/app command=pnpm run prisma-db-push
+[startup-sync] database schema is in sync; starting: node /fixture/next-check.cjs
+[fetch-pixels] fetching https://connect.facebook.net/en_US/fbevents.js
+[fetch-pixels] wrote /app/apps/frontend/public/f.js (10017 bytes)
+[fetch-pixels] fetching https://static.ads-twitter.com/uwt.js
+[fetch-pixels] wrote /app/apps/frontend/public/x.js (10017 bytes)
+[fetch-pixels] fetching https://snap.licdn.com/li.lms-analytics/insight.min.js
+[fetch-pixels] wrote /app/apps/frontend/public/l.js (10020 bytes)
+▲ Next.js 16.4.6
+- Local:         http://127.0.0.1:4516
+- Network:       http://127.0.0.1:4516
+✓ Ready in 107ms
+✓ Running next.config.js took 241ms
+configured f.js 200 true
+configured x.js 200 true
+configured l.js 200 true
+[startup-sync] cwd=/app command=pnpm run prisma-db-push
+[startup-sync] database schema is in sync; starting: node /fixture/next-check.cjs
+[fetch-pixels] fetching https://connect.facebook.net/en_US/fbevents.js
+[fetch-pixels] non-OK response 503, skipping
+[fetch-pixels] fetching https://static.ads-twitter.com/uwt.js
+[fetch-pixels] non-OK response 503, skipping
+[fetch-pixels] fetching https://snap.licdn.com/li.lms-analytics/insight.min.js
+[fetch-pixels] non-OK response 503, skipping
+▲ Next.js 16.4.6
+- Local:         http://127.0.0.1:4516
+- Network:       http://127.0.0.1:4516
+✓ Ready in 117ms
+✓ Running next.config.js took 300ms
+failed f.js 404 false
+failed x.js 404 false
+failed l.js 404 false
+[startup-sync] cwd=/app command=pnpm run prisma-db-push
+[startup-sync] database schema is in sync; starting: node /fixture/next-check.cjs
+[fetch-pixels] NEXT_PUBLIC_FACEBOOK_PIXEL not set, skipping facebook
+[fetch-pixels] NEXT_PUBLIC_X_PIXEL not set, skipping x
+[fetch-pixels] NEXT_PUBLIC_LINKEDIN_PIXEL not set, skipping linkedin
+▲ Next.js 16.4.6
+- Local:         http://127.0.0.1:4516
+- Network:       http://127.0.0.1:4516
+✓ Ready in 164ms
+✓ Running next.config.js took 226ms
+disabled f.js 404 false
+disabled x.js 404 false
+disabled l.js 404 false
+BlobServiceClient
+BlockBlobClient
+BlobSASPermissions
+Environment variables loaded from .env
+prisma                  : 6.5.0
+@prisma/client          : 6.5.0
+Computed binaryTarget   : linux-arm64-openssl-3.0.x
+Operating System        : linux
+Architecture            : arm64
+Node.js                 : v22.23.4
+TypeScript              : 5.5.4
+Query Engine (Node-API) : libquery-engine 173f8d54f8d52e692c7e27e72a88314ec7aeff60 (at node_modules/@prisma/engines/libquery_engine-linux-arm64-openssl-3.0.x.so.node)
+Schema Engine           : schema-engine-cli 173f8d54f8d52e692c7e27e72a88314ec7aeff60 (at node_modules/@prisma/engines/schema-engine-linux-arm64-openssl-3.0.x)
+Schema Wasm             : @prisma/prisma-schema-wasm 6.5.0-73.173f8d54f8d52e692c7e27e72a88314ec7aeff60
+Default Engines Hash    : 173f8d54f8d52e692c7e27e72a88314ec7aeff60
+Studio                  : 0.510.0

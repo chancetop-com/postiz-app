@@ -13,6 +13,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
 import {
   CreatePostDto,
@@ -28,6 +29,8 @@ import {
 } from '@prisma/client';
 import { GetPostsDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.dto';
 import { GetPostsListDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.list.dto';
+import { SearchPostsDto } from '@gitroom/nestjs-libraries/dtos/posts/search.posts.dto';
+import striptags from 'striptags';
 import dayjs from 'dayjs';
 import isoWeek from 'dayjs/plugin/isoWeek';
 import weekOfYear from 'dayjs/plugin/weekOfYear';
@@ -50,7 +53,7 @@ dayjs.extend(utc);
 export class PostsRepository {
   constructor(
     private _post: PrismaRepository<
-      'post' | 'browserPostOccurrence' | 'media' | '$transaction'
+      'post' | 'browserPostOccurrence' | 'media' | '$transaction' | '$queryRaw'
     >,
     private _popularPosts: PrismaRepository<'popularPosts'>,
     private _comments: PrismaRepository<'comments'>,
@@ -631,6 +634,18 @@ export class PostsRepository {
       this._post.model.post.count({ where }),
     ]);
 
+    return {
+      posts: await this.withBrowserStatus(posts),
+      total,
+      page,
+      limit,
+      hasMore: skip + posts.length < total,
+    };
+  }
+
+  private async withBrowserStatus<
+    T extends { browserWorkflowId: string | null }
+  >(posts: T[]) {
     const workflowIds = posts
       .map((post) => post.browserWorkflowId)
       .filter(Boolean);
@@ -641,24 +656,190 @@ export class PostsRepository {
         })
       : [];
     const statuses = new Map(runs.map((run) => [run.workflowId, run]));
-    return {
-      posts: posts.map(({ browserWorkflowId, ...post }) => {
-        const run = statuses.get(browserWorkflowId);
-        return run
-          ? {
-              ...post,
-              browserWorkflowId,
-              browserStatus:
-                run.status === 'unknown' ? 'needs_review' : run.status,
-              error: browserReasonMessage(run.reason),
-            }
-          : post;
-      }),
-      total,
-      page,
-      limit,
-      hasMore: skip + posts.length < total,
-    };
+    return posts.map(({ browserWorkflowId, ...post }) => {
+      const run = statuses.get(browserWorkflowId);
+      return run
+        ? {
+            ...post,
+            browserWorkflowId,
+            browserStatus:
+              run.status === 'unknown' ? 'needs_review' : run.status,
+            error: browserReasonMessage(run.reason),
+          }
+        : post;
+    });
+  }
+
+  async searchPosts(orgId: string, query: SearchPostsDto) {
+    const limit = 20;
+    const batch = 1000;
+    const keywords = query.keywords.toLowerCase();
+    // Inline markup can split even one word. A bounded LIKE pattern uses only
+    // literal letters/digits in order; the decoded text decides the exact match.
+    const letters = Array.from(keywords).filter((c) => /[\p{L}\p{N}]/u.test(c));
+    const candidate = letters.slice(0, 32).join('%');
+    // drops matches that only hit the HTML markup of the content
+    const isMatch = (p: { content?: string | null }) =>
+      striptags(p.content || '')
+        .replace(/&gt;/gi, '>')
+        .replace(/&lt;/gi, '<')
+        .replace(/&amp;/gi, '&')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;/gi, "'")
+        .toLowerCase()
+        .includes(keywords);
+
+    // Replies can retain their old date after a drag. Join their actual root
+    // before filtering and ordering so a thread also stays together at page boundaries.
+    const contentFilter = candidate
+      ? Prisma.sql`AND part.content ILIKE ${'%' + candidate + '%'}`
+      : Prisma.empty;
+    const rows = (skip: number) => this._post.model.$queryRaw<
+      { id: string; group: string; integrationId: string; content: string }[]
+    >`
+      WITH candidates AS (
+        SELECT part.id, part."group", part."integrationId", part."publishDate", part."parentPostId", part.content
+        FROM "Post" part
+        WHERE part."organizationId" = ${orgId} AND part."deletedAt" IS NULL ${contentFilter}
+      ), dated AS (
+        SELECT id, "group", "integrationId", "publishDate", content FROM candidates
+        WHERE "parentPostId" IS NULL
+        UNION ALL
+        SELECT part.id, root."group", root."integrationId", root."publishDate", part.content
+        FROM candidates part JOIN "Post" root ON root."group" = part."group"
+          AND root."integrationId" = part."integrationId" AND root."organizationId" = ${orgId}
+          AND root."parentPostId" IS NULL AND root."deletedAt" IS NULL
+        WHERE part."parentPostId" IS NOT NULL
+      )
+      SELECT root.id, root."group", root."integrationId", root.content
+      FROM dated root JOIN "Integration" channel ON channel.id = root."integrationId"
+      WHERE channel."organizationId" = ${orgId}
+        AND (channel."deletedAt" IS NULL OR channel."browserBindingId" IS NOT NULL)
+        ${
+          query.startDate
+            ? Prisma.sql`AND root."publishDate" >= ${dayjs
+                .utc(query.startDate)
+                .toDate()}`
+            : Prisma.empty
+        }
+        ${
+          query.endDate
+            ? Prisma.sql`AND root."publishDate" <= ${dayjs
+                .utc(query.endDate)
+                .toDate()}`
+            : Prisma.empty
+        }
+        ${
+          query.customer
+            ? Prisma.sql`AND channel."customerId" = ${query.customer}`
+            : Prisma.empty
+        }
+        ${
+          query.integrations
+            ? Prisma.sql`AND channel.id = ANY(${query.integrations}::text[])`
+            : Prisma.empty
+        }
+      ORDER BY root."publishDate" DESC, root."group", root."integrationId", root.id
+      OFFSET ${skip} LIMIT ${batch}
+    `;
+
+    const keys: { group: string; integrationId: string }[] = [];
+    const seen = new Set<string>();
+    let lastKey = '';
+    let cursor = query.cursor || 0;
+    let hasMore = true;
+    let done = false;
+    const batchRows = await rows(cursor);
+    for (const row of batchRows) {
+      const key = `${row.group}:${row.integrationId}`;
+      if (keys.length === limit && key !== lastKey) {
+        done = true;
+        break;
+      }
+      cursor++;
+      if (!seen.has(key) && isMatch(row)) {
+        seen.add(key);
+        lastKey = key;
+        keys.push({ group: row.group, integrationId: row.integrationId! });
+      }
+    }
+    if (!done && batchRows.length < batch) {
+      hasMore = false;
+    } else if (!done) {
+      const last = batchRows[batchRows.length - 1];
+      if (seen.has(`${last.group}:${last.integrationId}`)) {
+        // The next cursor must skip the rest of a thread already returned.
+        // Count just its remaining candidate rows without loading their bodies.
+        const [tail] = await this._post.model.$queryRaw<{ count: number }[]>`
+          SELECT count(*)::int AS count FROM "Post" part
+          WHERE part."organizationId" = ${orgId} AND part."group" = ${last.group}
+            AND part."integrationId" = ${last.integrationId} AND part."deletedAt" IS NULL
+            AND part.id > ${last.id} ${contentFilter}
+        `;
+        cursor += tail.count;
+      }
+    }
+
+    const roots = keys.length
+      ? await this._post.model.post.findMany({
+          where: {
+            organizationId: orgId,
+            deletedAt: null,
+            parentPostId: null,
+            publishDate: {
+              gte: query.startDate
+                ? dayjs.utc(query.startDate).toDate()
+                : undefined,
+              lte: query.endDate
+                ? dayjs.utc(query.endDate).toDate()
+                : undefined,
+            },
+            OR: keys,
+          },
+          select: {
+            id: true,
+            content: true,
+            publishDate: true,
+            releaseURL: true,
+            releaseId: true,
+            state: true,
+            intervalInDays: true,
+            group: true,
+            integrationId: true,
+            creationMethod: true,
+            browserWorkflowId: true,
+            tags: {
+              where: {
+                tag: {
+                  deletedAt: null,
+                },
+              },
+              select: {
+                tag: true,
+              },
+            },
+            integration: {
+              select: {
+                id: true,
+                providerIdentifier: true,
+                name: true,
+                picture: true,
+              },
+            },
+          },
+        })
+      : [];
+
+    const posts = keys
+      .map((k) =>
+        roots.find(
+          (p) => p.group === k.group && p.integrationId === k.integrationId
+        )
+      )
+      .filter((p) => p);
+
+    return { posts: await this.withBrowserStatus(posts), hasMore, cursor };
   }
 
   // Content changes and the worker's upload grant take the same post row lock.
@@ -876,6 +1057,7 @@ export class PostsRepository {
         state: 'PUBLISHED',
         releaseURL,
         releaseId: postId,
+        publishedAt: new Date(),
       },
     });
   }
@@ -1050,10 +1232,12 @@ export class PostsRepository {
     return this._post.model.$transaction(async (tx) => {
       await this.lockEditable(tx, orgId, [id]);
       const current = await tx.post.findUnique({
-        where: { id, organizationId: orgId },
+        where: { id, organizationId: orgId, deletedAt: null },
         include: { integration: { select: { providerIdentifier: true } } },
       });
-      const browser = isBrowserChannel(current?.integration.providerIdentifier);
+      if (!current) throw new NotFoundException('Post not found');
+      const nextDate = dayjs(date).toDate();
+      const browser = isBrowserChannel(current.integration.providerIdentifier);
       if (
         browser &&
         action === 'update' &&
@@ -1064,13 +1248,22 @@ export class PostsRepository {
           tx,
           id,
           workflowId,
-          dayjs(date).toDate()
+          nextDate
         );
         if (!moved.count)
           throw new ConflictException(
             'The selected publication is no longer editable'
           );
         return { post: current, startWorkflow: false };
+      }
+      if (
+        current.state === 'QUEUE' &&
+        action === 'update' &&
+        nextDate.getTime() < Date.now()
+      ) {
+        throw new BadRequestException(
+          'A scheduled post cannot be moved to a date that already passed'
+        );
       }
       if (browser) {
         isDraft = current.state === 'DRAFT';
@@ -1081,7 +1274,7 @@ export class PostsRepository {
         await this.preservePublishedDate(
           tx,
           current,
-          action === 'update' ? dayjs(date).toDate() : undefined
+          action === 'update' ? nextDate : undefined
         );
       const post = await tx.post.update({
         where: {
@@ -1089,16 +1282,14 @@ export class PostsRepository {
           id,
         },
         data: {
-          publishDate: dayjs(date).toDate(),
+          publishDate: nextDate,
           ...(browser &&
           !isDraft &&
-          (action === 'schedule' || current?.state === 'QUEUE')
+          (action === 'schedule' || current.state === 'QUEUE')
             ? {
                 browserWorkflowId: 'post_' + uuidv4(),
-                browserDueAt: dayjs(date).toDate(),
-                browserClaimDeadlineAt: browserClaimDeadline(
-                  dayjs(date).toDate()
-                ),
+                browserDueAt: nextDate,
+                browserClaimDeadlineAt: browserClaimDeadline(nextDate),
                 browserImmediate: false,
               }
             : {}),
@@ -1109,15 +1300,19 @@ export class PostsRepository {
                 state: isDraft ? 'DRAFT' : 'QUEUE',
                 releaseId: null,
                 releaseURL: null,
+                publishedAt: null,
               }
             : {}),
         },
       });
+      // The locked original date determines whether an ordinary run may already
+      // be submitting. A due edit must leave that run free to commit its receipt.
       return {
         post,
         startWorkflow:
           action === 'schedule' ||
-          (!!post.browserWorkflowId && post.state === 'QUEUE'),
+          (current.state === 'QUEUE' &&
+            (browser || current.publishDate.getTime() > Date.now())),
       };
     });
   }
@@ -1365,7 +1560,7 @@ export class PostsRepository {
               state:
                 state === 'draft' ? ('DRAFT' as const) : ('QUEUE' as const),
               ...(type === 'update' && (state === 'schedule' || state === 'now')
-                ? { releaseId: null, releaseURL: null }
+                ? { releaseId: null, releaseURL: null, publishedAt: null }
                 : {}),
             }),
         image: JSON.stringify(value.image),

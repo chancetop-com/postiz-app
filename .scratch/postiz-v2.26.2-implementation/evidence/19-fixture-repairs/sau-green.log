@@ -1,0 +1,819 @@
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"10.6.1"})
+
+> gitroom@1.0.0 test /private/tmp/postiz-v2262-accept-fix
+> vitest run --maxWorkers\=1 --reporter\=verbose tests/browser-publishing-http.test.ts tests/browser-publishing-editor.test.tsx
+
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-accept-fix
+
+stdout | tests/browser-publishing-http.test.ts > browser publishing API
+Encryption provider: no provider
+
+2026-12-10T12:45:05.727Z [INFO] asset workflow-bundle-de2716c9728bd9e0b026.js 3.57 MiB [emitted] [immutable] (name: main)
+runtime modules 1.25 KiB 6 modules
+modules by path ./node_modules/ 950 KiB 89 modules
+modules by path ./apps/orchestrator/src/ 283 KiB
+  modules by path ./apps/orchestrator/src/workflows/ 282 KiB 31 modules
+  modules by path ./apps/orchestrator/src/signals/*.ts 656 bytes
+    ./apps/orchestrator/src/signals/email.signal.ts 320 bytes [built] [code generated]
+    ./apps/orchestrator/src/signals/send.email.signal.ts 336 bytes [built] [code generated]
+modules by path ./libraries/nestjs-libraries/src/ 1.24 KiB
+  ./libraries/nestjs-libraries/src/services/make.is.ts 284 bytes [built] [code generated]
+  ./libraries/nestjs-libraries/src/temporal/temporal.search.attribute.ts 268 bytes [built] [code generated]
+  ./libraries/nestjs-libraries/src/temporal/email.queues.ts 720 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 1761 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:45:05.734Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '3.57MB' }
+2026-12-10T12:45:05.960Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:45:05.962Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:45:05.963Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'x', state: 'RUNNING' }
+2026-12-10T12:45:05.964Z [WARN] No workflows registered, not polling for workflow tasks { sdkComponent: 'worker', taskQueue: 'x' }
+2026-12-10T12:45:05.964Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'x' }
+2026-12-10T12:45:19.397Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:45:19.397Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:45:19.397Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'x', state: 'STOPPING' }
+2026-12-10T12:45:19.397Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'x', state: 'DRAINING' }
+stdout | tests/browser-publishing-http.test.ts > browser publishing API > publishes once at the new time and preserves the running ordinary submission across due edits (postWorkflowV112)
+Ordinary publish times {
+  workflowType: 'postWorkflowV112',
+  old: 2026-12-10T12:45:11.964Z,
+  rescheduled: 2026-12-10T12:45:15.464Z,
+  submissions: [ 2026-12-10T12:45:15.496Z, 2026-12-10T12:45:19.371Z ],
+  confirmation: 2026-12-10T12:45:15.563Z,
+  dueEdit: 2026-12-10T12:45:17.321Z,
+  runId: '01a25ffc-6441-762e-a648-4845612ee5df'
+}
+
+2026-12-10T12:45:19.397Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:45:19.397Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+2026-12-10T12:45:19.398Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'x', state: 'DRAINED' }
+2026-12-10T12:45:19.398Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'x', state: 'STOPPED' }
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > publishes once at the new time and preserves the running ordinary submission across due edits (postWorkflowV112) 15727ms
+2026-12-10T12:45:19.992Z [INFO] asset workflow-bundle-de2716c9728bd9e0b026.js 3.57 MiB [emitted] [immutable] (name: main)
+runtime modules 1.25 KiB 6 modules
+modules by path ./node_modules/ 950 KiB 89 modules
+modules by path ./apps/orchestrator/src/ 283 KiB
+  modules by path ./apps/orchestrator/src/workflows/ 282 KiB 31 modules
+  modules by path ./apps/orchestrator/src/signals/*.ts 656 bytes
+    ./apps/orchestrator/src/signals/email.signal.ts 320 bytes [built] [code generated]
+    ./apps/orchestrator/src/signals/send.email.signal.ts 336 bytes [built] [code generated]
+modules by path ./libraries/nestjs-libraries/src/ 1.24 KiB
+  ./libraries/nestjs-libraries/src/services/make.is.ts 284 bytes [built] [code generated]
+  ./libraries/nestjs-libraries/src/temporal/temporal.search.attribute.ts 268 bytes [built] [code generated]
+  ./libraries/nestjs-libraries/src/temporal/email.queues.ts 720 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 573 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:45:19.998Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '3.57MB' }
+2026-12-10T12:45:20.138Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:45:20.138Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:45:20.138Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'x', state: 'RUNNING' }
+2026-12-10T12:45:20.138Z [WARN] No workflows registered, not polling for workflow tasks { sdkComponent: 'worker', taskQueue: 'x' }
+2026-12-10T12:45:20.138Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'x' }
+2026-12-10T12:45:33.623Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:45:33.623Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:45:33.623Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'x', state: 'STOPPING' }
+2026-12-10T12:45:33.623Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'x', state: 'DRAINING' }
+stdout | tests/browser-publishing-http.test.ts > browser publishing API > publishes once at the new time and preserves the running ordinary submission across due edits (postWorkflowV102)
+Ordinary publish times {
+  workflowType: 'postWorkflowV102',
+  old: 2026-12-10T12:45:26.138Z,
+  rescheduled: 2026-12-10T12:45:29.638Z,
+  submissions: [ 2026-12-10T12:45:29.665Z, 2026-12-10T12:45:33.574Z ],
+  confirmation: 2026-12-10T12:45:29.741Z,
+  dueEdit: 2026-12-10T12:45:31.475Z,
+  runId: '01a25ffc-9b8f-788b-998f-1098a9356c36'
+}
+
+2026-12-10T12:45:33.624Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'x', state: 'DRAINED' }
+2026-12-10T12:45:33.624Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'x', state: 'STOPPED' }
+2026-12-10T12:45:33.624Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:45:33.624Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > publishes once at the new time and preserves the running ordinary submission across due edits (postWorkflowV102) 14228ms
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > only platform operations can enable the organization matched to the SSO merchant 40ms
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > binds and unbinds a whole profile, preserving the channel IDs through a rename 72ms
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > lists the bound channels alongside official accounts only while discovery is enabled 27ms
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > accepts incomplete browser drafts through both posting APIs and rejects unassigned targets before saving siblings 153ms
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > persists the native sibling’s shared editor state in a mixed draft 60ms
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > reopens shared media and account overrides on the originally selected TikTok profiles 121ms
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > rejects every schedule and publish-now sibling when the final account references a foreign post 82ms
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > validates Rednote and Xiaohongshu declarations on the selected channel before scheduling 276ms
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > accepts a saved Azure video cover only under the organization’s upload prefix 52ms
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > reports TikTok and Instagram option errors on the selected channel before scheduling 107ms
+2026-12-10T12:45:36.023Z [INFO] asset workflow-bundle-1c7c00ee212ee84fed81.js 1.42 MiB [emitted] [immutable] (name: main)
+runtime modules 891 bytes 4 modules
+modules by path ./node_modules/ 416 KiB 88 modules
+modules by path ./apps/orchestrator/src/ 12.3 KiB
+  ./apps/orchestrator/src/workflows/browser-post.workflow.ts 4.95 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/missing.post.workflow.ts 1.02 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/browser-publication-notification.workflow.ts 3.76 KiB [built] [code generated]
+  + 2 modules
+modules by path ./tests/ 881 bytes
+  ./tests/browser-recovery-workflows-autogenerated-entrypoint.cjs 458 bytes [built] [code generated]
+  ./tests/browser-recovery-workflows.ts 423 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 267 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:45:36.025Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '1.42MB' }
+2026-12-10T12:45:36.140Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:45:36.140Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:45:41.310Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:45:41.310Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:45:41.313Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:45:41.314Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > publishes TikTok and Instagram drafts through their bound CLI actions and keeps late processing subordinate to the final receipt 6859ms
+2026-12-10T12:45:42.690Z [INFO] asset workflow-bundle-1c7c00ee212ee84fed81.js 1.42 MiB [emitted] [immutable] (name: main)
+runtime modules 891 bytes 4 modules
+modules by path ./node_modules/ 416 KiB 88 modules
+modules by path ./apps/orchestrator/src/ 12.3 KiB
+  ./apps/orchestrator/src/workflows/browser-post.workflow.ts 4.95 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/missing.post.workflow.ts 1.02 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/browser-publication-notification.workflow.ts 3.76 KiB [built] [code generated]
+  + 2 modules
+modules by path ./tests/ 881 bytes
+  ./tests/browser-recovery-workflows-autogenerated-entrypoint.cjs 458 bytes [built] [code generated]
+  ./tests/browser-recovery-workflows.ts 423 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 197 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:45:42.692Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '1.42MB' }
+2026-12-10T12:45:42.812Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:45:42.812Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:45:45.258Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:45:45.258Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:45:45.260Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:45:45.260Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > publishes each regional video and photo occurrence on its selected channel without a work ID 3932ms
+2026-12-10T12:45:46.663Z [INFO] asset workflow-bundle-1c7c00ee212ee84fed81.js 1.42 MiB [emitted] [immutable] (name: main)
+runtime modules 891 bytes 4 modules
+modules by path ./node_modules/ 416 KiB 88 modules
+modules by path ./apps/orchestrator/src/ 12.3 KiB
+  ./apps/orchestrator/src/workflows/browser-post.workflow.ts 4.95 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/missing.post.workflow.ts 1.02 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/browser-publication-notification.workflow.ts 3.76 KiB [built] [code generated]
+  + 2 modules
+modules by path ./tests/ 881 bytes
+  ./tests/browser-recovery-workflows-autogenerated-entrypoint.cjs 458 bytes [built] [code generated]
+  ./tests/browser-recovery-workflows.ts 423 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 203 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:45:46.665Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '1.42MB' }
+2026-12-10T12:45:46.766Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:45:46.766Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:45:46.841Z [ERROR] Failed to process Workflow Activation {
+  sdkComponent: 'worker',
+  taskQueue: 'main',
+  runId: '01a25ffd-03cd-73d0-8e52-41a33c15d215',
+  error: /private/tmp/postiz-v2262-accept-fix/workflow-bundle-1c7c00ee212ee84fed81.js:6483
+          throw e;
+          ^
+  
+  TypeError: Failed to initialize workflow of type 'automationCleanupWorkflow': no such function is exported by the workflow bundle
+      at Object.initRuntime (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/workflow/src/worker-interface.ts:88:12)
+      at __TEMPORAL_CALL_INTO_SCOPE (evalmachine.<anonymous>:27:34)
+      at evalmachine.<anonymous>:1:1
+      at Script.runInContext (node:vm:149:12)
+      at Proxy.<anonymous> (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/reusable-vm.js:212:45)
+      at ReusableVMWorkflowCreator.createWorkflow (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/reusable-vm.js:219:24)
+      at handleRequest (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/workflow-worker-thread.js:44:35)
+      at MessagePort.<anonymous> (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/workflow-worker-thread.js:132:28)
+      at [nodejs.internal.kHybridDispatch] (node:internal/event_target:843:20)
+      at MessagePort.<anonymous> (node:internal/per_context/messageport:23:28),
+  workflowExists: false
+}
+2026-12-10T12:45:46.844643Z  WARN temporalio_sdk_core::worker::workflow: Failing workflow task run_id=01a25ffd-03cd-73d0-8e52-41a33c15d215 failure=Failure { failure: Some(Failure { message: "Failed to initialize workflow of type 'automationCleanupWorkflow': no such function is exported by the workflow bundle", source: "TypeScriptSDK", stack_trace: "/private/tmp/postiz-v2262-accept-fix/workflow-bundle-1c7c00ee212ee84fed81.js:6483\n        throw e;\n        ^\n\nTypeError: Failed to initialize workflow of type 'automationCleanupWorkflow': no such function is exported by the workflow bundle\n    at Object.initRuntime (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/workflow/src/worker-interface.ts:88:12)\n    at __TEMPORAL_CALL_INTO_SCOPE (evalmachine.<anonymous>:27:34)\n    at evalmachine.<anonymous>:1:1", encoded_attributes: None, cause: None, failure_info: None }), force_cause: Unspecified }
+2026-12-10T12:45:46.848Z [ERROR] Failed to process Workflow Activation {
+  sdkComponent: 'worker',
+  taskQueue: 'main',
+  runId: '01a25ffd-03cd-73d0-8e52-41a33c15d215',
+  error: /private/tmp/postiz-v2262-accept-fix/workflow-bundle-1c7c00ee212ee84fed81.js:6483
+          throw e;
+          ^
+  
+  TypeError: Failed to initialize workflow of type 'automationCleanupWorkflow': no such function is exported by the workflow bundle
+      at Object.initRuntime (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/workflow/src/worker-interface.ts:88:12)
+      at __TEMPORAL_CALL_INTO_SCOPE (evalmachine.<anonymous>:27:34)
+      at evalmachine.<anonymous>:1:1
+      at Script.runInContext (node:vm:149:12)
+      at Proxy.<anonymous> (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/reusable-vm.js:212:45)
+      at ReusableVMWorkflowCreator.createWorkflow (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/reusable-vm.js:219:24)
+      at handleRequest (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/workflow-worker-thread.js:44:35)
+      at MessagePort.<anonymous> (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/workflow-worker-thread.js:132:28)
+      at [nodejs.internal.kHybridDispatch] (node:internal/event_target:843:20)
+      at MessagePort.<anonymous> (node:internal/per_context/messageport:23:28),
+  workflowExists: false
+}
+2026-12-10T12:45:46.909Z [WARN] Activity failed {
+  sdkComponent: 'worker',
+  taskQueue: 'main',
+  isLocal: false,
+  attempt: 1,
+  namespace: 'browser-tracer-ebf500a2-f401-47ad-a469-626f529be425',
+  taskToken: 'CiQ3ZjI0NDg3Yy00ZDVmLTRjOWEtYWE3OS01Y2QyM2RkZTk5ZDcSKXBvc3RfNTdmMDE3ODktNDQ4ZC00MDU2LTgzYWMtN2RmOGViMGQ5NDFhGiRmNWU1YzY4Zi04Mzk0LTQ3MjktOTE3YS0zNzYwOTFmYjJkNTYgFCgBMgEzQg5icm93c2VySGFuZG9mZkoICAEQgpJAGAE=',
+  workflowId: 'post_57f01789-448d-4056-83ac-7df8eb0d941a',
+  workflowRunId: 'f5e5c68f-8394-4729-917a-376091fb2d56',
+  workflowType: 'browserPostWorkflow',
+  activityId: '3',
+  activityType: 'browserHandoff',
+  error: Error: handoff lost before reaching Gateway
+      at /private/tmp/postiz-v2262-accept-fix/tests/browser-publishing-http.test.ts:1973:21
+      at fetch (file:///private/tmp/postiz-v2262-accept-fix/node_modules/@vitest/spy/dist/index.js:332:34)
+      at BrowserPublishingService.gateway (/private/tmp/postiz-v2262-accept-fix/libraries/nestjs-libraries/src/database/prisma/browser-publishing/browser-publishing.service.ts:147:12)
+      at BrowserPublishingService.handoff (/private/tmp/postiz-v2262-accept-fix/libraries/nestjs-libraries/src/database/prisma/browser-publishing/browser-publishing.service.ts:173:35)
+      at withHeartbeat (/private/tmp/postiz-v2262-accept-fix/libraries/nestjs-libraries/src/temporal/temporal.heartbeat.ts:76:12)
+      at async Activity.execute (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/activity.js:101:20)
+      at async NativeConnection.withAbortSignal (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/connection.js:172:16)
+      at async Client.withAbortSignal (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/client/lib/base-client.js:65:16)
+      at async /private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/activity.js:161:32
+      at async /private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/worker.js:776:30,
+  durationMs: 24
+}
+2026-12-10T12:45:48.965Z [WARN] Activity failed {
+  sdkComponent: 'worker',
+  taskQueue: 'main',
+  isLocal: false,
+  attempt: 2,
+  namespace: 'browser-tracer-ebf500a2-f401-47ad-a469-626f529be425',
+  taskToken: 'CiQ3ZjI0NDg3Yy00ZDVmLTRjOWEtYWE3OS01Y2QyM2RkZTk5ZDcSKXBvc3RfNTdmMDE3ODktNDQ4ZC00MDU2LTgzYWMtN2RmOGViMGQ5NDFhGiRmNWU1YzY4Zi04Mzk0LTQ3MjktOTE3YS0zNzYwOTFmYjJkNTYgFCgCMgEzQg5icm93c2VySGFuZG9mZkoICAEQyJJAGAE=',
+  workflowId: 'post_57f01789-448d-4056-83ac-7df8eb0d941a',
+  workflowRunId: 'f5e5c68f-8394-4729-917a-376091fb2d56',
+  workflowType: 'browserPostWorkflow',
+  activityId: '3',
+  activityType: 'browserHandoff',
+  error: Error: lost committed handoff acknowledgement
+      at /private/tmp/postiz-v2262-accept-fix/tests/browser-publishing-http.test.ts:1976:21
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5),
+  durationMs: 45
+}
+2026-12-10T12:45:54.683Z [WARN] Activity failed {
+  sdkComponent: 'worker',
+  taskQueue: 'main',
+  isLocal: false,
+  attempt: 1,
+  namespace: 'browser-tracer-ebf500a2-f401-47ad-a469-626f529be425',
+  taskToken: 'CiQ3ZjI0NDg3Yy00ZDVmLTRjOWEtYWE3OS01Y2QyM2RkZTk5ZDcSKXBvc3RfMWM0MjQ2YzUtNmNiZC00MGJjLTg0NTUtNmQ4Nzg0MjdlNzM0GiQwMWEyNWZmZC0xMjQxLTc2NjQtODAwOS02MTNiZTMyZDY1OTggGCgBMgEzQg5icm93c2VySGFuZG9mZkoICAEQ+5NAGAE=',
+  workflowId: 'post_1c4246c5-6cbd-40bc-8455-6d878427e734',
+  workflowRunId: '01a25ffd-1241-7664-8009-613be32d6598',
+  workflowType: 'browserPostWorkflow',
+  activityId: '3',
+  activityType: 'browserHandoff',
+  error: Error: handoff failed before commit, after original cutoff
+      at /private/tmp/postiz-v2262-accept-fix/tests/browser-publishing-http.test.ts:1968:21,
+  durationMs: 3002
+}
+2026-12-10T12:45:56.853Z [ERROR] Failed to process Workflow Activation {
+  sdkComponent: 'worker',
+  taskQueue: 'main',
+  runId: '01a25ffd-03cd-73d0-8e52-41a33c15d215',
+  error: /private/tmp/postiz-v2262-accept-fix/workflow-bundle-1c7c00ee212ee84fed81.js:6483
+          throw e;
+          ^
+  
+  TypeError: Failed to initialize workflow of type 'automationCleanupWorkflow': no such function is exported by the workflow bundle
+      at Object.initRuntime (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/workflow/src/worker-interface.ts:88:12)
+      at __TEMPORAL_CALL_INTO_SCOPE (evalmachine.<anonymous>:27:34)
+      at evalmachine.<anonymous>:1:1
+      at Script.runInContext (node:vm:149:12)
+      at Proxy.<anonymous> (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/reusable-vm.js:212:45)
+      at ReusableVMWorkflowCreator.createWorkflow (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/reusable-vm.js:219:24)
+      at handleRequest (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/workflow-worker-thread.js:44:35)
+      at MessagePort.<anonymous> (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/workflow-worker-thread.js:132:28)
+      at [nodejs.internal.kHybridDispatch] (node:internal/event_target:843:20)
+      at MessagePort.<anonymous> (node:internal/per_context/messageport:23:28),
+  workflowExists: false
+}
+2026-12-10T12:45:58.314Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:45:58.315Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:45:58.317Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:45:58.317Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > recovers missed workflow starts inside the original claim window and expires an older root 13101ms
+2026-12-10T12:45:59.874Z [INFO] asset workflow-bundle-1c7c00ee212ee84fed81.js 1.42 MiB [emitted] [immutable] (name: main)
+runtime modules 891 bytes 4 modules
+modules by path ./node_modules/ 416 KiB 88 modules
+modules by path ./apps/orchestrator/src/ 12.3 KiB
+  ./apps/orchestrator/src/workflows/browser-post.workflow.ts 4.95 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/missing.post.workflow.ts 1.02 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/browser-publication-notification.workflow.ts 3.76 KiB [built] [code generated]
+  + 2 modules
+modules by path ./tests/ 881 bytes
+  ./tests/browser-recovery-workflows-autogenerated-entrypoint.cjs 458 bytes [built] [code generated]
+  ./tests/browser-recovery-workflows.ts 423 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 315 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:45:59.876Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '1.42MB' }
+2026-12-10T12:45:59.988Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:45:59.988Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:46:04.876Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:46:04.876Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:46:04.878Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:46:04.878Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > schedules one authorized video through Temporal, the Gateway, the desktop and the original calendar card 6502ms
+2026-12-10T12:46:06.272Z [INFO] asset workflow-bundle-1c7c00ee212ee84fed81.js 1.42 MiB [emitted] [immutable] (name: main)
+runtime modules 891 bytes 4 modules
+modules by path ./node_modules/ 416 KiB 88 modules
+modules by path ./apps/orchestrator/src/ 12.3 KiB
+  ./apps/orchestrator/src/workflows/browser-post.workflow.ts 4.95 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/missing.post.workflow.ts 1.02 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/browser-publication-notification.workflow.ts 3.76 KiB [built] [code generated]
+  + 2 modules
+modules by path ./tests/ 881 bytes
+  ./tests/browser-recovery-workflows-autogenerated-entrypoint.cjs 458 bytes [built] [code generated]
+  ./tests/browser-recovery-workflows.ts 423 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 211 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:46:06.275Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '1.42MB' }
+2026-12-10T12:46:06.399Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:46:06.400Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:46:06.863Z [ERROR] Failed to process Workflow Activation {
+  sdkComponent: 'worker',
+  taskQueue: 'main',
+  runId: '01a25ffd-03cd-73d0-8e52-41a33c15d215',
+  error: /private/tmp/postiz-v2262-accept-fix/workflow-bundle-1c7c00ee212ee84fed81.js:6483
+          throw e;
+          ^
+  
+  TypeError: Failed to initialize workflow of type 'automationCleanupWorkflow': no such function is exported by the workflow bundle
+      at Object.initRuntime (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/workflow/src/worker-interface.ts:88:12)
+      at __TEMPORAL_CALL_INTO_SCOPE (evalmachine.<anonymous>:27:34)
+      at evalmachine.<anonymous>:1:1
+      at Script.runInContext (node:vm:149:12)
+      at Proxy.<anonymous> (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/reusable-vm.js:212:45)
+      at ReusableVMWorkflowCreator.createWorkflow (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/reusable-vm.js:219:24)
+      at handleRequest (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/workflow-worker-thread.js:44:35)
+      at MessagePort.<anonymous> (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/workflow-worker-thread.js:132:28)
+      at [nodejs.internal.kHybridDispatch] (node:internal/event_target:843:20)
+      at MessagePort.<anonymous> (node:internal/per_context/messageport:23:28),
+  workflowExists: false
+}
+2026-12-10T12:46:09.052129Z  WARN temporalio_sdk_core::worker::workflow: Task not found when completing error=code: 'Some requested entity was not found', message: "Workflow task not found." run_id="01a25ffd-50a2-78fc-ac87-4665bfb79ffe"
+2026-12-10T12:46:11.232Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:46:11.232Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:46:11.233Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:46:11.233Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > keeps the second selected account eligible after a login failure or cancellation on the first 6355ms
+2026-12-10T12:46:12.628Z [INFO] asset workflow-bundle-1c7c00ee212ee84fed81.js 1.42 MiB [emitted] [immutable] (name: main)
+runtime modules 891 bytes 4 modules
+modules by path ./node_modules/ 416 KiB 88 modules
+modules by path ./apps/orchestrator/src/ 12.3 KiB
+  ./apps/orchestrator/src/workflows/browser-post.workflow.ts 4.95 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/missing.post.workflow.ts 1.02 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/browser-publication-notification.workflow.ts 3.76 KiB [built] [code generated]
+  + 2 modules
+modules by path ./tests/ 881 bytes
+  ./tests/browser-recovery-workflows-autogenerated-entrypoint.cjs 458 bytes [built] [code generated]
+  ./tests/browser-recovery-workflows.ts 423 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 204 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:46:12.630Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '1.42MB' }
+2026-12-10T12:46:12.740Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:46:12.741Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:46:14.052Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:46:14.052Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:46:14.053Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:46:14.053Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > declines a revoked channel before upload and retains the reason on its calendar card (scheduled workflow) 2834ms
+2026-12-10T12:46:15.432Z [INFO] asset workflow-bundle-1c7c00ee212ee84fed81.js 1.42 MiB [emitted] [immutable] (name: main)
+runtime modules 891 bytes 4 modules
+modules by path ./node_modules/ 416 KiB 88 modules
+modules by path ./apps/orchestrator/src/ 12.3 KiB
+  ./apps/orchestrator/src/workflows/browser-post.workflow.ts 4.95 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/missing.post.workflow.ts 1.02 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/browser-publication-notification.workflow.ts 3.76 KiB [built] [code generated]
+  + 2 modules
+modules by path ./tests/ 881 bytes
+  ./tests/browser-recovery-workflows-autogenerated-entrypoint.cjs 458 bytes [built] [code generated]
+  ./tests/browser-recovery-workflows.ts 423 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 186 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:46:15.434Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '1.42MB' }
+2026-12-10T12:46:15.534Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:46:15.534Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:46:16.856Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:46:16.856Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:46:16.857Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:46:16.857Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > declines a revoked channel before upload and retains the reason on its calendar card (recovered workflow) 2792ms
+2026-12-10T12:46:18.281Z [INFO] asset workflow-bundle-1c7c00ee212ee84fed81.js 1.42 MiB [emitted] [immutable] (name: main)
+runtime modules 891 bytes 4 modules
+modules by path ./node_modules/ 416 KiB 88 modules
+modules by path ./apps/orchestrator/src/ 12.3 KiB
+  ./apps/orchestrator/src/workflows/browser-post.workflow.ts 4.95 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/missing.post.workflow.ts 1.02 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/browser-publication-notification.workflow.ts 3.76 KiB [built] [code generated]
+  + 2 modules
+modules by path ./tests/ 881 bytes
+  ./tests/browser-recovery-workflows-autogenerated-entrypoint.cjs 458 bytes [built] [code generated]
+  ./tests/browser-recovery-workflows.ts 423 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 252 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:46:18.307Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '1.42MB' }
+2026-12-10T12:46:18.431Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:46:18.431Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:46:19.704Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:46:19.704Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:46:19.707Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:46:19.708Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > prepares an immediate explicit ordinary Chrome test target without reporting a publication 2909ms
+2026-12-10T12:46:21.151Z [INFO] asset workflow-bundle-1c7c00ee212ee84fed81.js 1.42 MiB [emitted] [immutable] (name: main)
+runtime modules 891 bytes 4 modules
+modules by path ./node_modules/ 416 KiB 88 modules
+modules by path ./apps/orchestrator/src/ 12.3 KiB
+  ./apps/orchestrator/src/workflows/browser-post.workflow.ts 4.95 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/missing.post.workflow.ts 1.02 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/browser-publication-notification.workflow.ts 3.76 KiB [built] [code generated]
+  + 2 modules
+modules by path ./tests/ 881 bytes
+  ./tests/browser-recovery-workflows-autogenerated-entrypoint.cjs 458 bytes [built] [code generated]
+  ./tests/browser-recovery-workflows.ts 423 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 176 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:46:21.153Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '1.42MB' }
+2026-12-10T12:46:21.255Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:46:21.255Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:46:21.266Z [ERROR] Failed to process Workflow Activation {
+  sdkComponent: 'worker',
+  taskQueue: 'main',
+  runId: '01a25ffd-03cd-73d0-8e52-41a33c15d215',
+  error: /private/tmp/postiz-v2262-accept-fix/workflow-bundle-1c7c00ee212ee84fed81.js:6483
+          throw e;
+          ^
+  
+  TypeError: Failed to initialize workflow of type 'automationCleanupWorkflow': no such function is exported by the workflow bundle
+      at Object.initRuntime (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/workflow/src/worker-interface.ts:88:12)
+      at __TEMPORAL_CALL_INTO_SCOPE (evalmachine.<anonymous>:27:34)
+      at evalmachine.<anonymous>:1:1
+      at Script.runInContext (node:vm:149:12)
+      at Proxy.<anonymous> (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/reusable-vm.js:212:45)
+      at ReusableVMWorkflowCreator.createWorkflow (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/reusable-vm.js:219:24)
+      at handleRequest (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/workflow-worker-thread.js:44:35)
+      at MessagePort.<anonymous> (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/workflow-worker-thread.js:132:28)
+      at [nodejs.internal.kHybridDispatch] (node:internal/event_target:843:20)
+      at MessagePort.<anonymous> (node:internal/per_context/messageport:23:28),
+  workflowExists: false
+}
+2026-12-10T12:46:26.483Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:46:26.483Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:46:26.485Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:46:26.485Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > starts the next daily occurrence with a distinct Temporal ID at its actual scheduled instant 6688ms
+2026-12-10T12:46:27.802Z [INFO] asset workflow-bundle-1c7c00ee212ee84fed81.js 1.42 MiB [emitted] [immutable] (name: main)
+runtime modules 891 bytes 4 modules
+modules by path ./node_modules/ 416 KiB 88 modules
+modules by path ./apps/orchestrator/src/ 12.3 KiB
+  ./apps/orchestrator/src/workflows/browser-post.workflow.ts 4.95 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/missing.post.workflow.ts 1.02 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/browser-publication-notification.workflow.ts 3.76 KiB [built] [code generated]
+  + 2 modules
+modules by path ./tests/ 881 bytes
+  ./tests/browser-recovery-workflows-autogenerated-entrypoint.cjs 458 bytes [built] [code generated]
+  ./tests/browser-recovery-workflows.ts 423 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 177 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:46:27.804Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '1.42MB' }
+2026-12-10T12:46:27.930Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:46:27.930Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+stdout | tests/browser-publishing-http.test.ts > browser publishing API > reconciles before-report on the original calendar occurrence
+SAU date edit {
+  state: 'QUEUE',
+  status: 409,
+  submits: 1,
+  workflowId: 'post_7bb882d7-64a7-4514-b817-dc3d74f209de'
+}
+
+2026-12-10T12:46:34.287Z [WARN] Activity failed {
+  sdkComponent: 'worker',
+  taskQueue: 'main',
+  isLocal: false,
+  attempt: 1,
+  namespace: 'browser-tracer-ebf500a2-f401-47ad-a469-626f529be425',
+  taskToken: 'CiQ3ZjI0NDg3Yy00ZDVmLTRjOWEtYWE3OS01Y2QyM2RkZTk5ZDcSKXBvc3RfN2JiODgyZDctNjRhNy00NTE0LWI4MTctZGMzZDc0ZjIwOWRlGiQwMWEyNWZmZC1hNDhhLTc3NDctOGM0MS00MWFhNjhhYmRmZjkgWygBMgIxMEIPY2hlY2tQb3N0U3RhdHVzSggIARDGp0AYAQ==',
+  workflowId: 'post_7bb882d7-64a7-4514-b817-dc3d74f209de',
+  workflowRunId: '01a25ffd-a48a-7747-8c41-41aa68abdff9',
+  workflowType: 'browserPostWorkflow',
+  activityId: '10',
+  activityType: 'checkPostStatus',
+  error: Error: Mail queue unavailable
+      at Object.sendEmail (/private/tmp/postiz-v2262-accept-fix/tests/browser-publishing-http.test.ts:173:23)
+      at NotificationService.sendEmailsToOrg (/private/tmp/postiz-v2262-accept-fix/libraries/nestjs-libraries/src/database/prisma/notifications/notification.service.ts:112:34)
+      at BrowserPublishingService.queueReviewEmail (/private/tmp/postiz-v2262-accept-fix/libraries/nestjs-libraries/src/database/prisma/browser-publishing/browser-publishing.service.ts:368:5)
+      at BrowserPublishingService.applyGateway (/private/tmp/postiz-v2262-accept-fix/libraries/nestjs-libraries/src/database/prisma/browser-publishing/browser-publishing.service.ts:359:18)
+      at BrowserPublishingService.checkPending (/private/tmp/postiz-v2262-accept-fix/libraries/nestjs-libraries/src/database/prisma/browser-publishing/browser-publishing.service.ts:279:20)
+      at async Activity.execute (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/activity.js:101:20)
+      at async NativeConnection.withAbortSignal (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/connection.js:172:16)
+      at async Client.withAbortSignal (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/client/lib/base-client.js:65:16)
+      at async /private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/activity.js:161:32
+      at async /private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/worker.js:776:30,
+  durationMs: 42
+}
+stdout | tests/browser-publishing-http.test.ts > browser publishing API > reconciles before-report on the original calendar occurrence
+SAU date edit {
+  state: 'ERROR',
+  status: 409,
+  submits: 1,
+  workflowId: 'post_7bb882d7-64a7-4514-b817-dc3d74f209de'
+}
+
+2026-12-10T12:46:36.817Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:46:36.817Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:46:36.818Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:46:36.818Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > reconciles before-report on the original calendar occurrence 10341ms
+2026-12-10T12:46:38.163Z [INFO] asset workflow-bundle-1c7c00ee212ee84fed81.js 1.42 MiB [emitted] [immutable] (name: main)
+runtime modules 891 bytes 4 modules
+modules by path ./node_modules/ 416 KiB 88 modules
+modules by path ./apps/orchestrator/src/ 12.3 KiB
+  ./apps/orchestrator/src/workflows/browser-post.workflow.ts 4.95 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/missing.post.workflow.ts 1.02 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/browser-publication-notification.workflow.ts 3.76 KiB [built] [code generated]
+  + 2 modules
+modules by path ./tests/ 881 bytes
+  ./tests/browser-recovery-workflows-autogenerated-entrypoint.cjs 458 bytes [built] [code generated]
+  ./tests/browser-recovery-workflows.ts 423 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 190 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:46:38.165Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '1.42MB' }
+2026-12-10T12:46:38.287Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:46:38.287Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:46:40.898Z [ERROR] Failed to process Workflow Activation {
+  sdkComponent: 'worker',
+  taskQueue: 'main',
+  runId: '01a25ffd-03cd-73d0-8e52-41a33c15d215',
+  error: /private/tmp/postiz-v2262-accept-fix/workflow-bundle-1c7c00ee212ee84fed81.js:6483
+          throw e;
+          ^
+  
+  TypeError: Failed to initialize workflow of type 'automationCleanupWorkflow': no such function is exported by the workflow bundle
+      at Object.initRuntime (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/workflow/src/worker-interface.ts:88:12)
+      at __TEMPORAL_CALL_INTO_SCOPE (evalmachine.<anonymous>:27:34)
+      at evalmachine.<anonymous>:1:1
+      at Script.runInContext (node:vm:149:12)
+      at Proxy.<anonymous> (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/reusable-vm.js:212:45)
+      at ReusableVMWorkflowCreator.createWorkflow (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/reusable-vm.js:219:24)
+      at handleRequest (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/workflow-worker-thread.js:44:35)
+      at MessagePort.<anonymous> (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/workflow-worker-thread.js:132:28)
+      at [nodejs.internal.kHybridDispatch] (node:internal/event_target:843:20)
+      at MessagePort.<anonymous> (node:internal/per_context/messageport:23:28),
+  workflowExists: false
+}
+2026-12-10T12:46:45.238Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:46:45.238Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:46:45.240Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:46:45.240Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > reconciles late-on-open on the original calendar occurrence 8517ms
+2026-12-10T12:46:46.731Z [INFO] asset workflow-bundle-1c7c00ee212ee84fed81.js 1.42 MiB [emitted] [immutable] (name: main)
+runtime modules 891 bytes 4 modules
+modules by path ./node_modules/ 416 KiB 88 modules
+modules by path ./apps/orchestrator/src/ 12.3 KiB
+  ./apps/orchestrator/src/workflows/browser-post.workflow.ts 4.95 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/missing.post.workflow.ts 1.02 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/browser-publication-notification.workflow.ts 3.76 KiB [built] [code generated]
+  + 2 modules
+modules by path ./tests/ 881 bytes
+  ./tests/browser-recovery-workflows-autogenerated-entrypoint.cjs 458 bytes [built] [code generated]
+  ./tests/browser-recovery-workflows.ts 423 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 228 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:46:46.733Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '1.42MB' }
+2026-12-10T12:46:46.843Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:46:46.843Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+stdout | tests/browser-publishing-http.test.ts > browser publishing API > reconciles lost-ack on the original calendar occurrence
+SAU publication {
+  workflowId: 'post_f37ca34b-c9ea-489a-8b86-732d193a9301',
+  confirmation: 2026-12-10T12:46:48.002Z,
+  settled: 2026-12-10T12:46:48.002Z
+}
+
+2026-12-10T12:46:48.485Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:46:48.486Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:46:48.488Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:46:48.488Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > reconciles lost-ack on the original calendar occurrence 3240ms
+2026-12-10T12:46:49.891Z [INFO] asset workflow-bundle-1c7c00ee212ee84fed81.js 1.42 MiB [emitted] [immutable] (name: main)
+runtime modules 891 bytes 4 modules
+modules by path ./node_modules/ 416 KiB 88 modules
+modules by path ./apps/orchestrator/src/ 12.3 KiB
+  ./apps/orchestrator/src/workflows/browser-post.workflow.ts 4.95 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/missing.post.workflow.ts 1.02 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/browser-publication-notification.workflow.ts 3.76 KiB [built] [code generated]
+  + 2 modules
+modules by path ./tests/ 881 bytes
+  ./tests/browser-recovery-workflows-autogenerated-entrypoint.cjs 458 bytes [built] [code generated]
+  ./tests/browser-recovery-workflows.ts 423 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 182 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:46:49.893Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '1.42MB' }
+2026-12-10T12:46:50.007Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:46:50.007Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:46:50.830Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:46:50.830Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:46:50.831Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:46:50.831Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+2026-12-10T12:46:51.211Z [INFO] asset workflow-bundle-1c7c00ee212ee84fed81.js 1.42 MiB [emitted] [immutable] (name: main)
+runtime modules 891 bytes 4 modules
+modules by path ./node_modules/ 416 KiB 88 modules
+modules by path ./apps/orchestrator/src/ 12.3 KiB
+  ./apps/orchestrator/src/workflows/browser-post.workflow.ts 4.95 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/missing.post.workflow.ts 1.02 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/browser-publication-notification.workflow.ts 3.76 KiB [built] [code generated]
+  + 2 modules
+modules by path ./tests/ 881 bytes
+  ./tests/browser-recovery-workflows-autogenerated-entrypoint.cjs 458 bytes [built] [code generated]
+  ./tests/browser-recovery-workflows.ts 423 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 186 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:46:51.214Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '1.42MB' }
+2026-12-10T12:46:51.313Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:46:51.313Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:46:51.801Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:46:51.802Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:46:51.803Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:46:51.803Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > reconciles offline-orchestrator on the original calendar occurrence 3298ms
+2026-12-10T12:46:53.209Z [INFO] asset workflow-bundle-1c7c00ee212ee84fed81.js 1.42 MiB [emitted] [immutable] (name: main)
+runtime modules 891 bytes 4 modules
+modules by path ./node_modules/ 416 KiB 88 modules
+modules by path ./apps/orchestrator/src/ 12.3 KiB
+  ./apps/orchestrator/src/workflows/browser-post.workflow.ts 4.95 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/missing.post.workflow.ts 1.02 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/browser-publication-notification.workflow.ts 3.76 KiB [built] [code generated]
+  + 2 modules
+modules by path ./tests/ 881 bytes
+  ./tests/browser-recovery-workflows-autogenerated-entrypoint.cjs 458 bytes [built] [code generated]
+  ./tests/browser-recovery-workflows.ts 423 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 175 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:46:53.211Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '1.42MB' }
+2026-12-10T12:46:53.309Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:46:53.309Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:46:54.125Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:46:54.125Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:46:54.126Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:46:54.126Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+2026-12-10T12:46:59.440Z [INFO] asset workflow-bundle-1c7c00ee212ee84fed81.js 1.42 MiB [emitted] [immutable] (name: main)
+runtime modules 891 bytes 4 modules
+modules by path ./node_modules/ 416 KiB 88 modules
+modules by path ./apps/orchestrator/src/ 12.3 KiB
+  ./apps/orchestrator/src/workflows/browser-post.workflow.ts 4.95 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/missing.post.workflow.ts 1.02 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/browser-publication-notification.workflow.ts 3.76 KiB [built] [code generated]
+  + 2 modules
+modules by path ./tests/ 881 bytes
+  ./tests/browser-recovery-workflows-autogenerated-entrypoint.cjs 458 bytes [built] [code generated]
+  ./tests/browser-recovery-workflows.ts 423 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 184 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:46:59.442Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '1.42MB' }
+2026-12-10T12:46:59.554Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:46:59.554Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:47:00.125Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:47:00.125Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:47:00.126Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:47:00.126Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > reconciles late-while-offline on the original calendar occurrence 8315ms
+2026-12-10T12:47:01.512Z [INFO] asset workflow-bundle-1c7c00ee212ee84fed81.js 1.42 MiB [emitted] [immutable] (name: main)
+runtime modules 891 bytes 4 modules
+modules by path ./node_modules/ 416 KiB 88 modules
+modules by path ./apps/orchestrator/src/ 12.3 KiB
+  ./apps/orchestrator/src/workflows/browser-post.workflow.ts 4.95 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/missing.post.workflow.ts 1.02 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/browser-publication-notification.workflow.ts 3.76 KiB [built] [code generated]
+  + 2 modules
+modules by path ./tests/ 881 bytes
+  ./tests/browser-recovery-workflows-autogenerated-entrypoint.cjs 458 bytes [built] [code generated]
+  ./tests/browser-recovery-workflows.ts 423 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 190 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:47:01.514Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '1.42MB' }
+2026-12-10T12:47:01.615Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:47:01.615Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:47:07.238Z [ERROR] Failed to process Workflow Activation {
+  sdkComponent: 'worker',
+  taskQueue: 'main',
+  runId: '01a25ffd-03cd-73d0-8e52-41a33c15d215',
+  error: /private/tmp/postiz-v2262-accept-fix/workflow-bundle-1c7c00ee212ee84fed81.js:6483
+          throw e;
+          ^
+  
+  TypeError: Failed to initialize workflow of type 'automationCleanupWorkflow': no such function is exported by the workflow bundle
+      at Object.initRuntime (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/workflow/src/worker-interface.ts:88:12)
+      at __TEMPORAL_CALL_INTO_SCOPE (evalmachine.<anonymous>:27:34)
+      at evalmachine.<anonymous>:1:1
+      at Script.runInContext (node:vm:149:12)
+      at Proxy.<anonymous> (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/reusable-vm.js:212:45)
+      at ReusableVMWorkflowCreator.createWorkflow (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/reusable-vm.js:219:24)
+      at handleRequest (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/workflow-worker-thread.js:44:35)
+      at MessagePort.<anonymous> (/private/tmp/postiz-v2262-accept-fix/node_modules/@temporalio/worker/lib/workflow/workflow-worker-thread.js:132:28)
+      at [nodejs.internal.kHybridDispatch] (node:internal/event_target:843:20)
+      at MessagePort.<anonymous> (node:internal/per_context/messageport:23:28),
+  workflowExists: false
+}
+2026-12-10T12:47:08.071Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:47:08.071Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:47:08.071Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:47:08.071Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > reconciles claim-lost on the original calendar occurrence 7885ms
+2026-12-10T12:47:09.423Z [INFO] asset workflow-bundle-1c7c00ee212ee84fed81.js 1.42 MiB [emitted] [immutable] (name: main)
+runtime modules 891 bytes 4 modules
+modules by path ./node_modules/ 416 KiB 88 modules
+modules by path ./apps/orchestrator/src/ 12.3 KiB
+  ./apps/orchestrator/src/workflows/browser-post.workflow.ts 4.95 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/missing.post.workflow.ts 1.02 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/browser-publication-notification.workflow.ts 3.76 KiB [built] [code generated]
+  + 2 modules
+modules by path ./tests/ 881 bytes
+  ./tests/browser-recovery-workflows-autogenerated-entrypoint.cjs 458 bytes [built] [code generated]
+  ./tests/browser-recovery-workflows.ts 423 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 183 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:47:09.425Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '1.42MB' }
+2026-12-10T12:47:09.548Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:47:09.549Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:47:16.358Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:47:16.358Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:47:16.361Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:47:16.361Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > reconciles review-after-three-days on the original calendar occurrence 8318ms
+2026-12-10T12:47:17.742Z [INFO] asset workflow-bundle-1c7c00ee212ee84fed81.js 1.42 MiB [emitted] [immutable] (name: main)
+runtime modules 891 bytes 4 modules
+modules by path ./node_modules/ 416 KiB 88 modules
+modules by path ./apps/orchestrator/src/ 12.3 KiB
+  ./apps/orchestrator/src/workflows/browser-post.workflow.ts 4.95 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/missing.post.workflow.ts 1.02 KiB [built] [code generated]
+  ./apps/orchestrator/src/workflows/browser-publication-notification.workflow.ts 3.76 KiB [built] [code generated]
+  + 2 modules
+modules by path ./tests/ 881 bytes
+  ./tests/browser-recovery-workflows-autogenerated-entrypoint.cjs 458 bytes [built] [code generated]
+  ./tests/browser-recovery-workflows.ts 423 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 201 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:47:17.744Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '1.42MB' }
+2026-12-10T12:47:17.870Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-10T12:47:17.870Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-10T12:47:24.561Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-10T12:47:24.561Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-10T12:47:24.562Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-10T12:47:24.562Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > reconciles gateway-offline on the original calendar occurrence 8198ms
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > records terminal notices once and delivers an occurrence snapshot with a usable URL 183ms
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > keeps a prepared occurrence editable until the approved 09:50 upload, including cancellation and rescheduling 342ms
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > serves upload authorization only on the private listener 2ms
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > requires an explicit development opt-in to bind an ordinary Chrome account alias 18ms
+ ✓ tests/browser-publishing-http.test.ts > browser publishing API > keeps a scheduled channel when discovery closes and checks posting permission before rescheduling 181ms
+stdout | tests/browser-publishing-editor.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stderr | tests/browser-publishing-editor.test.tsx
+Lit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information.
+
+ ✓ tests/browser-publishing-editor.test.tsx > selects the browser-labelled account alongside an official channel and collects its incomplete draft 54ms
+ ✓ tests/browser-publishing-editor.test.tsx > shows an original link only on official calendar cards and allows removing a published browser record 873ms
+ ✓ tests/browser-publishing-editor.test.tsx > edits and clears declarations for a rednote channel draft 44ms
+ ✓ tests/browser-publishing-editor.test.tsx > edits and clears declarations for a xiaohongshu channel draft 78ms
+ ✓ tests/browser-publishing-editor.test.tsx > checks for a definitive receipt when a reviewer opens the calendar form 3ms
+ ✓ tests/browser-publishing-editor.test.tsx > records an inspected account outcome and optional evidence without posting 13ms
+
+ Test Files  2 passed (2)
+      Tests  40 passed (40)
+   Start at  20:44:57
+   Duration  152.26s (transform 1.58s, setup 0ms, import 7.96s, tests 143.71s, environment 345ms)
+

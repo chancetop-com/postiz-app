@@ -18,7 +18,10 @@ import { AppleProvider } from '@gitroom/frontend/components/auth/providers/apple
 import { OauthProvider } from '@gitroom/frontend/components/auth/providers/oauth.provider';
 import { useFireEvents } from '@gitroom/helpers/utils/use.fire.events';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
-import { useTrack } from '@gitroom/react/helpers/use.track';
+import {
+  usePixelEvent,
+  usePixelsEnabled,
+} from '@gitroom/react/helpers/use.track';
 import { TrackEnum } from '@gitroom/nestjs-libraries/user/track.enum';
 import { FarcasterProvider } from '@gitroom/frontend/components/auth/providers/farcaster.provider';
 import dynamic from 'next/dynamic';
@@ -145,7 +148,8 @@ export function RegisterAfter({
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const fireEvents = useFireEvents();
-  const track = useTrack();
+  const pixelsEnabled = usePixelsEnabled();
+  const pixelEvent = usePixelEvent();
   const [datafast_visitor_id] = useCookie('datafast_visitor_id');
   const getAttribution = useAttribution();
   const isAfterProvider = useMemo(() => {
@@ -171,6 +175,7 @@ export function RegisterAfter({
         ...data,
         datafast_visitor_id,
         attribution: getAttribution(),
+        ...(pixelsEnabled ? { trackSignup: true } : {}),
       }),
     })
       .then(async (response) => {
@@ -184,13 +189,11 @@ export function RegisterAfter({
             clearOrgInvite();
           }
           fireEvents('register');
-          return track(TrackEnum.CompleteRegistration).then(() => {
-            if (activationRequired) {
-              router.push('/auth/activate');
-            } else {
-              router.push('/auth/login');
-            }
-          });
+          const { track } = await response.json().catch(() => ({}));
+          if (track) {
+            pixelEvent(TrackEnum.CompleteRegistration, undefined, track);
+          }
+          router.push(activationRequired ? '/auth/activate' : '/auth/login');
         } else {
           form.setError('email', {
             message: await response.text(),

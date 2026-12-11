@@ -45,6 +45,7 @@ export class GmbProvider extends SocialAbstract implements SocialProvider {
   identifier = 'gmb';
   name = 'Google My Business';
   isBetweenSteps = true;
+  multiAdd = true;
   pageRequiredToPost = true;
   // No previous period yet: Google reports the latest days late and returns
   // them as days without a value, which would read as a drop against a
@@ -73,10 +74,7 @@ export class GmbProvider extends SocialAbstract implements SocialProvider {
 
     // Check for video - GMB doesn't support video in local posts
     const attachment = media?.[0];
-    if (
-      attachment?.type === 'video' ||
-      hasExtension(attachment?.path, 'mp4')
-    ) {
+    if (attachment?.type === 'video' || hasExtension(attachment?.path, 'mp4')) {
       return 'Google My Business posts do not support video attachments';
     }
 
@@ -221,7 +219,9 @@ export class GmbProvider extends SocialAbstract implements SocialProvider {
       if (accountsPageToken) {
         params.set('pageToken', accountsPageToken);
       }
-      const url = `https://mybusinessaccountmanagement.googleapis.com/v1/accounts${params.toString() ? `?${params}` : ''}`;
+      const url = `https://mybusinessaccountmanagement.googleapis.com/v1/accounts${
+        params.toString() ? `?${params}` : ''
+      }`;
 
       const accountsResponse = await fetch(url, {
         headers: {
@@ -349,6 +349,13 @@ export class GmbProvider extends SocialAbstract implements SocialProvider {
     // data.id is the full resource path: accounts/{accountId}/locations/{locationId}
     // data.locationName is the v1 API format: locations/{locationId}
     // Fetch location details using the v1 API format
+    if (
+      !/^accounts\/[\w-]+$/.test(data.accountName) ||
+      !/^locations\/[\w-]+$/.test(data.locationName) ||
+      data.id !== `${data.accountName}/${data.locationName}`
+    ) {
+      throw new Error('Invalid Google Business location');
+    }
     const locationResponse = await fetch(
       `https://mybusinessbusinessinformation.googleapis.com/v1/${data.locationName}?readMask=name,title,storefrontAddress,metadata`,
       {
@@ -358,6 +365,10 @@ export class GmbProvider extends SocialAbstract implements SocialProvider {
       }
     );
     const locationData = await locationResponse.json();
+
+    if (!locationResponse.ok || locationData.name !== data.locationName) {
+      throw new Error('The selected location changed. Please select it again.');
+    }
 
     // Try to get profile photo
     let photoUrl = '';
@@ -389,7 +400,7 @@ export class GmbProvider extends SocialAbstract implements SocialProvider {
 
     return {
       // Return the full resource path as id (for v4 Local Posts API)
-      id: data.id,
+      id: `${data.accountName}/${locationData.name}`,
       name: locationData.title || 'Unnamed Location',
       access_token: accessToken,
       picture: photoUrl,

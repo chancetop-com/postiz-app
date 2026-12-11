@@ -135,11 +135,12 @@ export class OrganizationService {
       const inviter = user.name
         ? `${user.name} (${user.email})`
         : user.email;
-      await this._notificationsService.sendEmail(
+      const sent = await this._notificationsService.sendTeamEmail(
         body.email,
         `${user.name || user.email} invited you to join "${org.name}"`,
         `${inviter} has invited you to join the "${org.name}" team.<br /><a href="${url}">Accept the invitation</a> to get started.<br />The link will expire in 2 days.`
       );
+      if (!sent) return { url, emailFailed: true };
     }
     return { url };
   }
@@ -198,6 +199,49 @@ export class OrganizationService {
     }
 
     return { added: true };
+  }
+
+  async updateTeamMemberRole(
+    org: Organization,
+    userId: string,
+    role: 'USER' | 'ADMIN'
+  ) {
+    // @ts-ignore
+    if (org.users[0].role !== 'SUPERADMIN') {
+      throw new HttpException(
+        'Only the super admin can change team member roles',
+        400
+      );
+    }
+
+    const team = await this._organizationRepository.getTeam(org.id);
+    const member = team?.users?.find((u) => u.user.id === userId);
+    if (!member) {
+      throw new HttpException('User is not part of this organization', 400);
+    }
+
+    if (member.role === 'SUPERADMIN') {
+      throw new HttpException('The super admin role cannot be changed', 400);
+    }
+
+    if (member.role === role) {
+      return { role };
+    }
+
+    await this._organizationRepository.updateTeamMemberRole(
+      org.id,
+      userId,
+      role
+    );
+
+    const sent = await this._notificationsService.sendTeamEmail(
+      member.user.email,
+      'Your role has been changed',
+      `Your role in the organization "${org.name}" has been changed to ${
+        role === 'ADMIN' ? 'Admin' : 'User'
+      }.`
+    );
+    return sent ? { role } : { role, emailFailed: true };
   }
 
   async deleteTeamMember(org: Organization, userId: string) {

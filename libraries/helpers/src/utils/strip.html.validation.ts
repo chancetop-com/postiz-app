@@ -131,6 +131,29 @@ const underlineMap = {
   '0': '0̲',
 };
 
+// parse5 leaves < and > as they are inside attribute values, where the
+// patterns below would read them as tags
+const escapeAttributes = (html: string) => {
+  const out: string[] = [];
+  let inTag = false;
+  let inQuote = false;
+  for (const char of html) {
+    if (inQuote) {
+      inQuote = char !== '"';
+      out.push(char === '<' ? '&lt;' : char === '>' ? '&gt;' : char);
+      continue;
+    }
+    if (inTag) {
+      inQuote = char === '"';
+      inTag = char !== '>';
+    } else {
+      inTag = char === '<';
+    }
+    out.push(char);
+  }
+  return out.join('');
+};
+
 export const stripHtmlValidation = (
   type: 'none' | 'normal' | 'markdown' | 'html',
   val: string,
@@ -144,7 +167,7 @@ export const stripHtmlValidation = (
     return val;
   }
 
-  const serialized = serialize(parseFragment(val));
+  const serialized = escapeAttributes(serialize(parseFragment(val)));
   // list items are flattened to one line below, so a break inside one is a space
   const value =
     type === 'html'
@@ -166,31 +189,27 @@ export const stripHtmlValidation = (
   }
 
   if (type === 'html') {
+    // HTML consumers decode character references themselves. Decoding them
+    // here would turn quoted attributes and literal text back into markup.
     return striptags(
       convertMention(
         inlineImages ? convertImages(value) : value,
         convertMentionFunction
       ),
       [
-      'ul',
-      'li',
-      'h1',
-      'h2',
-      'h3',
-      'p',
-      'strong',
-      'u',
-      'a',
-      'br',
-      ...(inlineImages ? ['img'] : []),
+        'ul',
+        'li',
+        'h1',
+        'h2',
+        'h3',
+        'p',
+        'strong',
+        'u',
+        'a',
+        'br',
+        ...(inlineImages ? ['img'] : []),
       ]
-    )
-      .replace(/&gt;/gi, '>')
-      .replace(/&lt;/gi, '<')
-      .replace(/&amp;/gi, '&')
-      .replace(/&nbsp;/gi, ' ')
-      .replace(/&quot;/gi, '"')
-      .replace(/&#39;/gi, "'");
+    ).replace(/&nbsp;/gi, '\u00a0');
   }
 
   if (type === 'markdown') {
@@ -286,8 +305,7 @@ export const stripHtmlValidation = (
     .replace(/&lt;/gi, '<');
 };
 
-// keeps only an http(s) src and the alt of a picture, a value holding a quote
-// is dropped since &quot; is decoded afterwards and would close the attribute
+// Keep the supported http(s) source and alternate text for an inline picture.
 export const convertImages = (value: string) => {
   return value.replace(/<img\b[^>]*>/gi, (match) => {
     const src = /\ssrc="(https?:\/\/[^"]*)"/i.exec(match)?.[1];

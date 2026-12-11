@@ -611,3 +611,87 @@ describe('the save refuses anything that is not a pending selection', () => {
     });
   });
 });
+
+describe('dashboard page batches', () => {
+  it.each([0, 101])(
+    'rejects a batch of length %i before contacting the provider',
+    async (length) => {
+      const pages = Array(length).fill({ page: '11' });
+      const db = memoryDb([
+        { id: 'login', providerIdentifier: 'linkedin-page' },
+      ]);
+      const lookup = platformFetch([]);
+      await expect(
+        service(db).saveProviderPages('org-1', 'login', pages, 1)
+      ).rejects.toMatchObject({ status: 400 });
+      expect(lookup).not.toHaveBeenCalled();
+    }
+  );
+
+  it('reports original indices, ignores duplicates and binds the first confirmed page to the login', async () => {
+    const db = memoryDb([
+      {
+        id: 'login',
+        providerIdentifier: 'linkedin-page',
+        rootInternalId: 'member',
+      },
+    ]);
+    const lookup = platformFetch([
+      [
+        /organizationalEntityAcls/,
+        {
+          elements: ['10', '11', '12'].map((id) => ({
+            role: 'ADMINISTRATOR',
+            organizationalTarget: 'urn:li:organization:' + id,
+            'organizationalTarget~': { localizedName: 'Page ' + id },
+          })),
+        },
+      ],
+      [/organizations\/10\?/, { id: 99, localizedName: 'Other' }],
+      [/organizations\/11\?/, { id: 11, localizedName: 'Page Eleven' }],
+      [/organizations\/12\?/, {}],
+    ]);
+    const result = await service(db).saveProviderPages(
+      'org-1',
+      'login',
+      [
+        { page: '10' },
+        { page: '11' },
+        { page: '11' },
+        { page: '12' },
+        { page: '13' },
+      ],
+      1
+    );
+    expect(result.failed.map(({ index }) => index)).toEqual([0, 3, 4]);
+    expect(result.saved).toEqual([{ index: 1, id: '11', name: 'Page Eleven' }]);
+    expect(result.failed[2].error).toBe('Select an available page');
+    expect(lookup).toHaveBeenCalledTimes(4);
+    expect(db.rows[0]).toMatchObject({
+      id: 'login',
+      internalId: '11',
+      rootInternalId: 'member',
+    });
+  });
+});
+
+it('keeps the Google Business login pending when the returned location no longer matches the selection', async () => {
+  const db = memoryDb([{ id: 'login', providerIdentifier: 'gmb' }]);
+  platformFetch([
+    [
+      /businessinformation.*locations\/11/,
+      { name: 'locations/22', title: 'Different location' },
+    ],
+  ]);
+  await expect(
+    service(db).saveProviderPage('org-1', 'login', {
+      id: 'accounts/7/locations/11',
+      accountName: 'accounts/7',
+      locationName: 'locations/11',
+    })
+  ).rejects.toThrow('location');
+  expect(db.rows[0]).toMatchObject({
+    internalId: 'pending',
+    inBetweenSteps: true,
+  });
+});

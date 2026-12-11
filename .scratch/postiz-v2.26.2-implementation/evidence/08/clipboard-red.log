@@ -1,0 +1,259 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-08
+
+ ❯ tests/team-settings.test.tsx (1 test | 1 failed) 1057ms
+   × keeps the invitation URL available to share after email failure even with clipboard access denied 1057ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/team-settings.test.tsx > keeps the invitation URL available to share after email failure even with clipboard access denied
+TestingLibraryElementError: Unable to find an element with the display value: http://localhost/?org=signed-invitation.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<form>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"relative flex gap-[10px] flex-col flex-1 p-[16px] pt-0"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex flex-col gap-[6px]"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"text-[14px]"[39m
+          [36m>[39m
+            [0mEmail[0m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"bg-newBgColorInner h-[42px] border-newTableBorder border rounded-[8px] text-textColor placeholder-textColor flex items-center justify-center"[39m
+          [36m>[39m
+            [36m<input[39m
+              [33mclass[39m=[32m"h-full bg-transparent outline-none flex-1 text-[14px] text-textColor px-[16px]"[39m
+              [33mname[39m=[32m"email"[39m
+              [33mplaceholder[39m=[32m"Enter email"[39m
+            [36m/>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"text-red-400 text-[12px]"[39m
+          [36m>[39m
+            [0m [0m
+          [36m</div>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex flex-col gap-[6px]"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"text-[14px]"[39m
+          [36m>[39m
+            [0mRole[0m
+          [36m</div>[39m
+          [36m<select[39m
+            [33mclass[39m=[32m"h-[42px] bg-newBgColorInner px-[16px] outline-none border-newTableBorder border rounded-[8px] text-[14px]"[39m
+            [33mname[39m=[32m"role"[39m
+          [36m>[39m
+            [36m<option[39m
+              [33mvalue[39m=[32m""[39m
+            [36m>[39m
+              [0mSelect Role[0m
+            [36m</option>[39m
+            [36m<option[39m
+              [33mvalue[39m=[32m"USER"[39m
+            [36m>[39m
+              [0mUser[0m
+            [36m</option>[39m
+            [36m<option[39m
+              [33mvalue[39m=[32m"ADMIN"[39m
+            [36m>[39m
+              [0mAdmin[0m
+            [36m</option>[39m
+          [36m</select>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"text-red-400 text-[12px]"[39m
+          [36m>[39m
+            [0m [0m
+          [36m</div>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex gap-[5px]"[39m
+        [36m>[39m
+          [36m<div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"group flex w-fit items-center gap-[8px]"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33maria-checked[39m=[32m"true"[39m
+                [33mclass[39m=[32m"select-none w-[18px] h-[18px] min-w-[18px] min-h-[18px] rounded-[5px] border-[1.5px] justify-center items-center flex transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-btnPrimary focus-visible:ring-offset-1 focus-visible:ring-offset-newBgColorInner cursor-pointer bg-btnPrimary border-btnPrimary text-white"[39m
+                [33mname[39m=[32m"sendEmail"[39m
+                [33mrole[39m=[32m"checkbox"[39m
+                [33mtabindex[39m=[32m"0"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"12"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2.2"[39m
+                  [33mviewBox[39m=[32m"0 0 14 14"[39m
+                  [33mwidth[39m=[32m"12"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<polyline[39m
+                    [33mpoints[39m=[32m"2.5 7.2 5.5 10.2 11.5 3.8"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<div>[39m
+            [0mSend invitation via email?[0m
+          [36m</div>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"bg-forth text-white px-[24px] h-[40px] cursor-pointer items-center justify-center flex relative mt-[18px]"[39m
+          [33mtype[39m=[32m"submit"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"flex-1 items-center justify-center flex"[39m
+          [36m>[39m
+            [0mSend Invitation Link[0m
+          [36m</div>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</form>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<form>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"relative flex gap-[10px] flex-col flex-1 p-[16px] pt-0"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex flex-col gap-[6px]"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"text-[14px]"[39m
+          [36m>[39m
+            [0mEmail[0m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"bg-newBgColorInner h-[42px] border-newTableBorder border rounded-[8px] text-textColor placeholder-textColor flex items-center justify-center"[39m
+          [36m>[39m
+            [36m<input[39m
+              [33mclass[39m=[32m"h-full bg-transparent outline-none flex-1 text-[14px] text-textColor px-[16px]"[39m
+              [33mname[39m=[32m"email"[39m
+              [33mplaceholder[39m=[32m"Enter email"[39m
+            [36m/>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"text-red-400 text-[12px]"[39m
+          [36m>[39m
+            [0m [0m
+          [36m</div>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex flex-col gap-[6px]"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"text-[14px]"[39m
+          [36m>[39m
+            [0mRole[0m
+          [36m</div>[39m
+          [36m<select[39m
+            [33mclass[39m=[32m"h-[42px] bg-newBgColorInner px-[16px] outline-none border-newTableBorder border rounded-[8px] text-[14px]"[39m
+            [33mname[39m=[32m"role"[39m
+          [36m>[39m
+            [36m<option[39m
+              [33mvalue[39m=[32m""[39m
+            [36m>[39m
+              [0mSelect Role[0m
+            [36m</option>[39m
+            [36m<option[39m
+              [33mvalue[39m=[32m"USER"[39m
+            [36m>[39m
+              [0mUser[0m
+            [36m</option>[39m
+            [36m<option[39m
+              [33mvalue[39m=[32m"ADMIN"[39m
+            [36m>[39m
+              [0mAdmin[0m
+            [36m</option>[39m
+          [36m</select>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"text-red-400 text-[12px]"[39m
+          [36m>[39m
+            [0m [0m
+          [36m</div>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex gap-[5px]"[39m
+        [36m>[39m
+          [36m<div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"group flex w-fit items-center gap-[8px]"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33maria-checked[39m=[32m"true"[39m
+                [33mclass[39m=[32m"select-none w-[18px] h-[18px] min-w-[18px] min-h-[18px] rounded-[5px] border-[1.5px] justify-center items-center flex transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-btnPrimary focus-visible:ring-offset-1 focus-visible:ring-offset-newBgColorInner cursor-pointer bg-btnPrimary border-btnPrimary text-white"[39m
+                [33mname[39m=[32m"sendEmail"[39m
+                [33mrole[39m=[32m"checkbox"[39m
+                [33mtabindex[39m=[32m"0"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"12"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2.2"[39m
+                  [33mviewBox[39m=[32m"0 0 14 14"[39m
+                  [33mwidth[39m=[32m"12"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<polyline[39m
+                    [33mpoints[39m=[32m"2.5 7.2 5.5 10.2 11.5 3.8"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<div>[39m
+            [0mSend invitation via email?[0m
+          [36m</div>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"bg-forth text-white px-[24px] h-[40px] cursor-pointer items-center justify-center flex relative mt-[18px]"[39m
+          [33mtype[39m=[32m"submit"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"flex-1 items-center justify-center flex"[39m
+          [36m>[39m
+            [0mSend Invitation Link[0m
+          [36m</div>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</form>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../postiz-wf01/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../postiz-wf01/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ tests/team-settings.test.tsx:35:23
+     33|   ui.fetch.mockResolvedValue(Response.json({ url, emailFailed: true })…
+     34|   await submitInvite();
+     35|   expect(await screen.findByDisplayValue(url)).toBeTruthy();
+       |                       ^
+     36|   expect(ui.close).not.toHaveBeenCalled();
+     37| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  20:02:05
+   Duration  1.57s (transform 61ms, setup 0ms, import 204ms, tests 1.06s, environment 197ms)
+

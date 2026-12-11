@@ -19,14 +19,16 @@ it.each(['fail', 'info'] as const)(
     vi.stubEnv('EMAIL_FROM_NAME', 'Test');
     vi.stubEnv('EMAIL_FROM_ADDRESS', 'from@example.test');
     const title = "We couldn't publish your post on A & B";
-    const provider = { sendEmail: vi.fn().mockResolvedValue(undefined) };
+    vi.stubEnv('EMAIL_PROVIDER', '');
+    const provider = {
+      name: 'local',
+      validateEnvKeys: [],
+      sendEmail: vi.fn().mockResolvedValue(undefined),
+    };
+    const mail = new EmailService(undefined);
+    mail.emailService = provider;
     const sendEmailsToOrg = vi.fn(async (_org, subject, message) => {
-      await EmailService.prototype.sendEmailSync.call(
-        { emailService: provider },
-        'test@example.org',
-        subject,
-        message
-      );
+      await mail.sendEmailSync('test@example.org', subject, message);
     });
     await PostActivity.prototype.sendBrowserPublicationEmail.call(
       { _notificationService: { sendEmailsToOrg } },
@@ -146,6 +148,7 @@ it('reuses a recipient delivery ID on retry and gives the next digest its own ID
         ],
       }),
       sendEmailAsync,
+      claimReviewAskEmail: async () => '',
     }),
     defineSignal: () => 'email',
     setHandler: () => {},

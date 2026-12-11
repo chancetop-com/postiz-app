@@ -105,7 +105,7 @@ describe.skipIf(!url)('browser publishing API', () => {
     vi.stubEnv('DATABASE_URL', url!);
     vi.stubEnv('JWT_SECRET', 'browser-channel-test-only');
     vi.stubEnv('FRONTEND_URL', 'http://localhost:4200');
-    if (process.env.BROWSER_TRACER_SAU) {
+    if (process.env.BROWSER_TRACER_TEMPORAL || process.env.BROWSER_TRACER_SAU) {
       connection = await Connection.connect({
         address: process.env.BROWSER_TRACER_TEMPORAL,
       });
@@ -277,6 +277,225 @@ describe.skipIf(!url)('browser publishing API', () => {
     vi.unstubAllEnvs();
   });
 
+  it
+    .skipIf(!process.env.BROWSER_TRACER_TEMPORAL)
+    .each(['postWorkflowV112', 'postWorkflowV102'] as const)(
+    'publishes once at the new time and preserves the running ordinary submission across due edits (%s)',
+    async (workflowType) => {
+      const native = await NativeConnection.connect({
+        address: process.env.BROWSER_TRACER_TEMPORAL,
+      });
+      const namespace = temporal!.options.namespace;
+      const activity = app.get(PostActivity);
+      const submissions: Date[] = [];
+      let release!: () => void;
+      const providerReceipt = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const main = await Worker.create({
+        connection: native,
+        namespace,
+        taskQueue: 'main',
+        workflowsPath: resolve('apps/orchestrator/src/workflows/index.ts'),
+        activities: {
+          getPost: activity.getPost.bind(activity),
+          getPostsList: activity.getPostsList.bind(activity),
+          updatePost: activity.updatePost.bind(activity),
+          changeState: activity.changeState.bind(activity),
+          inAppNotification: async () => {},
+          sendWebhooks: async () => {},
+        },
+      });
+      const submit = async (
+        _integration: unknown,
+        posts: Array<{ id: string }>
+      ) => {
+        submissions.push(new Date());
+        const receipt = 'receipt-' + submissions.length;
+        await providerReceipt;
+        return [
+          {
+            id: posts[0].id,
+            status: 'success',
+            postId: receipt,
+            releaseURL: 'https://example.test/' + receipt,
+          },
+        ];
+      };
+      const channel = await Worker.create({
+        connection: native,
+        namespace,
+        taskQueue: 'x',
+        activities: {
+          postSocialPending: submit,
+          postSocial: submit,
+          internalPlugs: async () => [],
+          globalPlugs: async () => [],
+        },
+      });
+      const integration = await db.integration.create({
+        data: {
+          organizationId,
+          name: 'Scheduled channel',
+          providerIdentifier: 'x',
+          type: 'social',
+          internalId: randomUUID(),
+          token: 'local-substitute',
+        },
+      });
+      const workers = Promise.all([main.run(), channel.run()]);
+      try {
+        const oldTime = new Date(Date.now() + 6000);
+        const post = await db.post.create({
+          data: {
+            organizationId,
+            integrationId: integration.id,
+            group: randomUUID(),
+            content: 'reschedule me',
+            settings: '{}',
+            image: '[]',
+            publishDate: oldTime,
+            state: 'QUEUE',
+          },
+        });
+        const edit = (date: Date, action?: 'schedule') =>
+          request('PUT', '/posts/' + post.id + '/date', { date, action });
+        if (workflowType === 'postWorkflowV112') {
+          await app
+            .get(PostsService)
+            .startWorkflow('x', post.id, organizationId, 'QUEUE');
+        } else {
+          await temporal!.workflow.start(workflowType, {
+            workflowId: 'post_' + post.id,
+            taskQueue: 'main',
+            args: [{ taskQueue: 'x', postId: post.id, organizationId }],
+          });
+        }
+        const handle = temporal!.workflow.getHandle('post_' + post.id);
+        await eventually(async () =>
+          (
+            await handle.fetchHistory()
+          ).events!.some((event) => !!event.timerStartedEventAttributes)
+        );
+        expect((await edit(new Date(Date.now() - 1000))).status).toBe(400);
+        const unchanged = await db.post.findUniqueOrThrow({
+          where: { id: post.id },
+        });
+        expect(unchanged.publishDate).toEqual(oldTime);
+        const newTime = new Date(oldTime.getTime() + 3500);
+        // Delay the signaling RPC until the original timer has already fired.
+        // The HTTP transaction commits first, and the worker reads the real DB.
+        let resumeSignal!: () => void;
+        const delayed = new Promise<void>((resolve) => {
+          resumeSignal = resolve;
+        });
+        const client = temporal!.workflow;
+        const signalWithStart = client.signalWithStart.bind(client);
+        let signalEntered!: () => void;
+        const entered = new Promise<void>((resolve) => {
+          signalEntered = resolve;
+        });
+        const signal = vi
+          .spyOn(client, 'signalWithStart')
+          .mockImplementationOnce(async (...args) => {
+            signalEntered();
+            await delayed;
+            return signalWithStart(...args);
+          });
+        const editing = edit(newTime);
+        try {
+          await entered;
+          await new Promise((resolve) =>
+            setTimeout(resolve, oldTime.getTime() + 600 - Date.now())
+          );
+          expect(submissions).toHaveLength(0);
+          if (workflowType === 'postWorkflowV112') {
+            // This run must submit on time even if no signal reaches either deadline.
+            await eventually(async () => submissions.length === 1);
+            expect(submissions[0].getTime()).toBeGreaterThanOrEqual(
+              newTime.getTime()
+            );
+          }
+        } finally {
+          resumeSignal();
+          signal.mockRestore();
+        }
+        const editResponse = await editing;
+        expect(editResponse.status, JSON.stringify(editResponse.body)).toBe(
+          200
+        );
+        await eventually(async () => submissions.length === 1);
+        expect(submissions[0].getTime()).toBeGreaterThanOrEqual(
+          newTime.getTime()
+        );
+
+        const runId = (await handle.describe()).runId;
+        const dateDuringSubmission = new Date(Date.now() + 1800);
+        const inFlight = await edit(dateDuringSubmission);
+        expect(inFlight.status).toBe(200);
+        expect(inFlight.body.publishDate).toBe(
+          dateDuringSubmission.toISOString()
+        );
+        expect((await handle.describe()).runId).toBe(runId);
+        const anotherEdit = new Date(dateDuringSubmission.getTime() + 500);
+        expect((await edit(anotherEdit)).status).toBe(200);
+        expect((await handle.describe()).runId).toBe(runId);
+        const confirmation = Date.now();
+        release();
+        await handle.result();
+        await new Promise((resolve) =>
+          setTimeout(resolve, anotherEdit.getTime() + 300 - Date.now())
+        );
+        expect(submissions).toHaveLength(1);
+        const stored = await db.post.findUniqueOrThrow({
+          where: { id: post.id },
+        });
+        expect(stored.publishedAt!.getTime()).toBeGreaterThanOrEqual(
+          confirmation
+        );
+        expect(stored.publishedAt!.getTime()).toBeLessThanOrEqual(Date.now());
+
+        const calendarEdit = await edit(new Date(Date.now() + 86400000));
+        expect(calendarEdit.body).toMatchObject({
+          state: 'PUBLISHED',
+          releaseId: 'receipt-1',
+          releaseURL: 'https://example.test/receipt-1',
+          publishedAt: stored.publishedAt!.toISOString(),
+        });
+        expect((await handle.describe()).runId).toBe(runId);
+        const republish = await edit(new Date(Date.now() + 1200), 'schedule');
+        expect(republish.body).toMatchObject({
+          state: 'QUEUE',
+          releaseId: null,
+          releaseURL: null,
+          publishedAt: null,
+        });
+        await handle.result();
+        expect(submissions).toHaveLength(2);
+        expect(
+          (await db.post.findUniqueOrThrow({ where: { id: post.id } }))
+            .releaseId
+        ).toBe('receipt-2');
+        console.info('Ordinary publish times', {
+          workflowType,
+          old: oldTime,
+          rescheduled: newTime,
+          submissions,
+          confirmation: stored.publishedAt,
+          dueEdit: dateDuringSubmission,
+          runId,
+        });
+      } finally {
+        release();
+        main.shutdown();
+        channel.shutdown();
+        await workers;
+        await native.close();
+      }
+    },
+    60_000
+  );
+
   it('only platform operations can enable the organization matched to the SSO merchant', async () => {
     expect(
       (await request('PUT', ops, { merchantId, enabled: true }, 'member'))
@@ -355,17 +574,36 @@ describe.skipIf(!url)('browser publishing API', () => {
     };
     await request('PUT', ops, { merchantId, enabled: true });
     const bound = await request('PUT', ops + '/bindings', profile);
-    const domestic = bound.body.channels.find((c: any) => c.providerIdentifier === 'browser-xiaohongshu');
+    const domestic = bound.body.channels.find(
+      (c: any) => c.providerIdentifier === 'browser-xiaohongshu'
+    );
+    const tiktok = bound.body.channels.find(
+      (c: any) => c.providerIdentifier === 'browser-tiktok'
+    );
+    const expectOfficialChannelsOnly = (
+      channels: { id: string; identifier: string }[]
+    ) => {
+      const ids = channels.map((channel) => channel.id);
+      expect(ids).toContain(official.id);
+      expect(ids).not.toContain(domestic.id);
+      expect(ids).not.toContain(tiktok.id);
+      expect(
+        channels.filter((channel) => channel.identifier.startsWith('browser-'))
+      ).toEqual([]);
+    };
     await db.integration.update({
       where: { id: domestic.id },
       data: { name: 'Brand · Xiaohongshu' },
     });
     vi.stubEnv('BROWSER_PUBLISHING_DISCOVERY', 'false');
-    expect(
-      (await request('GET', '/integrations/list')).body.integrations.map(
-        (c: any) => c.id
-      )
-    ).toEqual([official.id]);
+    const hidden = await request(
+      'GET',
+      '/integrations/list',
+      undefined,
+      'merchant'
+    );
+    expect(hidden.status).toBe(200);
+    expectOfficialChannelsOnly(hidden.body.integrations);
     vi.stubEnv('BROWSER_PUBLISHING_DISCOVERY', 'true');
     const merchant = await request(
       'GET',
@@ -377,6 +615,7 @@ describe.skipIf(!url)('browser publishing API', () => {
     expect(merchant.body.integrations).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
+          id: tiktok.id,
           name: 'Brand · TikTok',
           identifier: 'browser-tiktok',
           browserPublishing: true,
@@ -393,9 +632,7 @@ describe.skipIf(!url)('browser publishing API', () => {
       'member'
     );
     expect(member.status).toBe(200);
-    expect(member.body.integrations.map((c: any) => c.id)).toEqual([
-      official.id,
-    ]);
+    expectOfficialChannelsOnly(member.body.integrations);
   });
 
   it('accepts incomplete browser drafts through both posting APIs and rejects unassigned targets before saving siblings', async () => {
@@ -1367,7 +1604,7 @@ describe.skipIf(!url)('browser publishing API', () => {
                 },
               ],
             },
-            'member'
+            'merchant'
           );
           expect(draft.status, JSON.stringify(draft.body)).toBe(201);
           const id = draft.body[0].postId;
@@ -1565,7 +1802,7 @@ describe.skipIf(!url)('browser publishing API', () => {
                   },
                 ],
               },
-              'member'
+              'merchant'
             );
             expect(response.status, JSON.stringify(response.body)).toBe(201);
             const id = response.body[0].postId;
@@ -1734,7 +1971,7 @@ describe.skipIf(!url)('browser publishing API', () => {
                 },
               ],
             },
-            'member'
+            'merchant'
           );
           expect(result.status).toBe(201);
           const id = result.body[0].postId;
@@ -1954,7 +2191,7 @@ describe.skipIf(!url)('browser publishing API', () => {
           tags: [],
           posts: [post],
         };
-        const saved = await request('POST', '/posts', payload, 'member');
+        const saved = await request('POST', '/posts', payload, 'merchant');
         expect(saved.status, JSON.stringify(saved.body)).toBe(201);
         const id = saved.body[0].postId;
         const original = (await request('GET', '/posts/' + id)).body.posts[0];
@@ -1985,7 +2222,7 @@ describe.skipIf(!url)('browser publishing API', () => {
               'POST',
               '/posts',
               { ...payload, type: 'update', posts: [edit] },
-              'member'
+              'merchant'
             )
           ).status
         ).toBe(201);
@@ -2011,10 +2248,12 @@ describe.skipIf(!url)('browser publishing API', () => {
         expect(uploading).toMatchObject({ browserStatus: 'publishing' });
         expect(
           (
-            await request('PUT', '/posts/' + id + '/date', {
-              date,
-              action: 'schedule',
-            })
+            await request(
+              'PUT',
+              '/posts/' + id + '/date',
+              { date, action: 'schedule' },
+              'merchant'
+            )
           ).status
         ).toBe(409);
         expect(
@@ -2131,7 +2370,7 @@ describe.skipIf(!url)('browser publishing API', () => {
                 ],
               })),
             },
-            'member'
+            'merchant'
           );
           expect(result.status, JSON.stringify(result.body)).toBe(201);
           const posts = await Promise.all(
@@ -2208,7 +2447,7 @@ describe.skipIf(!url)('browser publishing API', () => {
               },
             ],
           },
-          'member'
+          'merchant'
         );
         expect(rejected.status).toBe(409);
         expect(await db.post.count({ where: { organizationId } })).toBe(before);
@@ -2304,7 +2543,7 @@ describe.skipIf(!url)('browser publishing API', () => {
                 .spyOn(app.get(PostsService), 'startWorkflow')
                 .mockRejectedValue(new Error('offline'))
             : undefined;
-        const result = await request('POST', '/posts', body, 'member').finally(
+        const result = await request('POST', '/posts', body, 'merchant').finally(
           () => lostStart?.mockRestore()
         );
         if (start === 'recovered')
@@ -2423,7 +2662,7 @@ describe.skipIf(!url)('browser publishing API', () => {
               },
             ],
           },
-          'member'
+          'merchant'
         );
         expect(result.status).toBe(201);
         const post = (await request('GET', '/posts/' + result.body[0].postId))
@@ -2515,7 +2754,7 @@ describe.skipIf(!url)('browser publishing API', () => {
               },
             ],
           },
-          'member'
+          'merchant'
         );
         expect(result.status).toBe(201);
         const id = result.body[0].postId;
@@ -2542,10 +2781,12 @@ describe.skipIf(!url)('browser publishing API', () => {
         // Save again at the same instant while the original handoff waits for its desktop.
         expect(
           (
-            await request('PUT', '/posts/' + id + '/date', {
-              date: anchor.toISOString(),
-              action: 'schedule',
-            })
+            await request(
+              'PUT',
+              '/posts/' + id + '/date',
+              { date: anchor.toISOString(), action: 'schedule' },
+              'merchant'
+            )
           ).status
         ).toBe(200);
         const first = await read();
@@ -2628,10 +2869,12 @@ describe.skipIf(!url)('browser publishing API', () => {
         const moved = new Date(next.getTime() + 3600000);
         expect(
           (
-            await request('PUT', '/posts/' + id + '/date', {
-              date: moved.toISOString(),
-              action: 'schedule',
-            })
+            await request(
+              'PUT',
+              '/posts/' + id + '/date',
+              { date: moved.toISOString(), action: 'schedule' },
+              'merchant'
+            )
           ).status
         ).toBe(200);
         const shifted = new URLSearchParams({
@@ -2731,7 +2974,7 @@ describe.skipIf(!url)('browser publishing API', () => {
                 },
               ],
             },
-            'member'
+            'merchant'
           );
           expect(created.status, JSON.stringify(created.body)).toBe(201);
           const id = created.body[0].postId;
@@ -2800,6 +3043,24 @@ describe.skipIf(!url)('browser publishing API', () => {
             return;
           }
           await eventually(async () => (await fixture.calls()).length === 1);
+          const editWhileLocked = async () => {
+            const moved = await request(
+              'PUT',
+              '/posts/' + id + '/date',
+              {
+                date: new Date(Date.now() + 86400000).toISOString(),
+              },
+              'merchant'
+            );
+            expect(moved.status).toBe(409);
+            const stored = await db.post.findUniqueOrThrow({ where: { id } });
+            expect(stored.browserWorkflowId).toBe(wf);
+            expect(stored.publishedAt).toBeNull();
+            const calls = await fixture.calls();
+            expect(calls).toHaveLength(1);
+            console.info('SAU date edit', { state: stored.state, status: moved.status, submits: calls.length, workflowId: wf });
+          };
+          if (fault === 'before-report') await editWhileLocked();
           const offline =
             fault === 'offline-orchestrator' || fault === 'late-while-offline';
           const active = temporal!.workflow.getHandle(wf);
@@ -2840,6 +3101,15 @@ describe.skipIf(!url)('browser publishing API', () => {
                 ? 'needs_review'
                 : 'published')
           );
+          if (fault === 'lost-ack') {
+            const stored = await db.post.findUniqueOrThrow({ where: { id } });
+            const receipt = await db.browserPostOccurrence.findUniqueOrThrow({
+              where: { workflowId: wf },
+            });
+            expect(stored.publishedAt).toBeInstanceOf(Date);
+            expect(stored.publishedAt).toEqual(receipt.settledAt);
+            console.info('SAU publication', { workflowId: wf, confirmation: stored.publishedAt, settled: receipt.settledAt });
+          }
           if (beforeUpgrade) {
             const resumed = await active.describe();
             expect(resumed.runId).toBe(beforeUpgrade.runId);
@@ -2922,6 +3192,7 @@ describe.skipIf(!url)('browser publishing API', () => {
             );
           }
           if (fault === 'before-report') {
+            await editWhileLocked();
             const future = new URLSearchParams({
               startDate: new Date(Date.parse(date) + 86400000).toISOString(),
               endDate: new Date(Date.parse(date) + 2 * 86400000).toISOString(),
@@ -3083,11 +3354,22 @@ describe.skipIf(!url)('browser publishing API', () => {
         data: { workflowId, postId: post.id, dueAt },
       });
       await Promise.all([runs.settle(ref, outcome), runs.settle(ref, outcome)]);
+      const storedConfirmation = async () =>
+        (await db.post.findUniqueOrThrow({ where: { id: post.id } }))
+          .publishedAt;
+      // A repeated publication advances its occurrence, while a review or a
+      // non-publishing outcome has no final publication to timestamp.
+      expect(await storedConfirmation()).toBeNull();
       if (outcome === 'unknown') {
         await runs.settle(ref, 'published', {
           reviewerId: actors.member,
           url: 'https://example.test/p/original',
         });
+        const settled = await db.browserPostOccurrence.findUniqueOrThrow({
+          where: { workflowId },
+        });
+        expect(settled.settledAt).toBeInstanceOf(Date);
+        expect(await storedConfirmation()).toEqual(settled.settledAt);
       }
       const link =
         outcome === 'unknown'
@@ -3341,19 +3623,17 @@ describe.skipIf(!url)('browser publishing API', () => {
       expect(
         (await request('DELETE', '/posts/' + cancelled.group)).status
       ).toBe(200);
-      expect(
-        (
-          await request(
-            'PUT',
-            '/posts/' + moved.ref.postId + '/date',
-            {
-              action: 'schedule',
-              date: '2038-05-12T10:00:00.750Z',
-            },
-            'merchant'
-          )
-        ).status
-      ).toBe(200);
+      const movedDate = '2038-05-12T10:00:00.750Z';
+      const rotated = await request(
+        'PUT',
+        '/posts/' + moved.ref.postId + '/date',
+        { date: movedDate },
+        'merchant'
+      );
+      expect(rotated.status).toBe(200);
+      expect(rotated.body.browserWorkflowId).toEqual(expect.any(String));
+      expect(rotated.body.browserWorkflowId).not.toBe(moved.ref.workflowId);
+      expect(rotated.body.browserDueAt).toBe(movedDate);
       clock.mockReturnValue(Date.parse('2038-05-11T09:50:00.750Z'));
       expect((await authorize(cancelled.ref)).status).toBe(409);
       expect((await authorize(moved.ref)).status).toBe(409);

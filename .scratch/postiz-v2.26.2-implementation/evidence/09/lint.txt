@@ -1,0 +1,8 @@
+Pages directory cannot be found at /private/tmp/postiz-v2262-09/pages or /private/tmp/postiz-v2262-09/src/pages. If using a custom path, please configure with the `no-html-link-for-pages` rule in your eslint config file.
+
+/private/tmp/postiz-v2262-09/apps/frontend/src/components/launches/polonto.tsx
+   94:6  warning  React Hook useEffect has a missing dependency: 'setActivateExitButton'. Either include it or remove the dependency array             react-hooks/exhaustive-deps
+  111:6  warning  React Hook useEffect has missing dependencies: 'props.height' and 'props.width'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+
+✖ 2 problems (0 errors, 2 warnings)
+

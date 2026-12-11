@@ -28,6 +28,7 @@ export interface AzureUploadRequest {
   contentType: string;
   size: number;
   purpose: UploadPurpose;
+  creditIds?: string;
 }
 
 export function getMediaFilename(path?: string | null) {

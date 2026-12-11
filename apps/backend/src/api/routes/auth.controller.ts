@@ -30,6 +30,7 @@ import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id'
 import * as Sentry from '@sentry/nestjs';
 import { FarcasterProvider } from '@gitroom/nestjs-libraries/integrations/social/farcaster.provider';
 import { AttributionService } from '@gitroom/nestjs-libraries/services/attribution/attribution.service';
+import { TrackService } from '@gitroom/nestjs-libraries/track/track.service';
 import { ORG_INVITE_HEADER } from '@gitroom/helpers/auth/org.invite';
 
 @ApiTags('Auth')
@@ -38,7 +39,8 @@ export class AuthController {
   constructor(
     private _authService: AuthService,
     private _emailService: EmailService,
-    private _attributionService: AttributionService
+    private _attributionService: AttributionService,
+    private _trackService: TrackService
   ) {}
 
   /**
@@ -80,12 +82,20 @@ export class AuthController {
     try {
       const getOrgFromCookie = this.getOrgInvite(req);
 
+      // the web app runs the ads pixels: the visitor and ad click ids of the
+      // sign-up, its event id goes back to the browser pixels
+      const pixel = body.trackSignup
+        ? this._trackService.identify(req, response, body)
+        : undefined;
+      const track = pixel ? { track: pixel.uniqueId } : {};
+
       const { jwt, addedOrg } = await this._authService.routeAuth(
         body.provider,
         body,
         ip,
         userAgent,
-        getOrgFromCookie
+        getOrgFromCookie,
+        pixel
       );
 
       const activationRequired =
@@ -93,7 +103,7 @@ export class AuthController {
 
       if (activationRequired) {
         response.header('activate', 'true');
-        response.status(200).json({ activate: true });
+        response.status(200).json({ activate: true, ...track });
         return;
       }
 
@@ -107,6 +117,7 @@ export class AuthController {
       response.header('onboarding', 'true');
       response.status(200).json({
         register: true,
+        ...track,
       });
     } catch (e: any) {
       response

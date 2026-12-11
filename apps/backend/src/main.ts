@@ -26,6 +26,7 @@ import { PostValidationExceptionFilter } from '@gitroom/backend/api/routes/posts
 import { HttpExceptionFilter } from '@gitroom/nestjs-libraries/services/exception.filter';
 import { ConfigurationChecker } from '@gitroom/helpers/configuration/configuration.checker';
 import { startMcp } from '@gitroom/nestjs-libraries/chat/start.mcp';
+import { configureTrustedProxies } from './trusted-proxies';
 import { getCorsOptions } from '@gitroom/backend/cors.config';
 
 async function start() {
@@ -34,6 +35,8 @@ async function start() {
     cors: getCorsOptions(),
   });
 
+  configureTrustedProxies(app.getHttpAdapter().getInstance());
+
   startMcp(app).catch((e) => Logger.error('MCP startup failed (non-fatal)', e));
 
   app.useGlobalPipes(
@@ -41,6 +44,17 @@ async function start() {
       transform: true,
     })
   );
+
+  // CopilotKit only looks for "application/json" anywhere in the content
+  // type, so text/plain;application/json would reach the agent from any site
+  // as a simple request: the visitor's cookie, no CORS preflight. A real JSON
+  // content type makes the browser ask CORS first
+  app.use('/copilot/{*splat}', (req: any, res: any, next: any) => {
+    if (req.method === 'POST' && !req.is('application/json')) {
+      return res.status(415).json({ message: 'Expected application/json' });
+    }
+    next();
+  });
 
   app.use(['/copilot/{*splat}', '/posts'], (req: any, res: any, next: any) => {
     json({ limit: '50mb' })(req, res, next);

@@ -1,0 +1,44 @@
+assertion	reference	delivery
+Dockerfile builds workspace with pnpm run build	passed	passed
+Dockerfile copies PM2 ecosystem config	passed	passed
+Dockerfile copies Prisma schema for startup sync	passed	passed
+Dockerfile copies compiled backend dist	passed	passed
+Dockerfile copies compiled orchestrator dist	passed	passed
+Dockerfile copies nginx config	passed	passed
+Dockerfile copies startup entrypoint	passed	passed
+Dockerfile declares no NEXT_PUBLIC_* build args	passed	passed
+Dockerfile exposes port 5000	passed	passed
+Dockerfile keeps the complete .next output	passed	passed
+Dockerfile keeps the frontend next.config.js	passed	passed
+Dockerfile keeps the frontend package.json	passed	passed
+Dockerfile keeps the frontend public directory	passed	passed
+Dockerfile runtime does not re-copy builder node_modules	passed	passed
+Dockerfile sets no NEXT_PUBLIC_* env values	passed	passed
+Dockerfile starts nginx and pm2-runtime	passed	passed
+Dockerfile uses startup schema-sync entrypoint	passed	passed
+HEALTHCHECK hits /api/	passed	passed
+Node pin matches package.json	passed	passed
+app compilation shares the install	passed	passed
+backend runs the real Nest output path	passed	passed
+build-local.sh passes no NEXT_PUBLIC_* build args	passed	passed
+build-postiz.sh passes no NEXT_PUBLIC_* build args	passed	passed
+builder dependency stage uses full Node	passed	passed
+client modules do not read NEXT_PUBLIC_* from process.env	passed	passed
+cloud uses in-file parent BASE_IMAGE=base	passed	passed
+cloud uses in-file parent DEPS_IMAGE=deps	passed	passed
+cloud uses in-file parent RUNTIME_DEPS_IMAGE=runtime-deps	passed	passed
+dependencies use the lockfile	passed	passed
+frontend PM2 cwd is explicit	passed	passed
+frontend runs the hoisted Next entry	passed	passed
+frontend starts with next start on 4200	passed	passed
+orchestrator runs the real Nest output path	passed	passed
+pnpm pin matches package.json	passed	passed
+pruning uses installed dependencies	passed	passed
+pruning uses the local pnpm store	passed	passed
+release strips private maps from the whole Next output	passed	passed
+runtime base uses slim Node	passed	passed
+runtime inherits the checked production dependencies	passed	passed
+the HEALTHCHECK command does not hit /api/health	passed	passed
+the install and runtime stages include the pixel downloader	absent	passed
+the pruned runtime loads the Azure Blob SDK	absent	passed
+three apps: backend, frontend, orchestrator	passed	passed

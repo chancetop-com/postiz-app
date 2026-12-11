@@ -1,0 +1,68 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/postiz-security.raj08yp3
+
+stdout | tests/security/policies.test.ts > 07 privileged organization API > checks membership role USER for the public user directory
+User directory USER 403
+
+stdout | tests/security/policies.test.ts > 07 privileged organization API > checks membership role ADMIN for the public user directory
+User directory ADMIN 403
+
+stdout | tests/security/policies.test.ts > 07 privileged organization API > checks membership role SUPERADMIN for the public user directory
+User directory SUPERADMIN 200
+
+stdout | tests/security/policies.test.ts > 09 resolves the fixed ws from the root and each overridden consumer
+Installed ws engine.io-client 8.23.2
+Installed ws viem 8.23.2
+Installed ws @copilotkit/runtime 8.23.2
+
+ ✓ tests/security/policies.test.ts > 06 OAuth redirect policy > checks create, update and an existing static app with https://client.example.test/return 6ms
+ ✓ tests/security/policies.test.ts > 06 OAuth redirect policy > checks create, update and an existing static app with http://localhost/return 1ms
+ ✓ tests/security/policies.test.ts > 06 OAuth redirect policy > checks create, update and an existing static app with ftp://client.example.test/return 1ms
+ ✓ tests/security/policies.test.ts > 07 privileged organization API > checks membership role USER for the public user directory 19ms
+ ✓ tests/security/policies.test.ts > 07 privileged organization API > checks membership role ADMIN for the public user directory 5ms
+ ✓ tests/security/policies.test.ts > 07 privileged organization API > checks membership role SUPERADMIN for the public user directory 11ms
+ ✓ tests/security/policies.test.ts > 09 resolves the fixed ws from the root and each overridden consumer 1415ms
+ ✓ tests/security/policies.test.ts > 10 keeps angle brackets in a post attribute encoded and preserves the formatted body and mention 17ms
+ ✓ tests/security/policies.test.ts > 10 preserves the HTML reader’s link title, query and visible comparison text 129ms
+stdout | tests/security/channel-authorization.test.ts > 01 accepts the selected provider and rejects a mismatched callback before the provider is contacted
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 02 retains a custom-fields state after a storage failure and consumes it after a successful retry
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 03 allows a same-provider reconnect and rejects a conflicting provider before a credential write
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when dashboard issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when public API issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when enterprise issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when Connect Link issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+ ✓ tests/security/channel-authorization.test.ts > 01 accepts the selected provider and rejects a mismatched callback before the provider is contacted 7ms
+ ✓ tests/security/channel-authorization.test.ts > 02 retains a custom-fields state after a storage failure and consumes it after a successful retry 2ms
+ ✓ tests/security/channel-authorization.test.ts > 03 allows a same-provider reconnect and rejects a conflicting provider before a credential write 2ms
+ ✓ tests/security/channel-authorization.test.ts > 08 binds the provider when dashboard issues a normal authorization 0ms
+ ✓ tests/security/channel-authorization.test.ts > 08 binds the provider when public API issues a normal authorization 1ms
+ ✓ tests/security/channel-authorization.test.ts > 08 binds the provider when enterprise issues a normal authorization 2ms
+ ✓ tests/security/channel-authorization.test.ts > 08 binds the provider when Connect Link issues a normal authorization 1ms
+
+ Test Files  2 passed (2)
+      Tests  16 passed (16)
+   Start at  20:08:46
+   Duration  11.75s (transform 1.36s, setup 0ms, import 9.77s, tests 1.66s, environment 0ms)
+

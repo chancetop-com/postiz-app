@@ -1,0 +1,41 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-review-fix
+
+ ↓ tests/designer-azure-credits.test.ts > carries designer credit IDs through Azure grant and confirmation, preserving keys, SAS and zero-charge ordinary uploads
+ × tests/designer-azure-credits.test.ts > exports only the first page and its credits from a two-page Polotno design 2493ms
+   → expected { width: 80, height: 60, …(1) } to deeply equal { width: 80, height: 60, …(1) }
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/designer-azure-credits.test.ts > exports only the first page and its credits from a two-page Polotno design
+AssertionError: expected { width: 80, height: 60, …(1) } to deeply equal { width: 80, height: 60, …(1) }
+
+- Expected
++ Received
+
+  {
+    "creditIds": [
+      "exported",
++     "unexported",
+    ],
+    "height": 60,
+    "width": 80,
+  }
+
+ ❯ tests/designer-azure-credits.test.ts:128:66
+    126|     await page.getByRole('button', { name: 'Export design' }).click({ …
+    127|     await page.waitForFunction(() => !!document.querySelector('output'…
+    128|     expect(JSON.parse(await page.locator('output').innerText())).toEqu…
+       |                                                                  ^
+    129|   } finally { await browser.close(); }
+    130| }, 45000);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 skipped (2)
+   Start at  21:32:15
+   Duration  6.17s (transform 518ms, setup 0ms, import 3.55s, tests 2.49s, environment 0ms)
+

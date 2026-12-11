@@ -1,0 +1,15 @@
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"9.15.0"})
+
+> gitroom@1.0.0 typecheck:frontend /private/tmp/postiz-v2262-09
+> pnpm --dir apps/frontend exec next typegen && tsc --noEmit --incremental false -p apps/frontend/tsconfig.json
+
+Generating route types...
+✓ Types generated successfully
+apps/frontend/src/components/auth/register.tsx(192,18): error TS2304: Cannot find name 'track'.
+apps/frontend/src/components/launches/continue.integration.tsx(64,34): error TS2304: Cannot find name 'logged'.
+apps/frontend/src/components/launches/continue.integration.tsx(66,45): error TS2304: Cannot find name 'logged'.
+apps/frontend/src/components/launches/continue.integration.tsx(355,13): error TS2304: Cannot find name 'failed'.
+apps/frontend/src/components/launches/continue.integration.tsx(357,42): error TS2304: Cannot find name 'failed'.
+apps/frontend/src/components/launches/continue.integration.tsx(359,39): error TS2304: Cannot find name 'failed'.
+apps/frontend/src/components/launches/continue.integration.tsx(659,19): error TS2304: Cannot find name 'logged'.
+ ELIFECYCLE  Command failed with exit code 2.

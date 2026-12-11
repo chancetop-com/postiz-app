@@ -1,0 +1,7 @@
+prisma /private/tmp/postiz-v2262-19/node_modules/prisma/package.json
+@prisma/client /private/tmp/postiz-v2262-19/node_modules/@prisma/client/package.json
+@azure/storage-blob /private/tmp/postiz-v2262-19/node_modules/@azure/storage-blob/package.json
+BlobServiceClient function
+BlockBlobClient function
+BlobSASPermissions function
+PrismaClient function

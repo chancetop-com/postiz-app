@@ -44,6 +44,7 @@ COPY apps/commands/package.json ./apps/commands/package.json
 COPY apps/extension/package.json ./apps/extension/package.json
 COPY apps/frontend/package.json ./apps/frontend/package.json
 COPY apps/frontend/scripts/fetch-gtm.mjs ./apps/frontend/scripts/fetch-gtm.mjs
+COPY apps/frontend/scripts/fetch-pixels.mjs ./apps/frontend/scripts/fetch-pixels.mjs
 COPY apps/orchestrator/package.json ./apps/orchestrator/package.json
 COPY apps/sdk/package.json ./apps/sdk/package.json
 COPY libraries/nestjs-libraries/src/database/prisma/schema.prisma \
@@ -91,7 +92,7 @@ COPY --from=deps-prune /app/node_modules ./node_modules
 # Verify offline on the slim runtime base that:
 #   1. the pinned local Prisma 6.5.0 CLI executes without devDependencies or network
 #   2. both Query Engine and Schema Engine resolve locally from @prisma/engines
-#   3. the preserved generated @prisma/client loads cleanly
+#   3. the preserved Prisma client and the Azure Blob SDK load after pruning
 RUN set -eu \
  && CHECKPOINT_DISABLE=1 PRISMA_HIDE_UPDATE_MESSAGE=1 \
     HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 NO_PROXY= \
@@ -101,7 +102,8 @@ RUN set -eu \
  && grep -Eq '^Query Engine \(Node-API\)[[:space:]]*:.*@prisma/engines/' /tmp/prisma-version.txt \
  && grep -Eq '^Schema Engine[[:space:]]*:.*@prisma/engines/' /tmp/prisma-version.txt \
  && rm -f /tmp/prisma-version.txt \
- && node -e 'const { PrismaClient } = require("@prisma/client"); if (typeof PrismaClient !== "function") process.exit(1);'
+ && node -e 'const { PrismaClient } = require("@prisma/client"); if (typeof PrismaClient !== "function") process.exit(1);' \
+ && node -e 'const { BlobServiceClient } = require("@azure/storage-blob"); if (typeof BlobServiceClient !== "function") process.exit(1);'
 
 FROM ${DEPS_IMAGE} AS builder
 
@@ -155,6 +157,7 @@ COPY --from=release-files /app/apps/orchestrator/dist ./apps/orchestrator/dist
 COPY --from=release-files /app/apps/frontend/.next ./apps/frontend/.next
 COPY --from=release-files /app/apps/frontend/public ./apps/frontend/public
 COPY apps/frontend/scripts/fetch-gtm.mjs ./apps/frontend/scripts/fetch-gtm.mjs
+COPY apps/frontend/scripts/fetch-pixels.mjs ./apps/frontend/scripts/fetch-pixels.mjs
 COPY --from=release-files /app/apps/frontend/package.json ./apps/frontend/package.json
 COPY --from=release-files /app/apps/frontend/next.config.js ./apps/frontend/next.config.js
 COPY --from=release-files /app/package.json ./

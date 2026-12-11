@@ -20,6 +20,7 @@ import { Button } from '@gitroom/react/form/button';
 import { PictureGeneratorSection } from '@gitroom/frontend/components/launches/polonto/polonto.picture.generation';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { loadVars } from '@gitroom/react/helpers/variable.context';
+import { saveDesign } from './polonto/save.design';
 import { useMediaUpload } from '@gitroom/react/helpers/use.media.upload';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
@@ -52,8 +53,7 @@ const ActionControls = ({ store }: any) => {
           setLoad(true);
           setError('');
           try {
-            const blob: Blob = await store.toBlob();
-            const data = await upload(blob, 'media.png', 'media');
+            const data = await saveDesign(store, upload);
             if (!data.id || !data.path)
               throw new Error('Missing saved design.');
             close.setMedia([{ id: data.id, path: data.path }]);

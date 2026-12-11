@@ -1,0 +1,79 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-09
+
+ ✓ tests/azure-direct-upload.test.ts > issues two-hour, create-only access to a single blob under the authenticated organization for local and SSO sessions 57ms
+ ✓ tests/azure-direct-upload.test.ts > refuses cross-merchant, missing, uncommitted and invalid blobs 87ms
+ ✓ tests/azure-direct-upload.test.ts > returns one durable media row on concurrent and repeated confirmations 86ms
+ ✓ tests/azure-direct-upload.test.ts > confirms an uncompressed TIFF with its image directory near the end of the file 19ms
+ ✓ tests/azure-generated-media.test.ts > imports an image under the API-key organization and returns its anonymously readable ready record 59ms
+ ✓ tests/azure-generated-media.test.ts > imports an uncompressed TIFF and serves its complete original bytes 1462ms
+stdout | tests/azure-generated-media.test.ts > saves the generated image under the requesting organization
+Prompt: A sailboat
+
+stdout | tests/azure-generated-media.test.ts > keeps copied channel avatars under the connected organization during login and page selection
+Encryption provider: no provider
+
+ ✓ tests/azure-generated-media.test.ts > preserves the import error response without committing a blob or registering failed media 18ms
+ ✓ tests/azure-generated-media.test.ts > saves the generated image under the requesting organization 17ms
+ ✓ tests/azure-generated-media.test.ts > keeps copied channel avatars under the connected organization during login and page selection 23ms
+ ✓ tests/azure-generated-media.test.ts > preserves the third-party item name while storing its bytes under a server-generated key 17ms
+ ✓ tests/azure-generated-media.test.ts > rejects a third-party import exceeding the image limit even with a short declared length 12ms
+ ✓ tests/azure-generated-media.test.ts > uses the MCP authentication context for generated and imported media 95ms
+ ✓ tests/azure-direct-upload.test.ts > uploads from the main Uppy picker in Chromium and previews the confirmed image without an upload credential 2156ms
+ ✓ tests/azure-direct-upload.test.ts > recovers the already sealed bytes when media registration failed 45ms
+ ✓ tests/azure-direct-upload.test.ts > rejects invalid type, purpose and size before granting authority 5ms
+ ✓ tests/azure-direct-upload.test.ts > binds the original grant fields to the final key and ignores browser-supplied Blob metadata 12ms
+ ✓ tests/azure-direct-upload.test.ts > can confirm already committed bytes after SAS expiration while an unused grant leaves no file 13ms
+stdout | tests/security-psa-v2261.test.ts > PSA-2026-AD91TP: WordPress post type validation on PostActivity -> WordpressProvider > publishes when the declared WordPress post type is present on the connected site
+Uploading image to WordPress https://fixtureaccount.blob.core.windows.net/postiz/dev/org-1/cover.png
+
+stdout | tests/security-psa-v2261.test.ts > PSA-2026-X4710P & PSA-2026-6B4FK5: Auth plain-text errors, Redis OAuth handoff ref, and merchant SSO > PSA-2026-6B4FK5: enforces server-side Redis handoff ref (rejects raw/expired/cross-provider tokens) and keeps production self-registration closed
+Could have registered to newsletter: oauth@example.test
+
+stderr | tests/security-psa-v2261.test.ts > PSA-2026-AE19ST: AI image monthly quota concurrency across Dashboard & MCP > allows only 1 generation when Dashboard and MCP race for the last credit, refunds on error, and isolates org B
+AI generation failed: OpenAI 500
+
+ ✓ tests/security-psa-v2261.test.ts > PSA-2026-AD91TP: WordPress post type validation on PostActivity -> WordpressProvider > rejects a removed/undeclared WordPress post type before cover download or post write 7ms
+ ✓ tests/security-psa-v2261.test.ts > PSA-2026-AD91TP: WordPress post type validation on PostActivity -> WordpressProvider > publishes when the declared WordPress post type is present on the connected site 5ms
+ ✓ tests/security-psa-v2261.test.ts > PSA-2026-X4710P & PSA-2026-6B4FK5: Auth plain-text errors, Redis OAuth handoff ref, and merchant SSO > PSA-2026-6B4FK5: enforces server-side Redis handoff ref (rejects raw/expired/cross-provider tokens) and keeps production self-registration closed 8ms
+ ✓ tests/security-psa-v2261.test.ts > PSA-2026-2EAZAA: Telegram server-confirmed pairing isolation > binds org A and org B to their respective server-paired chats and rejects expired/unpaired codes 2ms
+ ✓ tests/security-psa-v2261.test.ts > PSA-2026-XG31KA: Discord guild channel ownership check on post & comment > blocks both post and comment with 0 sends when the channel is not in the connected guild 2ms
+ ✓ tests/security-psa-v2261.test.ts > PSA-2026-6DAJ4T: Workspace tags cross-org update isolation > updates own org tag and rejects cross-org tag edit leaving both orgs unchanged 1ms
+ ✓ tests/security-psa-v2261.test.ts > PSA-2026-AE19ST: AI image monthly quota concurrency across Dashboard & MCP > allows only 1 generation when Dashboard and MCP race for the last credit, refunds on error, and isolates org B 70ms
+stdout | tests/designer-azure-credits.test.ts > carries designer credit IDs through Azure grant and confirmation, preserving keys, SAS and zero-charge ordinary uploads
+Stored media and charge [{"id":"247fcb64-12dc-477f-948a-5f41ff2baf43","type":"ai_images","credits":1,"source":"design_editor","organizationId":"8cbc43b5-0be1-458b-8eab-c1a298b1eb6e","mediaId":"8fcae5bd-e44d-4729-8d58-c4ce99bff0c5","mediaOwner":"8cbc43b5-0be1-458b-8eab-c1a298b1eb6e","path":"https://127.0.0.1:54949/postiz/dev/8cbc43b5-0be1-458b-8eab-c1a298b1eb6e/a925cd9abdaca8a66ef37dbad72fa4821b6d6a1135959f0a64b4ee7c7b787005.png"}]
+
+stdout | tests/designer-azure-credits.test.ts > carries designer credit IDs through Azure grant and confirmation, preserving keys, SAS and zero-charge ordinary uploads
+Stored media and charge []
+
+ ✓ tests/designer-azure-credits.test.ts > carries designer credit IDs through Azure grant and confirmation, preserving keys, SAS and zero-charge ordinary uploads 3659ms
+stdout | tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > decodes the designer PNG and associates its charge with the first save by its own organization
+Stored media and charge [{"id":"a457e516-dd43-48ff-bfc7-88a6b56222da","type":"ai_images","credits":1,"source":"design_editor","organizationId":"7abb248b-3f36-4d36-81d4-ee175165a457","mediaId":"9ee2a322-1f77-4671-a957-0df03b1eb468","mediaOwner":"7abb248b-3f36-4d36-81d4-ee175165a457","path":"https://127.0.0.1:54985/postiz/dev/7abb248b-3f36-4d36-81d4-ee175165a457/bf11168f-5c49-4e52-9154-25dc53bf3712.png"}]
+
+stdout | tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > stores a decodable prompt-generated image with its charge
+Prompt: Illustrate: Blue tile
+
+stdout | tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > stores a decodable prompt-generated image with its charge
+Stored media and charge [{"id":"bb0d6558-4c46-4422-89d1-0c298579de86","type":"ai_images","credits":1,"source":null,"organizationId":"7abb248b-3f36-4d36-81d4-ee175165a457","mediaId":"2b02cac4-821a-414f-b4da-bc34c4b48c56","mediaOwner":"7abb248b-3f36-4d36-81d4-ee175165a457","path":"https://127.0.0.1:54985/postiz/dev/7abb248b-3f36-4d36-81d4-ee175165a457/3f21371b-71c4-4d41-994a-478a8ff190ee.png"}]
+
+ ✓ tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > decodes the designer PNG and associates its charge with the first save by its own organization 156ms
+ ✓ tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > records zero charges for an ordinary multipart upload 27ms
+ ✓ tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > stores a decodable prompt-generated image with its charge 33ms
+stdout | tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > stores a decodable image and its charge in the MCP authentication context
+Stored media and charge [{"id":"019b33b2-a3db-40fe-869f-93ea7788a049","type":"ai_images","credits":1,"source":null,"organizationId":"98e88163-1498-4006-9c14-454355e6cd6e","mediaId":"73881134-eb3a-4d72-88d6-a5b2ec0ad646","mediaOwner":"98e88163-1498-4006-9c14-454355e6cd6e","path":"https://127.0.0.1:54985/postiz/dev/98e88163-1498-4006-9c14-454355e6cd6e/b7ef42d7-2322-4e60-9273-58248c39cb69.png"}]
+
+stdout | tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > decodes a saved video frame and records the associated video charge
+hello
+
+ ✓ tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > stores a decodable image and its charge in the MCP authentication context 18ms
+stdout | tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > decodes a saved video frame and records the associated video charge
+Stored media and charge [{"id":"b9a4189d-8851-480d-918e-ee9963bd3f91","type":"ai_videos","credits":1,"source":null,"organizationId":"7abb248b-3f36-4d36-81d4-ee175165a457","mediaId":"7798c2cf-880d-42cf-ad38-45412c2e313c","mediaOwner":"7abb248b-3f36-4d36-81d4-ee175165a457","path":"https://127.0.0.1:54985/postiz/dev/7abb248b-3f36-4d36-81d4-ee175165a457/47b9f6d7-44f2-4b88-8ff2-2afee609af8d.mp4"}]
+
+ ✓ tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > decodes a saved video frame and records the associated video charge 212ms
+
+ Test Files  5 passed (5)
+      Tests  30 passed (30)
+   Start at  19:58:23
+   Duration  14.07s (transform 2.00s, setup 0ms, import 12.07s, tests 13.28s, environment 0ms)
+

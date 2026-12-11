@@ -25,7 +25,7 @@ no  yes apps/commands/src/main.ts
 no  yes apps/sdk/src/main.ts
 no  yes apps/extension/src/index.ts
 no  yes k8s/tests/runtime-contract.test.sh
-no  yes .scratch/postiz-stable-merge-implementation/rehearsals/14/run.mjs
+no  yes tests/replay/run.mjs
 no  yes k8s/build-local.sh
 no  yes tests/startup-sync.test.ts
 no  yes docs/diagram.png

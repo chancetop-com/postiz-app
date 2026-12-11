@@ -17,7 +17,7 @@ export const REPO_ROOT = join(HARNESS_DIR, '../../../..');
 /** Ticket-14 legacy bundle (pre-upgrade workflow sources). */
 export const REHEARSAL_14_DIR = join(
   REPO_ROOT,
-  '.scratch/postiz-stable-merge-implementation/rehearsals/14'
+  'tests/replay'
 );
 export const LEGACY_BASE_WORKFLOWS = join(
   REHEARSAL_14_DIR,

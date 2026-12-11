@@ -1,0 +1,23 @@
+17.12
+Redis server v=7.4.12 sha=00000000:0 malloc=jemalloc-5.3.0 bits=64 build=6d565d4e3893fa59
+  NamespaceInfo.Name                    default
+  NamespaceInfo.Id                      01a2603a-0475-794e-b29f-33ab1e562acd
+  NamespaceInfo.Description              
+  NamespaceInfo.OwnerEmail               
+  NamespaceInfo.State                   Registered
+  NamespaceInfo.Data                    map[]
+  Config.WorkflowExecutionRetentionTtl  24h0m0s
+  ReplicationConfig.ActiveClusterName   active
+  ReplicationConfig.Clusters            [{"clusterName":"active"}]
+  ReplicationConfig.State               Unspecified
+  Config.HistoryArchivalState           Disabled
+  Config.VisibilityArchivalState        Disabled
+  IsGlobalNamespace                     false
+  FailoverVersion                       0
+  FailoverHistory                       []
+  Config.HistoryArchivalUri              
+  Config.VisibilityArchivalUri           
+  Config.CustomSearchAttributeAliases   map[Text02:postId Text03:organizationId]
+3.13.2 (main, Feb  4 2025, 14:51:09) [Clang 16.0.0 (clang-1600.0.26.6)]
+Filesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on
+/dev/disk3s5   460Gi   423Gi    11Gi    98%     11M  111M    9%   /System/Volumes/Data

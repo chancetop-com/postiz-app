@@ -1,0 +1,33 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-18
+
+stdout | tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > decodes the designer PNG and associates its charge with the first save by its own organization
+Stored media and charge [{"id":"e12a72ae-59cb-43da-a9d8-81835e18e445","type":"ai_images","credits":1,"source":"design_editor","organizationId":"9f8667ad-c9b8-4dfd-a4e8-43e6087bcb72","mediaId":"be578cff-4069-4c31-9df8-e45b19db089e","mediaOwner":"9f8667ad-c9b8-4dfd-a4e8-43e6087bcb72","path":"https://127.0.0.1:58822/postiz/dev/9f8667ad-c9b8-4dfd-a4e8-43e6087bcb72/f069bffd-f88c-4c2e-9b82-33389757ea10.png"}]
+
+stdout | tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > stores a decodable prompt-generated image with its charge
+Prompt: Illustrate: Blue tile
+
+stdout | tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > stores a decodable prompt-generated image with its charge
+Stored media and charge [{"id":"03bdc023-1d08-473f-9f0b-82363aa22398","type":"ai_images","credits":1,"source":null,"organizationId":"9f8667ad-c9b8-4dfd-a4e8-43e6087bcb72","mediaId":"92784bbb-20c5-4b5b-832f-5dd12ef512da","mediaOwner":"9f8667ad-c9b8-4dfd-a4e8-43e6087bcb72","path":"https://127.0.0.1:58822/postiz/dev/9f8667ad-c9b8-4dfd-a4e8-43e6087bcb72/b8b67925-5470-47e2-9090-b159a25ab3c2.png"}]
+
+ ✓ tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > decodes the designer PNG and associates its charge with the first save by its own organization 85ms
+ ✓ tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > records zero charges for an ordinary multipart upload 9ms
+ ✓ tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > stores a decodable prompt-generated image with its charge 16ms
+stdout | tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > stores a decodable image and its charge in the MCP authentication context
+Stored media and charge [{"id":"4808da39-83eb-49a2-ab21-f9f75cd436e0","type":"ai_images","credits":1,"source":null,"organizationId":"a75fd4ac-b4bd-45ea-952e-d0ee5649bbc7","mediaId":"c1723172-5561-42c0-8b7e-0dd2755db19c","mediaOwner":"a75fd4ac-b4bd-45ea-952e-d0ee5649bbc7","path":"https://127.0.0.1:58822/postiz/dev/a75fd4ac-b4bd-45ea-952e-d0ee5649bbc7/ab248bf0-1246-4649-8c7a-938ee9e8cbb6.png"}]
+
+stdout | tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > decodes a saved video frame and records the associated video charge
+hello
+
+ ✓ tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > stores a decodable image and its charge in the MCP authentication context 8ms
+stdout | tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > decodes a saved video frame and records the associated video charge
+Stored media and charge [{"id":"2775c721-4f40-4879-9273-204a5f4b55a0","type":"ai_videos","credits":1,"source":null,"organizationId":"9f8667ad-c9b8-4dfd-a4e8-43e6087bcb72","mediaId":"c241b8ca-9dec-4c6c-8076-cf5702651e9d","mediaOwner":"9f8667ad-c9b8-4dfd-a4e8-43e6087bcb72","path":"https://127.0.0.1:58822/postiz/dev/9f8667ad-c9b8-4dfd-a4e8-43e6087bcb72/b43338c3-4775-412d-8d4a-baed732dcc91.mp4"}]
+
+ ✓ tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > decodes a saved video frame and records the associated video charge 123ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  20:25:17
+   Duration  4.32s (transform 484ms, setup 0ms, import 2.91s, tests 515ms, environment 0ms)
+

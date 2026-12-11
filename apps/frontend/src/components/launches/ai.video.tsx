@@ -1,3 +1,4 @@
+import { v4 as uuid } from 'uuid';
 import { Button } from '@gitroom/react/form/button';
 import React, { FC, useCallback, useState } from 'react';
 import clsx from 'clsx';
@@ -14,6 +15,32 @@ import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { createPortal } from 'react-dom';
 
+function useVideoCredits() {
+  const fetch = useFetch();
+  return useSWR('copilot-credits', async () =>
+    (await fetch('/copilot/credits?type=ai_videos')).json()
+  );
+}
+
+function useVideoOptions() {
+  const fetch = useFetch();
+  return useSWR(
+    'load-videos-ai',
+    async () =>
+      (await (await fetch('/media/video-options')).json()).filter(
+        (f: any) => f.placement === 'text-to-image'
+      ),
+    {
+      revalidateOnFocus: false,
+      revalidateOnReconnect: false,
+      refreshWhenHidden: false,
+      revalidateIfStale: false,
+      refreshWhenOffline: false,
+      keepPreviousData: true,
+    }
+  );
+}
+
 export const Modal: FC<{
   close: () => void;
   type: any;
@@ -25,54 +52,76 @@ export const Modal: FC<{
   const setLocked = useLaunchStore((state) => state.setLocked);
   const form = useForm();
   const [position, setPosition] = useState('vertical');
+  const [requestKey] = useState(uuid);
+  const [saving, setSaving] = useState(false);
   const toaster = useToaster();
 
-  const loadCredits = useCallback(async () => {
-    return (
-      await fetch(`/copilot/credits?type=ai_videos`, {
-        method: 'GET',
-      })
-    ).json();
-  }, []);
-
-  const { data } = useSWR('copilot-credits', loadCredits);
+  const { data } = useVideoCredits();
 
   const generate = useCallback(async () => {
-    await fetch(`/media/generate-video/${type.identifier}/allowed`);
-    setLoading(true);
-    close();
-    setLocked(true);
-
     const customParams = form.getValues();
     if (!(await form.trigger())) {
       toaster.show('Please fill all required fields', 'warning');
       return;
     }
     try {
-      const image = await fetch(`/media/generate-video`, {
-        method: 'POST',
-        body: JSON.stringify({
-          type: type.identifier,
-          output: position,
-          customParams,
-        }),
-      });
+      const allowed = await fetch(
+        `/media/generate-video/${type.identifier}/allowed`,
+        {},
+        { returnHandledResponse: true }
+      );
+      if (!allowed.ok)
+        throw new Error(
+          (await allowed.json()).message || 'Video generation is unavailable.'
+        );
+      setLoading(true);
+      setSaving(true);
+      setLocked(true);
+      const image = await fetch(
+        `/media/generate-video`,
+        {
+          method: 'POST',
+          headers: { 'Idempotency-Key': requestKey },
+          body: JSON.stringify({
+            type: type.identifier,
+            output: position,
+            customParams,
+          }),
+        },
+        { returnHandledResponse: true }
+      );
 
-      if (image.status == 200 || image.status == 201) {
-        onChange(await image.json());
-      } else {
-        toaster.show('Video generation failed', 'warning');
-      }
-    } catch (e) {
+      const media = await image.json();
+      if (!image.ok || !media?.id || !media?.path)
+        throw new Error(
+          media?.message || 'Video generation failed. Please try again.'
+        );
+      onChange(media);
+      close();
+    } catch (error) {
       toaster.show(
-        'Video generation failed or timed out — if it completes, it will appear in your media library',
+        error instanceof Error
+          ? error.message
+          : 'Video generation failed. Please try again.',
         'warning'
       );
+    } finally {
+      setLocked(false);
+      setLoading(false);
+      setSaving(false);
     }
-
-    setLocked(false);
-    setLoading(false);
-  }, [type, position]);
+  }, [
+    type,
+    position,
+    close,
+    fetch,
+    form,
+    onChange,
+    requestKey,
+    setLoading,
+    setLocked,
+    toaster,
+  ]);
 
   return (
     // Start with an empty prompt — we no longer copy the post's text field.
@@ -114,7 +163,12 @@ export const Modal: FC<{
               </div>
             </div>
             <div className="flex">
-              <Button type="submit" className="flex-1">
+              <Button
+                type="submit"
+                disabled={saving}
+                loading={saving}
+                className="flex-1"
+              >
                 Generate
               </Button>
             </div>
@@ -169,23 +223,9 @@ export const AiVideo: FC<{
   const t = useT();
   const { onChange } = props;
   const [loading, setLoading] = useState(false);
-  const fetch = useFetch();
   const modals = useModals();
 
-  const loadVideoList = useCallback(async () => {
-    return (await (await fetch('/media/video-options')).json()).filter(
-      (f: any) => f.placement === 'text-to-image'
-    );
-  }, []);
-
-  const { isLoading, data } = useSWR('load-videos-ai', loadVideoList, {
-    revalidateOnFocus: false,
-    revalidateOnReconnect: false,
-    refreshWhenHidden: false,
-    revalidateIfStale: false,
-    refreshWhenOffline: false,
-    keepPreviousData: true,
-  });
+  const { isLoading, data } = useVideoOptions();
 
   const openVideoModal = useCallback(() => {
     if (loading || !data?.length) {

@@ -25,6 +25,7 @@ export type UploadResult<P extends UploadPurpose> = P extends 'media'
   : PathResult;
 
 interface UploadOptions {
+  creditIds?: string[];
   fallbackContentType?: string;
   onProgress?: (bytes: number) => void;
   signal?: AbortSignal;
@@ -53,6 +54,9 @@ export async function uploadAzureMedia<P extends UploadPurpose>(
     size: file.size,
     contentType,
     purpose,
+    ...(options.creditIds?.length
+      ? { creditIds: options.creditIds.join(',') }
+      : {}),
   };
   const grant = await post('', request);
   if (!grant.ok) throw new Error('Could not authorize the media upload.');

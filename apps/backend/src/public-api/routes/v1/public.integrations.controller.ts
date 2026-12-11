@@ -5,6 +5,7 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   HttpException,
   Param,
   Post,
@@ -60,7 +61,6 @@ import { PostValidationException } from '@gitroom/backend/api/routes/posts.valid
 import { UsersService } from '@gitroom/nestjs-libraries/database/prisma/users/users.service';
 import { SuperAdminGuard } from '@gitroom/backend/services/auth/super.admin.guard';
 import { timer } from '@gitroom/helpers/utils/timer';
-import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { AdminStatsService } from '@gitroom/nestjs-libraries/database/prisma/admin-stats/admin-stats.service';
 import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
 import { GetOrgActivityDto } from '@gitroom/nestjs-libraries/dtos/analytics/get.org.activity.dto';
@@ -425,16 +425,16 @@ export class PublicIntegrationsController {
           refresh,
           actor
         );
-        await ioRedis.set(
-          `refresh:${state}`,
-          existing?.internalId || refresh,
-          'EX',
-          3600
-        );
+        refresh = existing?.internalId || refresh;
       }
 
-      await ioRedis.set(`organization:${state}`, org.id, 'EX', 3600);
-      await ioRedis.set(`login:${state}`, codeVerifier, 'EX', 3600);
+      await this._integrationService.storeChannelAuthorization(
+        state,
+        org.id,
+        integrationProvider.identifier,
+        codeVerifier,
+        { refresh: refresh || undefined }
+      );
 
       return { url };
     } catch (err) {
@@ -456,7 +456,8 @@ export class PublicIntegrationsController {
       return await this._integrationService.createConnectLink(
         org.id,
         body.integration,
-        body.redirectUrl
+        body.redirectUrl,
+        body.allowMultiple
       );
     } catch (err) {
       // Refused integrations keep this route's { msg } error shape
@@ -576,10 +577,11 @@ export class PublicIntegrationsController {
   @Post('/generate-video')
   generateVideo(
     @GetOrgFromRequest() org: Organization,
-    @Body() body: VideoDto
+    @Body() body: VideoDto,
+    @Headers('idempotency-key') key?: string
   ) {
     Sentry.metrics.count('public_api-request', 1);
-    return this._mediaService.generateVideo(org, body);
+    return this._mediaService.generateVideo(org, body, key);
   }
 
   @Post('/video/function')
@@ -734,12 +736,7 @@ export class PublicIntegrationsController {
     @Body() body: ChangePostStatusDto
   ) {
     Sentry.metrics.count('public_api-request', 1);
-    return this._postsService.changePostStatus(
-      org.id,
-      id,
-      body.status,
-      actor
-    );
+    return this._postsService.changePostStatus(org.id, id, body.status, actor);
   }
 
   @Put('/posts/:id/release-id')

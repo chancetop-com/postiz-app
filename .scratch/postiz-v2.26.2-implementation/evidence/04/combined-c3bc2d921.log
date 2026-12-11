@@ -1,0 +1,322 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-04
+
+ ✓ tests/channel-multistep-selection.test.tsx > a failed save keeps the popup on the selection > shows the platform error, reports nothing and stays open 60ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback inside the popup > refreshes the opener and then closes, without navigating 71ms
+ ✓ tests/channel-multistep-selection.test.tsx > a failed save keeps the popup on the selection > treats a 412 on the save as the same non-binding failure 40ms
+ ✓ tests/channel-multistep-selection.test.tsx > a failed save keeps the popup on the selection > recovers when the save request itself throws 16ms
+ ✓ tests/channel-multistep-selection.test.tsx > a failed save keeps the popup on the selection > clears the previous error when the save is retried 16ms
+ ✓ tests/channel-multistep-selection.test.tsx > a successful save is the only thing that reports completion > reports once with type and provider, then closes, then nothing else 11ms
+ ✓ tests/channel-multistep-selection.test.tsx > a successful save is the only thing that reports completion > sends nothing until Save, even after a candidate was picked 15ms
+ ✓ tests/channel-multistep-selection.test.tsx > a successful save is the only thing that reports completion > submits one save even when Save is clicked twice 9ms
+ ✓ tests/channel-multistep-selection.test.tsx > a successful save is the only thing that reports completion > saves exactly the picked account for 'youtube' 10ms
+ ✓ tests/channel-multistep-selection.test.tsx > a successful save is the only thing that reports completion > saves exactly the picked account for 'facebook' 10ms
+stderr | tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > uses the signed link state for a signed-in recipient
+An empty string ("") was passed to the src attribute. This may cause the browser to download the whole page again over the network. To fix this, either do not render the element at all or pass null to src instead of an empty string.
+
+stderr | tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > keeps the chooser open with page feedback on last-slot rejection and preserves Org B session on retry
+An empty string ("") was passed to the src attribute. This may cause the browser to download the whole page again over the network. To fix this, either do not render the element at all or pass null to src instead of an empty string.
+An empty string ("") was passed to the src attribute. This may cause the browser to download the whole page again over the network. To fix this, either do not render the element at all or pass null to src instead of an empty string.
+
+stderr | tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > redirects to returnURL with the rejection message and keeps Org B session intact
+An empty string ("") was passed to the src attribute. This may cause the browser to download the whole page again over the network. To fix this, either do not render the element at all or pass null to src instead of an empty string.
+
+ ✓ tests/channel-connect-callback.test.tsx > the callback inside the popup > still refreshes on 412 without claiming success 55ms
+ ✓ tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > keeps the query string of a custom return address after a two-step save 41ms
+ ✓ tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > uses the signed link state for a signed-in recipient 13ms
+ ✓ tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > keeps the chooser open with page feedback on last-slot rejection and preserves Org B session on retry 29ms
+ ✓ tests/channel-multistep-selection.test.tsx > a successful save is the only thing that reports completion > saves exactly the picked account for 'instagram' 15ms
+ ✓ tests/channel-multistep-selection.test.tsx > the two-step save keeps the link organization > falls back to the public save by state when the tab organization does not own the channel 11ms
+ ✓ tests/channel-multistep-selection.test.tsx > the two-step save keeps the link organization > keeps the chooser and retries only the state-bound save after a failed fallback 16ms
+ ✓ tests/channel-multistep-selection.test.tsx > the two-step save keeps the link organization > saves an anonymous recipient only through the public endpoint 14ms
+ ✓ tests/channel-multistep-selection.test.tsx > the two-step save keeps the link organization > saves a recipient signed into the link organization through its own endpoint 15ms
+ ✓ tests/channel-multistep-selection.test.tsx > the chooser follows the candidate list > shows the provider empty state for no candidates and reports nothing 9ms
+ ✓ tests/channel-multistep-selection.test.tsx > the chooser follows the candidate list > still asks for an explicit save when only one candidate exists 17ms
+ ✓ tests/channel-multistep-selection.test.tsx > the chooser follows the candidate list > closes without pretending to notify when the opener is gone 10ms
+ ✓ tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > redirects to returnURL with the rejection message and keeps Org B session intact 19ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > forwards the TikTok Business auth_code from a tab session without an auth cookie 62ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > keeps anonymous public callbacks inline even with a stale auth cookie 19ms
+ ✓ tests/channel-multistep-selection.test.tsx > the chooser follows the candidate list > keeps the popup session identity on the save request 16ms
+ ✓ tests/channel-multistep-selection.test.tsx > the two-step provider in an ordinary window > navigates the current window after the save instead of messaging a popup 12ms
+ ✓ tests/channel-multistep-selection.test.tsx > a provider-side cancel or callback failure in the popup > shows the callback error, reports nothing and does not redirect or close 9ms
+ ✓ tests/channel-multistep-selection.test.tsx > a provider-side cancel or callback failure in the popup > treats a provider cancel as the same non-binding failure 13ms
+ ✓ tests/channel-multistep-selection.test.tsx > dashboard OAuth guidance and batch receipts > submits the TikTok Business auth_code when the merchant reconnects 57ms
+ ✓ tests/channel-multistep-selection.test.tsx > dashboard OAuth guidance and batch receipts > shows the YouTube zero-channel recovery guidance without announcing a connection 4ms
+ ✓ tests/channel-multistep-selection.test.tsx > dashboard OAuth guidance and batch receipts > shows both page names and the failure reason before reporting partial completion 15ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > navigates the current window after a successful connect 56ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > navigates the current window on 412 57ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > shows an anonymous precondition refusal as an error 9ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > returns an authorization failure without letting its message alter the merchant query 55ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > honours a returnURL without leaving a popup behind 57ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > keeps the query string already on a custom return address 55ms
+ ✓ tests/channel-connect-callback.test.tsx > the callback in an ordinary window > sends an anonymous recipient with a return address away from Postiz 57ms
+stdout | tests/channel-multistep-binding.test.ts > YouTube > binds the picked channel instead of the first one in the list
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Facebook Page > binds the picked page with that page token
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Facebook Page > leaves a different existing binding in the same organisation alone
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Facebook Page > reuses the existing row when the same page is bound again
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Instagram (Facebook Business) > binds the picked Instagram account on top of its page token
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Instagram (Facebook Business) > does not write another organisation’s row
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects a selection for another organisation
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects an integration that is already bound
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects an unknown integration
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects a provider that cannot resolve a page, and writes nothing
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a newer grant when an older dashboard page lookup finishes late
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a separately reconnected target page when the source login has not changed
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a disconnected pending channel inactive (already disconnected: true)
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a disconnected pending channel inactive (already disconnected: false)
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > preserves a change to source.disabled during page lookup
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > preserves a change to target.disabled during page lookup
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > preserves a change to target.refreshNeeded during page lookup
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > propagates a platform refusal without touching the row
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > dashboard page batches > rejects a batch of length 0 before contacting the provider
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > dashboard page batches > rejects a batch of length 101 before contacting the provider
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > dashboard page batches > reports original indices, ignores duplicates and binds the first confirmed page to the login
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > keeps the Google Business login pending when the returned location no longer matches the selection
+Encryption provider: no provider
+
+ ✓ tests/channel-multistep-binding.test.ts > YouTube > binds the picked channel instead of the first one in the list 4ms
+ ✓ tests/channel-multistep-binding.test.ts > Facebook Page > binds the picked page with that page token 2ms
+ ✓ tests/channel-multistep-binding.test.ts > Facebook Page > leaves a different existing binding in the same organisation alone 1ms
+ ✓ tests/channel-multistep-binding.test.ts > Facebook Page > reuses the existing row when the same page is bound again 1ms
+ ✓ tests/channel-multistep-binding.test.ts > Instagram (Facebook Business) > binds the picked Instagram account on top of its page token 1ms
+ ✓ tests/channel-multistep-binding.test.ts > Instagram (Facebook Business) > does not write another organisation’s row 1ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects a selection for another organisation 1ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects an integration that is already bound 0ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects an unknown integration 1ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects a provider that cannot resolve a page, and writes nothing 0ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a newer grant when an older dashboard page lookup finishes late 1ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a separately reconnected target page when the source login has not changed 1ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a disconnected pending channel inactive (already disconnected: true) 0ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a disconnected pending channel inactive (already disconnected: false) 0ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > preserves a change to source.disabled during page lookup 1ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > preserves a change to target.disabled during page lookup 1ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > preserves a change to target.refreshNeeded during page lookup 1ms
+ ✓ tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > propagates a platform refusal without touching the row 0ms
+ ✓ tests/channel-multistep-binding.test.ts > dashboard page batches > rejects a batch of length 0 before contacting the provider 0ms
+ ✓ tests/channel-multistep-binding.test.ts > dashboard page batches > rejects a batch of length 101 before contacting the provider 0ms
+ ✓ tests/channel-multistep-binding.test.ts > dashboard page batches > reports original indices, ignores duplicates and binds the first confirmed page to the login 1ms
+ ✓ tests/channel-multistep-binding.test.ts > keeps the Google Business login pending when the returned location no longer matches the selection 1ms
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: YouTube 0-channel OAuth > rejects 0-channel YouTube OAuth without creating a row or consuming a slot, then succeeds on retry when channel exists
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: YouTube 0-channel OAuth > rejects 0-channel YouTube OAuth without creating a row or consuming a slot, then succeeds on retry when channel exists
+Failed to fetch pages: NotEnoughScopes {
+  message: 'This Google account has no YouTube channel, please create one or connect the Google account that owns your channel'
+}
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'youtube' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'youtube' callback to initiating org-a even after switching to org-b mid-flow
+reconnect
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'linkedin' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'tiktok' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'tiktok-business' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'facebook' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'facebook' callback to initiating org-a even after switching to org-b mid-flow
+reconnect
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'instagram' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'instagram' callback to initiating org-a even after switching to org-b mid-flow
+reconnect
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'instagram-standalone' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-old during an in-flight refresh
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-old during an in-flight refresh
+reconnect
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-new during an in-flight refresh
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-new during an in-flight refresh
+reconnect
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Historical YouTube pending-selection rows > classifies legacy YouTube inBetweenSteps=true row as non-pending while preserving name, picture, id, and refreshNeeded
+Encryption provider: no provider
+Encryption provider: no provider
+
+ ✓ tests/dashboard-channel-reconnect.test.ts > Ticket 05: YouTube 0-channel OAuth > rejects 0-channel YouTube OAuth without creating a row or consuming a slot, then succeeds on retry when channel exists 7ms
+ ✓ tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'youtube' callback to initiating org-a even after switching to org-b mid-flow 2ms
+ ✓ tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'linkedin' callback to initiating org-a even after switching to org-b mid-flow 1ms
+ ✓ tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'tiktok' callback to initiating org-a even after switching to org-b mid-flow 1ms
+ ✓ tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'tiktok-business' callback to initiating org-a even after switching to org-b mid-flow 1ms
+ ✓ tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'facebook' callback to initiating org-a even after switching to org-b mid-flow 1ms
+ ✓ tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'instagram' callback to initiating org-a even after switching to org-b mid-flow 1ms
+ ✓ tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'instagram-standalone' callback to initiating org-a even after switching to org-b mid-flow 0ms
+ ✓ tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-old during an in-flight refresh 1ms
+ ✓ tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-new during an in-flight refresh 1ms
+ ✓ tests/dashboard-channel-reconnect.test.ts > Ticket 05: Historical YouTube pending-selection rows > classifies legacy YouTube inBetweenSteps=true row as non-pending while preserving name, picture, id, and refreshNeeded 1ms
+stdout | tests/dashboard-page-quota.test.ts > dashboard page selection over HTTP and PostgreSQL
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > rotating credentials of already-bound channels > keeps refreshing the remaining channels when one refresh fails
+Encryption provider: no provider
+
+ ✓ tests/dashboard-page-quota.test.ts > dashboard page selection over HTTP and PostgreSQL > keeps historical rows, connects the first page on the login and refreshes both pages from one grant 144ms
+ ✓ tests/dashboard-page-quota.test.ts > dashboard page selection over HTTP and PostgreSQL > two dashboard selections competing for the last extra slot connect only one additional page 50ms
+ ✓ tests/channel-credentials.test.ts > rotating credentials of already-bound channels > keeps refreshing the remaining channels when one refresh fails 758ms
+stdout | tests/channel-credentials.test.ts > rotating credentials of already-bound channels > treats an empty refreshed token as a failure, never as success
+Encryption provider: no provider
+
+ ✓ tests/channel-credentials.test.ts > rotating credentials of already-bound channels > treats an empty refreshed token as a failure, never as success 756ms
+stdout | tests/channel-credentials.test.ts > rotating credentials of already-bound channels > rotates LinkedIn credentials only for live siblings in the same organization
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > concurrent refresh of one channel > renews a pending page without completing selection or reconnecting a disconnected sibling
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > concurrent refresh of one channel > keeps the winning credentials when a batch refresh races a single refresh
+Encryption provider: no provider
+
+ ✓ tests/channel-credentials.test.ts > rotating credentials of already-bound channels > rotates LinkedIn credentials only for live siblings in the same organization 1ms
+ ✓ tests/channel-credentials.test.ts > concurrent refresh of one channel > renews a pending page without completing selection or reconnecting a disconnected sibling 1ms
+ ✓ tests/channel-credentials.test.ts > concurrent refresh of one channel > keeps the winning credentials when a batch refresh races a single refresh 253ms
+stdout | tests/channel-credentials.test.ts > concurrent refresh of one channel > notifies only the attempt that first flags a broken channel
+Encryption provider: no provider
+
+stderr | tests/channel-credentials.test.ts > concurrent refresh of one channel > notifies only the attempt that first flags a broken channel
+Could not refresh facebook integration integration-1 revoked
+
+stderr | tests/channel-credentials.test.ts > concurrent refresh of one channel > notifies only the attempt that first flags a broken channel
+Could not refresh facebook integration integration-1 revoked
+
+ ✓ tests/channel-credentials.test.ts > concurrent refresh of one channel > notifies only the attempt that first flags a broken channel 3005ms
+stdout | tests/channel-credentials.test.ts > pages and shared accounts keep their exact associations > refreshes a root and two pages of one account without mixing their tokens
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > pages and shared accounts keep their exact associations > refreshing one organization leaves the same account in another byte-identical
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > encryption provider configuration > keeps synthetic legacy tokens in their original form through a write and read
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > refresh with grouped pages of the same account > flags the channel when the token refresh itself fails
+Encryption provider: no provider
+
+ ✓ tests/channel-credentials.test.ts > pages and shared accounts keep their exact associations > refreshes a root and two pages of one account without mixing their tokens 1ms
+ ✓ tests/channel-credentials.test.ts > pages and shared accounts keep their exact associations > refreshing one organization leaves the same account in another byte-identical 0ms
+ ✓ tests/channel-credentials.test.ts > encryption provider configuration > rejects a misspelled provider before credentials can be written 1ms
+ ✓ tests/channel-credentials.test.ts > encryption provider configuration > keeps synthetic legacy tokens in their original form through a write and read 1ms
+stderr | tests/channel-credentials.test.ts > refresh with grouped pages of the same account > flags the channel when the token refresh itself fails
+Could not refresh paged-provider integration integration-1 invalid grant
+
+ ✓ tests/channel-credentials.test.ts > refresh with grouped pages of the same account > flags the channel when the token refresh itself fails 3005ms
+stdout | tests/channel-credentials.test.ts > reconnect persistence > stores the freshly authenticated refresh token and expiration
+reconnect
+
+stdout | tests/channel-credentials.test.ts > reconnect persistence > does not persist anything when the reauthorised account is rejected
+reconnect
+
+stdout | tests/channel-credentials.test.ts > old root lookup > still finds a root id that a deleted account stored as md5
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > old root lookup > still finds a root id that a deleted account stored as md5
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > old root lookup > does not invent an underscore-suffixed root id
+Encryption provider: no provider
+
+ ✓ tests/channel-credentials.test.ts > provider-specific credential reads > reports an already published Instagram container with an unknown media ID for manual verification 3ms
+ ✓ tests/channel-credentials.test.ts > provider-specific credential reads > classifies a successful publish response without a media ID as unconfirmed 1ms
+ ✓ tests/channel-credentials.test.ts > provider-specific credential reads > reads an old Instagram single token as the whole access token 5ms
+ ✓ tests/channel-credentials.test.ts > provider-specific credential reads > reads the combined page/user token format 1ms
+ ✓ tests/channel-credentials.test.ts > provider-specific credential reads > publishes a combined Instagram credential with the page half only 4ms
+ ✓ tests/channel-credentials.test.ts > provider-specific credential reads > publishes with a legacy Skool JWT without reconnecting 4ms
+ ✓ tests/channel-credentials.test.ts > provider-specific credential reads > reads Skool credentials stored as an AES-encrypted JSON blob 1ms
+ ✓ tests/channel-credentials.test.ts > provider-specific credential reads > reads a legacy Skool JWT without forcing a reconnect 1ms
+ ✓ tests/channel-credentials.test.ts > provider-specific credential reads > does not repair a malformed Skool credential into something usable 0ms
+ ✓ tests/channel-credentials.test.ts > reconnect persistence > stores the freshly authenticated refresh token and expiration 5ms
+ ✓ tests/channel-credentials.test.ts > reconnect persistence > does not persist anything when the reauthorised account is rejected 1ms
+ ✓ tests/channel-credentials.test.ts > old root lookup > still finds a root id that a deleted account stored as md5 1ms
+ ✓ tests/channel-credentials.test.ts > old root lookup > does not invent an underscore-suffixed root id 0ms
+stdout | tests/channel-credentials.test.ts > real PostgreSQL credential matrix
+Encryption provider: no provider
+
+ ✓ tests/channel-credentials.test.ts > real PostgreSQL credential matrix > preserves a channel of another platform with the same native identifier 31ms
+ ✓ tests/channel-credentials.test.ts > real PostgreSQL credential matrix > preserves a deleted channel when a single-step link has the same native ID on another platform 59ms
+ ✓ tests/channel-credentials.test.ts > real PostgreSQL credential matrix > rolls back a provider migration when the final slot check rejects it 48ms
+ ✓ tests/channel-credentials.test.ts > real PostgreSQL credential matrix > serializes bindings competing for the final channel slot (dashboard contender=false) 63ms
+ ✓ tests/channel-credentials.test.ts > real PostgreSQL credential matrix > serializes bindings competing for the final channel slot (dashboard contender=true) 30ms
+ ✓ tests/channel-credentials.test.ts > real PostgreSQL credential matrix > lists every old binding from the repository, page and public API without credentials 9ms
+stdout | tests/channel-credentials.test.ts > real PostgreSQL credential matrix > persists a reconnect of an old page into PostgreSQL without moving the root
+reconnect
+
+ ✓ tests/channel-credentials.test.ts > real PostgreSQL credential matrix > refreshes the six dashboard channels, pages and history, and keeps going after a failure 1645ms
+ ✓ tests/channel-credentials.test.ts > real PostgreSQL credential matrix > persists a reconnect of an old page into PostgreSQL without moving the root 18ms
+ ✓ tests/channel-credentials.test.ts > real PostgreSQL credential matrix > reuses the winning concurrent rotation and publishes the next Tumblr post with it 1029ms
+
+ Test Files  6 passed (6)
+      Tests  107 passed (107)
+   Start at  20:06:43
+   Duration  14.81s (transform 3.33s, setup 0ms, import 14.49s, tests 12.27s, environment 669ms)
+

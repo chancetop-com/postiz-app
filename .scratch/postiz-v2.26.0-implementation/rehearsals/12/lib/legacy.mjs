@@ -9,7 +9,7 @@
  */
 import { NativeConnection, Worker } from '@temporalio/worker';
 import { join } from 'node:path';
-import { bundleLegacy } from '../../../../postiz-stable-merge-implementation/rehearsals/14/lib/bundle.mjs';
+import { bundleLegacy } from '../../../../../tests/replay/lib/bundle.mjs';
 import { LEGACY_BASE_WORKFLOWS, LEGACY_REHEARSAL_DIR } from './paths.mjs';
 
 let cachedBundle = null;

@@ -1,0 +1,79 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/postiz-security.IHxalsvo
+
+stdout | tests/security/browser.test.ts
+Backend started successfully on port 0
+
+stdout | tests/security/browser.test.ts
+Headless Chromium 158.0.8127.108
+
+stdout | tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+mp4 {
+  status: 400,
+  type: 'application/json; charset=utf-8',
+  sniff: null,
+  policy: null,
+  body: '{"message":["URL must be a public HTTPS URL and cannot point to internal network addresses"],"error":"Bad Request","statusCode":400}'
+}
+
+ × tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium 504ms
+   → expected { status: 400, …(4) } to deeply equal { Object (status, type, ...) }
+ × tests/security/browser.test.ts > 05 Chromium receives 415 for plain text and preflights a supported JSON request from the configured frontend 125ms
+   → page.evaluate: TypeError: Failed to fetch
+    at eval (eval at evaluate (:290:30), <anonymous>:4:23)
+    at UtilityScript.evaluate (<anonymous>:292:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+AssertionError: expected { status: 400, …(4) } to deeply equal { Object (status, type, ...) }
+
+- Expected
++ Received
+
+  {
+-   "body": "0123456789",
+-   "policy": "default-src 'none'; sandbox",
+-   "sniff": "nosniff",
+-   "status": 200,
+-   "type": "video/mp4",
++   "body": "{\"message\":[\"URL must be a public HTTPS URL and cannot point to internal network addresses\"],\"error\":\"Bad Request\",\"statusCode\":400}",
++   "policy": null,
++   "sniff": null,
++   "status": 400,
++   "type": "application/json; charset=utf-8",
+  }
+
+ ❯ tests/security/browser.test.ts:112:22
+    110|       }, path);
+    111|       console.log(extension, result);
+    112|       expect(result).toEqual({ status: 200, type: 'video/mp4', sniff: …
+       |                      ^
+    113|     }
+    114|     for (const [range, status, contentRange, body] of [['bytes=2-5', 2…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/security/browser.test.ts > 05 Chromium receives 415 for plain text and preflights a supported JSON request from the configured frontend
+Error: page.evaluate: TypeError: Failed to fetch
+    at eval (eval at evaluate (:290:30), <anonymous>:4:23)
+    at UtilityScript.evaluate (<anonymous>:292:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+ ❯ tests/security/browser.test.ts:129:33
+    127|   try {
+    128|     await page.goto(uiOrigin);
+    129|     const statuses = await page.evaluate(async api => {
+       |                                 ^
+    130|       const statuses: number[] = [];
+    131|       for (const type of ['text/plain', 'application/json']) {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  19:47:45
+   Duration  4.82s (transform 612ms, setup 0ms, import 2.89s, tests 1.84s, environment 0ms)
+

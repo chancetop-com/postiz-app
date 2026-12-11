@@ -1,0 +1,29 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-11
+
+stdout | tests/custom-upgrade-continuity.test.ts
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | tests/custom-upgrade-continuity.test.ts > keeps each SAU calendar date and receipt through an old edit, a repeat and a historical drag
+Encryption provider: no provider
+
+ ↓ tests/custom-upgrade-continuity.test.ts > keeps the AI disclosure on debug export and import of a historical Instagram draft
+ ↓ tests/custom-upgrade-continuity.test.ts > stores one Media record for one generated image after the two graph steps
+ ↓ tests/custom-upgrade-continuity.test.ts > retains a Tumblr blog selection that the merchant has not completed
+ ↓ tests/custom-upgrade-continuity.test.ts > displays a period engagement ratio of 0.0049 as 0.49 percent
+ ↓ tests/custom-upgrade-continuity.test.ts > keeps a confirmed attachment replacement when a previously started media read finishes
+ ↓ tests/custom-upgrade-continuity.test.ts > keeps the platform receipt when a published post is saved back to draft without republishing
+ ↓ tests/custom-upgrade-continuity.test.ts > retains legacy AI disclosure after reading settings from the public API and resaving the same post
+ ↓ tests/custom-upgrade-continuity.test.ts > keeps unresolved historic media selected and stops publication before an incomplete upload
+ ↓ tests/custom-upgrade-continuity.test.ts > rejects an edit validated before the native publishing deadline once it has elapsed
+ ✓ tests/custom-upgrade-continuity.test.ts > keeps each SAU calendar date and receipt through an old edit, a repeat and a historical drag 243ms
+ ↓ tests/custom-upgrade-continuity.test.ts > compares matching reported dates while retaining whole-period totals
+ ↓ tests/custom-upgrade-continuity.test.ts > returns the stored SAU URL and empty statistics for a browser-only channel
+ ↓ tests/custom-upgrade-continuity.test.ts > requests adjacent seven-day inclusive YouTube windows
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 12 skipped (13)
+   Start at  20:07:24
+   Duration  5.57s (transform 3.75s, setup 0ms, import 4.74s, tests 244ms, environment 0ms)
+

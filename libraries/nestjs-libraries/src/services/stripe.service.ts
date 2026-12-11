@@ -1476,7 +1476,13 @@ export class StripeService extends PaymentProviderAbstract {
           ...(discounts.length ? { discounts } : {}),
           // the pixel keys attribute the checkout conversion, this is a
           // continuation of it, not a new one
-          metadata: omit(subscription.metadata, ['userId', 'fbc', 'fbp']),
+          metadata: omit(subscription.metadata, [
+            'userId',
+            'fbc',
+            'fbp',
+            'twclid',
+            'li_fat_id',
+          ]),
           // Stripe rejects an anchor later than one period from its own
           // clock, so the period is counted from Stripe's payment time
           billing_cycle_anchor: dayjs(paidAt * 1000)
@@ -1675,18 +1681,18 @@ export class StripeService extends PaymentProviderAbstract {
     };
     const attempts = await Promise.allSettled([
       deliver('facebook-pixel', async () => {
-        const result = await this._trackService.track(
-          invoice.id,
-          user.ip,
-          user.agent,
-          TrackEnum.Purchase,
-          purchase,
-          subscription.metadata.fbc,
+        const result = await this._trackService.track({
+          eventId: invoice.id,
+          event: TrackEnum.Purchase,
+          ip: user.ip,
+          userAgent: user.agent,
           user,
-          subscription.metadata.fbp
-        );
-        if (result === false)
+          ...purchase,
+          identifiers: subscription.metadata,
+        });
+        if (result.facebook === 'rejected') {
           throw new Error('Facebook did not acknowledge the purchase');
+        }
       }),
       this._attributionService.purchase(user, purchase, deliver),
     ]);
@@ -1706,16 +1712,16 @@ export class StripeService extends PaymentProviderAbstract {
     if (failure) throw failure.reason;
   }
 
-  // Facebook pixel event for the user who checked out the subscription.
-  // Never throws, tracking must not affect billing.
+  // Ads pixel event (Facebook, X, ...) for the user who checked out the
+  // subscription. Never throws, tracking must not affect billing.
   private async trackSubscription(
     metadata: Stripe.Metadata,
     eventId: string,
     tt: TrackEnum,
-    additional: Record<string, any>
+    additional: { value: number; currency?: string }
   ) {
     try {
-      const { userId, fbc, fbp } = metadata || {};
+      const { userId } = metadata || {};
       if (!userId) {
         return;
       }
@@ -1725,16 +1731,17 @@ export class StripeService extends PaymentProviderAbstract {
         return;
       }
 
-      await this._trackService.track(
+      await this._trackService.track({
         eventId,
-        user.ip,
-        user.agent,
-        tt,
-        additional,
-        fbc,
+        event: tt,
+        ip: user.ip,
+        userAgent: user.agent,
         user,
-        fbp
-      );
+        value: additional.value,
+        currency: additional.currency,
+        // the checkout saved the ad click / browser ids (fbc, fbp, twclid, ...)
+        identifiers: metadata,
+      });
     } catch (err) {
       console.error(
         'stripe_pixel_event_failed',

@@ -1,0 +1,8 @@
+GET / 200 App is running!
+POST /media/upload-server 201 {"id":"3ec0bca4-36f1-4dca-90d3-52fd550d6476","name":"12cb8108b848942372ac93d42a319ee64.png","originalName":"ordinary.png","path":"http://127.0.0.1:52916/uploads/2026/12/10/12cb8108b848942372ac93d42a319ee64.png","thumbnail":null,"alt":null,"status":"ready"}
+POST /posts 201 [{"postId":"cmxhifpue0000cbizisob409p","integration":"local-channel-a"}]
+Confirmed scheduled post cmxhifpue0000cbizisob409p QUEUE 2026-12-11T12:05:18.551Z
+GET /analytics/local-channel-a?date=7 200 [{"label":"impressions","total":26}]
+GET /analytics/local-channel-b?date=7 200 [{"label":"impressions","total":57}]
+GET /analytics/local-channel-a?date=7 500 {"statusCode":500,"message":"Internal server error"}
+Self-hosted HTTP acceptance passed

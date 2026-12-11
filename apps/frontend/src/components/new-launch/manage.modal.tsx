@@ -127,7 +127,7 @@ export const ManageModal: FC<AddEditModalProps & {
   });
   const { data: shortlinkPreferenceData } = useShortlinkPreference();
 
-  const { addEditSets, mutate, customClose, dummy } = props;
+  const { addEditSets, mutate, customClose, dummy, onClose } = props;
 
   const {
     selectedIntegrations,
@@ -308,7 +308,7 @@ export const ManageModal: FC<AddEditModalProps & {
         customClose();
         return;
       }
-      modal.closeAll();
+      (onClose || modal.closeAll)();
     }
   }, [activateExitButton, dummy]);
 
@@ -383,7 +383,7 @@ export const ManageModal: FC<AddEditModalProps & {
         )
       );
       mutate();
-      modal.closeAll();
+      (onClose || modal.closeAll)();
       return;
     }
 
@@ -409,7 +409,7 @@ export const ManageModal: FC<AddEditModalProps & {
       method: 'DELETE',
     });
     mutate();
-    modal.closeAll();
+    (onClose || modal.closeAll)();
     return;
   }, [existingData, mutate, modal, integrations, date, channelDates]);
 
@@ -1027,7 +1027,7 @@ export const ManageModal: FC<AddEditModalProps & {
         }
 
         if (!addEditSets) {
-          modal.closeAll();
+          (onClose || modal.closeAll)();
         }
       }
     },

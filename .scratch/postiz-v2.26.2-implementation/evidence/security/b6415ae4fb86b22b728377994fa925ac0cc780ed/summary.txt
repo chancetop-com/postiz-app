@@ -1,0 +1,9 @@
+product=b6415ae4fb86b22b728377994fa925ac0cc780ed
+test_source=product
+test_branch=b6415ae4fb86b22b728377994fa925ac0cc780ed
+dependencies=/private/tmp/postiz-v2262-06/node_modules
+v22.22.3
+9.15.0
+v2262=1
+legacy=0
+browser=0

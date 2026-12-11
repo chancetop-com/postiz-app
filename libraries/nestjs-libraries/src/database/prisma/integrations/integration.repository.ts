@@ -26,6 +26,21 @@ export interface ConnectLinkBinding {
   channelLimit?: number;
   scopes?: string[];
   dashboard?: boolean;
+  selectedPage?: {
+    login: Pick<Integration, 'id' | 'credentialRevision'>;
+    target: Pick<
+      Integration,
+      | 'id'
+      | 'credentialRevision'
+      | 'disabled'
+      | 'refreshNeeded'
+      | 'inBetweenSteps'
+    > | null;
+    postingTimes: string;
+    customerId: string | null;
+  };
+  requireSameProvider?: boolean;
+  customFieldsState?: { state: string; verifier: string };
 }
 
 @Injectable()
@@ -279,6 +294,7 @@ export class IntegrationRepository {
       // must also take that login's identity and refresh token, otherwise the
       // next refresh runs as the old identity and cannot find the page.
       const fresh = existing ? picked : null;
+      const credentialRevision = randomUUID();
 
       const { count } = await tx.integration.updateMany({
         where: target
@@ -296,9 +312,7 @@ export class IntegrationRepository {
           : stillPicked,
         data: {
           ...encrypted,
-          ...(fresh?.rootInternalId
-            ? { rootInternalId: fresh.rootInternalId }
-            : {}),
+          rootInternalId: picked.rootInternalId || read.internalId,
           // copied the way it is stored, and with the root even when empty: the
           // previous login's refresh token must not stay under the new root
           ...(fresh?.refreshToken || fresh?.rootInternalId
@@ -309,7 +323,7 @@ export class IntegrationRepository {
             : {}),
           // the permissions of the login that picked the page
           ...(fresh?.scopes ? { scopes: fresh.scopes } : {}),
-          credentialRevision: randomUUID(),
+          credentialRevision,
           disabled: false,
           deletedAt: null,
           refreshNeeded: false,
@@ -338,7 +352,7 @@ export class IntegrationRepository {
           data: { deletedAt: new Date() },
         });
       }
-      return { id: existing ? existing.id : id };
+      return { id: existing ? existing.id : id, credentialRevision };
     });
   }
 
@@ -460,6 +474,12 @@ export class IntegrationRepository {
       });
       const providerChanges =
         !!previous && previous.providerIdentifier !== provider;
+      if (providerChanges && binding?.requireSameProvider) {
+        throw new HttpException(
+          'This account is already connected to this workspace as another channel',
+          409
+        );
+      }
       const movesTo =
         rootInternalId || (providerChanges ? internalId : undefined);
       const rootChanges =
@@ -504,6 +524,7 @@ export class IntegrationRepository {
         // it, otherwise the oneTimeToken copy below would hand the new
         // tokens to every channel of the previous login, in any organization
         ...(movesTo ? { rootInternalId: movesTo } : {}),
+        ...(binding?.selectedPage && { disabled: false, name }),
       };
 
       const upsert = await db.integration.upsert({
@@ -529,6 +550,10 @@ export class IntegrationRepository {
             : {}),
           internalId,
           ...postTimes,
+          ...(binding?.selectedPage && {
+            postingTimes: binding.selectedPage.postingTimes,
+            customerId: binding.selectedPage.customerId,
+          }),
           organizationId: org,
           refreshNeeded: false,
           rootInternalId: rootInternalId ?? internalId,
@@ -608,13 +633,43 @@ export class IntegrationRepository {
           const existing = await tx.integration.findFirst({
             where: { ...scope, internalId },
             select: {
+              id: true,
+              credentialRevision: true,
               refreshNeeded: true,
+              disabled: true,
+              inBetweenSteps: true,
               rootInternalId: true,
               providerIdentifier: true,
             },
           });
+          if (binding.selectedPage) {
+            const { login, target } = binding.selectedPage;
+            const anchor = await tx.integration.findFirst({
+              where: {
+                ...scope,
+                ...login,
+                providerIdentifier: provider,
+                refreshNeeded: false,
+                disabled: false,
+              },
+              select: { id: true },
+            });
+            if (
+              !anchor ||
+              existing?.id !== target?.id ||
+              existing?.credentialRevision !== target?.credentialRevision ||
+              existing?.disabled !== target?.disabled ||
+              existing?.refreshNeeded !== target?.refreshNeeded ||
+              existing?.inBetweenSteps !== target?.inBetweenSteps
+            ) {
+              throw new HttpException(
+                'The selected channel changed. Please select it again.',
+                409
+              );
+            }
+          }
           if (
-            (!binding.dashboard || !!rootInternalId) &&
+            (!binding.dashboard || !!rootInternalId || binding.requireSameProvider) &&
             existing &&
             existing.providerIdentifier !== provider
           ) {

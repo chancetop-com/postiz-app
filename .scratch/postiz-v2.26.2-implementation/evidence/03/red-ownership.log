@@ -1,0 +1,48 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2262-03
+
+stdout | tests/security/channel-authorization.test.ts > 03 allows a same-provider reconnect and rejects a conflicting provider before a credential write
+Encryption provider: no provider
+Encryption provider: no provider
+
+ ❯ tests/security/channel-authorization.test.ts (7 tests | 1 failed | 6 skipped) 13ms
+   ↓ 01 accepts the selected provider and rejects a mismatched callback before the provider is contacted
+   ↓ 02 retains a custom-fields state after a storage failure and consumes it after a successful retry
+   × 03 allows a same-provider reconnect and rejects a conflicting provider before a credential write 12ms
+   ↓ 08 binds the provider when dashboard issues a normal authorization
+   ↓ 08 binds the provider when public API issues a normal authorization
+   ↓ 08 binds the provider when enterprise issues a normal authorization
+   ↓ 08 binds the provider when Connect Link issues a normal authorization
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/security/channel-authorization.test.ts > 03 allows a same-provider reconnect and rejects a conflicting provider before a credential write
+AssertionError: expected { Object (message) } to match object { status: 409 }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+- {
+-   "status": 409,
++ NotEnoughScopes {
++   "message": "This account is already connected to this workspace as another channel",
+  }
+
+ ❯ tests/security/channel-authorization.test.ts:108:4
+    106|   await expect(
+    107|     h.finish(await h.issue(h.other.identifier), h.other.identifier)
+    108|   ).rejects.toMatchObject({ status: 409 });
+       |    ^
+    109|   expect(write).not.toHaveBeenCalled();
+    110|   expect(h.store.rows).toEqual(before);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 skipped (7)
+   Start at  19:56:05
+   Duration  4.57s (transform 1.10s, setup 0ms, import 4.37s, tests 13ms, environment 0ms)
+

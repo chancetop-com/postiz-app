@@ -80,13 +80,13 @@ const REANCHOR_GRACE_MS = 2 * 60 * 60 * 1000;
 // real occurrence. Only for the initial QUEUE run: repeat chain children
 // (postNow) run against a PUBLISHED post and must keep publishing immediately.
 // Occurrences missed within the grace window still catch up and post.
-function reanchorInterval(post: any) {
+function reanchorInterval(post: any, asOf = Date.now()) {
   if (!post?.intervalInDays || post.state !== State.QUEUE) {
     return post;
   }
 
   const interval = post.intervalInDays * 24 * 60 * 60 * 1000;
-  const late = Date.now() - new Date(post.publishDate).getTime();
+  const late = asOf - new Date(post.publishDate).getTime();
   if (late <= REANCHOR_GRACE_MS) {
     return post;
   }
@@ -174,7 +174,12 @@ export class PostActivity {
   }
 
   @ActivityMethod()
-  async getPost(orgId: string, postId: string) {
+  async getPost(
+    orgId: string,
+    postId: string,
+    atDeadline = false,
+    asOf?: number
+  ) {
     if (process.env.STRIPE_SECRET_KEY) {
       const subscription = await this._subscriptionService.getSubscription(
         orgId
@@ -183,12 +188,14 @@ export class PostActivity {
         return false;
       }
     }
-    const post = await this._postService.getPostById(postId, orgId);
-    if (post.deletedAt) {
+    const post = atDeadline
+      ? await this._postService.getPostAtPublishDeadline(postId, orgId)
+      : await this._postService.getPostById(postId, orgId);
+    if (!post || post.deletedAt) {
       return false;
     }
 
-    return reanchorInterval(post);
+    return reanchorInterval(post, asOf);
   }
 
   @ActivityMethod()

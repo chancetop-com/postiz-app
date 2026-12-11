@@ -1,0 +1,24 @@
+delivery=1f22c5647ccb5f69d9366bdf8aecc239bbb431b5
+parents=0969bbe39ae9e44006f6eda49e686527a5aa81c0 4a398a461488914be4322df19af1d489c8c40d9f
+checkout=1f22c5647ccb5f69d9366bdf8aecc239bbb431b5
+10.6.1
+v22.22.3
+PostgreSQL 17.12 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+container=/postiz-v2262-20-pg image=sha256:526f86d93c6ea08fd3f1fe5605650cacc781b2c6013169a0ad8f42c7d3d84f32 port={"5432/tcp":[{"HostIp":"127.0.0.1","HostPort":"55420"}]}
+b1e72a85cceafefb850c4b282e2d8df21225978788c6fc0f8d195826bcb1697a  first-parent.prisma
+d82d0733c02157396f148105ad6fc8ee96fd604729f65ee74e15ddaaebb43440  libraries/nestjs-libraries/src/database/prisma/schema.prisma
+Seeded rows 61 in 19 populated tables
+Legacy rows by table {'AcceptedOrganizationInvite': 1, 'Automation': 1, 'AutomationOptOut': 1, 'AutomationRun': 1, 'BrowserPostOccurrence': 5, 'BrowserProfileBinding': 2, 'BrowserPublicationDelivery': 1, 'BrowserPublishingMerchant': 1, 'Credits': 3, 'Errors': 1, 'FirstPaymentConversion': 1, 'Integration': 9, 'Media': 5, 'Notifications': 4, 'Organization': 2, 'Post': 14, 'Subscription': 2, 'User': 3, 'UserOrganization': 4}
+Original rows before and after each push identical (a1db264ad40c3c89a32d859502bd3863f661c723cb5a46e105cd42d9f2147613 SHA-256)
+Original catalog before and after each push identical (2de5fdc0fab73edaeb1c26bf5c2960cb7dd81e2c675dc3e67091cab1ba744bcf SHA-256)
+Restored rows before/after rejected startup identical (a1db264ad40c3c89a32d859502bd3863f661c723cb5a46e105cd42d9f2147613 SHA-256)
+Defaults after each push identical (11d88ecfd0127279e10e7e4828aad9e80ffda6e803b0c851a61af73c0d466e92 SHA-256)
+Tables 97
+Indexes 310
+Constraints 164
+Foreign keys 70
+Original/updated column counts 1181 1189
+First push exit 0, second push exit 0, offline cases 8/8, read-only startup exit 1
+GET / 200 App is running!
+GET /public/v1/me 200 {'organization': {'id': '11111111-1111-4111-8111-111111111111', 'name': 'Acme Retail'}, 'user': None}
+GET /public/v1/me 200 {'organization': {'id': '22222222-2222-4222-8222-222222222222', 'name': 'Beta Studio'}, 'user': None}

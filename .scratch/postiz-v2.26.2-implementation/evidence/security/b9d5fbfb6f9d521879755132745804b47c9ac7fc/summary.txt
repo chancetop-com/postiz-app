@@ -1,0 +1,9 @@
+product=b9d5fbfb6f9d521879755132745804b47c9ac7fc
+test_source=backported-fixtures
+test_branch=52bb0233ea977e4c236cbf10d2f0c01b5068e1f1
+dependencies=/private/tmp/postiz-wf01/node_modules
+v22.22.3
+9.15.0
+v2262=1
+legacy=0
+browser=0

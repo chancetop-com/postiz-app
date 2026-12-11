@@ -42,4 +42,6 @@ if [ -n "${NEXT_PUBLIC_GTM_ID:-}" ] || [ -f apps/frontend/public/g.js ]; then
   node apps/frontend/scripts/fetch-gtm.mjs --runtime
 fi
 
+node apps/frontend/scripts/fetch-pixels.mjs --runtime
+
 exec "$@"
