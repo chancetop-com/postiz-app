@@ -47,9 +47,17 @@ import { useExtensionConnect } from '@gitroom/frontend/components/launches/add.p
 
 let variables = { isGeneral: false, extensionId: '', backendUrl: '' };
 
+// Two channels inside the add allowlist so the shared OAuth hand-off is
+// exercised by more than one tile; which identifier it calls is asserted in
+// channel-add-entries.test.tsx.
 const social = [
-  { identifier: 'linkedin', name: 'LinkedIn', isExternal: false, isWeb3: false },
-  { identifier: 'youtube', name: 'YouTube', isExternal: false, isWeb3: false },
+  { identifier: 'tiktok', name: 'Tiktok', isExternal: false, isWeb3: false },
+  {
+    identifier: 'tiktok-business',
+    name: 'TikTok Business',
+    isExternal: false,
+    isWeb3: false,
+  },
 ];
 
 interface StubLocation {
@@ -121,7 +129,7 @@ describe('adding a channel in an ordinary window', () => {
     );
 
     const { container } = renderAdd();
-    clickTile(container, '/icons/platforms/linkedin.png');
+    clickTile(container, '/icons/platforms/tiktok.png');
 
     await waitFor(() =>
       expect(location.href).toBe('https://provider.example/oauth')
@@ -138,7 +146,7 @@ describe('adding a channel in an ordinary window', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const { container } = renderAdd();
-    clickTile(container, '/icons/platforms/linkedin.png');
+    clickTile(container, '/icons/platforms/tiktok.png');
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(json).not.toHaveBeenCalled();
@@ -170,7 +178,7 @@ describe('adding a channel inside the parent application iframe', () => {
     );
 
     const { container } = renderAdd();
-    clickTile(container, '/icons/platforms/youtube.svg');
+    clickTile(container, '/icons/platforms/tiktok.png');
 
     await waitFor(() => expect(opened).toHaveLength(1));
     expect(opened[0][1]).toBe('_blank');
@@ -207,7 +215,7 @@ describe('adding a channel inside the parent application iframe', () => {
     );
 
     const { container } = renderAdd();
-    clickTile(container, '/icons/platforms/linkedin.png');
+    clickTile(container, '/icons/platforms/tiktok-business.png');
 
     await waitFor(() =>
       expect(showToast).toHaveBeenCalledWith(
@@ -234,7 +242,7 @@ describe('adding a channel inside the parent application iframe', () => {
     );
 
     const { container } = renderAdd();
-    clickTile(container, '/icons/platforms/youtube.svg');
+    clickTile(container, '/icons/platforms/tiktok-business.png');
     await waitFor(() => expect(opened).toHaveLength(1));
 
     const relayUrl = new URL(opened[0][0], 'http://localhost:4200');

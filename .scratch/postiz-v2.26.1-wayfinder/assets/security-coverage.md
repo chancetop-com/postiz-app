@@ -11,7 +11,7 @@
 | **PSA-2026-XG31KA · Discord 发帖与回复**。[合入 b0a24988](https://github.com/gitroomhq/postiz-app/commit/b0a24988c1ae316fff487e6cdcc866596bacbe37) | Worker 把已连接渠道的 `internalId` 交给 `DiscordProvider.post/comment`，官方两处都用 `assertChannelInGuild` 核对发布设置的频道。定制 `sendMessageWithMedia` 读取并流式发送附件。后续回复按原消息 ID 回到同一讨论串。 | 模拟已连接服务器列出一个工作频道，走主帖、首条回复和后续回复，核对讨论串、附件字节与发布收据。在频道从该服务器列表移除后重开历史排期，主帖、回复均在发送前终止。现有附件用例记录三次目标，需补服务器列表、退役频道及零次发送的断言。[已定的讨论串和附件行为](../../azure-blob-storage/issues/17-discord-mastodon-vk-dribbble.md) |
 | **PSA-2026-6DAJ4T · 工作区标签**。[合入 015a24c4](https://github.com/gitroomhq/postiz-app/commit/015a24c41ba41fd57d9ceb68751e11622ce94297) | 标签编辑 `PUT /posts/tags/:id` 从已认证请求获取组织，经 `PostsService.editTag` 到 `PostsRepository.editTag`，更新条件须同时含标签 ID、当前组织 ID。定制共享账户的不同标签页可选择不同组织。 | 给同一商户的 A、B 工作区各建一枚标签，分别从相应标签页改名、改色并复读。保留打开的 A 编辑表单，切至 B 后保存，核对请求失败且两个组织的持久值正确。现有组织切换用例只证明请求组织的选择，需补标签仓储真实更新及复读。 |
 
-以上发布用例可用升级前已有的连接和草稿。仪表盘新增渠道只列出七个约定标识，渠道提供商和既有记录仍存在。菜单可见性不能代替后端回归。[定制菜单约定](../../../apps/frontend/src/components/launches/allowed.channels.ts) · [公开链接的平台资格测试](../../../tests/channel-public-connect-link.test.ts) · [定制版 Worker](../../../apps/orchestrator/src/activities/post.activity.ts)
+以上发布用例可用升级前已有的连接和草稿。仪表盘新增渠道只列出约定标识（v2.26.1 合并时为七个；2026-12-11 起隐藏 YouTube 与 LinkedIn，为五个），渠道提供商和既有记录仍存在。菜单可见性不能代替后端回归。[定制菜单约定](../../../apps/frontend/src/components/launches/allowed.channels.ts) · [公开链接的平台资格测试](../../../tests/channel-public-connect-link.test.ts) · [定制版 Worker](../../../apps/orchestrator/src/activities/post.activity.ts)
 
 ## 登录与预览
 

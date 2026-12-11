@@ -268,8 +268,9 @@ export class IntegrationManager {
   }
 
   // Providers that connect with a plain redirect to the platform - nothing to
-  // type or install first - so following a link is enough (the same ones the
-  // invite links of the add-channel screen offer)
+  // type or install first - so following a link is enough. This is the public
+  // Connect Link / API / MCP eligibility, not the dashboard add-channel list:
+  // the dashboard narrows it further in allowed.channels.ts.
   getLinkableSocialsIntegrations() {
     return socialIntegrationList
       .filter(

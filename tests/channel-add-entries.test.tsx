@@ -25,6 +25,7 @@ vi.mock('@gitroom/react/translation/get.transation.service.client', () => ({
 }));
 
 import { AddProviderComponent } from '@gitroom/frontend/components/launches/add.provider.component';
+import { ALLOWED_ADD_CHANNEL_IDENTIFIERS } from '@gitroom/frontend/components/launches/allowed.channels';
 
 const provider = (
   identifier: string,
@@ -57,16 +58,32 @@ afterEach(() => {
 });
 
 describe('the add-channel entries', () => {
+  // The rendered labels cannot catch an identifier that was added to the list
+  // without a matching provider, or a list entry silently dropped; pin the
+  // product list itself, in order.
+  it('keeps the five-identifier product list', () => {
+    expect([...ALLOWED_ADD_CHANNEL_IDENTIFIERS]).toEqual([
+      'tiktok',
+      'tiktok-business',
+      'facebook',
+      'instagram',
+      'instagram-standalone',
+    ]);
+  });
+
   it.each([false, true])('offers the supported channels (invite=%s)', (invite) => {
     renderAdd(invite);
 
     for (const label of [
-      'LinkedIn', 'Facebook Page', 'Instagram (Facebook Business)',
-      'Instagram (Standalone)', 'YouTube', 'Tiktok', 'TikTok Business',
+      'Facebook Page', 'Instagram (Facebook Business)',
+      'Instagram (Standalone)', 'Tiktok', 'TikTok Business',
     ]) {
       expect(screen.getByText(label)).toBeTruthy();
     }
-    for (const label of ['X', 'LinkedIn Page', 'Dev.to', 'Tumblr', 'Bluesky', 'Mastodon']) {
+    for (const label of [
+      'X', 'LinkedIn', 'LinkedIn Page', 'YouTube',
+      'Dev.to', 'Tumblr', 'Bluesky', 'Mastodon',
+    ]) {
       expect(screen.queryByText(label)).toBeNull();
     }
   });

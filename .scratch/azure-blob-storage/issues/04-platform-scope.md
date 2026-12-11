@@ -13,7 +13,7 @@ Blocked by: 03
 
 ## Answer
 
-用户确认首版覆盖 Postiz 当前支持的全部发布平台。以本仓库后端注册的 **35 个发布渠道标识**为代码适配与回归范围，包含同品牌下不同接入方式，也包含界面隐藏或 dev 尚未绑定的渠道。「添加渠道」页目前开放其中七项。实施方按各渠道支持的形式检查正文内嵌图片、封面、附件和纯文本的请求。真实发布验收由用户自行安排，实施交付以代码回归和环境配置说明为准。[后端发布注册表](../../../libraries/nestjs-libraries/src/integrations/integration.manager.ts) · [添加渠道清单](../../../apps/frontend/src/components/launches/allowed.channels.ts)
+用户确认首版覆盖 Postiz 当前支持的全部发布平台。以本仓库后端注册的 **35 个发布渠道标识**为代码适配与回归范围，包含同品牌下不同接入方式，也包含界面隐藏或 dev 尚未绑定的渠道。「添加渠道」页目前开放其中五项（2026-12-11 起隐藏 YouTube 与 LinkedIn；原为七项）。实施方按各渠道支持的形式检查正文内嵌图片、封面、附件和纯文本的请求。真实发布验收由用户自行安排，实施交付以代码回归和环境配置说明为准。[后端发布注册表](../../../libraries/nestjs-libraries/src/integrations/integration.manager.ts) · [添加渠道清单](../../../apps/frontend/src/components/launches/allowed.channels.ts)
 
 ### 所有渠道共用的要求
 

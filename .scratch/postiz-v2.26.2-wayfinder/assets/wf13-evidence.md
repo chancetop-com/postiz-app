@@ -30,4 +30,4 @@ Duration  44.81s
 
 - **billing 浅色 appearance**：新写最小 jsdom 测试，mock `@stripe/react-stripe-js/checkout` 捕获 `options`，断言 `elementsOptions.appearance.variables.colorText` 为 `#0e0e0e`（无 cookie）与 `#ffffff`（`mode=dark`）。**1/1 通过**。锚点 `embedded.billing.tsx:63`（`appearance`）与 `:65`（`colorText`）。
 - **Settings 的 Agents tab**：新写 jsdom 测试，mock `useUser` 与 `useVariables`，断言 `tier.public_api=true` 时出现 `Agents / Dev`、为 `false` 时不出现。**2/2 通过**。锚点 `settings.component.tsx:91`。副作用：`loadProfile()` 会 `await fetch('/user/personal')`，探针里未 mock 该 fetch 会抛 `Unhandled Rejection`（不影响判定，但正式测试必须提供返回 `{json: async () => ({})}` 的 fetch）。
-- **渠道白名单**：`allowed.channels.ts:12-20` 现为 7 项（含 `tiktok-business`）；`channel-add-entries.test.tsx` 已穷举 7 项且正确。
+- **渠道白名单**：`allowed.channels.ts`（当时 `:12-20`，现 `:15-21`）现为 7 项（含 `tiktok-business`）；`channel-add-entries.test.tsx` 已穷举 7 项且正确。**2026-12-11 更新**：按产品方要求隐藏 YouTube 与 LinkedIn 后为 5 项；`channel-add-entries.test.tsx` 已改为穷举 5 项并断言两者不出现。
