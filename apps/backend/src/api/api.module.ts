@@ -1,3 +1,5 @@
+import { CollaborationController } from './routes/collaboration.controller';
+import { CollaborationService } from '@gitroom/nestjs-libraries/database/prisma/collaboration/collaboration.service';
 import { BrowserReviewController } from './routes/browser-review.controller';
 import { BrowserPublishingController } from './routes/browser-publishing.controller';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
@@ -68,6 +70,7 @@ import { AdminMerchantsController } from '@gitroom/backend/api/routes/admin-merc
 export const authenticatedController = [
   UsersController,
   AnalyticsController,
+  CollaborationController,
   IntegrationsController,
   SettingsController,
   PostsController,
@@ -118,6 +121,7 @@ export const authenticatedController = [
       ],
   providers: [
     AuthService,
+    CollaborationService,
     StripeService,
     PaymentService,
     PaymentProviderManager,

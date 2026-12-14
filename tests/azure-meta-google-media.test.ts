@@ -1363,8 +1363,8 @@ describe('Facebook Reel collaborators', () => {
             }
             return Response.json({
               data: [...invited].map((id) => ({
-                collaborator_id: id,
-                status: 'Pending',
+                id,
+                invite_status: 'Pending',
               })),
             });
           }
@@ -1519,6 +1519,10 @@ describe('Facebook Reel collaborators', () => {
     expect(completed.status).toBe('completed');
     // the lost invitation was recorded by Meta; the read-back proves it and
     // the provider never posts a duplicate
+    expect(fake.collaboratorReads()).toHaveLength(1);
+    expect(params(fake.collaboratorReads()[0]).fields.split(',')).toContain(
+      'id'
+    );
     expect(
       fake.invitePosts().map((request) => params(request).target_id)
     ).toEqual(['820882001277849', '11081890741']);

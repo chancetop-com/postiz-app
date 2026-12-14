@@ -1,3 +1,7 @@
+import {
+  collaborationReconnect,
+  collaborationReconnectLink,
+} from '@gitroom/helpers/utils/collaboration-reconnect';
 import { analyticsPeriodTotal } from '@gitroom/helpers/utils/analytics-period-total';
 import { TelegramProvider } from '@gitroom/nestjs-libraries/integrations/social/telegram.provider';
 import { browserIntegrationName } from '@gitroom/helpers/utils/browser-publishing';
@@ -590,6 +594,51 @@ export class IntegrationService {
     return this._integrationRepository.refreshNeeded(org, id, attempted);
   }
 
+  // Only the request that flags the failed credential should notify. A
+  // concurrent reconnect may already have replaced it with a working one.
+  async requireReconnect(integration: Integration, language?: string) {
+    const flagged = await this.refreshNeeded(
+      integration.organizationId,
+      integration.id,
+      integration
+    );
+    if (!flagged) return;
+    // A notification failure cannot undo revoked credentials or change the
+    // reconnect response. Keep upstream and delivery details out of logs.
+    try {
+      await this.notifyReconnect(integration, language);
+    } catch {
+      console.warn(
+        'Failed to send reconnect notification for channel',
+        integration.id
+      );
+    }
+  }
+
+  private async notifyReconnect(integration: Integration, language?: string) {
+    // Collaboration requests supply the active UI language. Accounts have
+    // no stored locale, so use it for email and localize again on display.
+    const provider = integration.providerIdentifier;
+    const subject =
+      language !== undefined && collaborationReconnect(provider, language);
+    if (!subject) {
+      return this.informAboutRefreshError(
+        integration.organizationId,
+        integration
+      );
+    }
+    const url = `${process.env.FRONTEND_URL || ''}/launches`;
+    await this._notificationService.inAppNotification(
+      integration.organizationId,
+      subject,
+      `${subject} ${url}`,
+      true,
+      false,
+      'info',
+      collaborationReconnectLink(url, provider)
+    );
+  }
+
   async setBetweenRefreshSteps(attempted: Integration) {
     return this._integrationRepository.setBetweenRefreshSteps(attempted);
   }
@@ -612,21 +661,7 @@ export class IntegrationService {
           continue;
         }
 
-        const flagged = await this._integrationRepository.refreshNeeded(
-          integration.organizationId,
-          integration.id,
-          integration
-        );
-        // One revoked channel must not stop the batch: the remaining rows are
-        // unrelated accounts (and providers) that still need their rotate.
-        // Notify only when this refresh is what flagged the channel, so a
-        // provider that stays broken doesn't email on every pass.
-        if (flagged) {
-          await this.informAboutRefreshError(
-            integration.organizationId,
-            integration
-          );
-        }
+        await this.requireReconnect(integration);
         continue;
       }
 

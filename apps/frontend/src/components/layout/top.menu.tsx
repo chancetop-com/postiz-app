@@ -1,5 +1,6 @@
 'use client';
 
+import { FiUserPlus } from '@meronex/icons/fi';
 import { FC, ReactNode } from 'react';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
@@ -60,6 +61,11 @@ export const useMenuItem = () => {
         </svg>
       ),
       path: '/agents',
+    },
+    {
+      name: t('collaboration_invitations', 'Collaboration invitations'),
+      icon: <FiUserPlus size={21} aria-hidden="true" />,
+      path: '/collaborations',
     },
     {
       name: t('analytics', 'Analytics'),

@@ -153,6 +153,20 @@ exactly once. Collaborator invitations run only for video items, through their o
 photo items never reach the invitation edge. AI Disclosure and Location are applied per item on
 the path that applies to that item's media kind.
 
+## Sent invitations and worker upgrades
+
+When a later invitation or location update fails, the calendar retains the error.
+Sent shows only Pages with confirmed invitations on the public video. For a partial
+Story, the preserved Story post ID must identify a completed video item. Invitations
+on an unfinished item do not establish publication.
+
+Deploy the API, workflow and publishing activity workers together. Drain old activity
+workers before enabling new submissions. Older workers can write an unguarded release
+ID and URL before reporting a failed follow-up. The new workflow can settle that exact
+queued video if the channel, attempt, ID and URL still match. It cannot prevent the
+older worker's initial write or recover media snapshots that worker never returned.
+Pre-patch workflows retain their original activity contract.
+
 ## What has not been verified on real Meta
 
 No real Meta publication, invitation, or parameter probe was executed for this feature. The

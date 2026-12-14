@@ -66,8 +66,14 @@ export const DatePickerPanel: FC<{
   date: dayjs.Dayjs;
   onChange: (day: dayjs.Dayjs) => void;
   sheet?: boolean;
+  dateOnly?: {
+    locale: string;
+    empty: boolean;
+    minDate?: Date;
+    maxDate?: Date;
+  };
 }> = (props) => {
-  const { date, onChange, sheet } = props;
+  const { date, onChange, sheet, dateOnly } = props;
   const t = useT();
   const [month, setMonth] = useState(toPickerDate(date));
 
@@ -231,12 +237,44 @@ export const DatePickerPanel: FC<{
     );
   }
 
+  const dayLabel =
+    dateOnly && new Intl.DateTimeFormat(dateOnly.locale, { dateStyle: 'long' });
   return (
     <>
       <Calendar
+        // Let Escape reach the date-only dialog, including from focused days.
+        __stopPropagation={dateOnly ? false : undefined}
+        locale={dateOnly?.locale}
+        minDate={dateOnly?.minDate}
+        maxDate={dateOnly?.maxDate}
+        initialMonth={dateOnly ? month : undefined}
+        nextMonthLabel={t('calendar_next_month', 'Next month')}
+        previousMonthLabel={t('calendar_previous_month', 'Previous month')}
+        nextYearLabel={t('calendar_next_year', 'Next year')}
+        previousYearLabel={t('calendar_previous_year', 'Previous year')}
+        nextDecadeLabel={t('calendar_next_decade', 'Next decade')}
+        previousDecadeLabel={t('calendar_previous_decade', 'Previous decade')}
+        renderDay={
+          dayLabel
+            ? (day) => (
+                <>
+                  <span aria-hidden="true">{day.getDate()}</span>
+                  <span className="sr-only">{dayLabel.format(day)}</span>
+                </>
+              )
+            : undefined
+        }
         onChange={changeDate('date')}
-        value={toPickerDate(date)}
+        value={dateOnly?.empty ? null : toPickerDate(date)}
         dayClassName={(date, modifiers) => {
+          if (dateOnly) {
+            if (modifiers.disabled) return 'opacity-40';
+            if (modifiers.selected)
+              return '!bg-boxFocused !text-textItemFocused';
+            return modifiers.outside
+              ? 'text-newTextColor/50'
+              : '!text-newTextColor';
+          }
           if (modifiers.weekend) {
             return '!text-customColor28';
           }
@@ -254,17 +292,19 @@ export const DatePickerPanel: FC<{
           calendarHeaderLevel: 'text-textColor hover:bg-third', // cell: 'child:!text-textColor'
         }}
       />
-      <TimeInput
-        onChange={changeDate('time')}
-        format={isUSCitizen() ? '12' : '24'}
-        label="Pick time"
-        classNames={{
-          label: 'text-textColor py-[12px]',
-          input:
-            'bg-sixth h-[40px] border border-tableBorder text-textColor rounded-[4px] outline-none',
-        }}
-        defaultValue={toPickerDate(date)}
-      />
+      {!dateOnly && (
+        <TimeInput
+          onChange={changeDate('time')}
+          format={isUSCitizen() ? '12' : '24'}
+          label={t('time', 'Time')}
+          classNames={{
+            label: 'text-textColor py-[12px]',
+            input:
+              'bg-sixth h-[40px] border border-tableBorder text-textColor rounded-[4px] outline-none',
+          }}
+          defaultValue={toPickerDate(date)}
+        />
+      )}
     </>
   );
 };

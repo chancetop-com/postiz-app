@@ -1,3 +1,7 @@
+import type {
+  SubmittedPost,
+  PublicationAttempt,
+} from '@gitroom/nestjs-libraries/database/prisma/collaboration/invitation-history';
 import type { BrowserPublicationNotice } from '@gitroom/nestjs-libraries/database/prisma/browser-publishing/publication-notice';
 import { escape } from 'lodash';
 import { BrowserPublishingService } from '@gitroom/nestjs-libraries/database/prisma/browser-publishing/browser-publishing.service';
@@ -16,7 +20,10 @@ import {
 import { Integration, Post, State } from '@prisma/client';
 import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
-import { AuthTokenDetails } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
+import {
+  AuthTokenDetails,
+  PostResponse,
+} from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
 import { timer } from '@gitroom/helpers/utils/timer';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
@@ -169,8 +176,19 @@ export class PostActivity {
   }
 
   @ActivityMethod()
-  async updatePost(id: string, postId: string, releaseURL: string) {
-    await this._postService.updatePost(id, postId, releaseURL);
+  async updatePost(
+    id: string,
+    postId: string,
+    releaseURL: string,
+    submitted?: SubmittedPost
+  ) {
+    const saved = await this._postService.updatePost(
+      id,
+      postId,
+      releaseURL,
+      submitted
+    );
+    if (saved === false) return false;
   }
 
   @ActivityMethod()
@@ -301,8 +319,12 @@ export class PostActivity {
   // finalizePost. Older workflow versions keep calling `postSocial` and get
   // the old blocking behavior.
   @ActivityMethod()
-  async postSocialPending(integration: Integration, posts: Post[]) {
-    return this.postSocialInternal(integration, posts, true);
+  async postSocialPending(
+    integration: Integration,
+    posts: Post[],
+    withReceipt = false
+  ) {
+    return this.postSocialInternal(integration, posts, true, withReceipt);
   }
 
   // For the providers with refreshRepeat: a token the platform rejects on the
@@ -355,7 +377,8 @@ export class PostActivity {
   // a terminal error without needing a new workflow.
   private async handleDisconnect<T>(
     integration: Integration,
-    func: () => Promise<T>
+    func: () => Promise<T>,
+    withReceipt = false
   ): Promise<T> {
     try {
       return await func();
@@ -382,6 +405,10 @@ export class PostActivity {
       // The post is live but a follow-up mutation failed: keep its platform
       // id / URL on the post, then fail it as BadBody like any other error.
       if (err instanceof PublishedWithError) {
+        // The scoped workflow commits the partial release and terminal
+        // failure together under the schedule lock. Older callers still
+        // need the activity to save the release before raising BadBody.
+        if (withReceipt) throw err;
         try {
           await this._postService.updateResolvedRelease(
             err.postDbId,
@@ -408,7 +435,8 @@ export class PostActivity {
   private async postSocialInternal(
     integration: Integration,
     posts: Post[],
-    allowPending: boolean
+    allowPending: boolean,
+    withReceipt = false
   ) {
     // The channel still holds the account id of the login step: no page was
     // selected, so the platform would reject the post. Thrown as BadBody so
@@ -439,8 +467,11 @@ export class PostActivity {
     // them. Under V109+ (no heartbeatTimeout) this is a no-op and can be
     // dropped once all V108 executions have drained
     return withHeartbeat(() =>
-      this.handleDisconnect(integration, () =>
-        this.postSocialBody(integration, posts, allowPending)
+      this.handleDisconnect(
+        integration,
+        () =>
+          this.postSocialBody(integration, posts, allowPending, withReceipt),
+        withReceipt
       )
     );
   }
@@ -448,8 +479,9 @@ export class PostActivity {
   private async postSocialBody(
     integration: Integration,
     posts: Post[],
-    allowPending: boolean
-  ) {
+    allowPending: boolean,
+    withReceipt: boolean
+  ): Promise<(PostResponse & { submittedImage?: string })[]> {
     // Stage markers: whatever ran last is what a timed-out activity reports.
     // Providers that go through this.fetch overwrite these with the exact URL;
     // the ones on their own HTTP client (x, youtube, bluesky) are still
@@ -476,6 +508,7 @@ export class PostActivity {
     );
 
     setHeartbeatDetails('resolve media');
+    let submittedImage: string | undefined;
     const mappedPosts = await Promise.all(
       (newPosts || []).map(async (p) => ({
         id: p.id,
@@ -494,7 +527,12 @@ export class PostActivity {
           p.image,
           getIntegration?.prepareTikTokPhotos || false,
           integration.organizationId,
-          true
+          true,
+          withReceipt && p.id === posts[0].id
+            ? (image) => {
+                submittedImage = image;
+              }
+            : undefined
         ),
       }))
     );
@@ -538,6 +576,9 @@ export class PostActivity {
       /**empty**/
     }
 
+    if (submittedImage && postNow[0]) {
+      return [{ ...postNow[0], submittedImage }, ...postNow.slice(1)];
+    }
     return postNow;
   }
 
@@ -584,17 +625,24 @@ export class PostActivity {
   }
 
   @ActivityMethod()
-  async finalizePost(integration: Integration, pendingData: any) {
+  async finalizePost(
+    integration: Integration,
+    pendingData: any,
+    withReceipt = false
+  ) {
     integration = await this._integrationService.decryptTokens(integration);
     const getIntegration = this._integrationManager.getSocialIntegration(
       integration.providerIdentifier
     );
 
     return withHeartbeat(() =>
-      this.handleDisconnect(integration, () =>
-        this.refreshAndRepeat(integration, (current) =>
-          getIntegration.finalizePost(current.token, pendingData, current)
-        )
+      this.handleDisconnect(
+        integration,
+        () =>
+          this.refreshAndRepeat(integration, (current) =>
+            getIntegration.finalizePost(current.token, pendingData, current)
+          ),
+        withReceipt
       )
     );
   }
@@ -628,8 +676,21 @@ export class PostActivity {
   }
 
   @ActivityMethod()
-  async changeState(id: string, state: State, err?: any, body?: any) {
-    await this._postService.changeState(id, state, err, body);
+  async changeState(
+    id: string,
+    state: State,
+    err?: any,
+    body?: any,
+    expected?: PublicationAttempt
+  ) {
+    const saved = await this._postService.changeState(
+      id,
+      state,
+      err,
+      body,
+      expected
+    );
+    if (saved === false) return false;
   }
 
   @ActivityMethod()

@@ -1,3 +1,10 @@
+import { fetchCollaboration } from './meta.collaboration';
+import {
+  newestAcceptedFirst,
+  type AcceptedInvitation,
+  type CollaborationPage,
+  type PendingInvitation,
+} from '@gitroom/helpers/utils/collaboration';
 import {
   AnalyticsData,
   AuthTokenDetails,
@@ -39,6 +46,7 @@ import {
 } from '@gitroom/nestjs-libraries/integrations/automation.decorator';
 import { Tool } from '@gitroom/nestjs-libraries/integrations/tool.decorator';
 import { DashboardFunction } from '@gitroom/nestjs-libraries/integrations/dashboard.function.decorator';
+import { getMediaExtension } from '@gitroom/helpers/utils/media.upload';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 
 // Travels through the workflow history between postPending, checkPostStatus
@@ -75,7 +83,7 @@ export class InstagramProvider
   extends SocialAbstract
   implements SocialProvider
 {
-  identifier = 'instagram';
+  readonly identifier = 'instagram';
   name = 'Instagram\n(Facebook Business)';
   // one Instagram webhook callback per Meta app, for both logins
   automationWebhookGroup = 'instagram';
@@ -728,6 +736,123 @@ export class InstagramProvider
       access_token: access_token + '___' + accessToken,
       username,
     };
+  }
+
+  // Keep the HTTP status and do not automatically retry quota-limited reads or decisions.
+  private async collaborationRequest(
+    channel: Integration,
+    edge: string,
+    body?: object,
+    objectId = channel.internalId
+  ) {
+    const [accessToken, userToken] = channel.token.split('___');
+    return fetchCollaboration(
+      this,
+      `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${objectId}/${edge}`,
+      userToken || accessToken,
+      body
+    );
+  }
+
+  private async collaborationPage<Item>(
+    channel: Integration,
+    edge: 'collaborative_media' | 'collaboration_invites',
+    cursor?: string,
+    fields?: string
+  ) {
+    const query = new URLSearchParams({ limit: '50' });
+    if (fields) query.set('fields', fields);
+    if (cursor) query.set('after', cursor);
+    const {
+      data,
+      paging,
+    }: {
+      data: Item[];
+      paging?: { next?: string; cursors?: { after?: string } };
+    } = await this.collaborationRequest(channel, `${edge}?${query}`);
+    const next = paging?.next && paging?.cursors?.after;
+    return { data, cursor: next || null, hasMore: !!next };
+  }
+
+  async acceptedInvitations(
+    channel: Integration,
+    cursor?: string
+  ): Promise<CollaborationPage<AcceptedInvitation>> {
+    const { data, ...page } = await this.collaborationPage<{
+      id: string;
+      media_url?: string;
+      username?: string;
+      caption?: string;
+      media_type: string;
+      timestamp: string;
+      permalink?: string;
+      thumbnail_url?: string;
+    }>(
+      channel,
+      'collaborative_media',
+      cursor,
+      'id,username,caption,media_type,timestamp,permalink,thumbnail_url,media_url'
+    );
+    return {
+      ...page,
+      // collaborative_media only lists other authors' posts. A new author
+      // may now use the username saved when this account was connected.
+      rows: data
+        .map((post) => ({
+          postId: post.id,
+          counterpartyName: post.username ?? '',
+          caption: post.caption ?? '',
+          mediaType: post.media_type,
+          publishedAt: new Date(post.timestamp).toISOString(),
+          permalink: post.permalink || null,
+          thumbnailUrl:
+            post.thumbnail_url ||
+            (post.media_type === 'IMAGE' ||
+            (post.media_type === 'CAROUSEL_ALBUM' &&
+              ['jpg', 'jpeg', 'png', 'webp', 'avif'].includes(
+                getMediaExtension(post.media_url)
+              ))
+              ? post.media_url || null
+              : null),
+        }))
+        .sort(newestAcceptedFirst),
+    };
+  }
+
+  async pendingInvitations(
+    channel: Integration,
+    cursor?: string
+  ): Promise<CollaborationPage<PendingInvitation>> {
+    const { data, ...page } = await this.collaborationPage<{
+      media_id: string;
+      media_owner_username: string;
+      caption?: string;
+      media_url?: string;
+    }>(channel, 'collaboration_invites', cursor);
+    return {
+      ...page,
+      rows: data.map((invite) => ({
+        postId: invite.media_id,
+        counterpartyName: invite.media_owner_username,
+        caption: invite.caption ?? '',
+        mediaUrl: invite.media_url || null,
+      })),
+    };
+  }
+
+  async respondToInvitation(
+    channel: Integration,
+    mediaId: string,
+    accept: boolean
+  ) {
+    const result = await this.collaborationRequest(
+      channel,
+      'collaboration_invites',
+      { media_id: mediaId, accept }
+    );
+    if (result?.success !== true)
+      throw new Error('Instagram did not confirm the response');
+    return { success: true };
   }
 
   // Instagram rejects collaborator handles that carry a leading @ with
@@ -1966,5 +2091,15 @@ export class InstagramProvider
     ).json();
 
     return { id: message_id, recipientId: recipient_id };
+  }
+
+  async sentCollaborators(channel: Integration, postId: string) {
+    const { data } = await this.collaborationRequest(
+      channel,
+      'collaborators?fields=id,username,invite_status',
+      undefined,
+      postId
+    );
+    return data;
   }
 }

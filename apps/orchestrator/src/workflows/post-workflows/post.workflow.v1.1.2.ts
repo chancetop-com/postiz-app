@@ -1,5 +1,8 @@
 import { browserPostWorkflow } from '../browser-post.workflow';
+import { supportsInvitations } from '@gitroom/helpers/utils/collaboration';
 import { PostActivity } from '@gitroom/orchestrator/activities/post.activity';
+import type { PublicationAttempt } from '@gitroom/nestjs-libraries/database/prisma/collaboration/invitation-history';
+import type { FacebookPendingData } from '@gitroom/nestjs-libraries/integrations/social/facebook.provider';
 import {
   ActivityFailure,
   ApplicationFailure,
@@ -118,6 +121,41 @@ const iterate = Array.from({ length: 5 });
 // free). Multi-item flows (stories, chunked uploads) consume several checks per
 // item, so the budget must cover the largest realistic post, not one poll cycle.
 const maxPendingChecks = 90;
+
+// Ordinary videos are public on upload. A Story's current item can already
+// have invitations before its public finish, so use only the prior completed
+// video whose Story post ID is preserved by the provider.
+function publicFacebookVideo(
+  data: FacebookPendingData,
+  submitted: { id: string; settings: string; image: string }
+): PublicationAttempt['facebookVideo'] {
+  if (!data || data.postType === 'reel' || data.postDbId !== submitted.id)
+    return;
+  const { settings, image } = submitted;
+  if (data.postType === 'video' && data.videoId && data.releaseURL) {
+    return {
+      releaseId: data.videoId,
+      releaseURL: data.releaseURL,
+      invited: data.invited,
+      settings,
+      image,
+    };
+  }
+  if (data.postType === 'story' && data.lastPostId?.trim()) {
+    const storyIndex = data.publishedCount - 1;
+    const item = data.items?.[storyIndex];
+    if (item?.kind === 'video') {
+      return {
+        releaseId: data.lastPostId,
+        releaseURL: `https://www.facebook.com/stories/${data.lastPostId}`,
+        storyIndex,
+        invited: item.invited,
+        settings,
+        image,
+      };
+    }
+  }
+}
 
 export async function postWorkflowV112({
   taskQueue,
@@ -239,6 +277,35 @@ export async function postWorkflowV112({
 
   const postsList = toComment ? postsListBefore : [postsListBefore[0]];
 
+  // Scope receipt and error writes to this publication. Earlier histories
+  // and other providers retain the original activity arguments.
+  const attempt =
+    supportsInvitations(post.integration.providerIdentifier) &&
+    patched('record-submitted-invitations-v1')
+      ? {
+          organizationId,
+          integrationId: post.integrationId,
+          invitationAttempt: post.invitationAttempt,
+          publishedAt: post.publishedAt,
+        }
+      : undefined;
+  let expectedRelease = post.releaseId;
+  const receiptArgs = attempt ? [true] : [];
+  let partialRelease: { releaseId: string; releaseURL: string } | undefined;
+  let facebookVideo: PublicationAttempt['facebookVideo'];
+  let facebookPublishedAt: string | undefined;
+  const recordFailure = (error: unknown, retrying = false) =>
+    attempt
+      ? changeState(post.id, 'ERROR', error, postsList, {
+          ...attempt,
+          releaseId: expectedRelease,
+          retrying,
+          partialRelease,
+          facebookVideo,
+          facebookPublishedAt,
+        })
+      : changeState(post.id, 'ERROR', error, postsList);
+
   // list of all the saved results
   const postsResults: PostResponse[] = [];
 
@@ -300,6 +367,21 @@ export async function postWorkflowV112({
       return { type: 'retry', message: cause.message || '' };
     }
 
+    if (attempt && cause?.type === 'published_with_error') {
+      const detail = cause.details?.[0] as {
+        postDbId: string;
+        releaseId: string;
+        releaseURL: string;
+      };
+      if (detail?.postDbId === post.id) {
+        partialRelease = {
+          releaseId: detail.releaseId,
+          releaseURL: detail.releaseURL,
+        };
+      }
+      return { type: 'bad-body', message: cause.message };
+    }
+
     if (cause?.type === 'bad_body') {
       const detail = cause.details?.[0] as { outcome?: string } | undefined;
       if (
@@ -318,7 +400,7 @@ export async function postWorkflowV112({
   // published - mark the error with a distinct message so the user checks the
   // account before reposting manually and duplicating it.
   const markUnconfirmed = async (err: any) => {
-    await changeState(postsList[0].id, 'ERROR', err, postsList);
+    if ((await recordFailure(err)) === false) return false;
     await inAppNotification(
       post.organizationId,
       `We couldn't confirm your post on ${capitalize(
@@ -340,11 +422,32 @@ export async function postWorkflowV112({
   // completes. Errors are fully handled here (never rethrown), otherwise they
   // would bubble to the posting retry loop and re-run the publish.
   const resolvePending = async (
-    pending: PostResponse
+    pending: PostResponse,
+    root: boolean,
+    submittedImage: string
   ): Promise<PostResponse | false> => {
     let pendingData = pending.pendingData;
     let errorAttempts = 0;
     let heartbeats = false;
+    const rememberVideo = () => {
+      if (
+        attempt &&
+        root &&
+        post.integration.providerIdentifier === 'facebook'
+      ) {
+        const video = publicFacebookVideo(pendingData, {
+          id: post.id,
+          settings: post.settings,
+          image: submittedImage,
+        });
+        // Temporal's deterministic clock marks upload or Story completion,
+        // before later invitations and location updates can cross midnight.
+        if (video?.releaseId !== facebookVideo?.releaseId)
+          facebookPublishedAt = video ? new Date().toISOString() : undefined;
+        facebookVideo = video;
+      }
+    };
+    rememberVideo();
 
     for (let check = 0; check < maxPendingChecks; check++) {
       // only finalizePost heartbeats, so a checkPostStatus failure must never
@@ -364,7 +467,11 @@ export async function postWorkflowV112({
         // polling is done, run the remaining provider mutations
         if (result.status === 'ready') {
           heartbeats = true;
-          result = await finalizePost(post.integration, result.pendingData);
+          result = await finalizePost(
+            post.integration,
+            result.pendingData,
+            ...(root ? receiptArgs : [])
+          );
         }
 
         if (result.status === 'completed') {
@@ -377,6 +484,7 @@ export async function postWorkflowV112({
         }
 
         pendingData = result.pendingData;
+        rememberVideo();
 
         // a fully successful iteration proves the platform is reachable: the
         // error budget bounds consecutive failures, not blips accumulated over
@@ -397,9 +505,8 @@ export async function postWorkflowV112({
           return false;
         }
 
-        // the platform explicitly failed the post, it was not published
         if (handle.type === 'bad-body') {
-          await changeState(postsList[0].id, 'ERROR', err, postsList);
+          if ((await recordFailure(err)) === false) return false;
           await inAppNotification(
             post.organizationId,
             `Error posting on ${post.integration?.providerIdentifier} for ${post?.integration?.name}`,
@@ -452,6 +559,7 @@ export async function postWorkflowV112({
     // duplicate the post
     let posted = false;
     let updated = false;
+    let submittedImage = post.image;
     // this is a small trick to repeat an action in case of token refresh
     for (const _ of iterate) {
       // both publish calls run heartbeating activities, but the timed-out
@@ -461,11 +569,13 @@ export async function postWorkflowV112({
         // first post the main post
         if (i === 0) {
           heartbeats = true;
-          postsResults.push(
-            ...(await postSocialPending(post.integration as Integration, [
-              postsList[i],
-            ]))
+          const submitted = await postSocialPending(
+            post.integration as Integration,
+            [postsList[i]],
+            ...receiptArgs
           );
+          submittedImage = submitted[0]?.submittedImage ?? post.image;
+          postsResults.push(...submitted);
 
           // then post the comments if any
         } else {
@@ -494,7 +604,11 @@ export async function postWorkflowV112({
         if (postsResults[i].status === 'pending') {
           let resolved: PostResponse | false = false;
           try {
-            resolved = await resolvePending(postsResults[i]);
+            resolved = await resolvePending(
+              postsResults[i],
+              i === 0,
+              submittedImage
+            );
           } catch (err) {
             // never let a pending-resolution error reach the outer catch, it
             // would retry the post and duplicate it. Best-effort error state,
@@ -513,12 +627,26 @@ export async function postWorkflowV112({
           postsResults[i] = resolved;
         }
 
-        // mark post as successful
-        await updatePost(
-          postsList[i].id,
-          postsResults[i].postId,
-          postsResults[i].releaseURL
-        );
+        // Only the root has invitations. Never forward channel credentials.
+        const { postId: releaseId, releaseURL } = postsResults[i];
+        if (i === 0 && attempt) {
+          const saved = await updatePost(post.id, releaseId, releaseURL, {
+            ...attempt,
+            releaseId: post.releaseId,
+            facebookPublishedAt:
+              facebookVideo?.releaseId === releaseId
+                ? facebookPublishedAt
+                : undefined,
+            settings: post.settings,
+            image: submittedImage,
+          });
+          if (saved === false) return false;
+          expectedRelease = releaseId;
+          facebookVideo = undefined;
+          facebookPublishedAt = undefined;
+        } else {
+          await updatePost(postsList[i].id, releaseId, releaseURL);
+        }
         updated = true;
 
         if (i === 0) {
@@ -576,7 +704,8 @@ export async function postWorkflowV112({
         }
 
         // for other errors, change state and inform the user if needed
-        await changeState(postsList[0].id, 'ERROR', err, postsList);
+        if ((await recordFailure(err, handle.type === 'unknown')) === false)
+          return false;
 
         if (handle.type === 'stop') {
           return false;

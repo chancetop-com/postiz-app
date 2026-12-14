@@ -10,6 +10,7 @@ import {
   PostResponse,
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
+import { fetchCollaboration } from './meta.collaboration';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
 import dayjs from 'dayjs';
 import {
@@ -139,7 +140,7 @@ type FacebookVideoPendingData = {
   invited?: string[];
 };
 
-type FacebookPendingData =
+export type FacebookPendingData =
   | FacebookStoryPendingData
   | FacebookReelPendingData
   | FacebookVideoPendingData;
@@ -158,7 +159,7 @@ const META_POST_UPDATE_TIMEOUT = 30_000;
   ].join(' ')
 )
 export class FacebookProvider extends SocialAbstract implements SocialProvider {
-  identifier = 'facebook';
+  readonly identifier = 'facebook';
   name = 'Facebook Page';
   isBetweenSteps = true;
   multiAdd = true;
@@ -972,6 +973,22 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
           .filter(Boolean)
       )
     );
+  }
+
+  async sentCollaborators(channel: Integration, videoId: string) {
+    const result = await fetchCollaboration(
+      this,
+      `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${videoId}/collaborators?fields=id,name,invite_status`,
+      channel.token
+    );
+    // The Reels guide also shows a single top-level invitation. Only
+    // normalize an explicit status, never turn malformed data into [].
+    if (
+      result.data === undefined &&
+      ['Pending', 'Accepted', 'Declined'].includes(result.invite_status)
+    )
+      return [result];
+    return result.data;
   }
 
   // GET /{video-id}/collaborators is the supported read that proves whether a

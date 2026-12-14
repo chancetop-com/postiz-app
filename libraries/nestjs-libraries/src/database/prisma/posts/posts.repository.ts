@@ -1,4 +1,15 @@
 import {
+  settingsForSave,
+  publicationReceipt,
+  type PublicationAttempt,
+  type SubmittedPost,
+  currentSubmission,
+  samePublicationTime,
+  editablePost,
+  rescheduledSettings,
+} from '../collaboration/invitation-history';
+import { supportsInvitations } from '@gitroom/helpers/utils/collaboration';
+import {
   browserPublishContent,
   SelectedBrowserMedia,
 } from '../browser-publishing/browser-publish-content';
@@ -886,6 +897,13 @@ export class PostsRepository {
         >`SELECT clock_timestamp() AS now`;
         if (post.publishDate <= clock.now) return false;
       }
+      // The public attachment/settings editor receives only editable fields.
+      // Preserve the locked schedule generation, never a client-supplied one.
+      const prior = supportsInvitations(settings.__type)
+        ? await tx.post.findUnique({
+            where: { id: post.id, organizationId: orgId },
+          })
+        : undefined;
       // Validation used this version of the content, settings and channel. A
       // concurrent edit, authorization or revocation must win before this write.
       const updated = await tx.post.updateMany({
@@ -900,7 +918,7 @@ export class PostsRepository {
           browserWorkflowId: post.browserWorkflowId,
         },
         data: {
-          settings: JSON.stringify(settings),
+          settings: settingsForSave(settings, prior),
           ...(image !== undefined && {
             image: JSON.stringify(image),
             ...(post.state === 'DRAFT' &&
@@ -924,7 +942,7 @@ export class PostsRepository {
             deletedAt: null,
             state: { in: ['DRAFT', 'QUEUE'] },
           },
-          data: { settings: JSON.stringify(settings) },
+          data: { settings: settingsForSave(settings) },
         });
       }
       return updated.count > 0;
@@ -1048,17 +1066,65 @@ export class PostsRepository {
     return this.decryptIntegration(post);
   }
 
-  updatePost(id: string, postId: string, releaseURL: string) {
-    return this._post.model.post.update({
+  // Serialize receipt and error writes with local edits and rescheduling.
+  private async publishingRoot(
+    tx: Prisma.TransactionClient,
+    id: string,
+    expected: PublicationAttempt
+  ) {
+    const { organizationId, integrationId } = expected;
+    await tx.$queryRaw`SELECT id FROM "Post" WHERE id = ${id} AND "organizationId" = ${organizationId} FOR UPDATE`;
+    const current = await tx.post.findUnique({
       where: {
         id,
+        organizationId,
+        integrationId,
+        parentPostId: null,
+        deletedAt: null,
       },
-      data: {
-        state: 'PUBLISHED',
-        releaseURL,
-        releaseId: postId,
-        publishedAt: new Date(),
-      },
+      include: expected.retrying
+        ? { integration: { select: { providerIdentifier: true } } }
+        : undefined,
+    });
+    return current && currentSubmission(current, expected) ? current : null;
+  }
+
+  async updatePost(
+    id: string,
+    postId: string,
+    releaseURL: string,
+    submitted?: SubmittedPost
+  ) {
+    const data = {
+      state: 'PUBLISHED' as const,
+      releaseURL,
+      releaseId: postId,
+      publishedAt: new Date(submitted?.facebookPublishedAt ?? Date.now()),
+    };
+    if (!submitted)
+      return this._post.model.post.update({ where: { id }, data });
+
+    return this._post.model.$transaction(async (tx) => {
+      const current = await this.publishingRoot(tx, id, submitted);
+      if (!current) return false;
+      // Retried activities must not advance the original publication time.
+      // Repeating posts share a schedule but replace the previous release.
+      if (current.releaseId === postId && current.publishedAt) return current;
+      if (
+        current.releaseId !== submitted.releaseId ||
+        !samePublicationTime(current, submitted)
+      )
+        return false;
+      return tx.post.update({
+        where: { id },
+        data: {
+          ...data,
+          ...publicationReceipt(current.settings, {
+            ...submitted,
+            ...data,
+          }),
+        },
+      });
     });
   }
 
@@ -1111,6 +1177,7 @@ export class PostsRepository {
       await this.lockEditable(tx, org, [id]);
       const post = await tx.post.findUniqueOrThrow({
         where: { id, organizationId: org, deletedAt: null },
+        include: { integration: { select: { providerIdentifier: true } } },
       });
       if (browser && state === 'QUEUE' && post.state === 'PUBLISHED')
         throw new ConflictException('This post has already been published');
@@ -1118,6 +1185,17 @@ export class PostsRepository {
         where: { id },
         data: {
           state,
+          ...(supportsInvitations(post.integration?.providerIdentifier) && {
+            settings: rescheduledSettings(
+              post,
+              post.integration.providerIdentifier
+            ),
+            ...(state === 'QUEUE' && {
+              releaseId: null,
+              releaseURL: null,
+              publishedAt: null,
+            }),
+          }),
           ...(browser
             ? {
                 browserWorkflowId:
@@ -1135,26 +1213,88 @@ export class PostsRepository {
     });
   }
 
-  async changeState(id: string, state: State, err?: any, body?: any) {
-    const update = await this._post.model.post.update({
-      where: {
-        id,
-      },
-      data: {
-        state,
-        ...(err
-          ? { error: typeof err === 'string' ? err : JSON.stringify(err) }
-          : {}),
-      },
-      include: {
-        integration: {
-          select: {
-            providerIdentifier: true,
+  async changeState(
+    id: string,
+    state: State,
+    err?: any,
+    body?: any,
+    expected?: PublicationAttempt
+  ) {
+    // A token failure or timeout has no PublishedWithError payload. The
+    // workflow can still have a confirmed public video from an earlier step.
+    const partialRelease = expected?.partialRelease;
+    const facebookVideo = expected?.facebookVideo;
+    const release =
+      partialRelease ??
+      (facebookVideo && {
+        releaseId: facebookVideo.releaseId,
+        releaseURL: facebookVideo.releaseURL,
+      });
+    const write = (
+      db: Pick<Prisma.TransactionClient, 'post'>,
+      receipt?: Pick<Prisma.PostUpdateInput, 'publishedAt' | 'settings'>
+    ) =>
+      db.post.update({
+        where: { id },
+        data: {
+          state,
+          ...release,
+          ...receipt,
+          ...(err
+            ? { error: typeof err === 'string' ? err : JSON.stringify(err) }
+            : {}),
+        },
+        include: {
+          integration: {
+            select: {
+              providerIdentifier: true,
+            },
           },
         },
-      },
-    });
+      });
 
+    const update = expected
+      ? await this._post.model.$transaction(async (tx) => {
+          const current = await this.publishingRoot(tx, id, expected);
+          if (!current) return false;
+          // Older finalize workers save the ID and URL before raising BadBody.
+          // Only settle the same queued video, never a newer publication.
+          const legacyVideo =
+            !partialRelease &&
+            facebookVideo &&
+            !expected.releaseId &&
+            current.state === 'QUEUE' &&
+            !current.publishedAt &&
+            current.releaseId === facebookVideo.releaseId &&
+            current.releaseURL === facebookVideo.releaseURL;
+          if (
+            (!legacyVideo && current.releaseId !== expected.releaseId) ||
+            ((partialRelease || facebookVideo) &&
+              !samePublicationTime(current, expected))
+          )
+            return false;
+          // Check for replacement and log each failed attempt, but leave
+          // the submission eligible for its retry until a terminal failure.
+          if (expected.retrying) return current;
+          if (!facebookVideo || release?.releaseId !== facebookVideo.releaseId)
+            return write(tx);
+          return write(
+            tx,
+            publicationReceipt(
+              current.settings,
+              {
+                ...facebookVideo,
+                integrationId: current.integrationId,
+                publishedAt: new Date(
+                  expected.facebookPublishedAt ?? Date.now()
+                ),
+              },
+              facebookVideo
+            )
+          );
+        })
+      : await write(this._post.model);
+    if (!update) return false;
     if (state === 'ERROR' && err && body) {
       try {
         await this._errors.model.errors.create({
@@ -1298,6 +1438,10 @@ export class PostsRepository {
           ...(action === 'schedule'
             ? {
                 state: isDraft ? 'DRAFT' : 'QUEUE',
+                settings: rescheduledSettings(
+                  current,
+                  current.integration.providerIdentifier
+                ),
                 releaseId: null,
                 releaseURL: null,
                 publishedAt: null,
@@ -1447,6 +1591,7 @@ export class PostsRepository {
     const prior = ids[0]
       ? await tx.post.findUnique({
           where: { id: ids[0], organizationId: orgId },
+          include: { integration: { select: { providerIdentifier: true } } },
         })
       : null;
     if (isBrowser)
@@ -1455,6 +1600,16 @@ export class PostsRepository {
         prior,
         state === 'update' ? saveDate : undefined
       );
+    const meta = supportsInvitations(body.settings?.__type);
+    if (
+      state === 'update' &&
+      prior &&
+      prior.integrationId !== body.integration.id &&
+      (meta || supportsInvitations(prior.integration?.providerIdentifier)) &&
+      (prior.releaseId ||
+        (prior.state === 'QUEUE' && prior.publishDate.getTime() <= Date.now()))
+    )
+      throw new BadRequestException();
     const sameDueAndChannel =
       prior?.publishDate.getTime() === saveDate.getTime() &&
       prior.integrationId === body.integration.id;
@@ -1564,7 +1719,13 @@ export class PostsRepository {
                 : {}),
             }),
         image: JSON.stringify(value.image),
-        settings: JSON.stringify(body.settings),
+        settings: settingsForSave(
+          body.settings,
+          type === 'update' && meta && !posts.length && value.id === prior?.id
+            ? prior
+            : undefined,
+          type === 'update' && meta && !posts.length && state !== 'update'
+        ),
         ...automation,
         organization: {
           connect: {
@@ -1665,7 +1826,7 @@ export class PostsRepository {
       });
     }
 
-    return posts;
+    return posts.map((post) => editablePost(post));
   }
 
   async submit(id: string, order: string, buyerOrganizationId: string) {
@@ -2135,5 +2296,90 @@ export class PostsRepository {
         },
       },
     });
+  }
+
+  sentInvitationPosts(
+    organizationId: string,
+    integrationId: string,
+    take: number,
+    {
+      after,
+      postId,
+      keywords,
+      startDate,
+      endDate,
+    }: {
+      after?: Pick<Post, 'publishedAt' | 'id'>;
+      postId?: string;
+      keywords?: string;
+      startDate?: Date;
+      endDate?: Date;
+    }
+  ) {
+    let caption = Prisma.empty;
+    if (keywords) {
+      // A word may span tags. Keep probable matches, encoded references and
+      // either title fallback; the rendered caption decides the exact match.
+      // Use only uncased letters/digits and ASCII that cannot also come
+      // from lowercasing a non-ASCII character (İ and K become i + dot and k).
+      const letters = Array.from(keywords).filter(
+        (c) =>
+          /[a-hjl-z]/.test(c) ||
+          (/[\p{L}\p{N}]/u.test(c) && !/\p{Cased}/u.test(c))
+      );
+      const pattern = '%' + letters.slice(0, 32).join('%') + '%';
+      const hasTitle = String.raw`"title"\s*:`;
+      const escapedUnicode = String.raw`\\u`;
+      caption = Prisma.sql`AND (
+            content ILIKE ${pattern}
+            OR content ~ '&(?!amp;|nbsp;|quot;|lt;|gt;)[#a-zA-Z]'
+            OR title ILIKE ${pattern}
+            OR (settings ~ ${hasTitle} AND (settings ILIKE ${pattern} OR settings ~ ${escapedUnicode}))
+          )`;
+    }
+    // The same scope applies to search, browsing and detail. ERROR is only
+    // a candidate: the service also verifies the matching release receipt.
+    // Avoid casting legacy settings that may contain invalid JSON.
+    const invited = String.raw`"collaborators"\s*:\s*\[(?!\s*\])`;
+    return this._post.model.$queryRaw<
+      Pick<
+        Post,
+        | 'id'
+        | 'integrationId'
+        | 'state'
+        | 'content'
+        | 'title'
+        | 'image'
+        | 'settings'
+        | 'publishedAt'
+        | 'releaseId'
+        | 'releaseURL'
+      >[]
+    >(Prisma.sql`
+        SELECT id, "integrationId", state, content, title, image, settings, "publishedAt", "releaseId", "releaseURL"
+        FROM "Post"
+        WHERE "organizationId" = ${organizationId} AND "integrationId" = ${integrationId}
+          AND (state = 'PUBLISHED' OR (state = 'ERROR' AND settings ~ '"__sentInvitation"'))
+          AND "deletedAt" IS NULL AND "parentPostId" IS NULL
+          AND "publishedAt" IS NOT NULL AND "releaseId" IS NOT NULL
+          AND settings ~ ${invited}
+          ${caption}
+          ${postId ? Prisma.sql`AND "releaseId" = ${postId}` : Prisma.empty}
+          ${
+            startDate
+              ? Prisma.sql`AND "publishedAt" >= ${startDate}`
+              : Prisma.empty
+          }
+          ${
+            endDate ? Prisma.sql`AND "publishedAt" <= ${endDate}` : Prisma.empty
+          }
+          ${
+            after
+              ? Prisma.sql`AND ("publishedAt", id) < (${after.publishedAt}, ${after.id})`
+              : Prisma.empty
+          }
+        ORDER BY "publishedAt" DESC, id DESC
+        LIMIT ${take}
+      `);
   }
 }

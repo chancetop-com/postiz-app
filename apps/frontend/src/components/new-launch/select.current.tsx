@@ -192,6 +192,10 @@ export const SelectCurrent: FC = () => {
                   width={26}
                   height={26}
                   onError={(e) => {
+                    if (
+                      e.currentTarget.getAttribute('src') === '/no-picture.jpg'
+                    )
+                      return;
                     e.currentTarget.src = '/no-picture.jpg';
                     e.currentTarget.srcset = '/no-picture.jpg';
                   }}

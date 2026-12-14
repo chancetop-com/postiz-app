@@ -17,8 +17,9 @@ const ReactLoading = ({ color = '#fff', width = 20, height = 20 }: { type?: stri
       style={{
         width: size,
         height: size,
-        border: `${borderWidth}px solid transparent`,
-        borderTopColor: color,
+        borderWidth,
+        borderStyle: 'solid',
+        borderColor: `${color} transparent transparent`,
         borderRadius: '50%',
         animation: 'spin 0.8s linear infinite',
       }}

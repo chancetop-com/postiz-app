@@ -1,3 +1,9 @@
+import {
+  editablePost,
+  invitationMedia,
+  type PublicationAttempt,
+  type SubmittedPost,
+} from '../collaboration/invitation-history';
 import { normalizeAiDisclosure, normalizeStoredAiDisclosure, usesCanonicalAiDisclosure } from '@gitroom/helpers/utils/ai-disclosure';
 import { automationsEnabled } from '@gitroom/helpers/utils/automations.enabled';
 import {
@@ -99,8 +105,13 @@ export class PostsService {
     return this._postRepository.getPostState(id);
   }
 
-  updatePost(id: string, postId: string, releaseURL: string) {
-    return this._postRepository.updatePost(id, postId, releaseURL);
+  updatePost(
+    id: string,
+    postId: string,
+    releaseURL: string,
+    submitted?: SubmittedPost
+  ) {
+    return this._postRepository.updatePost(id, postId, releaseURL, submitted);
   }
 
   updateResolvedRelease(
@@ -634,7 +645,7 @@ export class PostsService {
     }
 
     return [
-      post!,
+      editablePost(post, publishing),
       ...(post?.childrenPost?.length
         ? await this.getPostsRecursively(
             post?.childrenPost?.[0]?.id,
@@ -648,7 +659,8 @@ export class PostsService {
 
   async getPosts(orgId: string, query: GetPostsDto) {
     const posts = await this._postRepository.getPosts(orgId, query);
-    return posts.map((post) => {
+    return posts.map((row) => {
+      const post = editablePost(row);
       if (
         !usesCanonicalAiDisclosure(post.integration?.providerIdentifier) ||
         !post.settings
@@ -670,8 +682,9 @@ export class PostsService {
   }
 
   async getPostsMinified(orgId: string, query: GetPostsDto) {
+    const posts = await this._postRepository.getPosts(orgId, query);
     return minifyPosts({
-      posts: await this._postRepository.getPosts(orgId, query),
+      posts: posts.map((post) => editablePost(post)),
     });
   }
 
@@ -690,7 +703,8 @@ export class PostsService {
     images: string | any[] | null,
     prepareTikTokPhotos: boolean,
     organizationId: string,
-    publishing = false
+    publishing = false,
+    onSubmittedImage?: (image: string) => void
   ) {
     const snapshot = Array.isArray(images) ? JSON.stringify(images) : images;
     const prepare = async (raw: string | null) => {
@@ -761,6 +775,9 @@ export class PostsService {
       }
       const available = resolved.filter((item) => !!item);
       return {
+        // These are storage paths. The provider's media.path can instead
+        // be an absolute path inside the worker.
+        available,
         // Keep an unresolved selection in the editor until its owner removes
         // or replaces it. An empty path cannot be submitted for publication.
         media: resolved.map(
@@ -779,15 +796,21 @@ export class PostsService {
       };
     };
 
-    const { media, stored } = await prepare(snapshot);
-    if (!stored) return media;
+    const deliver = (result: Awaited<ReturnType<typeof prepare>>) => {
+      onSubmittedImage?.(
+        JSON.stringify(result.available.map(({ stored }) => invitationMedia(stored)))
+      );
+      return result.media;
+    };
+    const prepared = await prepare(snapshot);
+    if (!prepared.stored) return deliver(prepared);
     const { count } = await this._postRepository.updateImages(
       id,
-      stored,
+      prepared.stored,
       organizationId,
       snapshot
     );
-    if (count) return media;
+    if (count) return deliver(prepared);
     const current = await this._postRepository.getImageSnapshot(
       id,
       organizationId
@@ -796,9 +819,9 @@ export class PostsService {
       if (publishing) throw new NotFoundException('Post not found');
       return [];
     }
-    return current.image === snapshot
-      ? media
-      : (await prepare(current.image)).media;
+    return deliver(
+      current.image === snapshot ? prepared : await prepare(current.image)
+    );
   }
 
   // a media path that isn't a remote url is read straight from the worker's
@@ -962,7 +985,7 @@ export class PostsService {
         !parent ? !p.parentPostId : p.parentPostId === parent
       )
       .map(({ integration, ...all }: any) => ({
-        ...all,
+        ...editablePost(all),
         ...(!parent ? { integration } : {}),
       }));
 
@@ -1782,8 +1805,14 @@ export class PostsService {
     return this._openaiService.separatePosts(content, len);
   }
 
-  async changeState(id: string, state: State, err?: any, body?: any) {
-    return this._postRepository.changeState(id, state, err, body);
+  async changeState(
+    id: string,
+    state: State,
+    err?: any,
+    body?: any,
+    expected?: PublicationAttempt
+  ) {
+    return this._postRepository.changeState(id, state, err, body, expected);
   }
 
   async changePostStatus(
@@ -1931,7 +1960,7 @@ export class PostsService {
       }
     }
 
-    return newDate;
+    return editablePost(newDate);
   }
 
   async generatePostsDraft(orgId: string, body: CreateGeneratedPostsDto) {

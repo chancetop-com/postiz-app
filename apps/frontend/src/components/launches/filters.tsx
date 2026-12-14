@@ -13,37 +13,7 @@ import { BottomSheet } from '@gitroom/frontend/components/ui/bottom.sheet.compon
 import { FilterIcon, SearchIcon } from '@gitroom/frontend/components/ui/icons';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { SearchPostsModal } from '@gitroom/frontend/components/launches/search.posts.modal';
-
-// Helper function to get start and end dates based on display type
-function getDateRange(
-  display: 'day' | 'week' | 'month' | 'list',
-  referenceDate?: string
-) {
-  const date = referenceDate ? newDayjs(referenceDate) : newDayjs();
-
-  switch (display) {
-    case 'day':
-      return {
-        startDate: date.format('YYYY-MM-DD'),
-        endDate: date.format('YYYY-MM-DD'),
-      };
-    case 'week':
-      return {
-        startDate: date.startOf('isoWeek').format('YYYY-MM-DD'),
-        endDate: date.endOf('isoWeek').format('YYYY-MM-DD'),
-      };
-    case 'month':
-      return {
-        startDate: date.startOf('month').format('YYYY-MM-DD'),
-        endDate: date.endOf('month').format('YYYY-MM-DD'),
-      };
-    case 'list':
-      return {
-        startDate: date.format('YYYY-MM-DD'),
-        endDate: date.format('YYYY-MM-DD'),
-      };
-  }
-}
+import { getDateRange } from './helpers/date.range';
 
 export const Filters = () => {
   const calendar = useCalendar();

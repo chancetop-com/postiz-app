@@ -7,7 +7,11 @@ import clsx from 'clsx';
 import { newDayjs } from '@gitroom/frontend/components/layout/set.timezone';
 import { useClickAway } from '@uidotdev/usehooks';
 import ReactLoading from '@gitroom/frontend/components/layout/loading';
-import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { localizedReconnectContent } from '@gitroom/helpers/utils/collaboration-reconnect';
+import {
+  useT,
+  useTranslationSettings,
+} from '@gitroom/react/translation/get.transation.service.client';
 // notifications are plain text, the urls in them become short links
 function replaceLinks(text: string) {
   const urlRegex =
@@ -30,14 +34,21 @@ function replaceLinks(text: string) {
     );
   });
 }
+type NotificationItem = {
+  createdAt: string;
+  content: string;
+  link?: string | null;
+};
+
 export const ShowNotification: FC<{
-  notification: {
-    createdAt: string;
-    content: string;
-  };
+  notification: NotificationItem;
   newNotification: boolean;
 }> = (props) => {
   const { notification, newNotification } = props;
+  const language = useTranslationSettings().resolvedLanguage;
+  const content =
+    localizedReconnectContent(notification.link, language) ??
+    notification.content;
   const createdAt = newDayjs(notification.createdAt);
   const isWithin24h = newDayjs().diff(createdAt, 'hour') < 24;
   const fullDate = createdAt.format('MMM D, YYYY h:mm A');
@@ -45,7 +56,7 @@ export const ShowNotification: FC<{
     <div className="flex gap-[12px] px-[16px] py-[14px] border-b border-newTableBorder last:border-b-0">
       <div className="flex-1 min-w-0 flex flex-col gap-[4px]">
         <div className="text-[14px] leading-[20px] break-words">
-          {replaceLinks(notification.content)}
+          {replaceLinks(content)}
         </div>
         <div
           className="text-[12px] text-textItemBlur"
@@ -78,7 +89,7 @@ const useNotificationsList = () => {
 export const NotificationOpenComponent = () => {
   const t = useT();
   const { data, isLoading, isValidating } = useNotificationsList();
-  const notifications: { createdAt: string; content: string }[] =
+  const notifications: NotificationItem[] =
     data?.notifications || [];
   // reopening shows the cached list first, only the fresh one knows what is new
   const isNew = (createdAt: string) =>
