@@ -65,11 +65,17 @@ assert_contains "the pruned runtime loads the Azure Blob SDK" "$DOCKERFILE" 'req
 # Healthcheck: the root route /api/ exists in the backend
 # ------------------------------------------------------------
 echo "healthcheck"
-assert_contains "HEALTHCHECK hits /api/" "$DOCKERFILE" "http://localhost:5000/api/"
-if grep -E '^[[:space:]]*(HEALTHCHECK|CMD curl)' "$DOCKERFILE" | grep -qF '/api/health'; then
-  no "the HEALTHCHECK command does not hit /api/health"
+# Inspect the effective directive, ignoring comments and line wrapping.
+healthcheck="$(awk '
+  /^[[:space:]]*#/ {next}
+  /^[[:space:]]*HEALTHCHECK[[:space:]]/ {active=1; cmd=""}
+  active {cmd=cmd " " $0; if ($0 !~ /\\[[:space:]]*$/) active=0}
+  END {print cmd}
+' "$DOCKERFILE")"
+if printf '%s\n' "$healthcheck" | grep -Eq "http://localhost:5000/api/([[:space:]\"']|$)"; then
+  ok "HEALTHCHECK hits /api/"
 else
-  ok "the HEALTHCHECK command does not hit /api/health"
+  no "HEALTHCHECK hits /api/"
 fi
 
 # ------------------------------------------------------------

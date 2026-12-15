@@ -1,0 +1,2 @@
+User	sendInfoEmails	33	boolean	NO	true	bool	NULL	NULL	NULL	NULL
+User	sessionsValidAfter	34	timestamp without time zone	YES	NULL	timestamp	NULL	NULL	NULL	3

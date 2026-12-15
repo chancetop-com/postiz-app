@@ -23,22 +23,42 @@ it('registers both recurring maintenance workflows on main only when cron is ena
   expect(start).not.toHaveBeenCalled();
   vi.stubEnv('RUN_CRON', 'true');
   await register.onModuleInit();
-  expect(start.mock.calls).toEqual([
-    ['missingPostWorkflow', { workflowId: 'missing-post-workflow', taskQueue: 'main' }],
-    ['automationCleanupWorkflow', { workflowId: 'automation-cleanup-workflow', taskQueue: 'main' }],
-  ]);
+  expect(start).toHaveBeenCalledTimes(2);
+  expect(start).toHaveBeenCalledWith('missingPostWorkflow', {
+    workflowId: 'missing-post-workflow',
+    taskQueue: 'main',
+  });
+  expect(start).toHaveBeenCalledWith('automationCleanupWorkflow', {
+    workflowId: 'automation-cleanup-workflow',
+    taskQueue: 'main',
+  });
 });
 
 it.each([
   ['', ['main']],
   ['bluesky, bluesky, email', ['main', 'bluesky']],
-])('only registers workflow bundles on main and selected provider workers (%s)', (compat, queues) => {
-  vi.stubEnv('EXCLUDE_QUEUE', '');
-  vi.stubEnv('COMPAT_WORKFLOW_QUEUES', compat as string);
-  const activities = [class MaintenanceActivity {}];
-  getTemporalModule(true, 'workflows', activities);
-  const [{ workers }] = vi.mocked(TemporalModule.register).mock.lastCall!;
-  expect(workers!.map(worker => worker.taskQueue)).toEqual(['main', 'bluesky', 'x', 'email', 'email-bulk']);
-  expect(workers!.filter(worker => worker.workflowsPath === 'workflows').map(worker => worker.taskQueue)).toEqual(queues);
-  for (const worker of workers!) expect(worker.activityClasses).toEqual(activities);
-});
+])(
+  'only registers workflow bundles on main and selected provider workers (%s)',
+  (compat, queues) => {
+    vi.stubEnv('EXCLUDE_QUEUE', '');
+    vi.stubEnv('COMPAT_WORKFLOW_QUEUES', compat as string);
+    const activities = [class MaintenanceActivity {}];
+    getTemporalModule(true, 'workflows', activities);
+    const [{ workers }] = vi.mocked(TemporalModule.register).mock.lastCall!;
+    expect(workers!.map((worker) => worker.taskQueue).sort()).toEqual([
+      'bluesky',
+      'email',
+      'email-bulk',
+      'main',
+      'x',
+    ]);
+    expect(
+      workers!
+        .filter((worker) => worker.workflowsPath === 'workflows')
+        .map((worker) => worker.taskQueue)
+        .sort()
+    ).toEqual([...queues].sort());
+    for (const worker of workers!)
+      expect(worker.activityClasses).toEqual(activities);
+  }
+);

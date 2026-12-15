@@ -251,6 +251,16 @@
   "to_your_telegram_group_channel_and_click_here": "ao seu grupo/canal do Telegram e clique aqui:",
   "connect_telegram": "Conectar Telegram",
   "please_add_the_following_command_in_your_chat": "Por favor, adicione o seguinte comando no seu chat:",
+  "telegram_channel_tab": "Canal",
+  "telegram_group_tab": "Grupo",
+  "telegram_option_qr": "Escaneie o código QR com seu celular",
+  "telegram_option_link": "Abra o link em um dispositivo com o Telegram instalado",
+  "telegram_option_search_channel": "Procure o bot no Telegram e adicione-o como administrador do seu canal",
+  "telegram_option_search_group": "Procure o bot no Telegram e adicione-o como administrador do seu grupo",
+  "telegram_search_risk": "Certifique-se de que o bot que você adicionar tenha exatamente o nome de usuário exibido aqui.\nAdicionar qualquer outro bot dá a terceiros acesso ao seu canal ou grupo.",
+  "telegram_open_in_telegram": "Abrir no Telegram",
+  "telegram_bot_added": "Já adicionei o bot, continuar",
+  "telegram_still_waiting": "Ainda aguardando? Verifique se o bot é administrador do chat em que você enviou o comando.",
   "copy": "Copiar",
   "settings": "Configurações",
   "integrations": "Integrações",
@@ -1187,5 +1197,10 @@
   "review_ask_stop_title": "Parar de me pedir uma avaliação?",
   "review_ask_stop_button": "Não perguntar novamente",
   "review_ask_stop_done": "Pronto, não pediremos mais uma avaliação.",
-  "review_ask_link_invalid": "Este link não é válido."
+  "review_ask_link_invalid": "Este link não é válido.",
+  "play": "Reproduzir",
+  "stop": "Parar",
+  "tiktok_music_library_only": "Só é possível anexar faixas em alta da biblioteca de músicas comerciais do TikTok aqui. Outros sons do TikTok não estão disponíveis.",
+  "tiktok_music_preview_unavailable": "Prévia indisponível",
+  "instagram_audio_preview_unavailable": "Prévia indisponível"
 }

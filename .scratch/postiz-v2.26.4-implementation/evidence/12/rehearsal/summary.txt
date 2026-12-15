@@ -1,0 +1,25 @@
+delivery=7d6b6f94a48f36ca04b979eac3a5a138a2affb1a
+parents=f937f05e784846a6dda8c9a5baded21742513adc 2174aebd2a17663f7617c6e84d481e81a67130d0
+checkout=d0bad4c2c08b2ac2e047250b0f2d6568941d9943
+10.6.1
+v22.22.3
+PostgreSQL 17.12 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+container=/postiz-v2264-12-pg image=sha256:526f86d93c6ea08fd3f1fe5605650cacc781b2c6013169a0ad8f42c7d3d84f32 port={"5432/tcp":[{"HostIp":"127.0.0.1","HostPort":"55424"}]}
+d82d0733c02157396f148105ad6fc8ee96fd604729f65ee74e15ddaaebb43440  first-parent.prisma
+e89f1507b79dd5940e872c4eba2ecb6e4cb096e876f70c1ef0fe2acda372de63  libraries/nestjs-libraries/src/database/prisma/schema.prisma
+Seeded rows 64 in 19 populated tables
+Legacy rows by table {'AcceptedOrganizationInvite': 1, 'Automation': 1, 'AutomationOptOut': 1, 'AutomationRun': 1, 'BrowserPostOccurrence': 5, 'BrowserProfileBinding': 2, 'BrowserPublicationDelivery': 1, 'BrowserPublishingMerchant': 1, 'Credits': 3, 'Errors': 1, 'FirstPaymentConversion': 1, 'Integration': 9, 'Media': 5, 'Notifications': 4, 'Organization': 2, 'Post': 14, 'Subscription': 2, 'User': 6, 'UserOrganization': 4}
+Original rows before and after each push identical (c4c67be4e1cef739ee2f97799fa6d7e243fc48b6426848f38358f09846970b99 SHA-256)
+Original catalog before and after each push identical (2de5fdc0fab73edaeb1c26bf5c2960cb7dd81e2c675dc3e67091cab1ba744bcf SHA-256)
+Restored rows before/after rejected startup identical (c4c67be4e1cef739ee2f97799fa6d7e243fc48b6426848f38358f09846970b99 SHA-256)
+Defaults after each push identical (66c152ebf04dc2446da4b224b86adf34f0cb2d0010771ade4db9ee016ab4c983 SHA-256)
+Tables 97
+Indexes 310
+Constraints 164
+Foreign keys 70
+Added columns: ['User\tsendInfoEmails\t33\tboolean\tNO\ttrue\tbool\tNULL\tNULL\tNULL\tNULL', 'User\tsessionsValidAfter\t34\ttimestamp without time zone\tYES\tNULL\ttimestamp\tNULL\tNULL\tNULL\t3']
+Original/updated column counts 1189 1191
+Path A vs Path B column & catalog diffs: 0 bytes
+GET / 200 App is running!
+GET /public/v1/me 200 {'organization': {'id': '11111111-1111-4111-8111-111111111111', 'name': 'Acme Retail'}, 'user': None}
+GET /public/v1/me 200 {'organization': {'id': '22222222-2222-4222-8222-222222222222', 'name': 'Beta Studio'}, 'user': None}

@@ -1,0 +1,6 @@
+temporal-admin-tools 
+temporal 6933-6935/tcp, 6939/tcp, 7234-7235/tcp, 7239/tcp, 0.0.0.0:7233->7233/tcp
+temporal-postgresql 5432/tcp
+temporal-elasticsearch 9200/tcp, 9300/tcp
+postiz-postgres 0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
+postiz-redis 0.0.0.0:6379->6379/tcp, [::]:6379->6379/tcp

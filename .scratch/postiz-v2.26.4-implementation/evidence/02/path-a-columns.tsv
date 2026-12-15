@@ -1,0 +1,1191 @@
+AcceptedOrganizationInvite	inviteId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+AcceptedOrganizationInvite	organizationId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+AcceptedOrganizationInvite	userId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Announcement	color	USER-DEFINED	AnnouncementColor	NO	'INFO'::"AnnouncementColor"	NULL	NULL	NULL	NULL
+Announcement	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+Announcement	description	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Announcement	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Announcement	title	text	text	NO	NULL	NULL	NULL	NULL	NULL
+AutoPost	active	boolean	bool	NO	NULL	NULL	NULL	NULL	NULL
+AutoPost	addPicture	boolean	bool	NO	NULL	NULL	NULL	NULL	NULL
+AutoPost	content	text	text	YES	NULL	NULL	NULL	NULL	NULL
+AutoPost	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+AutoPost	deletedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+AutoPost	generateContent	boolean	bool	NO	NULL	NULL	NULL	NULL	NULL
+AutoPost	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+AutoPost	integrations	text	text	NO	NULL	NULL	NULL	NULL	NULL
+AutoPost	lastUrl	text	text	NO	NULL	NULL	NULL	NULL	NULL
+AutoPost	onSlot	boolean	bool	NO	NULL	NULL	NULL	NULL	NULL
+AutoPost	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+AutoPost	syncLast	boolean	bool	NO	NULL	NULL	NULL	NULL	NULL
+AutoPost	title	text	text	NO	NULL	NULL	NULL	NULL	NULL
+AutoPost	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+AutoPost	url	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Automation	activated	boolean	bool	NO	true	NULL	NULL	NULL	NULL
+Automation	channels	ARRAY	_text	YES	ARRAY[]::text[]	NULL	NULL	NULL	NULL
+Automation	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+Automation	data	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Automation	deletedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+Automation	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Automation	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Automation	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Automation	platform	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Automation	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+AutomationOptOut	accountId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+AutomationOptOut	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+AutomationOptOut	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+AutomationOptOut	platform	text	text	NO	NULL	NULL	NULL	NULL	NULL
+AutomationOptOut	senderId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+AutomationRun	accountId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+AutomationRun	automationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+AutomationRun	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+AutomationRun	dispatchingAction	text	text	YES	NULL	NULL	NULL	NULL	NULL
+AutomationRun	eventId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+AutomationRun	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+AutomationRun	integrationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+AutomationRun	messageId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+AutomationRun	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+AutomationRun	platform	text	text	NO	NULL	NULL	NULL	NULL	NULL
+AutomationRun	postId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+AutomationRun	quotaReservedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+AutomationRun	reason	text	text	YES	NULL	NULL	NULL	NULL	NULL
+AutomationRun	recipientId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+AutomationRun	releaseId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+AutomationRun	replyId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+AutomationRun	senderId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+AutomationRun	senderName	text	text	YES	NULL	NULL	NULL	NULL	NULL
+AutomationRun	status	USER-DEFINED	AutomationRunStatus	NO	'QUEUED'::"AutomationRunStatus"	NULL	NULL	NULL	NULL
+AutomationRun	text	text	text	NO	NULL	NULL	NULL	NULL	NULL
+AutomationRun	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+BrowserPostOccurrence	calendarDate	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+BrowserPostOccurrence	dueAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+BrowserPostOccurrence	nextWorkflowId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+BrowserPostOccurrence	note	text	text	YES	NULL	NULL	NULL	NULL	NULL
+BrowserPostOccurrence	postId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+BrowserPostOccurrence	reason	text	text	YES	NULL	NULL	NULL	NULL	NULL
+BrowserPostOccurrence	releaseId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+BrowserPostOccurrence	resultDeadlineAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+BrowserPostOccurrence	reviewEmailPending	text	text	YES	NULL	NULL	NULL	NULL	NULL
+BrowserPostOccurrence	reviewReason	text	text	YES	NULL	NULL	NULL	NULL	NULL
+BrowserPostOccurrence	reviewRequiredAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+BrowserPostOccurrence	reviewedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+BrowserPostOccurrence	reviewerId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+BrowserPostOccurrence	revocationPending	boolean	bool	NO	false	NULL	NULL	NULL	NULL
+BrowserPostOccurrence	settledAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+BrowserPostOccurrence	startedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+BrowserPostOccurrence	status	text	text	NO	'pending'::text	NULL	NULL	NULL	NULL
+BrowserPostOccurrence	timing	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+BrowserPostOccurrence	url	text	text	YES	NULL	NULL	NULL	NULL	NULL
+BrowserPostOccurrence	workflowId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+BrowserProfileBinding	active	boolean	bool	NO	true	NULL	NULL	NULL	NULL
+BrowserProfileBinding	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+BrowserProfileBinding	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+BrowserProfileBinding	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+BrowserProfileBinding	profileId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+BrowserProfileBinding	provider	text	text	NO	NULL	NULL	NULL	NULL	NULL
+BrowserPublicationDelivery	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+BrowserPublicationDelivery	payload	jsonb	jsonb	NO	NULL	NULL	NULL	NULL	NULL
+BrowserPublicationDelivery	workflowId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+BrowserPublishingMerchant	enabled	boolean	bool	NO	false	NULL	NULL	NULL	NULL
+BrowserPublishingMerchant	merchantId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+BrowserPublishingMerchant	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Clipping	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+Clipping	creditsId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Clipping	deletedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+Clipping	duration	integer	int4	YES	NULL	NULL	32	0	NULL
+Clipping	error	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Clipping	fit	text	text	NO	'blur'::text	NULL	NULL	NULL	NULL
+Clipping	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Clipping	integrations	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Clipping	maxClips	integer	int4	NO	5	NULL	32	0	NULL
+Clipping	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Clipping	status	text	text	NO	'analysing'::text	NULL	NULL	NULL	NULL
+Clipping	thumbnail	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Clipping	title	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Clipping	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+Clipping	url	text	text	NO	NULL	NULL	NULL	NULL	NULL
+ClippingClip	clippingId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+ClippingClip	content	text	text	NO	NULL	NULL	NULL	NULL	NULL
+ClippingClip	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+ClippingClip	draftedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+ClippingClip	end	double precision	float8	NO	NULL	NULL	53	NULL	NULL
+ClippingClip	error	text	text	YES	NULL	NULL	NULL	NULL	NULL
+ClippingClip	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+ClippingClip	mediaId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+ClippingClip	path	text	text	YES	NULL	NULL	NULL	NULL	NULL
+ClippingClip	start	double precision	float8	NO	NULL	NULL	53	NULL	NULL
+ClippingClip	status	text	text	NO	'pending'::text	NULL	NULL	NULL	NULL
+ClippingClip	thumbnail	text	text	YES	NULL	NULL	NULL	NULL	NULL
+ClippingClip	title	text	text	NO	NULL	NULL	NULL	NULL	NULL
+ClippingClip	trimStart	integer	int4	YES	NULL	NULL	32	0	NULL
+ClippingClip	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+Comments	anchorEnd	integer	int4	YES	NULL	NULL	32	0	NULL
+Comments	anchorQuote	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Comments	anchorStart	integer	int4	YES	NULL	NULL	32	0	NULL
+Comments	content	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Comments	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+Comments	deletedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+Comments	displayName	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Comments	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Comments	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Comments	parentId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Comments	postId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Comments	resolvedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+Comments	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+Comments	userId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Credits	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+Credits	credits	integer	int4	NO	NULL	NULL	32	0	NULL
+Credits	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Credits	mediaId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Credits	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Credits	source	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Credits	type	text	text	NO	'ai_images'::text	NULL	NULL	NULL	NULL
+Credits	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+Customer	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+Customer	deletedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+Customer	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Customer	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Customer	orgId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Customer	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+Errors	body	text	text	NO	'{}'::text	NULL	NULL	NULL	NULL
+Errors	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+Errors	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Errors	message	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Errors	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Errors	platform	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Errors	postId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Errors	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+ExisingPlugData	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+ExisingPlugData	integrationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+ExisingPlugData	methodName	text	text	NO	NULL	NULL	NULL	NULL	NULL
+ExisingPlugData	value	text	text	NO	NULL	NULL	NULL	NULL	NULL
+FirstPaymentConversion	attemptId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+FirstPaymentConversion	completedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+FirstPaymentConversion	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+FirstPaymentConversion	deliveryError	text	text	YES	NULL	NULL	NULL	NULL	NULL
+FirstPaymentConversion	destination	text	text	NO	NULL	NULL	NULL	NULL	NULL
+FirstPaymentConversion	invoiceId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+FirstPaymentConversion	leaseUntil	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+FirstPaymentConversion	subscriptionId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+GitHub	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+GitHub	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+GitHub	jobId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+GitHub	login	text	text	YES	NULL	NULL	NULL	NULL	NULL
+GitHub	name	text	text	YES	NULL	NULL	NULL	NULL	NULL
+GitHub	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+GitHub	token	text	text	NO	NULL	NULL	NULL	NULL	NULL
+GitHub	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+Integration	additionalSettings	text	text	YES	'[]'::text	NULL	NULL	NULL	NULL
+Integration	browserBindingId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Integration	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+Integration	credentialRevision	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Integration	customInstanceDetails	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Integration	customName	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Integration	customerId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Integration	deletedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+Integration	disabled	boolean	bool	NO	false	NULL	NULL	NULL	NULL
+Integration	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Integration	inBetweenSteps	boolean	bool	NO	false	NULL	NULL	NULL	NULL
+Integration	internalId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Integration	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Integration	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Integration	picture	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Integration	postingTimes	text	text	NO	'[{"time":120}, {"time":400}, {"time":700}]'::text	NULL	NULL	NULL	NULL
+Integration	profile	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Integration	providerIdentifier	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Integration	refreshNeeded	boolean	bool	NO	false	NULL	NULL	NULL	NULL
+Integration	refreshToken	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Integration	rootInternalId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Integration	scopes	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Integration	token	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Integration	tokenExpiration	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+Integration	type	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Integration	updatedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+IntegrationsWebhooks	integrationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+IntegrationsWebhooks	webhookId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+ItemUser	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+ItemUser	key	text	text	NO	NULL	NULL	NULL	NULL	NULL
+ItemUser	userId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Media	alt	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Media	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+Media	deletedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+Media	fileSize	integer	int4	NO	0	NULL	32	0	NULL
+Media	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Media	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Media	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Media	originalName	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Media	path	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Media	processingError	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Media	status	text	text	NO	'ready'::text	NULL	NULL	NULL	NULL
+Media	thumbnail	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Media	thumbnailTimestamp	integer	int4	YES	NULL	NULL	32	0	NULL
+Media	type	text	text	NO	'image'::text	NULL	NULL	NULL	NULL
+Media	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+Mentions	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+Mentions	image	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Mentions	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Mentions	platform	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Mentions	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+Mentions	username	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Messages	content	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Messages	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+Messages	deletedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+Messages	from	USER-DEFINED	From	NO	NULL	NULL	NULL	NULL	NULL
+Messages	groupId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Messages	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Messages	special	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Messages	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+MessagesGroup	buyerId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+MessagesGroup	buyerOrganizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+MessagesGroup	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+MessagesGroup	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+MessagesGroup	sellerId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+MessagesGroup	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+Notifications	content	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Notifications	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+Notifications	deletedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+Notifications	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Notifications	link	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Notifications	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Notifications	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+OAuthApp	clientId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+OAuthApp	clientSecret	text	text	YES	NULL	NULL	NULL	NULL	NULL
+OAuthApp	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+OAuthApp	deletedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+OAuthApp	description	text	text	YES	NULL	NULL	NULL	NULL	NULL
+OAuthApp	dynamic	boolean	bool	NO	false	NULL	NULL	NULL	NULL
+OAuthApp	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+OAuthApp	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+OAuthApp	organizationId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+OAuthApp	pictureId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+OAuthApp	redirectUris	text	text	YES	NULL	NULL	NULL	NULL	NULL
+OAuthApp	redirectUrl	text	text	NO	NULL	NULL	NULL	NULL	NULL
+OAuthApp	tokenEndpointAuthMethod	text	text	YES	NULL	NULL	NULL	NULL	NULL
+OAuthApp	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+OAuthAuthorization	accessToken	text	text	YES	NULL	NULL	NULL	NULL	NULL
+OAuthAuthorization	authorizationCode	text	text	YES	NULL	NULL	NULL	NULL	NULL
+OAuthAuthorization	codeChallenge	text	text	YES	NULL	NULL	NULL	NULL	NULL
+OAuthAuthorization	codeChallengeMethod	text	text	YES	NULL	NULL	NULL	NULL	NULL
+OAuthAuthorization	codeExpiresAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+OAuthAuthorization	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+OAuthAuthorization	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+OAuthAuthorization	oauthAppId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+OAuthAuthorization	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+OAuthAuthorization	redirectUri	text	text	YES	NULL	NULL	NULL	NULL	NULL
+OAuthAuthorization	revokedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+OAuthAuthorization	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+OAuthAuthorization	userId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+OAuthSelfHostedAuthorization	accessToken	text	text	YES	NULL	NULL	NULL	NULL	NULL
+OAuthSelfHostedAuthorization	apiKey	text	text	NO	NULL	NULL	NULL	NULL	NULL
+OAuthSelfHostedAuthorization	authorizationCode	text	text	YES	NULL	NULL	NULL	NULL	NULL
+OAuthSelfHostedAuthorization	codeChallenge	text	text	YES	NULL	NULL	NULL	NULL	NULL
+OAuthSelfHostedAuthorization	codeChallengeMethod	text	text	YES	NULL	NULL	NULL	NULL	NULL
+OAuthSelfHostedAuthorization	codeExpiresAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+OAuthSelfHostedAuthorization	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+OAuthSelfHostedAuthorization	email	text	text	YES	NULL	NULL	NULL	NULL	NULL
+OAuthSelfHostedAuthorization	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+OAuthSelfHostedAuthorization	mcpUrl	text	text	NO	NULL	NULL	NULL	NULL	NULL
+OAuthSelfHostedAuthorization	oauthAppId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+OAuthSelfHostedAuthorization	redirectUri	text	text	YES	NULL	NULL	NULL	NULL	NULL
+OAuthSelfHostedAuthorization	revokedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+OAuthSelfHostedAuthorization	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+OrderItems	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+OrderItems	integrationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+OrderItems	orderId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+OrderItems	price	integer	int4	NO	NULL	NULL	32	0	NULL
+OrderItems	quantity	integer	int4	NO	NULL	NULL	32	0	NULL
+Orders	buyerId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Orders	captureId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Orders	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+Orders	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Orders	messageGroupId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Orders	sellerId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Orders	status	USER-DEFINED	OrderStatus	NO	NULL	NULL	NULL	NULL	NULL
+Orders	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+Organization	allowTrial	boolean	bool	NO	false	NULL	NULL	NULL	NULL
+Organization	apiKey	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Organization	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+Organization	deletedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+Organization	description	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Organization	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Organization	isTrailing	boolean	bool	NO	false	NULL	NULL	NULL	NULL
+Organization	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Organization	paymentId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Organization	shortlink	USER-DEFINED	ShortLinkPreference	NO	'ASK'::"ShortLinkPreference"	NULL	NULL	NULL	NULL
+Organization	streakSince	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+Organization	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+PayoutProblems	amount	integer	int4	NO	NULL	NULL	32	0	NULL
+PayoutProblems	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+PayoutProblems	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+PayoutProblems	orderId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+PayoutProblems	postId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+PayoutProblems	status	text	text	NO	NULL	NULL	NULL	NULL	NULL
+PayoutProblems	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+PayoutProblems	userId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Plugs	activated	boolean	bool	NO	true	NULL	NULL	NULL	NULL
+Plugs	data	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Plugs	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Plugs	integrationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Plugs	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Plugs	plugFunction	text	text	NO	NULL	NULL	NULL	NULL	NULL
+PopularPosts	category	text	text	NO	NULL	NULL	NULL	NULL	NULL
+PopularPosts	content	text	text	NO	NULL	NULL	NULL	NULL	NULL
+PopularPosts	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+PopularPosts	hook	text	text	NO	NULL	NULL	NULL	NULL	NULL
+PopularPosts	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+PopularPosts	topic	text	text	NO	NULL	NULL	NULL	NULL	NULL
+PopularPosts	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+Post	approvedSubmitForOrder	USER-DEFINED	APPROVED_SUBMIT_FOR_ORDER	NO	'NO'::"APPROVED_SUBMIT_FOR_ORDER"	NULL	NULL	NULL	NULL
+Post	automationId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Post	batchId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Post	browserClaimDeadlineAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+Post	browserDraftEditor	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Post	browserDueAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+Post	browserImmediate	boolean	bool	NO	false	NULL	NULL	NULL	NULL
+Post	browserLocked	boolean	bool	NO	false	NULL	NULL	NULL	NULL
+Post	browserWorkflowId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Post	content	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Post	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+Post	creationMethod	USER-DEFINED	CreationMethod	NO	'UNKNOWN'::"CreationMethod"	NULL	NULL	NULL	NULL
+Post	delay	integer	int4	NO	0	NULL	32	0	NULL
+Post	deletedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+Post	description	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Post	error	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Post	group	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Post	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Post	image	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Post	integrationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Post	intervalInDays	integer	int4	YES	NULL	NULL	32	0	NULL
+Post	lastMessageId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Post	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Post	parentPostId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Post	publishDate	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+Post	publishedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+Post	releaseId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Post	releaseURL	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Post	settings	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Post	state	USER-DEFINED	State	NO	'QUEUE'::"State"	NULL	NULL	NULL	NULL
+Post	submittedForOrderId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Post	submittedForOrganizationId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Post	title	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Post	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+Sets	content	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Sets	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+Sets	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Sets	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Sets	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Sets	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+Signatures	autoAdd	boolean	bool	NO	NULL	NULL	NULL	NULL	NULL
+Signatures	content	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Signatures	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+Signatures	deletedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+Signatures	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Signatures	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Signatures	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+SocialMediaAgency	approved	boolean	bool	NO	false	NULL	NULL	NULL	NULL
+SocialMediaAgency	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+SocialMediaAgency	deletedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+SocialMediaAgency	description	text	text	NO	NULL	NULL	NULL	NULL	NULL
+SocialMediaAgency	facebook	text	text	YES	NULL	NULL	NULL	NULL	NULL
+SocialMediaAgency	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+SocialMediaAgency	instagram	text	text	YES	NULL	NULL	NULL	NULL	NULL
+SocialMediaAgency	linkedIn	text	text	YES	NULL	NULL	NULL	NULL	NULL
+SocialMediaAgency	logoId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+SocialMediaAgency	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+SocialMediaAgency	otherSocialMedia	text	text	YES	NULL	NULL	NULL	NULL	NULL
+SocialMediaAgency	shortDescription	text	text	NO	NULL	NULL	NULL	NULL	NULL
+SocialMediaAgency	slug	text	text	YES	NULL	NULL	NULL	NULL	NULL
+SocialMediaAgency	tiktok	text	text	YES	NULL	NULL	NULL	NULL	NULL
+SocialMediaAgency	twitter	text	text	YES	NULL	NULL	NULL	NULL	NULL
+SocialMediaAgency	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+SocialMediaAgency	userId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+SocialMediaAgency	website	text	text	YES	NULL	NULL	NULL	NULL	NULL
+SocialMediaAgency	youtube	text	text	YES	NULL	NULL	NULL	NULL	NULL
+SocialMediaAgencyNiche	agencyId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+SocialMediaAgencyNiche	niche	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Star	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+Star	date	date	date	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	0
+Star	forks	integer	int4	NO	NULL	NULL	32	0	NULL
+Star	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Star	login	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Star	stars	integer	int4	NO	NULL	NULL	32	0	NULL
+Star	totalForks	integer	int4	NO	NULL	NULL	32	0	NULL
+Star	totalStars	integer	int4	NO	NULL	NULL	32	0	NULL
+Star	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+Subscription	cancelAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+Subscription	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+Subscription	deletedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+Subscription	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Subscription	identifier	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Subscription	isLifetime	boolean	bool	NO	false	NULL	NULL	NULL	NULL
+Subscription	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Subscription	period	USER-DEFINED	Period	NO	NULL	NULL	NULL	NULL	NULL
+Subscription	provider	text	text	NO	'stripe'::text	NULL	NULL	NULL	NULL
+Subscription	subscriptionTier	USER-DEFINED	SubscriptionTier	NO	NULL	NULL	NULL	NULL	NULL
+Subscription	totalChannels	integer	int4	NO	NULL	NULL	32	0	NULL
+Subscription	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+Tags	color	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Tags	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+Tags	deletedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+Tags	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Tags	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Tags	orgId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Tags	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+TagsPosts	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+TagsPosts	postId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+TagsPosts	tagId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+TagsPosts	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+ThirdParty	apiKey	text	text	NO	NULL	NULL	NULL	NULL	NULL
+ThirdParty	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+ThirdParty	deletedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+ThirdParty	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+ThirdParty	identifier	text	text	NO	NULL	NULL	NULL	NULL	NULL
+ThirdParty	internalId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+ThirdParty	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+ThirdParty	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+ThirdParty	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+Trending	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+Trending	date	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+Trending	hash	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Trending	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Trending	language	text	text	YES	NULL	NULL	NULL	NULL	NULL
+Trending	trendingList	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Trending	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+TrendingLog	date	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+TrendingLog	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+TrendingLog	language	text	text	YES	NULL	NULL	NULL	NULL	NULL
+UsedCodes	code	text	text	NO	NULL	NULL	NULL	NULL	NULL
+UsedCodes	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+UsedCodes	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+UsedCodes	orgId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+UsedCodes	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+User	account	text	text	YES	NULL	NULL	NULL	NULL	NULL
+User	activated	boolean	bool	NO	true	NULL	NULL	NULL	NULL
+User	agent	text	text	YES	NULL	NULL	NULL	NULL	NULL
+User	audience	integer	int4	NO	0	NULL	32	0	NULL
+User	bio	text	text	YES	NULL	NULL	NULL	NULL	NULL
+User	connectedAccount	boolean	bool	NO	false	NULL	NULL	NULL	NULL
+User	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+User	deletedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+User	email	text	text	NO	NULL	NULL	NULL	NULL	NULL
+User	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+User	inviteId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+User	ip	text	text	YES	NULL	NULL	NULL	NULL	NULL
+User	isSuperAdmin	boolean	bool	NO	false	NULL	NULL	NULL	NULL
+User	lastName	text	text	YES	NULL	NULL	NULL	NULL	NULL
+User	lastOnline	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+User	lastReadNotifications	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+User	name	text	text	YES	NULL	NULL	NULL	NULL	NULL
+User	password	text	text	YES	NULL	NULL	NULL	NULL	NULL
+User	pictureId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+User	providerId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+User	providerName	USER-DEFINED	Provider	NO	NULL	NULL	NULL	NULL	NULL
+User	reviewAskCount	integer	int4	NO	0	NULL	32	0	NULL
+User	reviewAskedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+User	reviewBannerClosedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+User	reviewClickedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+User	reviewOptOutAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+User	sendFailureEmails	boolean	bool	NO	true	NULL	NULL	NULL	NULL
+User	sendInfoEmails	boolean	bool	NO	true	NULL	NULL	NULL	NULL
+User	sendStreakEmails	boolean	bool	NO	true	NULL	NULL	NULL	NULL
+User	sendSuccessEmails	boolean	bool	NO	true	NULL	NULL	NULL	NULL
+User	sessionsValidAfter	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+User	timezone	integer	int4	NO	NULL	NULL	32	0	NULL
+User	timezoneName	text	text	YES	NULL	NULL	NULL	NULL	NULL
+User	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+UserOrganization	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+UserOrganization	disabled	boolean	bool	NO	false	NULL	NULL	NULL	NULL
+UserOrganization	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+UserOrganization	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+UserOrganization	role	USER-DEFINED	Role	NO	'USER'::"Role"	NULL	NULL	NULL	NULL
+UserOrganization	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+UserOrganization	userId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Webhooks	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP	NULL	NULL	NULL	3
+Webhooks	deletedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	3
+Webhooks	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Webhooks	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Webhooks	organizationId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+Webhooks	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	3
+Webhooks	url	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	agentId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	agents	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	browser	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	changeMessage	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	changedFields	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_agent_versions	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_agent_versions	defaultOptions	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	description	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	durable	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	inputProcessors	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	instructions	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	integrationTools	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	mcpClients	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	memory	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	model	jsonb	jsonb	NO	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	outputProcessors	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	requestContextSchema	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	scorers	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	skills	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	skillsFormat	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	toolProviders	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	tools	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	versionNumber	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_agent_versions	workflows	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agent_versions	workspace	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agents	activeVersionId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agents	authorId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agents	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_agents	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_agents	favoriteCount	integer	int4	YES	NULL	NULL	32	0	NULL
+mastra_agents	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_agents	metadata	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_agents	status	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_agents	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_agents	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_agents	visibility	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	attributes	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_ai_spans	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_ai_spans	endedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_ai_spans	endedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_ai_spans	entityId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	entityName	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	entityType	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	entityVersionId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	environment	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	error	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	experimentId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	input	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	isEvent	boolean	bool	NO	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	links	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	metadata	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	organizationId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	output	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	parentEntityId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	parentEntityName	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	parentEntityType	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	parentEntityVersionId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	parentSpanId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	requestContext	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	requestId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	resourceId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	rootEntityId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	rootEntityName	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	rootEntityType	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	rootEntityVersionId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	runId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	scope	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	serviceName	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	sessionId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	source	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	spanId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	spanType	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	startedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_ai_spans	startedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_ai_spans	tags	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	threadId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	traceId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_ai_spans	updatedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_ai_spans	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_ai_spans	userId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_background_tasks	agent_id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_background_tasks	args	jsonb	jsonb	NO	NULL	NULL	NULL	NULL	NULL
+mastra_background_tasks	completedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_background_tasks	completedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_background_tasks	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_background_tasks	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_background_tasks	error	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_background_tasks	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_background_tasks	max_retries	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_background_tasks	resource_id	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_background_tasks	result	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_background_tasks	retry_count	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_background_tasks	run_id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_background_tasks	startedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_background_tasks	startedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_background_tasks	status	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_background_tasks	suspend_payload	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_background_tasks	suspendedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_background_tasks	suspendedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_background_tasks	thread_id	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_background_tasks	timeout_ms	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_background_tasks	tool_call_id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_background_tasks	tool_name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_channel_config	data	jsonb	jsonb	NO	NULL	NULL	NULL	NULL	NULL
+mastra_channel_config	platform	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_channel_config	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_channel_config	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_channel_installations	agentId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_channel_installations	configHash	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_channel_installations	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_channel_installations	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_channel_installations	data	jsonb	jsonb	NO	NULL	NULL	NULL	NULL	NULL
+mastra_channel_installations	error	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_channel_installations	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_channel_installations	platform	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_channel_installations	status	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_channel_installations	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_channel_installations	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_channel_installations	webhookId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_dataset_items	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_dataset_items	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_dataset_items	datasetId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_dataset_items	datasetVersion	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_dataset_items	expectedTrajectory	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_dataset_items	externalId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_dataset_items	groundTruth	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_dataset_items	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_dataset_items	input	jsonb	jsonb	NO	NULL	NULL	NULL	NULL	NULL
+mastra_dataset_items	isDeleted	boolean	bool	NO	NULL	NULL	NULL	NULL	NULL
+mastra_dataset_items	metadata	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_dataset_items	organizationId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_dataset_items	projectId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_dataset_items	requestContext	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_dataset_items	scorerIds	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_dataset_items	source	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_dataset_items	toolMocks	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_dataset_items	unmockedToolPolicy	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_dataset_items	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_dataset_items	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_dataset_items	validTo	integer	int4	YES	NULL	NULL	32	0	NULL
+mastra_dataset_versions	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_dataset_versions	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_dataset_versions	datasetId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_dataset_versions	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_dataset_versions	version	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_datasets	candidateId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_datasets	candidateKey	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_datasets	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_datasets	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_datasets	description	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_datasets	groundTruthSchema	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_datasets	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_datasets	inputSchema	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_datasets	metadata	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_datasets	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_datasets	organizationId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_datasets	projectId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_datasets	requestContextSchema	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_datasets	scorerIds	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_datasets	tags	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_datasets	targetIds	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_datasets	targetType	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_datasets	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_datasets	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_datasets	version	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_evals	agent_name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_evals	createdAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_evals	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_evals	created_at	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_evals	created_atZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_evals	global_run_id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_evals	input	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_evals	instructions	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_evals	metric_name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_evals	output	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_evals	result	jsonb	jsonb	NO	NULL	NULL	NULL	NULL	NULL
+mastra_evals	run_id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_evals	test_info	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiment_results	attempt	integer	int4	YES	NULL	NULL	32	0	NULL
+mastra_experiment_results	comment	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiment_results	completedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_experiment_results	completedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_experiment_results	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_experiment_results	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_experiment_results	error	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiment_results	experimentId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_experiment_results	groundTruth	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiment_results	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_experiment_results	input	jsonb	jsonb	NO	NULL	NULL	NULL	NULL	NULL
+mastra_experiment_results	itemDatasetVersion	integer	int4	YES	NULL	NULL	32	0	NULL
+mastra_experiment_results	itemId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_experiment_results	metadata	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiment_results	organizationId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiment_results	output	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiment_results	projectId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiment_results	retryCount	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_experiment_results	startedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_experiment_results	startedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_experiment_results	status	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiment_results	tags	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiment_results	toolMockReport	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiment_results	traceId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiments	agentVersion	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiments	comparisonId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiments	completedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_experiments	completedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_experiments	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_experiments	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_experiments	datasetId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiments	datasetVersion	integer	int4	YES	NULL	NULL	32	0	NULL
+mastra_experiments	description	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiments	experimentSetId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiments	failedCount	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_experiments	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_experiments	metadata	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiments	name	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiments	organizationId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiments	projectId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiments	provenance	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiments	runnerAttestation	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiments	scorerIds	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_experiments	skippedCount	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_experiments	startedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_experiments	startedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_experiments	status	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_experiments	succeededCount	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_experiments	targetId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_experiments	targetType	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_experiments	totalItems	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_experiments	trialIndex	integer	int4	YES	NULL	NULL	32	0	NULL
+mastra_experiments	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_experiments	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_experiments	variantId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_favorites	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_favorites	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_favorites	entityId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_favorites	entityType	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_favorites	userId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_activity	action	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_activity	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_knowledge_activity	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_knowledge_activity	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_activity	recordId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_activity	recordType	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_activity	scope	jsonb	jsonb	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_activity	scopeKey	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_activity	sourceThreadId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_cursors	agent	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_cursors	lastKnowledgeId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_cursors	sourceThreadId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_cursors	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_knowledge_cursors	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_knowledge_mentions	recordId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_mentions	sourceId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_mentions	sourceType	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_nodes	canonicalName	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_nodes	content	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_nodes	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_knowledge_nodes	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_knowledge_nodes	description	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_nodes	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_nodes	kind	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_nodes	mergedInto	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_nodes	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_nodes	scope	jsonb	jsonb	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_nodes	scopeKey	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_nodes	type	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_nodes	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_knowledge_nodes	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_knowledge_nodes	version	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_knowledge_records	capturedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_knowledge_records	capturedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_knowledge_records	deletedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_knowledge_records	deletedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_knowledge_records	deletedBy	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_records	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_records	maxScope	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_records	metadata	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_records	node	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_records	scope	jsonb	jsonb	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_records	scopeKey	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_records	sourceThreadId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_records	text	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_records	when	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_knowledge_records	whenZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_knowledge_semantic_outbox	attempts	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_knowledge_semantic_outbox	availableAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_knowledge_semantic_outbox	availableAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_knowledge_semantic_outbox	claimedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_knowledge_semantic_outbox	claimedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_knowledge_semantic_outbox	claimedBy	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_semantic_outbox	completedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_knowledge_semantic_outbox	completedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_knowledge_semantic_outbox	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_knowledge_semantic_outbox	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_knowledge_semantic_outbox	documentId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_semantic_outbox	documentType	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_semantic_outbox	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_semantic_outbox	idempotencyKey	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_semantic_outbox	operation	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_semantic_outbox	scope	jsonb	jsonb	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_semantic_outbox	scopeKey	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_knowledge_semantic_outbox	status	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_client_versions	changeMessage	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_client_versions	changedFields	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_client_versions	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_mcp_client_versions	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_mcp_client_versions	description	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_client_versions	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_client_versions	mcpClientId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_client_versions	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_client_versions	servers	jsonb	jsonb	NO	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_client_versions	versionNumber	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_mcp_clients	activeVersionId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_clients	authorId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_clients	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_mcp_clients	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_mcp_clients	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_clients	metadata	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_clients	status	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_clients	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_mcp_clients	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_mcp_server_versions	agents	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_server_versions	changeMessage	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_server_versions	changedFields	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_server_versions	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_mcp_server_versions	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_mcp_server_versions	description	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_server_versions	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_server_versions	instructions	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_server_versions	isLatest	boolean	bool	YES	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_server_versions	mcpServerId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_server_versions	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_server_versions	packageCanonical	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_server_versions	releaseDate	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_server_versions	repository	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_server_versions	tools	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_server_versions	version	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_server_versions	versionNumber	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_mcp_server_versions	workflows	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_servers	activeVersionId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_servers	authorId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_servers	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_mcp_servers	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_mcp_servers	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_servers	metadata	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_servers	status	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_mcp_servers	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_mcp_servers	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_messages	content	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_messages	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_messages	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_messages	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_messages	resourceId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_messages	role	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_messages	thread_id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_messages	type	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_notifications	agentId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_notifications	archivedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_notifications	archivedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_notifications	attributes	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_notifications	coalesceKey	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_notifications	coalescedCount	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_notifications	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_notifications	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_notifications	dedupeKey	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_notifications	deliverAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_notifications	deliverAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_notifications	deliveredAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_notifications	deliveredAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_notifications	deliveredSignalId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_notifications	deliveryAttempts	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_notifications	deliveryReason	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_notifications	discardedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_notifications	discardedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_notifications	dismissedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_notifications	dismissedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_notifications	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_notifications	kind	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_notifications	lastDeliveryAttemptAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_notifications	lastDeliveryAttemptAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_notifications	lastDeliveryError	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_notifications	metadata	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_notifications	payload	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_notifications	priority	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_notifications	resourceId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_notifications	seenAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_notifications	seenAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_notifications	source	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_notifications	sourceId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_notifications	status	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_notifications	summary	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_notifications	summaryAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_notifications	summaryAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_notifications	summarySignalId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_notifications	threadId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_notifications	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_notifications	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_observational_memory	activeObservations	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_observational_memory	activeObservationsPendingUpdate	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_observational_memory	bufferedMessageIds	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_observational_memory	bufferedObservationChunks	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_observational_memory	bufferedObservationTokens	integer	int4	YES	NULL	NULL	32	0	NULL
+mastra_observational_memory	bufferedObservations	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_observational_memory	bufferedReflection	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_observational_memory	bufferedReflectionInputTokens	integer	int4	YES	NULL	NULL	32	0	NULL
+mastra_observational_memory	bufferedReflectionTokens	integer	int4	YES	NULL	NULL	32	0	NULL
+mastra_observational_memory	config	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_observational_memory	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_observational_memory	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_observational_memory	generationCount	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_observational_memory	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_observational_memory	isBufferingObservation	boolean	bool	NO	NULL	NULL	NULL	NULL	NULL
+mastra_observational_memory	isBufferingReflection	boolean	bool	NO	NULL	NULL	NULL	NULL	NULL
+mastra_observational_memory	isObserving	boolean	bool	NO	NULL	NULL	NULL	NULL	NULL
+mastra_observational_memory	isReflecting	boolean	bool	NO	NULL	NULL	NULL	NULL	NULL
+mastra_observational_memory	lastBufferedAtTime	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_observational_memory	lastBufferedAtTimeZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_observational_memory	lastBufferedAtTokens	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_observational_memory	lastObservedAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_observational_memory	lastObservedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_observational_memory	lastReflectionAt	timestamp without time zone	timestamp	YES	NULL	NULL	NULL	NULL	6
+mastra_observational_memory	lastReflectionAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_observational_memory	lookupKey	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_observational_memory	metadata	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_observational_memory	observationTokenCount	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_observational_memory	observedMessageIds	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_observational_memory	observedTimezone	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_observational_memory	originType	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_observational_memory	pendingMessageTokens	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_observational_memory	reflectedObservationLineCount	integer	int4	YES	NULL	NULL	32	0	NULL
+mastra_observational_memory	resourceId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_observational_memory	scope	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_observational_memory	threadId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_observational_memory	totalTokensObserved	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_observational_memory	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_observational_memory	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_prompt_block_versions	blockId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_prompt_block_versions	changeMessage	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_prompt_block_versions	changedFields	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_prompt_block_versions	content	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_prompt_block_versions	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_prompt_block_versions	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_prompt_block_versions	description	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_prompt_block_versions	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_prompt_block_versions	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_prompt_block_versions	requestContextSchema	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_prompt_block_versions	rules	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_prompt_block_versions	versionNumber	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_prompt_blocks	activeVersionId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_prompt_blocks	authorId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_prompt_blocks	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_prompt_blocks	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_prompt_blocks	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_prompt_blocks	metadata	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_prompt_blocks	status	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_prompt_blocks	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_prompt_blocks	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_resources	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_resources	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_resources	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_resources	metadata	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_resources	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_resources	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_resources	workingMemory	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_schedule_triggers	actual_fire_at	bigint	int8	NO	NULL	NULL	64	0	NULL
+mastra_schedule_triggers	error	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_schedule_triggers	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_schedule_triggers	metadata	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_schedule_triggers	outcome	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_schedule_triggers	parent_trigger_id	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_schedule_triggers	run_id	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_schedule_triggers	schedule_id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_schedule_triggers	scheduled_fire_at	bigint	int8	NO	NULL	NULL	64	0	NULL
+mastra_schedule_triggers	trigger_kind	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_schedules	created_at	bigint	int8	NO	NULL	NULL	64	0	NULL
+mastra_schedules	cron	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_schedules	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_schedules	last_fire_at	bigint	int8	YES	NULL	NULL	64	0	NULL
+mastra_schedules	last_run_id	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_schedules	metadata	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_schedules	next_fire_at	bigint	int8	NO	NULL	NULL	64	0	NULL
+mastra_schedules	owner_id	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_schedules	owner_type	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_schedules	status	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_schedules	target	jsonb	jsonb	NO	NULL	NULL	NULL	NULL	NULL
+mastra_schedules	timezone	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_schedules	updated_at	bigint	int8	NO	NULL	NULL	64	0	NULL
+mastra_scorer_definition_versions	changeMessage	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorer_definition_versions	changedFields	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorer_definition_versions	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_scorer_definition_versions	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_scorer_definition_versions	defaultSampling	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorer_definition_versions	description	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorer_definition_versions	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_scorer_definition_versions	instructions	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorer_definition_versions	model	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorer_definition_versions	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_scorer_definition_versions	presetConfig	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorer_definition_versions	scoreRange	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorer_definition_versions	scorerDefinitionId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_scorer_definition_versions	type	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_scorer_definition_versions	versionNumber	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_scorer_definitions	activeVersionId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorer_definitions	authorId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorer_definitions	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_scorer_definitions	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_scorer_definitions	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_scorer_definitions	metadata	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorer_definitions	organizationId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorer_definitions	projectId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorer_definitions	status	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_scorer_definitions	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_scorer_definitions	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_scorers	additionalContext	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	analyzePrompt	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	analyzeStepResult	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	batchId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_scorers	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_scorers	datasetId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	datasetItemId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	entity	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	entityId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	entityType	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	extractPrompt	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	extractStepResult	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	generateReasonPrompt	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	generateScorePrompt	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	input	jsonb	jsonb	NO	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	metadata	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	organizationId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	output	jsonb	jsonb	NO	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	preprocessPrompt	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	preprocessStepResult	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	projectId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	reason	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	reasonPrompt	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	requestContext	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	resourceId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	runId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	runtimeContext	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	score	double precision	float8	NO	NULL	NULL	53	NULL	NULL
+mastra_scorers	scorer	jsonb	jsonb	NO	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	scorerId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	source	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	spanId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	threadId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	traceId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_scorers	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_scorers	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_skill_blobs	content	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_skill_blobs	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_skill_blobs	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_skill_blobs	hash	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_skill_blobs	mimeType	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_skill_blobs	size	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_skill_versions	assets	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_skill_versions	changeMessage	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_skill_versions	changedFields	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_skill_versions	compatibility	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_skill_versions	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_skill_versions	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_skill_versions	description	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_skill_versions	files	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_skill_versions	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_skill_versions	instructions	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_skill_versions	license	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_skill_versions	metadata	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_skill_versions	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_skill_versions	references	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_skill_versions	scripts	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_skill_versions	skillId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_skill_versions	source	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_skill_versions	tree	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_skill_versions	versionNumber	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_skills	activeVersionId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_skills	authorId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_skills	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_skills	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_skills	favoriteCount	integer	int4	YES	NULL	NULL	32	0	NULL
+mastra_skills	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_skills	status	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_skills	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_skills	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_skills	visibility	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_thread_state	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_thread_state	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_thread_state	threadId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_thread_state	type	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_thread_state	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_thread_state	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_thread_state	value	jsonb	jsonb	NO	NULL	NULL	NULL	NULL	NULL
+mastra_threads	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_threads	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_threads	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_threads	metadata	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_threads	resourceId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_threads	title	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_threads	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_threads	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_tool_provider_connections	authorId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_tool_provider_connections	connectionId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_tool_provider_connections	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_tool_provider_connections	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_tool_provider_connections	label	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_tool_provider_connections	providerId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_tool_provider_connections	scope	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_tool_provider_connections	toolkit	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_tool_provider_connections	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_tool_provider_connections	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_traces	attributes	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_traces	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_traces	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_traces	endTime	bigint	int8	NO	NULL	NULL	64	0	NULL
+mastra_traces	events	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_traces	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_traces	kind	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_traces	links	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_traces	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_traces	other	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_traces	parentSpanId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_traces	scope	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_traces	startTime	bigint	int8	NO	NULL	NULL	64	0	NULL
+mastra_traces	status	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_traces	traceId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_workflow_definitions	authorId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_workflow_definitions	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_workflow_definitions	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_workflow_definitions	description	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_workflow_definitions	graph	jsonb	jsonb	NO	NULL	NULL	NULL	NULL	NULL
+mastra_workflow_definitions	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_workflow_definitions	inputSchema	jsonb	jsonb	NO	NULL	NULL	NULL	NULL	NULL
+mastra_workflow_definitions	metadata	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_workflow_definitions	outputSchema	jsonb	jsonb	NO	NULL	NULL	NULL	NULL	NULL
+mastra_workflow_definitions	requestContextSchema	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_workflow_definitions	schedule	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_workflow_definitions	source	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_workflow_definitions	stateSchema	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_workflow_definitions	status	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_workflow_definitions	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_workflow_definitions	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_workflow_snapshot	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_workflow_snapshot	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_workflow_snapshot	resourceId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_workflow_snapshot	run_id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_workflow_snapshot	snapshot	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_workflow_snapshot	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_workflow_snapshot	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_workflow_snapshot	workflow_name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_workspace_versions	autoSync	boolean	bool	YES	NULL	NULL	NULL	NULL	NULL
+mastra_workspace_versions	changeMessage	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_workspace_versions	changedFields	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_workspace_versions	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_workspace_versions	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_workspace_versions	description	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_workspace_versions	filesystem	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_workspace_versions	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_workspace_versions	mounts	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_workspace_versions	name	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_workspace_versions	operationTimeout	integer	int4	YES	NULL	NULL	32	0	NULL
+mastra_workspace_versions	sandbox	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_workspace_versions	search	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_workspace_versions	skills	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_workspace_versions	tools	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_workspace_versions	versionNumber	integer	int4	NO	NULL	NULL	32	0	NULL
+mastra_workspace_versions	workspaceId	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_workspaces	activeVersionId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_workspaces	authorId	text	text	YES	NULL	NULL	NULL	NULL	NULL
+mastra_workspaces	createdAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_workspaces	createdAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6
+mastra_workspaces	id	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_workspaces	metadata	jsonb	jsonb	YES	NULL	NULL	NULL	NULL	NULL
+mastra_workspaces	status	text	text	NO	NULL	NULL	NULL	NULL	NULL
+mastra_workspaces	updatedAt	timestamp without time zone	timestamp	NO	NULL	NULL	NULL	NULL	6
+mastra_workspaces	updatedAtZ	timestamp with time zone	timestamptz	YES	CURRENT_TIMESTAMP	NULL	NULL	NULL	6

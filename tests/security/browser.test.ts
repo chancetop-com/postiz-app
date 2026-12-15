@@ -14,6 +14,7 @@ import {
 import { NestFactory } from '@nestjs/core';
 import { chromium, type Browser } from 'playwright';
 import { beforeAll, afterAll, expect, it, vi } from 'vitest';
+import { streamDependency } from '../fixtures/public-stream';
 import { PublicController } from '@gitroom/backend/api/routes/public.controller';
 
 // Keep the HTTP bootstrap, global middleware, CORS and stream controller from
@@ -49,7 +50,7 @@ class LocalAgent {
   controllers: [PublicController, LocalAgent],
   providers: (
     Reflect.getMetadata('design:paramtypes', PublicController) || []
-  ).map((provide: any) => ({ provide, useValue: {} })),
+  ).map(streamDependency),
 })
 class BrowserFixture {}
 
@@ -73,6 +74,13 @@ beforeAll(async () => {
   vi.stubEnv('FRONTEND_URL', uiOrigin);
   vi.stubEnv('PORT', '0');
   vi.stubEnv('SAU_GATEWAY_URL', '');
+  vi.stubEnv('STORAGE_PROVIDER', 'azure');
+  vi.stubEnv('AZURE_CONTAINER', 'postiz');
+  vi.stubEnv('AZURE_BASEPATH', 'dev');
+  vi.stubEnv(
+    'AZURE_CONNECTIONURL',
+    'BlobEndpoint=https://media.example.test;SharedAccessSignature=sv=2023-11-03&sig=test'
+  );
   const create = NestFactory.create.bind(NestFactory);
   vi.spyOn(NestFactory, 'create').mockImplementation(
     async (_module, options: any) => {
@@ -100,7 +108,10 @@ beforeAll(async () => {
   apiOrigin = origin(app.getHttpServer());
 
   vi.spyOn(dns, 'lookup').mockImplementation((async (hostname: string) => {
-    if (hostname !== 'media.example.test')
+    if (
+      hostname !== 'media.example.test' &&
+      hostname !== 'external.example.test'
+    )
       throw new Error('unexpected DNS lookup');
     return [{ address: '192.0.2.1', family: 4 }];
   }) as typeof dns.lookup);
@@ -108,7 +119,7 @@ beforeAll(async () => {
   vi.stubGlobal('fetch', async (url: string, opts: RequestInit) => {
     if (new URL(url).origin !== 'https://media.example.test')
       throw new Error('unexpected fixture origin');
-    const clip = /^\/playback\/blue\.(mp4|mov|m4v|webm)$/.exec(
+    const clip = /^\/postiz\/dev\/playback\/blue\.(mp4|mov|m4v|webm)$/.exec(
       new URL(url).pathname
     );
     if (clip) {
@@ -119,7 +130,7 @@ beforeAll(async () => {
         headers: { 'content-length': String(bytes.length) },
       });
     }
-    if (url.endsWith('/document.mp4')) {
+    if (url.endsWith('/postiz/dev/document.mp4')) {
       return new Response(
         '<p id="fixture-document">Inert document marker</p>',
         { headers: { 'content-type': 'text/html' } }
@@ -171,7 +182,8 @@ it('04 serves the four video extensions, fixed headers, partial bytes and an uns
     await page.goto(apiOrigin);
     for (const extension of ['mp4', 'mov', 'm4v', 'webm']) {
       const path =
-        '/public/stream?url=https://media.example.test/sample.' + extension;
+        '/public/stream?url=https://media.example.test/postiz/dev/sample.' +
+        extension;
       const result = await page.evaluate(async (path) => {
         const response = await fetch(path);
         return {
@@ -191,13 +203,31 @@ it('04 serves the four video extensions, fixed headers, partial bytes and an uns
         body: '0123456789',
       });
     }
+    for (const rejectedUrl of [
+      'https://external.example.test/sample.mp4',
+      'https://media.example.test/other/sample.mp4',
+    ]) {
+      const rejected = await page.evaluate(async (url) => {
+        const response = await fetch(
+          '/public/stream?url=' + encodeURIComponent(url)
+        );
+        return {
+          status: response.status,
+          body: await response.text(),
+        };
+      }, rejectedUrl);
+      expect(rejected).toEqual({
+        status: 400,
+        body: 'Invalid video URL',
+      });
+    }
     for (const [range, status, contentRange, body] of [
       ['bytes=2-5', 206, 'bytes 2-5/10', '2345'],
       ['bytes=20-', 416, 'bytes */10', ''],
     ] as const) {
       const result = await page.evaluate(async (range) => {
         const response = await fetch(
-          '/public/stream?url=https://media.example.test/sample.mp4',
+          '/public/stream?url=https://media.example.test/postiz/dev/sample.mp4',
           { headers: { Range: range } }
         );
         return [
@@ -210,7 +240,8 @@ it('04 serves the four video extensions, fixed headers, partial bytes and an uns
       expect(result).toEqual([status, contentRange, body]);
     }
     await page.goto(
-      apiOrigin + '/public/stream?url=https://media.example.test/document.mp4',
+      apiOrigin +
+        '/public/stream?url=https://media.example.test/postiz/dev/document.mp4',
       { waitUntil: 'domcontentloaded' }
     );
     expect(await page.locator('#fixture-document').count()).toBe(0);
@@ -233,7 +264,7 @@ it.each(['mp4', 'mov', 'm4v', 'webm'])(
         document.body.append(video);
         video.muted = true;
         video.src =
-          '/public/stream?url=https://media.example.test/playback/blue.' +
+          '/public/stream?url=https://media.example.test/postiz/dev/playback/blue.' +
           extension;
         const ended = new Promise<void>((resolve, reject) => {
           video.onended = () => resolve();

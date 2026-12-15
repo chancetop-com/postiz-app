@@ -1,0 +1,149 @@
+
+ RUN  v4.1.12 /private/tmp/postiz-v2264-wt/09-media-stream-third-party
+
+ ✓ tests/media-library.test.tsx > media library reads old media > lists the stored rows with their original paths and identity headers 69ms
+ ✓ tests/media-library.test.tsx > media library reads old media > returns the selected old record as { id, path } without rewriting it 20ms
+stdout | tests/media-library.test.tsx > media library uploads and deletes > uploads through the real local uploader and selects the saved record
+{
+  successful: [
+    {
+      source: '',
+      id: 'uppy-fresh/png-1e-image/png-5-1797248340494',
+      name: 'fresh.png',
+      extension: 'png',
+      meta: [Object],
+      type: 'image/png',
+      data: File {},
+      progress: [Object],
+      size: 5,
+      isGhost: false,
+      isRemote: false,
+      remote: undefined,
+      preview: undefined,
+      response: [Object],
+      uploadURL: undefined,
+      isPaused: false
+    }
+  ],
+  failed: [],
+  uploadID: 'Lq7HX_Oz1l6ZARkwol7dV'
+}
+
+ ✓ tests/media-library.test.tsx > media library uploads and deletes > uploads through the real local uploader and selects the saved record 32ms
+ ✓ tests/media-library.test.tsx > media library uploads and deletes > deletes a selected media through the API and reloads the page 31ms
+ ✓ tests/media-library.test.tsx > media library uploads and deletes > deletes a single media from the hover control on desktop 33ms
+ ✓ tests/media-library.test.tsx > media library uploads and deletes > shows the empty state with upload and import entry points 24ms
+ ✓ tests/media-library.test.tsx > media library import entry > keeps the original visibility rule: only media-library third parties 24ms
+ ✓ tests/media-library.test.tsx > media library import entry > imports an external item through the real picker and refreshes the library 32ms
+stdout | tests/third-party-function-gate.test.ts > S-L1: ThirdPartyController /third-party/function @DashboardFunction gate > allows all 4 @DashboardFunction methods (HeyGen generateVoice/voices/avatars and ReelFarm listMedia)
+{
+  videos: [
+    {
+      id: 'rf-1',
+      video_url: 'https://cdn.reel.farm/video.mp4',
+      thumbnail_url: 'https://cdn.reel.farm/thumb.jpg'
+    }
+  ]
+}
+
+stdout | tests/third-party-function-gate.test.ts > S-L1: ThirdPartyController /third-party/function @DashboardFunction gate > allows all 4 @DashboardFunction methods (HeyGen generateVoice/voices/avatars and ReelFarm listMedia)
+{
+  videos: [
+    {
+      id: 'rf-1',
+      video_url: 'https://cdn.reel.farm/video.mp4',
+      thumbnail_url: 'https://cdn.reel.farm/thumb.jpg'
+    }
+  ]
+}
+[
+  {
+    id: 'rf-1',
+    video_url: 'https://cdn.reel.farm/video.mp4',
+    thumbnail_url: 'https://cdn.reel.farm/thumb.jpg',
+    _video_type: 'ugc'
+  },
+  {
+    id: 'rf-1',
+    video_url: 'https://cdn.reel.farm/video.mp4',
+    thumbnail_url: 'https://cdn.reel.farm/thumb.jpg',
+    _video_type: 'greenscreen'
+  }
+]
+
+ ✓ tests/third-party-function-gate.test.ts > S-L1: ThirdPartyController /third-party/function @DashboardFunction gate > allows all 4 @DashboardFunction methods (HeyGen generateVoice/voices/avatars and ReelFarm listMedia) 68ms
+ ✓ tests/third-party-function-gate.test.ts > S-L1: ThirdPartyController /third-party/function @DashboardFunction gate > rejects unannotated methods on HeyGen, ReelFarm, and HubSpot with 400 Invalid function without invoking them 66ms
+ ✓ tests/third-party-function-gate.test.ts > S-L1: ThirdPartyController /third-party/function @DashboardFunction gate > preserves fork submit (storeMedia) and import (uploadFromUrl) endpoints outside the function gate 11ms
+ ↓ tests/third-party-function-gate.test.ts > S-L1 (DB): ThirdPartyController function gate against seeded Postgres row > permits annotated functions and rejects unannotated ones for real DB integrations
+ ✓ tests/azure-blob-origin.test.ts > uses the account Blob endpoint for a shared-key connection string 8ms
+ ✓ tests/azure-blob-origin.test.ts > returns a permanent encoded Blob URL from a SAS-authenticated account endpoint 2ms
+ ✓ tests/azure-blob-origin.test.ts > requires HTTPS before returning a public media URL 2ms
+ ✓ tests/azure-blob-origin.test.ts > reads back uploads under the merchant ID with or without a prefix 143ms
+ ✓ tests/media-stream-guard.test.ts > S-M5: storage isStoredUrl predicate > accepts Azure own-container URLs (streaming upload, legacy no-basepath, SAS/fragment) and rejects external, sibling-prefix, and foreign account/container URLs 120ms
+ ✓ tests/media-stream-guard.test.ts > S-M5: storage isStoredUrl predicate > confirms real direct upload and accepts the confirmed URL across account and SAS endpoint forms 72ms
+ ✓ tests/media-stream-guard.test.ts > S-M5: storage isStoredUrl predicate > keeps Cloudflare and Local storage isStoredUrl parity 1ms
+ ✓ tests/media-stream-guard.test.ts > S-M5 + S-V9: PublicController /public/stream guard and upstream HTTP behavior > rejects external, sibling-prefix, other-container, and disallowed-extension URLs with 400 Invalid video URL before upstream fetch 22ms
+ ✓ tests/media-stream-guard.test.ts > S-M5 + S-V9: PublicController /public/stream guard and upstream HTTP behavior > forwards accept-encoding: identity upstream, strips compressed Content-Length on gzip responses, and forwards Content-Length on identity responses 52ms
+ ✓ tests/media-stream-guard.test.ts > S-M5 + S-V9: PublicController /public/stream guard and upstream HTTP behavior > merges Range and accept-encoding: identity, returns byte-accurate 206/416, and accepts query/case extensions 10ms
+ ✓ tests/media-stream-guard.test.ts > S-M5 + S-V9: PublicController /public/stream guard and upstream HTTP behavior > rechecks SSRF on every redirect hop without re-running isStoredUrl on redirect targets 45ms
+stdout | tests/meta-automation.test.ts > Ticket 13: Meta Comment Automation & Legacy Channel Permissions
+Encryption provider: no provider
+
+ ✓ tests/azure-direct-upload.test.ts > issues two-hour, create-only access to a single blob under the authenticated organization for local and SSO sessions 65ms
+ ✓ tests/azure-generated-media.test.ts > imports an image under the API-key organization and returns its anonymously readable ready record 104ms
+ ✓ tests/azure-direct-upload.test.ts > refuses cross-merchant, missing, uncommitted and invalid blobs 108ms
+ ↓ tests/azure-direct-upload.test.ts > returns one durable media row on concurrent and repeated confirmations
+ ↓ tests/azure-direct-upload.test.ts > confirms an uncompressed TIFF with its image directory near the end of the file
+ ↓ tests/azure-direct-upload.test.ts > uploads from the main Uppy picker in Chromium and previews the confirmed image without an upload credential
+ ↓ tests/azure-direct-upload.test.ts > recovers the already sealed bytes when media registration failed
+ ✓ tests/azure-direct-upload.test.ts > rejects invalid type, purpose and size before granting authority 29ms
+ ✓ tests/optional-services-core-flows.test.ts > core flows without optional services > uploads local media for the authenticated organization 61ms
+ ✓ tests/optional-services-core-flows.test.ts > core flows without optional services > submits a scheduled post through the internal posts API 48ms
+ ✓ tests/optional-services-core-flows.test.ts > core flows without optional services > serves the anonymous public preview with no session 15ms
+ ✓ tests/optional-services-core-flows.test.ts > media processing configuration gate > stays off for local storage even when RunPod is configured 1ms
+ ✓ tests/optional-services-core-flows.test.ts > media processing configuration gate > stays off until both RunPod values are present 1ms
+ ✓ tests/optional-services-core-flows.test.ts > media processing configuration gate > creates no processor while it is off 1ms
+ ✓ tests/optional-services-core-flows.test.ts > media processing configuration gate > turns on only for cloud storage with both RunPod values 0ms
+ ✓ tests/azure-direct-upload.test.ts > binds the original grant fields to the final key and ignores browser-supplied Blob metadata 54ms
+ ✓ tests/azure-direct-upload.test.ts > can confirm already committed bytes after SAS expiration while an unused grant leaves no file 17ms
+ ✓ tests/meta-automation.test.ts > Ticket 13: Meta Comment Automation & Legacy Channel Permissions > 1. Three server-configured modes > (a) Default off: types=[], rule create/toggle 403, webhook GET 403 / POST 404, OAuth base scopes only 74ms
+ ✓ tests/meta-automation.test.ts > Ticket 13: Meta Comment Automation & Legacy Channel Permissions > 1. Three server-configured modes > (b) Webhook-only: types=[], rule create 403, GET challenge 200, signed STOP persists optOut, regular comment does not trigger 57ms
+ ✓ tests/meta-automation.test.ts > Ticket 13: Meta Comment Automation & Legacy Channel Permissions > 1. Three server-configured modes > (c) Full enabled: returns automation types and includes optional scopes + auth_type=rerequest on FB/IG-FB 3ms
+ ✓ tests/meta-automation.test.ts > Ticket 13: Meta Comment Automation & Legacy Channel Permissions > 2. Legacy 24h scopes probe, standalone IG DM scope, and stale probe protection > probes only eligible legacy FB & IG-FB channels at most once per 24h and updates on reload 64ms
+ ✓ tests/meta-automation.test.ts > Ticket 13: Meta Comment Automation & Legacy Channel Permissions > 2. Legacy 24h scopes probe, standalone IG DM scope, and stale probe protection > saves optional DM scope on instagram-standalone reconnect and blocks stale background probe overwrite 17ms
+ ✓ tests/meta-automation.test.ts > Ticket 13: Meta Comment Automation & Legacy Channel Permissions > 3. Comment triggering, plan/quota/permissions/STOP execution, and member vs admin 402 billing > returns 402 with canManageBillingUi=false for USER and true for ADMIN on FREE plan 7ms
+ ✓ tests/meta-automation.test.ts > Ticket 13: Meta Comment Automation & Legacy Channel Permissions > 3. Comment triggering, plan/quota/permissions/STOP execution, and member vs admin 402 billing > triggers matching rule for valid comment, respects permissions, quota, and STOP opt-out 16ms
+ ✓ tests/meta-automation.test.ts > Ticket 13: Meta Comment Automation & Legacy Channel Permissions > 3. Comment triggering, plan/quota/permissions/STOP execution, and member vs admin 402 billing > blocks runs when monthly quota is exhausted, skips DM without scope on legacy standalone IG, and allows unlimited runs when Stripe is unconfigured 6ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > returns the browser event ID and attributes only the signed-in route to its user 169ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > reports each outcome when the facebook receiver rejects 6ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > reports each outcome when the x receiver rejects 5ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > reports each outcome when the linkedin receiver rejects 2ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > identifies the visitor and reports skips with Facebook CAPI enabled=true 1ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > identifies the visitor and reports skips with Facebook CAPI enabled=false 1ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > requires a durable enqueue before acknowledgement and retries transient Stripe reads in the activity 3ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > exposes a terminal delivery to operators without resending it 1ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > exposes a terminal delivery to operators without resending it 1ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > sends WonClient once across a redelivery (initial pixel outcome=delivered) 5ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > sends WonClient once across a redelivery (initial pixel outcome=rejected) 5ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > sends WonClient once across a redelivery (initial pixel outcome=skipped) 2ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > sends WonClient once across a redelivery (initial pixel outcome=x-rejected) 3ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > sends WonClient for a merchant shared account converting from a pre-upgrade $0 trial to first paid invoice 54ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > sends 0 LeadJourney requests and 0 purchase tracking events on a $0 trial invoice 1ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > sends 0 LeadJourney requests and 0 purchase tracking events on a subsequent renewal after an earlier positive payment 1ms
+ ✓ tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > sends 0 LeadJourney requests when LeadJourney is unconfigured, while still running existing purchase tracking 2ms
+ ✓ tests/azure-generated-media.test.ts > imports an uncompressed TIFF and serves its complete original bytes 1183ms
+stdout | tests/azure-generated-media.test.ts > keeps copied channel avatars under the connected organization during login and page selection
+Encryption provider: no provider
+
+ ✓ tests/azure-generated-media.test.ts > preserves the import error response without committing a blob or registering failed media 15ms
+ ✓ tests/azure-generated-media.test.ts > saves the generated image under the requesting organization 12ms
+ ✓ tests/azure-generated-media.test.ts > keeps copied channel avatars under the connected organization during login and page selection 14ms
+ ✓ tests/azure-generated-media.test.ts > preserves the third-party item name while storing its bytes under a server-generated key 7ms
+ ✓ tests/azure-generated-media.test.ts > rejects a third-party import exceeding the image limit even with a short declared length 7ms
+ ✓ tests/azure-generated-media.test.ts > uses the MCP authentication context for generated and imported media 59ms
+
+ Test Files  9 passed (9)
+      Tests  67 passed | 5 skipped (72)
+   Start at  19:38:58
+   Duration  8.63s (transform 6.20s, setup 0ms, import 38.12s, tests 11.77s, environment 549ms)
+

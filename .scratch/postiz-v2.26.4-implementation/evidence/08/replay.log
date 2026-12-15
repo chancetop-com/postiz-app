@@ -1,0 +1,92 @@
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"10.6.1"})
+
+> gitroom@1.0.0 test:replay /private/tmp/postiz-v2264-wt/08-channel-lifecycle-providers
+> node tests/replay/run.mjs replay
+
+2026-12-14T15:54:58.660Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+ok   v101-scheduled-sleep-success/execution (postWorkflowV101, 52 events)
+2026-12-14T15:54:58.747Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-14T15:54:58.756Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-14T15:54:58.756Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ok   v102-delayed-comment/execution (postWorkflowV102, 75 events)
+2026-12-14T15:54:58.799Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-14T15:54:58.801Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-14T15:54:58.802Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ok   v102-repeat-child/parent (postWorkflowV102, 62 events)
+2026-12-14T15:54:58.854Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+ok   v102-repeat-child/repeat-child (postWorkflowV102, 47 events)
+2026-12-14T15:54:58.904Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+ok   v102-refresh-token/execution (postWorkflowV102, 64 events)
+2026-12-14T15:54:58.963Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-14T15:54:58.977Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-14T15:54:58.977Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+2026-12-14T15:54:58.977Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-14T15:54:58.977Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+2026-12-14T15:54:58.977Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-14T15:54:58.978Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ok   v102-bad-body/execution (postWorkflowV102, 34 events)
+2026-12-14T15:54:59.007Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+ok   v102-inflight-sleep/in-flight (postWorkflowV102, 11 events)
+2026-12-14T15:54:59.051Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-14T15:54:59.053Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-14T15:54:59.053Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ok   refresh-token-loop/execution (refreshTokenWorkflow, 34 events)
+2026-12-14T15:54:59.099Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-14T15:54:59.115Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-14T15:54:59.115Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+2026-12-14T15:54:59.116Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-14T15:54:59.116Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ok   legacy-email-signal-drain/in-flight (sendEmailWorkflow, 39 events)
+2026-12-14T15:54:59.158Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-14T15:54:59.180Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-14T15:54:59.180Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ok   legacy-email-continue-as-new/continue-as-new-run (sendEmailWorkflow, 335 events)
+2026-12-14T15:54:59.230Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-14T15:54:59.248Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-14T15:54:59.249Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ok   autopost-pre-patch/in-flight (autoPostWorkflow, 44 events)
+2026-12-14T15:54:59.277Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-14T15:54:59.309Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-14T15:54:59.309Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ok   autopost-post-patch-continue-as-new/continue-as-new-run (autoPostWorkflow, 271 events)
+2026-12-14T15:54:59.357Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-14T15:54:59.375Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-14T15:54:59.375Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ok   missing-pre-patch/in-flight (missingPostWorkflow, 44 events)
+2026-12-14T15:54:59.403Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-14T15:54:59.424Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-14T15:54:59.424Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ok   missing-post-patch-continue-as-new/continue-as-new-run (missingPostWorkflow, 271 events)
+2026-12-14T15:54:59.464Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-14T15:54:59.482Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-14T15:54:59.482Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ok   streak-pre-patch/execution (streakWorkflow, 39 events)
+2026-12-14T15:54:59.507Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-14T15:54:59.523Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-14T15:54:59.523Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ok   streak-post-patch-v2-handoff/continue-as-new-run (streakWorkflow, 37 events)
+2026-12-14T15:54:59.549Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+ok   sleeping-delayed/sleeping-delayed (postWorkflowV112, 11 events)
+2026-12-14T15:54:59.590Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-14T15:54:59.602Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-14T15:54:59.602Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+2026-12-14T15:54:59.611Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-14T15:54:59.611Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ok   sau-pre-downloaded/sau-pre-downloaded (browserPostWorkflow, 25 events)
+2026-12-14T15:54:59.634Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+ok   sau-handed-off/sau-handed-off (browserPostWorkflow, 31 events)
+2026-12-14T15:54:59.664Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-14T15:54:59.665Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-14T15:54:59.665Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+2026-12-14T15:54:59.681Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-14T15:54:59.681Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ok   awaiting-platform/awaiting-platform (postWorkflowV112, 29 events)
+2026-12-14T15:54:59.704Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+ok   sau-needs-review/sau-needs-review (browserPostWorkflow, 19 events)
+
+16/16 historical workflows and 5/5 receipt histories replayed on 8f75c6205161d76bbb604906936cd94f338d403a
+Report: /private/tmp/postiz-v2264-wt/08-channel-lifecycle-providers/tests/replay/results/replay-latest.json
+2026-12-14T15:54:59.720Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-14T15:54:59.721Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+2026-12-14T15:55:07.859Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-14T15:55:07.859Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }

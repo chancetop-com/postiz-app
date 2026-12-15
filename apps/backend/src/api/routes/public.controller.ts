@@ -35,6 +35,7 @@ import { AutomationService } from '@gitroom/nestjs-libraries/database/prisma/aut
 import { UsersService } from '@gitroom/nestjs-libraries/database/prisma/users/users.service';
 import { ReviewAskLinkDto } from '@gitroom/nestjs-libraries/dtos/users/review-ask.dto';
 import { browserPlatformPicture } from '@gitroom/helpers/utils/browser-publishing';
+import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
 
 const pump = promisify(pipeline);
 
@@ -47,7 +48,8 @@ export class PublicController {
     private _postsService: PostsService,
     private _subscriptionService: SubscriptionService,
     private _automationService: AutomationService,
-    private _usersService: UsersService
+    private _usersService: UsersService,
+    private _mediaService: MediaService
   ) {}
   @Post('/agent')
   async createAgent(@Body() body: { text: string; apiKey: string }) {
@@ -235,6 +237,12 @@ export class PublicController {
       return res.status(400).send('Invalid video URL');
     }
 
+    // Only the videos of this server's storage (the media settings read their
+    // frames through here), any other URL would make it an open proxy
+    if (!this._mediaService.isStoredUrl(url)) {
+      return res.status(400).send('Invalid video URL');
+    }
+
     const ac = new AbortController();
     const onClose = () => ac.abort();
     req.on('aborted', onClose);
@@ -253,7 +261,10 @@ export class PublicController {
 
       r = await fetch(currentUrl, {
         signal: ac.signal,
-        headers: req.headers.range ? { Range: req.headers.range } : undefined,
+        headers: {
+          'accept-encoding': 'identity',
+          ...(req.headers.range ? { Range: req.headers.range } : {}),
+        },
         redirect: 'manual',
         // @ts-ignore — undici option, not in lib.dom fetch types
         dispatcher: ssrfSafeDispatcher,
@@ -304,8 +315,11 @@ export class PublicController {
     const contentRange = r.headers.get('content-range');
     if (contentRange) res.setHeader('Content-Range', contentRange);
 
+    const encoding = r.headers.get('content-encoding');
     const len = r.headers.get('content-length');
-    if (len) res.setHeader('Content-Length', len);
+    if (len && (!encoding || encoding.toLowerCase() === 'identity')) {
+      res.setHeader('Content-Length', len);
+    }
 
     const acceptRanges = r.headers.get('accept-ranges');
     if (acceptRanges) res.setHeader('Accept-Ranges', acceptRanges);

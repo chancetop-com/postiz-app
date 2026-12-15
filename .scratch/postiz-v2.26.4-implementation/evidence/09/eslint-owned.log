@@ -1,0 +1,10 @@
+
+/private/tmp/postiz-v2264-wt/09-media-stream-third-party/libraries/nestjs-libraries/src/upload/cloudflare.storage.ts
+  20:1  warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/no-var-requires')
+
+/private/tmp/postiz-v2264-wt/09-media-stream-third-party/libraries/nestjs-libraries/src/upload/local.storage.ts
+  9:1  warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/no-var-requires')
+
+✖ 2 problems (0 errors, 2 warnings)
+  0 errors and 2 warnings potentially fixable with the `--fix` option.
+

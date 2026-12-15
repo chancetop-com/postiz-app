@@ -1,0 +1,793 @@
+AcceptedOrganizationInvite	2200_18100_1_not_null	CHECK	NO	NO
+AcceptedOrganizationInvite	2200_18100_2_not_null	CHECK	NO	NO
+AcceptedOrganizationInvite	AcceptedOrganizationInvite_pkey	PRIMARY KEY	NO	NO
+AcceptedOrganizationInvite	AcceptedOrganizationInvite_userId_fkey	FOREIGN KEY	NO	NO
+Announcement	2200_18874_1_not_null	CHECK	NO	NO
+Announcement	2200_18874_2_not_null	CHECK	NO	NO
+Announcement	2200_18874_3_not_null	CHECK	NO	NO
+Announcement	2200_18874_4_not_null	CHECK	NO	NO
+Announcement	2200_18874_5_not_null	CHECK	NO	NO
+Announcement	Announcement_pkey	PRIMARY KEY	NO	NO
+AutoPost	2200_18409_10_not_null	CHECK	NO	NO
+AutoPost	2200_18409_11_not_null	CHECK	NO	NO
+AutoPost	2200_18409_12_not_null	CHECK	NO	NO
+AutoPost	2200_18409_14_not_null	CHECK	NO	NO
+AutoPost	2200_18409_15_not_null	CHECK	NO	NO
+AutoPost	2200_18409_1_not_null	CHECK	NO	NO
+AutoPost	2200_18409_2_not_null	CHECK	NO	NO
+AutoPost	2200_18409_3_not_null	CHECK	NO	NO
+AutoPost	2200_18409_5_not_null	CHECK	NO	NO
+AutoPost	2200_18409_6_not_null	CHECK	NO	NO
+AutoPost	2200_18409_7_not_null	CHECK	NO	NO
+AutoPost	2200_18409_8_not_null	CHECK	NO	NO
+AutoPost	2200_18409_9_not_null	CHECK	NO	NO
+AutoPost	AutoPost_organizationId_fkey	FOREIGN KEY	NO	NO
+AutoPost	AutoPost_pkey	PRIMARY KEY	NO	NO
+Automation	2200_18352_1_not_null	CHECK	NO	NO
+Automation	2200_18352_2_not_null	CHECK	NO	NO
+Automation	2200_18352_3_not_null	CHECK	NO	NO
+Automation	2200_18352_4_not_null	CHECK	NO	NO
+Automation	2200_18352_5_not_null	CHECK	NO	NO
+Automation	2200_18352_7_not_null	CHECK	NO	NO
+Automation	2200_18352_8_not_null	CHECK	NO	NO
+Automation	2200_18352_9_not_null	CHECK	NO	NO
+Automation	Automation_organizationId_fkey	FOREIGN KEY	NO	NO
+Automation	Automation_pkey	PRIMARY KEY	NO	NO
+AutomationOptOut	2200_18371_1_not_null	CHECK	NO	NO
+AutomationOptOut	2200_18371_2_not_null	CHECK	NO	NO
+AutomationOptOut	2200_18371_3_not_null	CHECK	NO	NO
+AutomationOptOut	2200_18371_4_not_null	CHECK	NO	NO
+AutomationOptOut	2200_18371_5_not_null	CHECK	NO	NO
+AutomationOptOut	AutomationOptOut_pkey	PRIMARY KEY	NO	NO
+AutomationRun	2200_18362_10_not_null	CHECK	NO	NO
+AutomationRun	2200_18362_12_not_null	CHECK	NO	NO
+AutomationRun	2200_18362_13_not_null	CHECK	NO	NO
+AutomationRun	2200_18362_1_not_null	CHECK	NO	NO
+AutomationRun	2200_18362_20_not_null	CHECK	NO	NO
+AutomationRun	2200_18362_21_not_null	CHECK	NO	NO
+AutomationRun	2200_18362_2_not_null	CHECK	NO	NO
+AutomationRun	2200_18362_3_not_null	CHECK	NO	NO
+AutomationRun	2200_18362_4_not_null	CHECK	NO	NO
+AutomationRun	2200_18362_5_not_null	CHECK	NO	NO
+AutomationRun	2200_18362_6_not_null	CHECK	NO	NO
+AutomationRun	2200_18362_8_not_null	CHECK	NO	NO
+AutomationRun	2200_18362_9_not_null	CHECK	NO	NO
+AutomationRun	AutomationRun_automationId_fkey	FOREIGN KEY	NO	NO
+AutomationRun	AutomationRun_organizationId_fkey	FOREIGN KEY	NO	NO
+AutomationRun	AutomationRun_pkey	PRIMARY KEY	NO	NO
+BrowserPostOccurrence	2200_18274_11_not_null	CHECK	NO	NO
+BrowserPostOccurrence	2200_18274_2_not_null	CHECK	NO	NO
+BrowserPostOccurrence	2200_18274_3_not_null	CHECK	NO	NO
+BrowserPostOccurrence	2200_18274_4_not_null	CHECK	NO	NO
+BrowserPostOccurrence	2200_18274_6_not_null	CHECK	NO	NO
+BrowserPostOccurrence	BrowserPostOccurrence_pkey	PRIMARY KEY	NO	NO
+BrowserPostOccurrence	BrowserPostOccurrence_postId_fkey	FOREIGN KEY	NO	NO
+BrowserProfileBinding	2200_18050_1_not_null	CHECK	NO	NO
+BrowserProfileBinding	2200_18050_2_not_null	CHECK	NO	NO
+BrowserProfileBinding	2200_18050_3_not_null	CHECK	NO	NO
+BrowserProfileBinding	2200_18050_4_not_null	CHECK	NO	NO
+BrowserProfileBinding	2200_18050_5_not_null	CHECK	NO	NO
+BrowserProfileBinding	2200_18050_6_not_null	CHECK	NO	NO
+BrowserProfileBinding	BrowserProfileBinding_organizationId_fkey	FOREIGN KEY	NO	NO
+BrowserProfileBinding	BrowserProfileBinding_pkey	PRIMARY KEY	NO	NO
+BrowserPublicationDelivery	2200_18267_1_not_null	CHECK	NO	NO
+BrowserPublicationDelivery	2200_18267_2_not_null	CHECK	NO	NO
+BrowserPublicationDelivery	2200_18267_3_not_null	CHECK	NO	NO
+BrowserPublicationDelivery	BrowserPublicationDelivery_organizationId_fkey	FOREIGN KEY	NO	NO
+BrowserPublicationDelivery	BrowserPublicationDelivery_pkey	PRIMARY KEY	NO	NO
+BrowserPublishingMerchant	2200_18042_1_not_null	CHECK	NO	NO
+BrowserPublishingMerchant	2200_18042_2_not_null	CHECK	NO	NO
+BrowserPublishingMerchant	2200_18042_3_not_null	CHECK	NO	NO
+BrowserPublishingMerchant	BrowserPublishingMerchant_organizationId_fkey	FOREIGN KEY	NO	NO
+BrowserPublishingMerchant	BrowserPublishingMerchant_pkey	PRIMARY KEY	NO	NO
+Clipping	2200_18192_10_not_null	CHECK	NO	NO
+Clipping	2200_18192_11_not_null	CHECK	NO	NO
+Clipping	2200_18192_14_not_null	CHECK	NO	NO
+Clipping	2200_18192_15_not_null	CHECK	NO	NO
+Clipping	2200_18192_1_not_null	CHECK	NO	NO
+Clipping	2200_18192_2_not_null	CHECK	NO	NO
+Clipping	2200_18192_3_not_null	CHECK	NO	NO
+Clipping	2200_18192_4_not_null	CHECK	NO	NO
+Clipping	2200_18192_9_not_null	CHECK	NO	NO
+Clipping	Clipping_organizationId_fkey	FOREIGN KEY	NO	NO
+Clipping	Clipping_pkey	PRIMARY KEY	NO	NO
+ClippingClip	2200_18203_14_not_null	CHECK	NO	NO
+ClippingClip	2200_18203_15_not_null	CHECK	NO	NO
+ClippingClip	2200_18203_1_not_null	CHECK	NO	NO
+ClippingClip	2200_18203_2_not_null	CHECK	NO	NO
+ClippingClip	2200_18203_3_not_null	CHECK	NO	NO
+ClippingClip	2200_18203_4_not_null	CHECK	NO	NO
+ClippingClip	2200_18203_5_not_null	CHECK	NO	NO
+ClippingClip	2200_18203_6_not_null	CHECK	NO	NO
+ClippingClip	2200_18203_8_not_null	CHECK	NO	NO
+ClippingClip	ClippingClip_clippingId_fkey	FOREIGN KEY	NO	NO
+ClippingClip	ClippingClip_pkey	PRIMARY KEY	NO	NO
+Comments	2200_18259_12_not_null	CHECK	NO	NO
+Comments	2200_18259_13_not_null	CHECK	NO	NO
+Comments	2200_18259_1_not_null	CHECK	NO	NO
+Comments	2200_18259_2_not_null	CHECK	NO	NO
+Comments	2200_18259_3_not_null	CHECK	NO	NO
+Comments	2200_18259_4_not_null	CHECK	NO	NO
+Comments	Comments_organizationId_fkey	FOREIGN KEY	NO	NO
+Comments	Comments_parentId_fkey	FOREIGN KEY	NO	NO
+Comments	Comments_pkey	PRIMARY KEY	NO	NO
+Comments	Comments_postId_fkey	FOREIGN KEY	NO	NO
+Comments	Comments_userId_fkey	FOREIGN KEY	NO	NO
+Credits	2200_18183_1_not_null	CHECK	NO	NO
+Credits	2200_18183_2_not_null	CHECK	NO	NO
+Credits	2200_18183_3_not_null	CHECK	NO	NO
+Credits	2200_18183_4_not_null	CHECK	NO	NO
+Credits	2200_18183_5_not_null	CHECK	NO	NO
+Credits	2200_18183_6_not_null	CHECK	NO	NO
+Credits	Credits_organizationId_fkey	FOREIGN KEY	NO	NO
+Credits	Credits_pkey	PRIMARY KEY	NO	NO
+Customer	2200_18230_1_not_null	CHECK	NO	NO
+Customer	2200_18230_2_not_null	CHECK	NO	NO
+Customer	2200_18230_3_not_null	CHECK	NO	NO
+Customer	2200_18230_4_not_null	CHECK	NO	NO
+Customer	2200_18230_5_not_null	CHECK	NO	NO
+Customer	Customer_orgId_fkey	FOREIGN KEY	NO	NO
+Customer	Customer_pkey	PRIMARY KEY	NO	NO
+Errors	2200_18433_1_not_null	CHECK	NO	NO
+Errors	2200_18433_2_not_null	CHECK	NO	NO
+Errors	2200_18433_3_not_null	CHECK	NO	NO
+Errors	2200_18433_4_not_null	CHECK	NO	NO
+Errors	2200_18433_5_not_null	CHECK	NO	NO
+Errors	2200_18433_6_not_null	CHECK	NO	NO
+Errors	2200_18433_7_not_null	CHECK	NO	NO
+Errors	2200_18433_8_not_null	CHECK	NO	NO
+Errors	Errors_organizationId_fkey	FOREIGN KEY	NO	NO
+Errors	Errors_pkey	PRIMARY KEY	NO	NO
+Errors	Errors_postId_fkey	FOREIGN KEY	NO	NO
+ExisingPlugData	2200_18379_1_not_null	CHECK	NO	NO
+ExisingPlugData	2200_18379_2_not_null	CHECK	NO	NO
+ExisingPlugData	2200_18379_3_not_null	CHECK	NO	NO
+ExisingPlugData	2200_18379_4_not_null	CHECK	NO	NO
+ExisingPlugData	ExisingPlugData_integrationId_fkey	FOREIGN KEY	NO	NO
+ExisingPlugData	ExisingPlugData_pkey	PRIMARY KEY	NO	NO
+FirstPaymentConversion	2200_18212_1_not_null	CHECK	NO	NO
+FirstPaymentConversion	2200_18212_2_not_null	CHECK	NO	NO
+FirstPaymentConversion	2200_18212_3_not_null	CHECK	NO	NO
+FirstPaymentConversion	2200_18212_4_not_null	CHECK	NO	NO
+FirstPaymentConversion	2200_18212_8_not_null	CHECK	NO	NO
+FirstPaymentConversion	FirstPaymentConversion_pkey	PRIMARY KEY	NO	NO
+GitHub	2200_18117_1_not_null	CHECK	NO	NO
+GitHub	2200_18117_4_not_null	CHECK	NO	NO
+GitHub	2200_18117_6_not_null	CHECK	NO	NO
+GitHub	2200_18117_7_not_null	CHECK	NO	NO
+GitHub	2200_18117_8_not_null	CHECK	NO	NO
+GitHub	GitHub_organizationId_fkey	FOREIGN KEY	NO	NO
+GitHub	GitHub_pkey	PRIMARY KEY	NO	NO
+Integration	2200_18238_10_not_null	CHECK	NO	NO
+Integration	2200_18238_11_not_null	CHECK	NO	NO
+Integration	2200_18238_17_not_null	CHECK	NO	NO
+Integration	2200_18238_19_not_null	CHECK	NO	NO
+Integration	2200_18238_1_not_null	CHECK	NO	NO
+Integration	2200_18238_20_not_null	CHECK	NO	NO
+Integration	2200_18238_21_not_null	CHECK	NO	NO
+Integration	2200_18238_2_not_null	CHECK	NO	NO
+Integration	2200_18238_3_not_null	CHECK	NO	NO
+Integration	2200_18238_4_not_null	CHECK	NO	NO
+Integration	2200_18238_8_not_null	CHECK	NO	NO
+Integration	2200_18238_9_not_null	CHECK	NO	NO
+Integration	Integration_browserBindingId_organizationId_fkey	FOREIGN KEY	NO	NO
+Integration	Integration_customerId_fkey	FOREIGN KEY	NO	NO
+Integration	Integration_organizationId_fkey	FOREIGN KEY	NO	NO
+Integration	Integration_pkey	PRIMARY KEY	NO	NO
+IntegrationsWebhooks	2200_18394_1_not_null	CHECK	NO	NO
+IntegrationsWebhooks	2200_18394_2_not_null	CHECK	NO	NO
+IntegrationsWebhooks	IntegrationsWebhooks_integrationId_fkey	FOREIGN KEY	NO	NO
+IntegrationsWebhooks	IntegrationsWebhooks_pkey	PRIMARY KEY	NO	NO
+IntegrationsWebhooks	IntegrationsWebhooks_webhookId_fkey	FOREIGN KEY	NO	NO
+ItemUser	2200_18140_1_not_null	CHECK	NO	NO
+ItemUser	2200_18140_2_not_null	CHECK	NO	NO
+ItemUser	2200_18140_3_not_null	CHECK	NO	NO
+ItemUser	ItemUser_pkey	PRIMARY KEY	NO	NO
+ItemUser	ItemUser_userId_fkey	FOREIGN KEY	NO	NO
+Media	2200_18156_10_not_null	CHECK	NO	NO
+Media	2200_18156_14_not_null	CHECK	NO	NO
+Media	2200_18156_1_not_null	CHECK	NO	NO
+Media	2200_18156_2_not_null	CHECK	NO	NO
+Media	2200_18156_4_not_null	CHECK	NO	NO
+Media	2200_18156_5_not_null	CHECK	NO	NO
+Media	2200_18156_6_not_null	CHECK	NO	NO
+Media	2200_18156_7_not_null	CHECK	NO	NO
+Media	2200_18156_9_not_null	CHECK	NO	NO
+Media	Media_organizationId_fkey	FOREIGN KEY	NO	NO
+Media	Media_pkey	PRIMARY KEY	NO	NO
+Mentions	2200_18442_1_not_null	CHECK	NO	NO
+Mentions	2200_18442_2_not_null	CHECK	NO	NO
+Mentions	2200_18442_3_not_null	CHECK	NO	NO
+Mentions	2200_18442_4_not_null	CHECK	NO	NO
+Mentions	2200_18442_5_not_null	CHECK	NO	NO
+Mentions	2200_18442_6_not_null	CHECK	NO	NO
+Mentions	Mentions_pkey	PRIMARY KEY	NO	NO
+Messages	2200_18336_1_not_null	CHECK	NO	NO
+Messages	2200_18336_2_not_null	CHECK	NO	NO
+Messages	2200_18336_4_not_null	CHECK	NO	NO
+Messages	2200_18336_6_not_null	CHECK	NO	NO
+Messages	2200_18336_7_not_null	CHECK	NO	NO
+Messages	Messages_groupId_fkey	FOREIGN KEY	NO	NO
+Messages	Messages_pkey	PRIMARY KEY	NO	NO
+MessagesGroup	2200_18305_1_not_null	CHECK	NO	NO
+MessagesGroup	2200_18305_2_not_null	CHECK	NO	NO
+MessagesGroup	2200_18305_3_not_null	CHECK	NO	NO
+MessagesGroup	2200_18305_4_not_null	CHECK	NO	NO
+MessagesGroup	2200_18305_5_not_null	CHECK	NO	NO
+MessagesGroup	2200_18305_6_not_null	CHECK	NO	NO
+MessagesGroup	MessagesGroup_buyerId_fkey	FOREIGN KEY	NO	NO
+MessagesGroup	MessagesGroup_buyerOrganizationId_fkey	FOREIGN KEY	NO	NO
+MessagesGroup	MessagesGroup_pkey	PRIMARY KEY	NO	NO
+MessagesGroup	MessagesGroup_sellerId_fkey	FOREIGN KEY	NO	NO
+Notifications	2200_18297_1_not_null	CHECK	NO	NO
+Notifications	2200_18297_2_not_null	CHECK	NO	NO
+Notifications	2200_18297_3_not_null	CHECK	NO	NO
+Notifications	2200_18297_5_not_null	CHECK	NO	NO
+Notifications	2200_18297_6_not_null	CHECK	NO	NO
+Notifications	Notifications_organizationId_fkey	FOREIGN KEY	NO	NO
+Notifications	Notifications_pkey	PRIMARY KEY	NO	NO
+OAuthApp	2200_18849_10_not_null	CHECK	NO	NO
+OAuthApp	2200_18849_12_not_null	CHECK	NO	NO
+OAuthApp	2200_18849_13_not_null	CHECK	NO	NO
+OAuthApp	2200_18849_1_not_null	CHECK	NO	NO
+OAuthApp	2200_18849_3_not_null	CHECK	NO	NO
+OAuthApp	2200_18849_6_not_null	CHECK	NO	NO
+OAuthApp	2200_18849_8_not_null	CHECK	NO	NO
+OAuthApp	OAuthApp_organizationId_fkey	FOREIGN KEY	NO	NO
+OAuthApp	OAuthApp_pictureId_fkey	FOREIGN KEY	NO	NO
+OAuthApp	OAuthApp_pkey	PRIMARY KEY	NO	NO
+OAuthAuthorization	2200_18858_12_not_null	CHECK	NO	NO
+OAuthAuthorization	2200_18858_13_not_null	CHECK	NO	NO
+OAuthAuthorization	2200_18858_1_not_null	CHECK	NO	NO
+OAuthAuthorization	2200_18858_2_not_null	CHECK	NO	NO
+OAuthAuthorization	2200_18858_3_not_null	CHECK	NO	NO
+OAuthAuthorization	2200_18858_4_not_null	CHECK	NO	NO
+OAuthAuthorization	OAuthAuthorization_oauthAppId_fkey	FOREIGN KEY	NO	NO
+OAuthAuthorization	OAuthAuthorization_organizationId_fkey	FOREIGN KEY	NO	NO
+OAuthAuthorization	OAuthAuthorization_pkey	PRIMARY KEY	NO	NO
+OAuthAuthorization	OAuthAuthorization_userId_fkey	FOREIGN KEY	NO	NO
+OAuthSelfHostedAuthorization	2200_18866_13_not_null	CHECK	NO	NO
+OAuthSelfHostedAuthorization	2200_18866_14_not_null	CHECK	NO	NO
+OAuthSelfHostedAuthorization	2200_18866_1_not_null	CHECK	NO	NO
+OAuthSelfHostedAuthorization	2200_18866_2_not_null	CHECK	NO	NO
+OAuthSelfHostedAuthorization	2200_18866_3_not_null	CHECK	NO	NO
+OAuthSelfHostedAuthorization	2200_18866_4_not_null	CHECK	NO	NO
+OAuthSelfHostedAuthorization	OAuthSelfHostedAuthorization_oauthAppId_fkey	FOREIGN KEY	NO	NO
+OAuthSelfHostedAuthorization	OAuthSelfHostedAuthorization_pkey	PRIMARY KEY	NO	NO
+OrderItems	2200_18329_1_not_null	CHECK	NO	NO
+OrderItems	2200_18329_2_not_null	CHECK	NO	NO
+OrderItems	2200_18329_3_not_null	CHECK	NO	NO
+OrderItems	2200_18329_4_not_null	CHECK	NO	NO
+OrderItems	2200_18329_5_not_null	CHECK	NO	NO
+OrderItems	OrderItems_integrationId_fkey	FOREIGN KEY	NO	NO
+OrderItems	OrderItems_orderId_fkey	FOREIGN KEY	NO	NO
+OrderItems	OrderItems_pkey	PRIMARY KEY	NO	NO
+Orders	2200_18321_1_not_null	CHECK	NO	NO
+Orders	2200_18321_2_not_null	CHECK	NO	NO
+Orders	2200_18321_3_not_null	CHECK	NO	NO
+Orders	2200_18321_4_not_null	CHECK	NO	NO
+Orders	2200_18321_5_not_null	CHECK	NO	NO
+Orders	2200_18321_7_not_null	CHECK	NO	NO
+Orders	2200_18321_8_not_null	CHECK	NO	NO
+Orders	Orders_buyerId_fkey	FOREIGN KEY	NO	NO
+Orders	Orders_messageGroupId_fkey	FOREIGN KEY	NO	NO
+Orders	Orders_pkey	PRIMARY KEY	NO	NO
+Orders	Orders_sellerId_fkey	FOREIGN KEY	NO	NO
+Organization	2200_18031_10_not_null	CHECK	NO	NO
+Organization	2200_18031_11_not_null	CHECK	NO	NO
+Organization	2200_18031_12_not_null	CHECK	NO	NO
+Organization	2200_18031_1_not_null	CHECK	NO	NO
+Organization	2200_18031_2_not_null	CHECK	NO	NO
+Organization	2200_18031_7_not_null	CHECK	NO	NO
+Organization	2200_18031_8_not_null	CHECK	NO	NO
+Organization	Organization_pkey	PRIMARY KEY	NO	NO
+PayoutProblems	2200_18313_1_not_null	CHECK	NO	NO
+PayoutProblems	2200_18313_2_not_null	CHECK	NO	NO
+PayoutProblems	2200_18313_3_not_null	CHECK	NO	NO
+PayoutProblems	2200_18313_4_not_null	CHECK	NO	NO
+PayoutProblems	2200_18313_6_not_null	CHECK	NO	NO
+PayoutProblems	2200_18313_7_not_null	CHECK	NO	NO
+PayoutProblems	2200_18313_8_not_null	CHECK	NO	NO
+PayoutProblems	PayoutProblems_orderId_fkey	FOREIGN KEY	NO	NO
+PayoutProblems	PayoutProblems_pkey	PRIMARY KEY	NO	NO
+PayoutProblems	PayoutProblems_postId_fkey	FOREIGN KEY	NO	NO
+PayoutProblems	PayoutProblems_userId_fkey	FOREIGN KEY	NO	NO
+Plugs	2200_18344_1_not_null	CHECK	NO	NO
+Plugs	2200_18344_2_not_null	CHECK	NO	NO
+Plugs	2200_18344_3_not_null	CHECK	NO	NO
+Plugs	2200_18344_4_not_null	CHECK	NO	NO
+Plugs	2200_18344_5_not_null	CHECK	NO	NO
+Plugs	2200_18344_6_not_null	CHECK	NO	NO
+Plugs	Plugs_integrationId_fkey	FOREIGN KEY	NO	NO
+Plugs	Plugs_organizationId_fkey	FOREIGN KEY	NO	NO
+Plugs	Plugs_pkey	PRIMARY KEY	NO	NO
+PopularPosts	2200_18386_1_not_null	CHECK	NO	NO
+PopularPosts	2200_18386_2_not_null	CHECK	NO	NO
+PopularPosts	2200_18386_3_not_null	CHECK	NO	NO
+PopularPosts	2200_18386_4_not_null	CHECK	NO	NO
+PopularPosts	2200_18386_5_not_null	CHECK	NO	NO
+PopularPosts	2200_18386_6_not_null	CHECK	NO	NO
+PopularPosts	2200_18386_7_not_null	CHECK	NO	NO
+PopularPosts	PopularPosts_pkey	PRIMARY KEY	NO	NO
+Post	2200_18283_10_not_null	CHECK	NO	NO
+Post	2200_18283_11_not_null	CHECK	NO	NO
+Post	2200_18283_12_not_null	CHECK	NO	NO
+Post	2200_18283_13_not_null	CHECK	NO	NO
+Post	2200_18283_14_not_null	CHECK	NO	NO
+Post	2200_18283_27_not_null	CHECK	NO	NO
+Post	2200_18283_28_not_null	CHECK	NO	NO
+Post	2200_18283_32_not_null	CHECK	NO	NO
+Post	2200_18283_33_not_null	CHECK	NO	NO
+Post	2200_18283_5_not_null	CHECK	NO	NO
+Post	2200_18283_6_not_null	CHECK	NO	NO
+Post	2200_18283_7_not_null	CHECK	NO	NO
+Post	2200_18283_8_not_null	CHECK	NO	NO
+Post	2200_18283_9_not_null	CHECK	NO	NO
+Post	Post_integrationId_fkey	FOREIGN KEY	NO	NO
+Post	Post_lastMessageId_fkey	FOREIGN KEY	NO	NO
+Post	Post_organizationId_fkey	FOREIGN KEY	NO	NO
+Post	Post_parentPostId_fkey	FOREIGN KEY	NO	NO
+Post	Post_pkey	PRIMARY KEY	NO	NO
+Post	Post_submittedForOrderId_fkey	FOREIGN KEY	NO	NO
+Post	Post_submittedForOrganizationId_fkey	FOREIGN KEY	NO	NO
+Sets	2200_18417_1_not_null	CHECK	NO	NO
+Sets	2200_18417_2_not_null	CHECK	NO	NO
+Sets	2200_18417_3_not_null	CHECK	NO	NO
+Sets	2200_18417_4_not_null	CHECK	NO	NO
+Sets	2200_18417_5_not_null	CHECK	NO	NO
+Sets	2200_18417_6_not_null	CHECK	NO	NO
+Sets	Sets_organizationId_fkey	FOREIGN KEY	NO	NO
+Sets	Sets_pkey	PRIMARY KEY	NO	NO
+Signatures	2200_18251_1_not_null	CHECK	NO	NO
+Signatures	2200_18251_2_not_null	CHECK	NO	NO
+Signatures	2200_18251_3_not_null	CHECK	NO	NO
+Signatures	2200_18251_4_not_null	CHECK	NO	NO
+Signatures	2200_18251_5_not_null	CHECK	NO	NO
+Signatures	2200_18251_6_not_null	CHECK	NO	NO
+Signatures	Signatures_organizationId_fkey	FOREIGN KEY	NO	NO
+Signatures	Signatures_pkey	PRIMARY KEY	NO	NO
+SocialMediaAgency	2200_18167_14_not_null	CHECK	NO	NO
+SocialMediaAgency	2200_18167_15_not_null	CHECK	NO	NO
+SocialMediaAgency	2200_18167_16_not_null	CHECK	NO	NO
+SocialMediaAgency	2200_18167_17_not_null	CHECK	NO	NO
+SocialMediaAgency	2200_18167_18_not_null	CHECK	NO	NO
+SocialMediaAgency	2200_18167_1_not_null	CHECK	NO	NO
+SocialMediaAgency	2200_18167_2_not_null	CHECK	NO	NO
+SocialMediaAgency	2200_18167_3_not_null	CHECK	NO	NO
+SocialMediaAgency	SocialMediaAgency_logoId_fkey	FOREIGN KEY	NO	NO
+SocialMediaAgency	SocialMediaAgency_pkey	PRIMARY KEY	NO	NO
+SocialMediaAgency	SocialMediaAgency_userId_fkey	FOREIGN KEY	NO	NO
+SocialMediaAgencyNiche	2200_18176_1_not_null	CHECK	NO	NO
+SocialMediaAgencyNiche	2200_18176_2_not_null	CHECK	NO	NO
+SocialMediaAgencyNiche	SocialMediaAgencyNiche_agencyId_fkey	FOREIGN KEY	NO	NO
+SocialMediaAgencyNiche	SocialMediaAgencyNiche_pkey	PRIMARY KEY	NO	NO
+Star	2200_18147_1_not_null	CHECK	NO	NO
+Star	2200_18147_2_not_null	CHECK	NO	NO
+Star	2200_18147_3_not_null	CHECK	NO	NO
+Star	2200_18147_4_not_null	CHECK	NO	NO
+Star	2200_18147_5_not_null	CHECK	NO	NO
+Star	2200_18147_6_not_null	CHECK	NO	NO
+Star	2200_18147_7_not_null	CHECK	NO	NO
+Star	2200_18147_8_not_null	CHECK	NO	NO
+Star	2200_18147_9_not_null	CHECK	NO	NO
+Star	Star_pkey	PRIMARY KEY	NO	NO
+Subscription	2200_18220_10_not_null	CHECK	NO	NO
+Subscription	2200_18220_11_not_null	CHECK	NO	NO
+Subscription	2200_18220_1_not_null	CHECK	NO	NO
+Subscription	2200_18220_2_not_null	CHECK	NO	NO
+Subscription	2200_18220_3_not_null	CHECK	NO	NO
+Subscription	2200_18220_4_not_null	CHECK	NO	NO
+Subscription	2200_18220_7_not_null	CHECK	NO	NO
+Subscription	2200_18220_8_not_null	CHECK	NO	NO
+Subscription	2200_18220_9_not_null	CHECK	NO	NO
+Subscription	Subscription_organizationId_fkey	FOREIGN KEY	NO	NO
+Subscription	Subscription_pkey	PRIMARY KEY	NO	NO
+Tags	2200_18058_1_not_null	CHECK	NO	NO
+Tags	2200_18058_2_not_null	CHECK	NO	NO
+Tags	2200_18058_3_not_null	CHECK	NO	NO
+Tags	2200_18058_4_not_null	CHECK	NO	NO
+Tags	2200_18058_6_not_null	CHECK	NO	NO
+Tags	2200_18058_7_not_null	CHECK	NO	NO
+Tags	Tags_orgId_fkey	FOREIGN KEY	NO	NO
+Tags	Tags_pkey	PRIMARY KEY	NO	NO
+TagsPosts	2200_18066_1_not_null	CHECK	NO	NO
+TagsPosts	2200_18066_2_not_null	CHECK	NO	NO
+TagsPosts	2200_18066_3_not_null	CHECK	NO	NO
+TagsPosts	2200_18066_4_not_null	CHECK	NO	NO
+TagsPosts	TagsPosts_pkey	PRIMARY KEY	NO	NO
+TagsPosts	TagsPosts_postId_fkey	FOREIGN KEY	NO	NO
+TagsPosts	TagsPosts_tagId_fkey	FOREIGN KEY	NO	NO
+ThirdParty	2200_18425_1_not_null	CHECK	NO	NO
+ThirdParty	2200_18425_2_not_null	CHECK	NO	NO
+ThirdParty	2200_18425_3_not_null	CHECK	NO	NO
+ThirdParty	2200_18425_4_not_null	CHECK	NO	NO
+ThirdParty	2200_18425_5_not_null	CHECK	NO	NO
+ThirdParty	2200_18425_6_not_null	CHECK	NO	NO
+ThirdParty	2200_18425_7_not_null	CHECK	NO	NO
+ThirdParty	2200_18425_8_not_null	CHECK	NO	NO
+ThirdParty	ThirdParty_organizationId_fkey	FOREIGN KEY	NO	NO
+ThirdParty	ThirdParty_pkey	PRIMARY KEY	NO	NO
+Trending	2200_18125_1_not_null	CHECK	NO	NO
+Trending	2200_18125_2_not_null	CHECK	NO	NO
+Trending	2200_18125_4_not_null	CHECK	NO	NO
+Trending	2200_18125_5_not_null	CHECK	NO	NO
+Trending	2200_18125_6_not_null	CHECK	NO	NO
+Trending	2200_18125_7_not_null	CHECK	NO	NO
+Trending	Trending_pkey	PRIMARY KEY	NO	NO
+TrendingLog	2200_18133_1_not_null	CHECK	NO	NO
+TrendingLog	2200_18133_3_not_null	CHECK	NO	NO
+TrendingLog	TrendingLog_pkey	PRIMARY KEY	NO	NO
+UsedCodes	2200_18092_1_not_null	CHECK	NO	NO
+UsedCodes	2200_18092_2_not_null	CHECK	NO	NO
+UsedCodes	2200_18092_3_not_null	CHECK	NO	NO
+UsedCodes	2200_18092_4_not_null	CHECK	NO	NO
+UsedCodes	2200_18092_5_not_null	CHECK	NO	NO
+UsedCodes	UsedCodes_orgId_fkey	FOREIGN KEY	NO	NO
+UsedCodes	UsedCodes_pkey	PRIMARY KEY	NO	NO
+User	2200_18074_12_not_null	CHECK	NO	NO
+User	2200_18074_14_not_null	CHECK	NO	NO
+User	2200_18074_15_not_null	CHECK	NO	NO
+User	2200_18074_16_not_null	CHECK	NO	NO
+User	2200_18074_18_not_null	CHECK	NO	NO
+User	2200_18074_1_not_null	CHECK	NO	NO
+User	2200_18074_20_not_null	CHECK	NO	NO
+User	2200_18074_21_not_null	CHECK	NO	NO
+User	2200_18074_25_not_null	CHECK	NO	NO
+User	2200_18074_26_not_null	CHECK	NO	NO
+User	2200_18074_27_not_null	CHECK	NO	NO
+User	2200_18074_28_not_null	CHECK	NO	NO
+User	2200_18074_2_not_null	CHECK	NO	NO
+User	2200_18074_4_not_null	CHECK	NO	NO
+User	2200_18074_7_not_null	CHECK	NO	NO
+User	2200_18074_9_not_null	CHECK	NO	NO
+User	User_pictureId_fkey	FOREIGN KEY	NO	NO
+User	User_pkey	PRIMARY KEY	NO	NO
+UserOrganization	2200_18107_1_not_null	CHECK	NO	NO
+UserOrganization	2200_18107_2_not_null	CHECK	NO	NO
+UserOrganization	2200_18107_3_not_null	CHECK	NO	NO
+UserOrganization	2200_18107_4_not_null	CHECK	NO	NO
+UserOrganization	2200_18107_5_not_null	CHECK	NO	NO
+UserOrganization	2200_18107_6_not_null	CHECK	NO	NO
+UserOrganization	2200_18107_7_not_null	CHECK	NO	NO
+UserOrganization	UserOrganization_organizationId_fkey	FOREIGN KEY	NO	NO
+UserOrganization	UserOrganization_pkey	PRIMARY KEY	NO	NO
+UserOrganization	UserOrganization_userId_fkey	FOREIGN KEY	NO	NO
+Webhooks	2200_18401_1_not_null	CHECK	NO	NO
+Webhooks	2200_18401_2_not_null	CHECK	NO	NO
+Webhooks	2200_18401_3_not_null	CHECK	NO	NO
+Webhooks	2200_18401_4_not_null	CHECK	NO	NO
+Webhooks	2200_18401_6_not_null	CHECK	NO	NO
+Webhooks	2200_18401_7_not_null	CHECK	NO	NO
+Webhooks	Webhooks_organizationId_fkey	FOREIGN KEY	NO	NO
+Webhooks	Webhooks_pkey	PRIMARY KEY	NO	NO
+mastra_agent_versions	2200_18518_1_not_null	CHECK	NO	NO
+mastra_agent_versions	2200_18518_24_not_null	CHECK	NO	NO
+mastra_agent_versions	2200_18518_2_not_null	CHECK	NO	NO
+mastra_agent_versions	2200_18518_3_not_null	CHECK	NO	NO
+mastra_agent_versions	2200_18518_4_not_null	CHECK	NO	NO
+mastra_agent_versions	2200_18518_6_not_null	CHECK	NO	NO
+mastra_agent_versions	2200_18518_7_not_null	CHECK	NO	NO
+mastra_agent_versions	mastra_agent_versions_pkey	PRIMARY KEY	NO	NO
+mastra_agents	2200_18526_1_not_null	CHECK	NO	NO
+mastra_agents	2200_18526_2_not_null	CHECK	NO	NO
+mastra_agents	2200_18526_6_not_null	CHECK	NO	NO
+mastra_agents	2200_18526_7_not_null	CHECK	NO	NO
+mastra_agents	mastra_agents_pkey	PRIMARY KEY	NO	NO
+mastra_ai_spans	2200_18450_13_not_null	CHECK	NO	NO
+mastra_ai_spans	2200_18450_15_not_null	CHECK	NO	NO
+mastra_ai_spans	2200_18450_17_not_null	CHECK	NO	NO
+mastra_ai_spans	2200_18450_1_not_null	CHECK	NO	NO
+mastra_ai_spans	2200_18450_2_not_null	CHECK	NO	NO
+mastra_ai_spans	2200_18450_4_not_null	CHECK	NO	NO
+mastra_ai_spans	2200_18450_6_not_null	CHECK	NO	NO
+mastra_ai_spans	public_mastra_ai_spans_traceid_spanid_pk	PRIMARY KEY	NO	NO
+mastra_background_tasks	2200_18535_13_not_null	CHECK	NO	NO
+mastra_background_tasks	2200_18535_14_not_null	CHECK	NO	NO
+mastra_background_tasks	2200_18535_15_not_null	CHECK	NO	NO
+mastra_background_tasks	2200_18535_16_not_null	CHECK	NO	NO
+mastra_background_tasks	2200_18535_1_not_null	CHECK	NO	NO
+mastra_background_tasks	2200_18535_2_not_null	CHECK	NO	NO
+mastra_background_tasks	2200_18535_3_not_null	CHECK	NO	NO
+mastra_background_tasks	2200_18535_4_not_null	CHECK	NO	NO
+mastra_background_tasks	2200_18535_5_not_null	CHECK	NO	NO
+mastra_background_tasks	2200_18535_8_not_null	CHECK	NO	NO
+mastra_background_tasks	2200_18535_9_not_null	CHECK	NO	NO
+mastra_background_tasks	mastra_background_tasks_pkey	PRIMARY KEY	NO	NO
+mastra_channel_config	2200_18546_1_not_null	CHECK	NO	NO
+mastra_channel_config	2200_18546_2_not_null	CHECK	NO	NO
+mastra_channel_config	2200_18546_3_not_null	CHECK	NO	NO
+mastra_channel_config	mastra_channel_config_pkey	PRIMARY KEY	NO	NO
+mastra_channel_installations	2200_18554_10_not_null	CHECK	NO	NO
+mastra_channel_installations	2200_18554_1_not_null	CHECK	NO	NO
+mastra_channel_installations	2200_18554_2_not_null	CHECK	NO	NO
+mastra_channel_installations	2200_18554_3_not_null	CHECK	NO	NO
+mastra_channel_installations	2200_18554_4_not_null	CHECK	NO	NO
+mastra_channel_installations	2200_18554_6_not_null	CHECK	NO	NO
+mastra_channel_installations	2200_18554_9_not_null	CHECK	NO	NO
+mastra_channel_installations	mastra_channel_installations_pkey	PRIMARY KEY	NO	NO
+mastra_dataset_items	2200_18563_11_not_null	CHECK	NO	NO
+mastra_dataset_items	2200_18563_12_not_null	CHECK	NO	NO
+mastra_dataset_items	2200_18563_1_not_null	CHECK	NO	NO
+mastra_dataset_items	2200_18563_2_not_null	CHECK	NO	NO
+mastra_dataset_items	2200_18563_3_not_null	CHECK	NO	NO
+mastra_dataset_items	2200_18563_5_not_null	CHECK	NO	NO
+mastra_dataset_items	2200_18563_6_not_null	CHECK	NO	NO
+mastra_dataset_items	mastra_dataset_items_pkey	PRIMARY KEY	NO	NO
+mastra_dataset_versions	2200_18572_1_not_null	CHECK	NO	NO
+mastra_dataset_versions	2200_18572_2_not_null	CHECK	NO	NO
+mastra_dataset_versions	2200_18572_3_not_null	CHECK	NO	NO
+mastra_dataset_versions	2200_18572_4_not_null	CHECK	NO	NO
+mastra_dataset_versions	mastra_dataset_versions_pkey	PRIMARY KEY	NO	NO
+mastra_datasets	2200_18580_12_not_null	CHECK	NO	NO
+mastra_datasets	2200_18580_13_not_null	CHECK	NO	NO
+mastra_datasets	2200_18580_14_not_null	CHECK	NO	NO
+mastra_datasets	2200_18580_1_not_null	CHECK	NO	NO
+mastra_datasets	2200_18580_2_not_null	CHECK	NO	NO
+mastra_datasets	mastra_datasets_pkey	PRIMARY KEY	NO	NO
+mastra_evals	2200_18461_10_not_null	CHECK	NO	NO
+mastra_evals	2200_18461_1_not_null	CHECK	NO	NO
+mastra_evals	2200_18461_2_not_null	CHECK	NO	NO
+mastra_evals	2200_18461_3_not_null	CHECK	NO	NO
+mastra_evals	2200_18461_4_not_null	CHECK	NO	NO
+mastra_evals	2200_18461_5_not_null	CHECK	NO	NO
+mastra_evals	2200_18461_6_not_null	CHECK	NO	NO
+mastra_evals	2200_18461_8_not_null	CHECK	NO	NO
+mastra_evals	2200_18461_9_not_null	CHECK	NO	NO
+mastra_experiment_results	2200_18589_10_not_null	CHECK	NO	NO
+mastra_experiment_results	2200_18589_11_not_null	CHECK	NO	NO
+mastra_experiment_results	2200_18589_15_not_null	CHECK	NO	NO
+mastra_experiment_results	2200_18589_1_not_null	CHECK	NO	NO
+mastra_experiment_results	2200_18589_2_not_null	CHECK	NO	NO
+mastra_experiment_results	2200_18589_3_not_null	CHECK	NO	NO
+mastra_experiment_results	2200_18589_5_not_null	CHECK	NO	NO
+mastra_experiment_results	2200_18589_9_not_null	CHECK	NO	NO
+mastra_experiment_results	mastra_experiment_results_pkey	PRIMARY KEY	NO	NO
+mastra_experiments	2200_18599_10_not_null	CHECK	NO	NO
+mastra_experiments	2200_18599_11_not_null	CHECK	NO	NO
+mastra_experiments	2200_18599_12_not_null	CHECK	NO	NO
+mastra_experiments	2200_18599_13_not_null	CHECK	NO	NO
+mastra_experiments	2200_18599_17_not_null	CHECK	NO	NO
+mastra_experiments	2200_18599_18_not_null	CHECK	NO	NO
+mastra_experiments	2200_18599_1_not_null	CHECK	NO	NO
+mastra_experiments	2200_18599_7_not_null	CHECK	NO	NO
+mastra_experiments	2200_18599_8_not_null	CHECK	NO	NO
+mastra_experiments	2200_18599_9_not_null	CHECK	NO	NO
+mastra_experiments	mastra_experiments_pkey	PRIMARY KEY	NO	NO
+mastra_favorites	2200_18610_1_not_null	CHECK	NO	NO
+mastra_favorites	2200_18610_2_not_null	CHECK	NO	NO
+mastra_favorites	2200_18610_3_not_null	CHECK	NO	NO
+mastra_favorites	2200_18610_4_not_null	CHECK	NO	NO
+mastra_favorites	mastra_favorites_pkey	PRIMARY KEY	NO	NO
+mastra_knowledge_activity	2200_18618_1_not_null	CHECK	NO	NO
+mastra_knowledge_activity	2200_18618_2_not_null	CHECK	NO	NO
+mastra_knowledge_activity	2200_18618_3_not_null	CHECK	NO	NO
+mastra_knowledge_activity	2200_18618_4_not_null	CHECK	NO	NO
+mastra_knowledge_activity	2200_18618_5_not_null	CHECK	NO	NO
+mastra_knowledge_activity	2200_18618_6_not_null	CHECK	NO	NO
+mastra_knowledge_activity	2200_18618_8_not_null	CHECK	NO	NO
+mastra_knowledge_activity	mastra_knowledge_activity_pkey	PRIMARY KEY	NO	NO
+mastra_knowledge_cursors	2200_18626_1_not_null	CHECK	NO	NO
+mastra_knowledge_cursors	2200_18626_2_not_null	CHECK	NO	NO
+mastra_knowledge_cursors	2200_18626_3_not_null	CHECK	NO	NO
+mastra_knowledge_cursors	2200_18626_4_not_null	CHECK	NO	NO
+mastra_knowledge_cursors	mastra_knowledge_cursors_pkey	PRIMARY KEY	NO	NO
+mastra_knowledge_mentions	2200_18634_1_not_null	CHECK	NO	NO
+mastra_knowledge_mentions	2200_18634_2_not_null	CHECK	NO	NO
+mastra_knowledge_mentions	2200_18634_3_not_null	CHECK	NO	NO
+mastra_knowledge_mentions	mastra_knowledge_mentions_pkey	PRIMARY KEY	NO	NO
+mastra_knowledge_nodes	2200_18641_10_not_null	CHECK	NO	NO
+mastra_knowledge_nodes	2200_18641_12_not_null	CHECK	NO	NO
+mastra_knowledge_nodes	2200_18641_13_not_null	CHECK	NO	NO
+mastra_knowledge_nodes	2200_18641_1_not_null	CHECK	NO	NO
+mastra_knowledge_nodes	2200_18641_2_not_null	CHECK	NO	NO
+mastra_knowledge_nodes	2200_18641_3_not_null	CHECK	NO	NO
+mastra_knowledge_nodes	2200_18641_4_not_null	CHECK	NO	NO
+mastra_knowledge_nodes	2200_18641_8_not_null	CHECK	NO	NO
+mastra_knowledge_nodes	2200_18641_9_not_null	CHECK	NO	NO
+mastra_knowledge_nodes	mastra_knowledge_nodes_pkey	PRIMARY KEY	NO	NO
+mastra_knowledge_records	2200_18650_1_not_null	CHECK	NO	NO
+mastra_knowledge_records	2200_18650_2_not_null	CHECK	NO	NO
+mastra_knowledge_records	2200_18650_3_not_null	CHECK	NO	NO
+mastra_knowledge_records	2200_18650_4_not_null	CHECK	NO	NO
+mastra_knowledge_records	2200_18650_5_not_null	CHECK	NO	NO
+mastra_knowledge_records	2200_18650_6_not_null	CHECK	NO	NO
+mastra_knowledge_records	2200_18650_7_not_null	CHECK	NO	NO
+mastra_knowledge_records	mastra_knowledge_records_pkey	PRIMARY KEY	NO	NO
+mastra_knowledge_semantic_outbox	2200_18660_10_not_null	CHECK	NO	NO
+mastra_knowledge_semantic_outbox	2200_18660_13_not_null	CHECK	NO	NO
+mastra_knowledge_semantic_outbox	2200_18660_1_not_null	CHECK	NO	NO
+mastra_knowledge_semantic_outbox	2200_18660_2_not_null	CHECK	NO	NO
+mastra_knowledge_semantic_outbox	2200_18660_3_not_null	CHECK	NO	NO
+mastra_knowledge_semantic_outbox	2200_18660_4_not_null	CHECK	NO	NO
+mastra_knowledge_semantic_outbox	2200_18660_5_not_null	CHECK	NO	NO
+mastra_knowledge_semantic_outbox	2200_18660_6_not_null	CHECK	NO	NO
+mastra_knowledge_semantic_outbox	2200_18660_7_not_null	CHECK	NO	NO
+mastra_knowledge_semantic_outbox	2200_18660_8_not_null	CHECK	NO	NO
+mastra_knowledge_semantic_outbox	2200_18660_9_not_null	CHECK	NO	NO
+mastra_knowledge_semantic_outbox	mastra_knowledge_semantic_outbox_pkey	PRIMARY KEY	NO	NO
+mastra_mcp_client_versions	2200_18671_1_not_null	CHECK	NO	NO
+mastra_mcp_client_versions	2200_18671_2_not_null	CHECK	NO	NO
+mastra_mcp_client_versions	2200_18671_3_not_null	CHECK	NO	NO
+mastra_mcp_client_versions	2200_18671_4_not_null	CHECK	NO	NO
+mastra_mcp_client_versions	2200_18671_6_not_null	CHECK	NO	NO
+mastra_mcp_client_versions	2200_18671_9_not_null	CHECK	NO	NO
+mastra_mcp_client_versions	mastra_mcp_client_versions_pkey	PRIMARY KEY	NO	NO
+mastra_mcp_clients	2200_18679_1_not_null	CHECK	NO	NO
+mastra_mcp_clients	2200_18679_2_not_null	CHECK	NO	NO
+mastra_mcp_clients	2200_18679_6_not_null	CHECK	NO	NO
+mastra_mcp_clients	2200_18679_7_not_null	CHECK	NO	NO
+mastra_mcp_clients	mastra_mcp_clients_pkey	PRIMARY KEY	NO	NO
+mastra_mcp_server_versions	2200_18688_17_not_null	CHECK	NO	NO
+mastra_mcp_server_versions	2200_18688_1_not_null	CHECK	NO	NO
+mastra_mcp_server_versions	2200_18688_2_not_null	CHECK	NO	NO
+mastra_mcp_server_versions	2200_18688_3_not_null	CHECK	NO	NO
+mastra_mcp_server_versions	2200_18688_4_not_null	CHECK	NO	NO
+mastra_mcp_server_versions	2200_18688_5_not_null	CHECK	NO	NO
+mastra_mcp_server_versions	mastra_mcp_server_versions_pkey	PRIMARY KEY	NO	NO
+mastra_mcp_servers	2200_18696_1_not_null	CHECK	NO	NO
+mastra_mcp_servers	2200_18696_2_not_null	CHECK	NO	NO
+mastra_mcp_servers	2200_18696_6_not_null	CHECK	NO	NO
+mastra_mcp_servers	2200_18696_7_not_null	CHECK	NO	NO
+mastra_mcp_servers	mastra_mcp_servers_pkey	PRIMARY KEY	NO	NO
+mastra_messages	2200_18468_1_not_null	CHECK	NO	NO
+mastra_messages	2200_18468_2_not_null	CHECK	NO	NO
+mastra_messages	2200_18468_3_not_null	CHECK	NO	NO
+mastra_messages	2200_18468_4_not_null	CHECK	NO	NO
+mastra_messages	2200_18468_5_not_null	CHECK	NO	NO
+mastra_messages	2200_18468_6_not_null	CHECK	NO	NO
+mastra_messages	mastra_messages_pkey	PRIMARY KEY	NO	NO
+mastra_notifications	2200_18705_14_not_null	CHECK	NO	NO
+mastra_notifications	2200_18705_16_not_null	CHECK	NO	NO
+mastra_notifications	2200_18705_17_not_null	CHECK	NO	NO
+mastra_notifications	2200_18705_1_not_null	CHECK	NO	NO
+mastra_notifications	2200_18705_26_not_null	CHECK	NO	NO
+mastra_notifications	2200_18705_2_not_null	CHECK	NO	NO
+mastra_notifications	2200_18705_3_not_null	CHECK	NO	NO
+mastra_notifications	2200_18705_4_not_null	CHECK	NO	NO
+mastra_notifications	2200_18705_5_not_null	CHECK	NO	NO
+mastra_notifications	2200_18705_6_not_null	CHECK	NO	NO
+mastra_notifications	2200_18705_7_not_null	CHECK	NO	NO
+mastra_observational_memory	2200_18720_10_not_null	CHECK	NO	NO
+mastra_observational_memory	2200_18720_13_not_null	CHECK	NO	NO
+mastra_observational_memory	2200_18720_14_not_null	CHECK	NO	NO
+mastra_observational_memory	2200_18720_15_not_null	CHECK	NO	NO
+mastra_observational_memory	2200_18720_16_not_null	CHECK	NO	NO
+mastra_observational_memory	2200_18720_17_not_null	CHECK	NO	NO
+mastra_observational_memory	2200_18720_1_not_null	CHECK	NO	NO
+mastra_observational_memory	2200_18720_28_not_null	CHECK	NO	NO
+mastra_observational_memory	2200_18720_29_not_null	CHECK	NO	NO
+mastra_observational_memory	2200_18720_2_not_null	CHECK	NO	NO
+mastra_observational_memory	2200_18720_30_not_null	CHECK	NO	NO
+mastra_observational_memory	2200_18720_33_not_null	CHECK	NO	NO
+mastra_observational_memory	2200_18720_34_not_null	CHECK	NO	NO
+mastra_observational_memory	2200_18720_3_not_null	CHECK	NO	NO
+mastra_observational_memory	2200_18720_6_not_null	CHECK	NO	NO
+mastra_observational_memory	2200_18720_8_not_null	CHECK	NO	NO
+mastra_observational_memory	2200_18720_9_not_null	CHECK	NO	NO
+mastra_observational_memory	mastra_observational_memory_pkey	PRIMARY KEY	NO	NO
+mastra_prompt_block_versions	2200_18732_11_not_null	CHECK	NO	NO
+mastra_prompt_block_versions	2200_18732_1_not_null	CHECK	NO	NO
+mastra_prompt_block_versions	2200_18732_2_not_null	CHECK	NO	NO
+mastra_prompt_block_versions	2200_18732_3_not_null	CHECK	NO	NO
+mastra_prompt_block_versions	2200_18732_4_not_null	CHECK	NO	NO
+mastra_prompt_block_versions	2200_18732_6_not_null	CHECK	NO	NO
+mastra_prompt_block_versions	mastra_prompt_block_versions_pkey	PRIMARY KEY	NO	NO
+mastra_prompt_blocks	2200_18740_1_not_null	CHECK	NO	NO
+mastra_prompt_blocks	2200_18740_2_not_null	CHECK	NO	NO
+mastra_prompt_blocks	2200_18740_6_not_null	CHECK	NO	NO
+mastra_prompt_blocks	2200_18740_7_not_null	CHECK	NO	NO
+mastra_prompt_blocks	mastra_prompt_blocks_pkey	PRIMARY KEY	NO	NO
+mastra_resources	2200_18476_1_not_null	CHECK	NO	NO
+mastra_resources	2200_18476_4_not_null	CHECK	NO	NO
+mastra_resources	2200_18476_5_not_null	CHECK	NO	NO
+mastra_resources	mastra_resources_pkey	PRIMARY KEY	NO	NO
+mastra_schedule_triggers	2200_18749_1_not_null	CHECK	NO	NO
+mastra_schedule_triggers	2200_18749_2_not_null	CHECK	NO	NO
+mastra_schedule_triggers	2200_18749_4_not_null	CHECK	NO	NO
+mastra_schedule_triggers	2200_18749_5_not_null	CHECK	NO	NO
+mastra_schedule_triggers	2200_18749_6_not_null	CHECK	NO	NO
+mastra_schedule_triggers	2200_18749_8_not_null	CHECK	NO	NO
+mastra_schedule_triggers	mastra_schedule_triggers_pkey	PRIMARY KEY	NO	NO
+mastra_schedules	2200_18756_10_not_null	CHECK	NO	NO
+mastra_schedules	2200_18756_1_not_null	CHECK	NO	NO
+mastra_schedules	2200_18756_2_not_null	CHECK	NO	NO
+mastra_schedules	2200_18756_3_not_null	CHECK	NO	NO
+mastra_schedules	2200_18756_5_not_null	CHECK	NO	NO
+mastra_schedules	2200_18756_6_not_null	CHECK	NO	NO
+mastra_schedules	2200_18756_9_not_null	CHECK	NO	NO
+mastra_schedules	mastra_schedules_pkey	PRIMARY KEY	NO	NO
+mastra_scorer_definition_versions	2200_18763_14_not_null	CHECK	NO	NO
+mastra_scorer_definition_versions	2200_18763_1_not_null	CHECK	NO	NO
+mastra_scorer_definition_versions	2200_18763_2_not_null	CHECK	NO	NO
+mastra_scorer_definition_versions	2200_18763_3_not_null	CHECK	NO	NO
+mastra_scorer_definition_versions	2200_18763_4_not_null	CHECK	NO	NO
+mastra_scorer_definition_versions	2200_18763_6_not_null	CHECK	NO	NO
+mastra_scorer_definition_versions	mastra_scorer_definition_versions_pkey	PRIMARY KEY	NO	NO
+mastra_scorer_definitions	2200_18771_1_not_null	CHECK	NO	NO
+mastra_scorer_definitions	2200_18771_2_not_null	CHECK	NO	NO
+mastra_scorer_definitions	2200_18771_6_not_null	CHECK	NO	NO
+mastra_scorer_definitions	2200_18771_7_not_null	CHECK	NO	NO
+mastra_scorer_definitions	mastra_scorer_definitions_pkey	PRIMARY KEY	NO	NO
+mastra_scorers	2200_18485_18_not_null	CHECK	NO	NO
+mastra_scorers	2200_18485_19_not_null	CHECK	NO	NO
+mastra_scorers	2200_18485_1_not_null	CHECK	NO	NO
+mastra_scorers	2200_18485_25_not_null	CHECK	NO	NO
+mastra_scorers	2200_18485_28_not_null	CHECK	NO	NO
+mastra_scorers	2200_18485_29_not_null	CHECK	NO	NO
+mastra_scorers	2200_18485_2_not_null	CHECK	NO	NO
+mastra_scorers	2200_18485_4_not_null	CHECK	NO	NO
+mastra_scorers	2200_18485_5_not_null	CHECK	NO	NO
+mastra_scorers	2200_18485_9_not_null	CHECK	NO	NO
+mastra_scorers	mastra_scorers_pkey	PRIMARY KEY	NO	NO
+mastra_skill_blobs	2200_18780_1_not_null	CHECK	NO	NO
+mastra_skill_blobs	2200_18780_2_not_null	CHECK	NO	NO
+mastra_skill_blobs	2200_18780_3_not_null	CHECK	NO	NO
+mastra_skill_blobs	2200_18780_5_not_null	CHECK	NO	NO
+mastra_skill_blobs	mastra_skill_blobs_pkey	PRIMARY KEY	NO	NO
+mastra_skill_versions	2200_18788_17_not_null	CHECK	NO	NO
+mastra_skill_versions	2200_18788_1_not_null	CHECK	NO	NO
+mastra_skill_versions	2200_18788_2_not_null	CHECK	NO	NO
+mastra_skill_versions	2200_18788_3_not_null	CHECK	NO	NO
+mastra_skill_versions	2200_18788_4_not_null	CHECK	NO	NO
+mastra_skill_versions	2200_18788_5_not_null	CHECK	NO	NO
+mastra_skill_versions	2200_18788_6_not_null	CHECK	NO	NO
+mastra_skill_versions	mastra_skill_versions_pkey	PRIMARY KEY	NO	NO
+mastra_skills	2200_18796_1_not_null	CHECK	NO	NO
+mastra_skills	2200_18796_2_not_null	CHECK	NO	NO
+mastra_skills	2200_18796_5_not_null	CHECK	NO	NO
+mastra_skills	2200_18796_6_not_null	CHECK	NO	NO
+mastra_skills	mastra_skills_pkey	PRIMARY KEY	NO	NO
+mastra_thread_state	2200_18805_1_not_null	CHECK	NO	NO
+mastra_thread_state	2200_18805_2_not_null	CHECK	NO	NO
+mastra_thread_state	2200_18805_3_not_null	CHECK	NO	NO
+mastra_thread_state	2200_18805_4_not_null	CHECK	NO	NO
+mastra_thread_state	2200_18805_5_not_null	CHECK	NO	NO
+mastra_thread_state	mastra_thread_state_pkey	PRIMARY KEY	NO	NO
+mastra_threads	2200_18494_1_not_null	CHECK	NO	NO
+mastra_threads	2200_18494_2_not_null	CHECK	NO	NO
+mastra_threads	2200_18494_3_not_null	CHECK	NO	NO
+mastra_threads	2200_18494_5_not_null	CHECK	NO	NO
+mastra_threads	2200_18494_6_not_null	CHECK	NO	NO
+mastra_threads	mastra_threads_pkey	PRIMARY KEY	NO	NO
+mastra_tool_provider_connections	2200_18814_1_not_null	CHECK	NO	NO
+mastra_tool_provider_connections	2200_18814_2_not_null	CHECK	NO	NO
+mastra_tool_provider_connections	2200_18814_3_not_null	CHECK	NO	NO
+mastra_tool_provider_connections	2200_18814_4_not_null	CHECK	NO	NO
+mastra_tool_provider_connections	2200_18814_6_not_null	CHECK	NO	NO
+mastra_tool_provider_connections	2200_18814_7_not_null	CHECK	NO	NO
+mastra_tool_provider_connections	2200_18814_8_not_null	CHECK	NO	NO
+mastra_tool_provider_connections	mastra_tool_provider_connections_pkey	PRIMARY KEY	NO	NO
+mastra_traces	2200_18503_12_not_null	CHECK	NO	NO
+mastra_traces	2200_18503_13_not_null	CHECK	NO	NO
+mastra_traces	2200_18503_14_not_null	CHECK	NO	NO
+mastra_traces	2200_18503_1_not_null	CHECK	NO	NO
+mastra_traces	2200_18503_3_not_null	CHECK	NO	NO
+mastra_traces	2200_18503_4_not_null	CHECK	NO	NO
+mastra_traces	2200_18503_5_not_null	CHECK	NO	NO
+mastra_traces	2200_18503_6_not_null	CHECK	NO	NO
+mastra_traces	mastra_traces_pkey	PRIMARY KEY	NO	NO
+mastra_workflow_definitions	2200_18823_10_not_null	CHECK	NO	NO
+mastra_workflow_definitions	2200_18823_11_not_null	CHECK	NO	NO
+mastra_workflow_definitions	2200_18823_13_not_null	CHECK	NO	NO
+mastra_workflow_definitions	2200_18823_14_not_null	CHECK	NO	NO
+mastra_workflow_definitions	2200_18823_1_not_null	CHECK	NO	NO
+mastra_workflow_definitions	2200_18823_4_not_null	CHECK	NO	NO
+mastra_workflow_definitions	2200_18823_5_not_null	CHECK	NO	NO
+mastra_workflow_definitions	2200_18823_8_not_null	CHECK	NO	NO
+mastra_workflow_definitions	mastra_workflow_definitions_pkey	PRIMARY KEY	NO	NO
+mastra_workflow_snapshot	2200_18511_1_not_null	CHECK	NO	NO
+mastra_workflow_snapshot	2200_18511_2_not_null	CHECK	NO	NO
+mastra_workflow_snapshot	2200_18511_4_not_null	CHECK	NO	NO
+mastra_workflow_snapshot	2200_18511_5_not_null	CHECK	NO	NO
+mastra_workflow_snapshot	2200_18511_6_not_null	CHECK	NO	NO
+mastra_workspace_versions	2200_18832_16_not_null	CHECK	NO	NO
+mastra_workspace_versions	2200_18832_1_not_null	CHECK	NO	NO
+mastra_workspace_versions	2200_18832_2_not_null	CHECK	NO	NO
+mastra_workspace_versions	2200_18832_3_not_null	CHECK	NO	NO
+mastra_workspace_versions	2200_18832_4_not_null	CHECK	NO	NO
+mastra_workspace_versions	mastra_workspace_versions_pkey	PRIMARY KEY	NO	NO
+mastra_workspaces	2200_18840_1_not_null	CHECK	NO	NO
+mastra_workspaces	2200_18840_2_not_null	CHECK	NO	NO
+mastra_workspaces	2200_18840_6_not_null	CHECK	NO	NO
+mastra_workspaces	2200_18840_7_not_null	CHECK	NO	NO
+mastra_workspaces	mastra_workspaces_pkey	PRIMARY KEY	NO	NO

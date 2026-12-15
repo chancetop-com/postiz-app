@@ -1,0 +1,28 @@
+
+ RUN  v4.1.12 /private/tmp/postiz-v2264-wt/10-composer-calendar-chat
+
+stdout | tests/selected-channel-posts.test.ts > selected-channel posts
+Encryption provider: no provider
+
+ ✓ tests/selected-channel-posts.test.ts > selected-channel posts > save as draft sends only checked editor values and leaves sibling schedules running 42ms
+ ✓ tests/selected-channel-posts.test.ts > selected-channel posts > post now publishes the ticked channel only 35ms
+ ✓ tests/selected-channel-posts.test.ts > selected-channel posts > reschedules only the ticked channel and refuses another organization 56ms
+ ✓ tests/selected-channel-posts.test.ts > selected-channel posts > opens only same-organization siblings for the editor selection 7ms
+ ✓ tests/selected-channel-posts.test.ts > selected-channel posts > deletes only the ticked channel group, also when another organization reuses the group id 13ms
+ ✓ tests/selected-channel-posts.test.ts > selected-channel posts > refuses an integration from another organization before it resolves a post 3ms
+ ✓ tests/selected-channel-posts.test.ts > selected-channel posts > refuses a post id from another organization instead of writing it 4ms
+stdout | tests/calendar-thread-search.test.ts > Calendar thread search
+Encryption provider: no provider
+
+ ✓ tests/calendar-thread-search.test.ts > Calendar thread search > returns the current organization’s thread root when only a reply matches and opens the full thread 42ms
+ ✓ tests/calendar-thread-search.test.ts > Calendar thread search > filters a matching reply by its rescheduled root date and returns that root once 25ms
+ ✓ tests/calendar-thread-search.test.ts > Calendar thread search > matches a phrase and a word across inline formatting in a reply 7ms
+ ✓ tests/calendar-thread-search.test.ts > Calendar thread search > continues after an entire matching thread when the scan limit falls between replies 147ms
+ ✓ tests/calendar-thread-search.test.ts > Calendar thread search > returns the active publishing, review and prepared badges shown in the calendar 12ms
+ ✓ tests/calendar-thread-search.test.ts > Calendar thread search > searches in two tabs, saves the thread and continues an empty page in Chinese 19947ms
+
+ Test Files  2 passed (2)
+      Tests  13 passed (13)
+   Start at  00:14:15
+   Duration  25.25s (transform 844ms, setup 0ms, import 8.13s, tests 21.31s, environment 0ms)
+

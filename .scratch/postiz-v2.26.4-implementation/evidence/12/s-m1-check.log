@@ -1,0 +1,29 @@
+=== S-M1 non-applicability check ===
+grep EXTENSION_ID:
+apps/frontend/src/app/(app)/layout.tsx:95:          extensionId={process.env.EXTENSION_ID || ''}
+apps/frontend/src/app/(provider)/layout.tsx:63:          extensionId={process.env.EXTENSION_ID || ''}
+apps/frontend/src/app/(extension)/layout.tsx:61:          extensionId={process.env.EXTENSION_ID || ''}
+
+apps/extension build filter in package.json and k8s/Dockerfile:
+package.json:14:    "dev": "pnpm run --filter ./apps/extension --filter ./apps/orchestrator --filter ./apps/backend --filter ./apps/frontend --parallel dev",
+package.json:24:    "build:extension": "rm -rf apps/extension/dist && pnpm --filter ./apps/extension run build",
+package.json:108:    "@tiptap/extension-bold": "^3.32.0",
+package.json:109:    "@tiptap/extension-document": "^3.32.0",
+package.json:110:    "@tiptap/extension-hard-break": "3.32.0",
+package.json:111:    "@tiptap/extension-heading": "^3.32.0",
+package.json:112:    "@tiptap/extension-history": "^3.32.0",
+package.json:113:    "@tiptap/extension-link": "^3.32.0",
+package.json:114:    "@tiptap/extension-list": "^3.32.0",
+package.json:115:    "@tiptap/extension-mention": "^3.32.0",
+package.json:116:    "@tiptap/extension-paragraph": "^3.32.0",
+package.json:117:    "@tiptap/extension-text": "^3.32.0",
+package.json:118:    "@tiptap/extension-underline": "^3.32.0",
+package.json:168:    "hot-reload-extension-vite": "^1.0.13",
+k8s/Dockerfile:44:COPY apps/extension/package.json ./apps/extension/package.json
+
+git diff f937f05e7..7d6b6f94a48 -- apps/extension/:
+ apps/extension/manifest.dev.json |  4 ++--
+ apps/extension/manifest.json     |  4 ++--
+ apps/extension/package.json      |  2 +-
+ apps/extension/src/background.ts | 51 +++++++++++++++++++++++++++++++++-------
+ 4 files changed, 47 insertions(+), 14 deletions(-)

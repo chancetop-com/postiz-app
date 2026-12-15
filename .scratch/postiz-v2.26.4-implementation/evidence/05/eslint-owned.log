@@ -1,0 +1,10 @@
+
+/private/tmp/postiz-v2264-wt/05-session-revocation-reset/apps/backend/src/services/auth/auth.middleware.ts
+  159:11  warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/ban-ts-comment')
+  168:11  warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/ban-ts-comment')
+  213:7   warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/ban-ts-comment')
+  217:7   warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/ban-ts-comment')
+
+✖ 4 problems (0 errors, 4 warnings)
+  0 errors and 4 warnings potentially fixable with the `--fix` option.
+

@@ -1,0 +1,123 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2264-wt/06-oauth-org-permissions
+
+stdout | tests/public-preview-route.test.tsx > public preview route > renders the posts returned for the requested preview in order
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | tests/public-preview-route.test.tsx > public preview route > renders the media of a valid preview
+2026-11-01T10:00:00.000Z
+
+stdout | tests/public-preview-route.test.tsx > public preview route > sanitises the post content the backend returned
+2026-11-01T10:00:00.000Z
+
+ ✓ tests/public-preview-route.test.tsx > public preview route > renders the posts returned for the requested preview in order 855ms
+ ✓ tests/public-preview-route.test.tsx > public preview route > renders the inline comment panel of a valid preview 9ms
+ ✓ tests/public-preview-route.test.tsx > public preview route > renders the media of a valid preview 8ms
+ ✓ tests/public-preview-route.test.tsx > public preview route > sanitises the post content the backend returned 10ms
+ ✓ tests/public-preview-route.test.tsx > public preview route > shows the Post not found fallback for a rejected request with a valid-looking post 2ms
+ ✓ tests/public-preview-route.test.tsx > public preview route > shows the Post not found fallback for a network failure 2ms
+ ✓ tests/public-preview-route.test.tsx > public preview route > shows the Post not found fallback for an invalid JSON body 2ms
+ ✓ tests/public-preview-route.test.tsx > public preview route > shows the Post not found fallback for a non-array body 2ms
+ ✓ tests/public-preview-route.test.tsx > public preview route > shows the Post not found fallback for an empty array 2ms
+stdout | tests/security/policies.test.ts > 07 privileged organization API > checks membership role USER for the public user directory
+User directory USER 403
+
+stdout | tests/security/policies.test.ts > 07 privileged organization API > checks membership role ADMIN for the public user directory
+User directory ADMIN 403
+
+stdout | tests/security/policies.test.ts > 07 privileged organization API > checks membership role SUPERADMIN for the public user directory
+User directory SUPERADMIN 200
+
+stdout | tests/security/policies.test.ts > 09 resolves the fixed ws from the root and each overridden consumer
+Installed ws engine.io-client 8.23.2
+Installed ws viem 8.23.2
+Installed ws @copilotkit/runtime 8.23.2
+
+ ✓ tests/security/policies.test.ts > 06 OAuth redirect policy > checks create, update and an existing static app with https://client.example.test/return 3ms
+ ✓ tests/security/policies.test.ts > 06 OAuth redirect policy > checks create, update and an existing static app with http://localhost/return 0ms
+ ✓ tests/security/policies.test.ts > 06 OAuth redirect policy > checks create, update and an existing static app with ftp://client.example.test/return 1ms
+ ✓ tests/security/policies.test.ts > 07 privileged organization API > checks membership role USER for the public user directory 10ms
+ ✓ tests/security/policies.test.ts > 07 privileged organization API > checks membership role ADMIN for the public user directory 2ms
+ ✓ tests/security/policies.test.ts > 07 privileged organization API > checks membership role SUPERADMIN for the public user directory 3ms
+ ✓ tests/security/policies.test.ts > 09 resolves the fixed ws from the root and each overridden consumer 414ms
+ ✓ tests/security/policies.test.ts > 10 keeps angle brackets in a post attribute encoded and preserves the formatted body and mention 3ms
+ ✓ tests/security/policies.test.ts > 10 preserves the HTML reader’s link title, query and visible comparison text 28ms
+ ✓ tests/autopost-preview-comments-ui.test.tsx > S-V6 UI: AddOrEditWebhook keeps form open and skips success toast on HTTP error > keeps form inputs intact and does not close modal or show success toast on HTTP 402/500 60ms
+ ✓ tests/autopost-preview-comments-ui.test.tsx > S-V6 UI: AddOrEditWebhook keeps form open and skips success toast on HTTP error > closes modal, reloads list, and shows success toast when HTTP 2xx succeeds 13ms
+ ✓ tests/autopost-preview-comments-ui.test.tsx > S-V7 UI: CommentsComponents checks user.orgId === organizationId before choosing member vs public comment route > posts to member route and shows Resolve for same-organization member 67ms
+ ✓ tests/autopost-preview-comments-ui.test.tsx > S-V7 UI: CommentsComponents checks user.orgId === organizationId before choosing member vs public comment route > routes cross-organization logged-in user to /public/posts/:id/comments and hides Resolve 17ms
+stdout | tests/team-settings.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/team-settings.test.tsx > keeps the invitation URL available to share after email failure even with clipboard access denied 65ms
+ ✓ tests/agents-dev-settings.test.tsx > hides the Agents / Dev tab and its directly requested content for USER with public_api=true 25ms
+ ✓ tests/agents-dev-settings.test.tsx > hides the Agents / Dev tab and its directly requested content for ADMIN with public_api=false 3ms
+ ✓ tests/agents-dev-settings.test.tsx > shows the tab and API settings to an entitled admin and hides both after a role change 24ms
+stdout | tests/security/channel-authorization.test.ts > 01 accepts the selected provider and rejects a mismatched callback before the provider is contacted
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 01 accepts the selected provider and rejects a mismatched callback before the provider is contacted
+Connect link expired or already used for mastodon in organization org-a
+
+stdout | tests/security/channel-authorization.test.ts > 02 retains a custom-fields state after a storage failure and consumes it after a successful retry
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 02 retains a custom-fields state after a storage failure and consumes it after a successful retry
+Connect link expired or already used for wordpress in organization org-a
+
+stdout | tests/security/channel-authorization.test.ts > 03 allows a same-provider reconnect and rejects a conflicting provider before a credential write
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when dashboard issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when public API issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when enterprise issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when Connect Link issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+ ✓ tests/security/channel-authorization.test.ts > 01 accepts the selected provider and rejects a mismatched callback before the provider is contacted 6ms
+ ✓ tests/security/channel-authorization.test.ts > 02 retains a custom-fields state after a storage failure and consumes it after a successful retry 2ms
+ ✓ tests/security/channel-authorization.test.ts > 03 allows a same-provider reconnect and rejects a conflicting provider before a credential write 2ms
+ ✓ tests/security/channel-authorization.test.ts > 08 binds the provider when dashboard issues a normal authorization 1ms
+ ✓ tests/security/channel-authorization.test.ts > 08 binds the provider when public API issues a normal authorization 1ms
+ ✓ tests/security/channel-authorization.test.ts > 08 binds the provider when enterprise issues a normal authorization 2ms
+ ✓ tests/security/channel-authorization.test.ts > 08 binds the provider when Connect Link issues a normal authorization 0ms
+stdout | tests/billing-theme.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/billing-theme.test.tsx > uses the Stripe checkout appearance for the "" theme 11ms
+ ✓ tests/billing-theme.test.tsx > uses the Stripe checkout appearance for the "dark" theme 2ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-C4: PoliciesGuard skips only /auth/ prefix routes > does NOT skip policy enforcement when non-/auth/ path contains auth (/posts/auth-x/comments) 2ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-C4: PoliciesGuard skips only /auth/ prefix routes > does NOT skip policy enforcement when non-/auth/ path contains auth (/threads/auth/messages) 0ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-C4: PoliciesGuard skips only /auth/ prefix routes > does NOT skip policy enforcement when non-/auth/ path contains auth (/auth-bypass/admin) 0ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-C4: PoliciesGuard skips only /auth/ prefix routes > skips policy check for /auth/login 1ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-C4: PoliciesGuard skips only /auth/ prefix routes > skips policy check for /auth/sso 0ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-C4: PoliciesGuard skips only /auth/ prefix routes > skips policy check for /integrations/social-connect/x 0ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-C4: PoliciesGuard skips only /auth/ prefix routes > skips policy check for /integrations/provider/x 0ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-L6: CreateOrgUserDto validates LOCAL email/password regardless of providerToken while public registration stays closed > rejects LOCAL payload with 400 when 'missing email with providerToken plac…' 2ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-L6: CreateOrgUserDto validates LOCAL email/password regardless of providerToken while public registration stays closed > rejects LOCAL payload with 400 when 'invalid email with providerToken plac…' 1ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-L6: CreateOrgUserDto validates LOCAL email/password regardless of providerToken while public registration stays closed > rejects LOCAL payload with 400 when 'empty password with providerToken pla…' 1ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-L6: CreateOrgUserDto validates LOCAL email/password regardless of providerToken while public registration stays closed > rejects LOCAL payload with 400 when 'missing password with providerToken p…' 0ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-L6: CreateOrgUserDto validates LOCAL email/password regardless of providerToken while public registration stays closed > accepts valid LOCAL DTO payload and OAuth providerToken payload, while AuthController keeps public registration closed (403) 1ms
+ ✓ tests/merchant-account-org.test.ts > first-time merchant provisioning > creates exactly one organisation with one SUPERADMIN membership 3ms
+ ✓ tests/merchant-account-org.test.ts > merchant organisation selection > does not replace an existing merchant selection when the first membership is disabled 0ms
+ ✓ tests/merchant-account-org.test.ts > request-time organisation resolution > refuses a disabled membership with 403 and reload header instead of falling back 3ms
+
+ Test Files  9 passed (9)
+      Tests  50 passed (50)
+   Start at  00:02:14
+   Duration  13.67s (transform 1.23s, setup 0ms, import 9.85s, tests 1.70s, environment 1.11s)
+

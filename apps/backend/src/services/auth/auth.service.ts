@@ -381,7 +381,10 @@ export class AuthService {
       return false;
     }
 
-    const resetValues = AuthChecker.signPasswordResetToken(user.id);
+    const resetValues = AuthChecker.signPasswordResetToken(
+      user.id,
+      user.sessionsValidAfter
+    );
 
     await this._emailService.sendEmailSync(
       user.email,
@@ -390,15 +393,33 @@ export class AuthService {
     );
   }
 
-  forgotReturn(body: ForgotReturnPasswordDto) {
-    let user: { id: string };
+  async forgotReturn(body: ForgotReturnPasswordDto) {
+    let resetPayload: ReturnType<typeof AuthChecker.verifyPasswordResetToken>;
     try {
-      user = AuthChecker.verifyPasswordResetToken(body.token);
+      resetPayload = AuthChecker.verifyPasswordResetToken(body.token);
     } catch {
       return false;
     }
 
-    return this._userService.updatePassword(user.id, body.password);
+    const user = await this._userService.getUserById(resetPayload.id);
+    if (!user || user.providerName !== Provider.LOCAL) {
+      return false;
+    }
+
+    // Older domain-separated links have only second precision. For those,
+    // reject ambiguous same-second resets but keep valid in-flight links.
+    const version = user.sessionsValidAfter?.getTime() ?? null;
+    if (resetPayload.resetVersion === undefined) {
+      if (version !== null && resetPayload.iat * 1000 <= version) return false;
+    } else if (resetPayload.resetVersion !== version) {
+      return false;
+    }
+
+    return this._userService.updatePassword(
+      user.id,
+      body.password,
+      user.sessionsValidAfter
+    );
   }
 
   async activate(
@@ -413,7 +434,7 @@ export class AuthService {
     };
     if (user.id && !user.activated) {
       const getUserAgain = await this._userService.getUserByEmail(user.email);
-      if (getUserAgain.activated) {
+      if (!getUserAgain || getUserAgain.activated) {
         return false;
       }
 
@@ -542,7 +563,16 @@ export class AuthService {
     if (user.password) {
       delete user.password;
     }
-    return AuthChecker.signJWT(user);
+
+    // A user read back from a token (activation) still has its times; the
+    // new token gets its own fresh iat and 365d expiry.
+    const { iat: _iat, exp: _exp, ...payload } = user as User & {
+      iat?: number;
+      exp?: number;
+    };
+
+    // As long as the auth cookie lives
+    return AuthChecker.signJWT(payload, { expiresIn: '365d' });
   }
 
   async ssoLogin(ssoToken: string) {

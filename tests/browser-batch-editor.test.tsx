@@ -532,6 +532,61 @@ it('reopens two named TikTok accounts and lets the author change their shared co
   );
 });
 
+it.each([true, false])(
+  'keeps both copies when reopening a mixed Set after reconnect (hidden first=%s)',
+  async (hiddenFirst) => {
+    const instagram = editorChannel('ig', 'instagram', 'Instagram', false);
+    const channels = [instagram, webChannel];
+    const submissions = mockEditorApi(channels);
+    const original = [{
+      content: '<p>Original text</p>',
+      image: [{ id: 'photo', path: '/photo.jpg' }],
+      delay: 0,
+    }];
+    const ordered = hiddenFirst ? channels : [webChannel, instagram];
+    const posts = ordered.map(({ id }) => ({
+      integration: { id },
+      value: original,
+      settings: {},
+      draftEditor: { shared: original, overridesShared: false },
+    }));
+    const save = vi.fn();
+    const open = (rows: typeof posts, editing: boolean) => {
+      const available = [{ ...instagram, refreshNeeded: editing }, webChannel];
+      return render(
+        <AddEditModal
+          allIntegrations={available}
+          integrations={available}
+          date={dayjs().add(1, 'day')}
+          set={{ posts: rows }}
+          addEditSets={editing ? save : undefined}
+          mutate={() => {}}
+          reopenModal={() => {}}
+        />
+      );
+    };
+
+    const editor = open(posts, true);
+    const saveButtons = await screen.findAllByRole('button', { name: /save set/i });
+    act(() => useLaunchStore.getState().setGlobalValueText(0, '<p>New text</p>'));
+    fireEvent.click(saveButtons.at(-1)!);
+    await waitFor(() => expect(save).toHaveBeenCalledOnce());
+    const saved = save.mock.calls[0][0].posts;
+    const copy = (rows: any[], id: string) =>
+      rows.find((row) => row.integration.id === id).value[0].content;
+    expect(copy(saved, 'ig')).toContain('Original text');
+    expect(copy(saved, 'web')).toContain('New text');
+    editor.unmount();
+
+    open(saved, false);
+    const submit = await screen.findAllByRole('button', { name: /add to calendar/i });
+    fireEvent.click(submit.at(-1)!);
+    await waitFor(() => expect(submissions).toHaveLength(1));
+    expect(copy(submissions[0].posts, 'ig')).toContain('Original text');
+    expect(copy(submissions[0].posts, 'web')).toContain('New text');
+  }
+);
+
 it.each(['draft', 'set'])(
   'restores Instagram Alt from a %s while continuing to inherit shared text',
   async (source) => {

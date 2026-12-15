@@ -1,0 +1,164 @@
+"AcceptedOrganizationInvite"	AcceptedOrganizationInvite_pkey	p	t	PRIMARY KEY ("userId", "inviteId")
+"AcceptedOrganizationInvite"	AcceptedOrganizationInvite_userId_fkey	f	t	FOREIGN KEY ("userId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE CASCADE
+"Announcement"	Announcement_pkey	p	t	PRIMARY KEY (id)
+"AutoPost"	AutoPost_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"AutoPost"	AutoPost_pkey	p	t	PRIMARY KEY (id)
+"Automation"	Automation_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Automation"	Automation_pkey	p	t	PRIMARY KEY (id)
+"AutomationOptOut"	AutomationOptOut_pkey	p	t	PRIMARY KEY (id)
+"AutomationRun"	AutomationRun_automationId_fkey	f	t	FOREIGN KEY ("automationId") REFERENCES "Automation"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"AutomationRun"	AutomationRun_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"AutomationRun"	AutomationRun_pkey	p	t	PRIMARY KEY (id)
+"BrowserPostOccurrence"	BrowserPostOccurrence_pkey	p	t	PRIMARY KEY ("workflowId")
+"BrowserPostOccurrence"	BrowserPostOccurrence_postId_fkey	f	t	FOREIGN KEY ("postId") REFERENCES "Post"(id) ON UPDATE CASCADE ON DELETE CASCADE
+"BrowserProfileBinding"	BrowserProfileBinding_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "BrowserPublishingMerchant"("organizationId") ON UPDATE CASCADE ON DELETE CASCADE
+"BrowserProfileBinding"	BrowserProfileBinding_pkey	p	t	PRIMARY KEY (id)
+"BrowserPublicationDelivery"	BrowserPublicationDelivery_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE CASCADE
+"BrowserPublicationDelivery"	BrowserPublicationDelivery_pkey	p	t	PRIMARY KEY ("workflowId")
+"BrowserPublishingMerchant"	BrowserPublishingMerchant_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE CASCADE
+"BrowserPublishingMerchant"	BrowserPublishingMerchant_pkey	p	t	PRIMARY KEY ("organizationId")
+"Clipping"	Clipping_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Clipping"	Clipping_pkey	p	t	PRIMARY KEY (id)
+"ClippingClip"	ClippingClip_clippingId_fkey	f	t	FOREIGN KEY ("clippingId") REFERENCES "Clipping"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"ClippingClip"	ClippingClip_pkey	p	t	PRIMARY KEY (id)
+"Comments"	Comments_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Comments"	Comments_parentId_fkey	f	t	FOREIGN KEY ("parentId") REFERENCES "Comments"(id) ON UPDATE CASCADE ON DELETE SET NULL
+"Comments"	Comments_pkey	p	t	PRIMARY KEY (id)
+"Comments"	Comments_postId_fkey	f	t	FOREIGN KEY ("postId") REFERENCES "Post"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Comments"	Comments_userId_fkey	f	t	FOREIGN KEY ("userId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE SET NULL
+"Credits"	Credits_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Credits"	Credits_pkey	p	t	PRIMARY KEY (id)
+"Customer"	Customer_orgId_fkey	f	t	FOREIGN KEY ("orgId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Customer"	Customer_pkey	p	t	PRIMARY KEY (id)
+"Errors"	Errors_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Errors"	Errors_pkey	p	t	PRIMARY KEY (id)
+"Errors"	Errors_postId_fkey	f	t	FOREIGN KEY ("postId") REFERENCES "Post"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"ExisingPlugData"	ExisingPlugData_integrationId_fkey	f	t	FOREIGN KEY ("integrationId") REFERENCES "Integration"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"ExisingPlugData"	ExisingPlugData_pkey	p	t	PRIMARY KEY (id)
+"FirstPaymentConversion"	FirstPaymentConversion_pkey	p	t	PRIMARY KEY ("subscriptionId", destination)
+"GitHub"	GitHub_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"GitHub"	GitHub_pkey	p	t	PRIMARY KEY (id)
+"Integration"	Integration_browserBindingId_organizationId_fkey	f	t	FOREIGN KEY ("browserBindingId", "organizationId") REFERENCES "BrowserProfileBinding"(id, "organizationId") ON UPDATE CASCADE ON DELETE RESTRICT
+"Integration"	Integration_customerId_fkey	f	t	FOREIGN KEY ("customerId") REFERENCES "Customer"(id) ON UPDATE CASCADE ON DELETE SET NULL
+"Integration"	Integration_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Integration"	Integration_pkey	p	t	PRIMARY KEY (id)
+"IntegrationsWebhooks"	IntegrationsWebhooks_integrationId_fkey	f	t	FOREIGN KEY ("integrationId") REFERENCES "Integration"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"IntegrationsWebhooks"	IntegrationsWebhooks_pkey	p	t	PRIMARY KEY ("integrationId", "webhookId")
+"IntegrationsWebhooks"	IntegrationsWebhooks_webhookId_fkey	f	t	FOREIGN KEY ("webhookId") REFERENCES "Webhooks"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"ItemUser"	ItemUser_pkey	p	t	PRIMARY KEY (id)
+"ItemUser"	ItemUser_userId_fkey	f	t	FOREIGN KEY ("userId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Media"	Media_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Media"	Media_pkey	p	t	PRIMARY KEY (id)
+"Mentions"	Mentions_pkey	p	t	PRIMARY KEY (name, username, platform, image)
+"Messages"	Messages_groupId_fkey	f	t	FOREIGN KEY ("groupId") REFERENCES "MessagesGroup"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Messages"	Messages_pkey	p	t	PRIMARY KEY (id)
+"MessagesGroup"	MessagesGroup_buyerId_fkey	f	t	FOREIGN KEY ("buyerId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"MessagesGroup"	MessagesGroup_buyerOrganizationId_fkey	f	t	FOREIGN KEY ("buyerOrganizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"MessagesGroup"	MessagesGroup_pkey	p	t	PRIMARY KEY (id)
+"MessagesGroup"	MessagesGroup_sellerId_fkey	f	t	FOREIGN KEY ("sellerId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Notifications"	Notifications_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Notifications"	Notifications_pkey	p	t	PRIMARY KEY (id)
+"OAuthApp"	OAuthApp_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE SET NULL
+"OAuthApp"	OAuthApp_pictureId_fkey	f	t	FOREIGN KEY ("pictureId") REFERENCES "Media"(id) ON UPDATE CASCADE ON DELETE SET NULL
+"OAuthApp"	OAuthApp_pkey	p	t	PRIMARY KEY (id)
+"OAuthAuthorization"	OAuthAuthorization_oauthAppId_fkey	f	t	FOREIGN KEY ("oauthAppId") REFERENCES "OAuthApp"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"OAuthAuthorization"	OAuthAuthorization_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"OAuthAuthorization"	OAuthAuthorization_pkey	p	t	PRIMARY KEY (id)
+"OAuthAuthorization"	OAuthAuthorization_userId_fkey	f	t	FOREIGN KEY ("userId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"OAuthSelfHostedAuthorization"	OAuthSelfHostedAuthorization_oauthAppId_fkey	f	t	FOREIGN KEY ("oauthAppId") REFERENCES "OAuthApp"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"OAuthSelfHostedAuthorization"	OAuthSelfHostedAuthorization_pkey	p	t	PRIMARY KEY (id)
+"OrderItems"	OrderItems_integrationId_fkey	f	t	FOREIGN KEY ("integrationId") REFERENCES "Integration"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"OrderItems"	OrderItems_orderId_fkey	f	t	FOREIGN KEY ("orderId") REFERENCES "Orders"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"OrderItems"	OrderItems_pkey	p	t	PRIMARY KEY (id)
+"Orders"	Orders_buyerId_fkey	f	t	FOREIGN KEY ("buyerId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Orders"	Orders_messageGroupId_fkey	f	t	FOREIGN KEY ("messageGroupId") REFERENCES "MessagesGroup"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Orders"	Orders_pkey	p	t	PRIMARY KEY (id)
+"Orders"	Orders_sellerId_fkey	f	t	FOREIGN KEY ("sellerId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Organization"	Organization_pkey	p	t	PRIMARY KEY (id)
+"PayoutProblems"	PayoutProblems_orderId_fkey	f	t	FOREIGN KEY ("orderId") REFERENCES "Orders"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"PayoutProblems"	PayoutProblems_pkey	p	t	PRIMARY KEY (id)
+"PayoutProblems"	PayoutProblems_postId_fkey	f	t	FOREIGN KEY ("postId") REFERENCES "Post"(id) ON UPDATE CASCADE ON DELETE SET NULL
+"PayoutProblems"	PayoutProblems_userId_fkey	f	t	FOREIGN KEY ("userId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Plugs"	Plugs_integrationId_fkey	f	t	FOREIGN KEY ("integrationId") REFERENCES "Integration"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Plugs"	Plugs_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Plugs"	Plugs_pkey	p	t	PRIMARY KEY (id)
+"PopularPosts"	PopularPosts_pkey	p	t	PRIMARY KEY (id)
+"Post"	Post_integrationId_fkey	f	t	FOREIGN KEY ("integrationId") REFERENCES "Integration"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Post"	Post_lastMessageId_fkey	f	t	FOREIGN KEY ("lastMessageId") REFERENCES "Messages"(id) ON UPDATE CASCADE ON DELETE SET NULL
+"Post"	Post_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Post"	Post_parentPostId_fkey	f	t	FOREIGN KEY ("parentPostId") REFERENCES "Post"(id) ON UPDATE CASCADE ON DELETE SET NULL
+"Post"	Post_pkey	p	t	PRIMARY KEY (id)
+"Post"	Post_submittedForOrderId_fkey	f	t	FOREIGN KEY ("submittedForOrderId") REFERENCES "Orders"(id) ON UPDATE CASCADE ON DELETE SET NULL
+"Post"	Post_submittedForOrganizationId_fkey	f	t	FOREIGN KEY ("submittedForOrganizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE SET NULL
+"Sets"	Sets_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Sets"	Sets_pkey	p	t	PRIMARY KEY (id)
+"Signatures"	Signatures_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Signatures"	Signatures_pkey	p	t	PRIMARY KEY (id)
+"SocialMediaAgency"	SocialMediaAgency_logoId_fkey	f	t	FOREIGN KEY ("logoId") REFERENCES "Media"(id) ON UPDATE CASCADE ON DELETE SET NULL
+"SocialMediaAgency"	SocialMediaAgency_pkey	p	t	PRIMARY KEY (id)
+"SocialMediaAgency"	SocialMediaAgency_userId_fkey	f	t	FOREIGN KEY ("userId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"SocialMediaAgencyNiche"	SocialMediaAgencyNiche_agencyId_fkey	f	t	FOREIGN KEY ("agencyId") REFERENCES "SocialMediaAgency"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"SocialMediaAgencyNiche"	SocialMediaAgencyNiche_pkey	p	t	PRIMARY KEY ("agencyId", niche)
+"Star"	Star_pkey	p	t	PRIMARY KEY (id)
+"Subscription"	Subscription_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Subscription"	Subscription_pkey	p	t	PRIMARY KEY (id)
+"Tags"	Tags_orgId_fkey	f	t	FOREIGN KEY ("orgId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Tags"	Tags_pkey	p	t	PRIMARY KEY (id)
+"TagsPosts"	TagsPosts_pkey	p	t	PRIMARY KEY ("postId", "tagId")
+"TagsPosts"	TagsPosts_postId_fkey	f	t	FOREIGN KEY ("postId") REFERENCES "Post"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"TagsPosts"	TagsPosts_tagId_fkey	f	t	FOREIGN KEY ("tagId") REFERENCES "Tags"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"ThirdParty"	ThirdParty_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"ThirdParty"	ThirdParty_pkey	p	t	PRIMARY KEY (id)
+"Trending"	Trending_pkey	p	t	PRIMARY KEY (id)
+"TrendingLog"	TrendingLog_pkey	p	t	PRIMARY KEY (id)
+"UsedCodes"	UsedCodes_orgId_fkey	f	t	FOREIGN KEY ("orgId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"UsedCodes"	UsedCodes_pkey	p	t	PRIMARY KEY (id)
+"User"	User_pictureId_fkey	f	t	FOREIGN KEY ("pictureId") REFERENCES "Media"(id) ON UPDATE CASCADE ON DELETE SET NULL
+"User"	User_pkey	p	t	PRIMARY KEY (id)
+"UserOrganization"	UserOrganization_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"UserOrganization"	UserOrganization_pkey	p	t	PRIMARY KEY (id)
+"UserOrganization"	UserOrganization_userId_fkey	f	t	FOREIGN KEY ("userId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Webhooks"	Webhooks_organizationId_fkey	f	t	FOREIGN KEY ("organizationId") REFERENCES "Organization"(id) ON UPDATE CASCADE ON DELETE RESTRICT
+"Webhooks"	Webhooks_pkey	p	t	PRIMARY KEY (id)
+mastra_agent_versions	mastra_agent_versions_pkey	p	t	PRIMARY KEY (id)
+mastra_agents	mastra_agents_pkey	p	t	PRIMARY KEY (id)
+mastra_ai_spans	public_mastra_ai_spans_traceid_spanid_pk	p	t	PRIMARY KEY ("traceId", "spanId")
+mastra_background_tasks	mastra_background_tasks_pkey	p	t	PRIMARY KEY (id)
+mastra_channel_config	mastra_channel_config_pkey	p	t	PRIMARY KEY (platform)
+mastra_channel_installations	mastra_channel_installations_pkey	p	t	PRIMARY KEY (id)
+mastra_dataset_items	mastra_dataset_items_pkey	p	t	PRIMARY KEY (id, "datasetVersion")
+mastra_dataset_versions	mastra_dataset_versions_pkey	p	t	PRIMARY KEY (id)
+mastra_datasets	mastra_datasets_pkey	p	t	PRIMARY KEY (id)
+mastra_experiment_results	mastra_experiment_results_pkey	p	t	PRIMARY KEY (id)
+mastra_experiments	mastra_experiments_pkey	p	t	PRIMARY KEY (id)
+mastra_favorites	mastra_favorites_pkey	p	t	PRIMARY KEY ("userId", "entityType", "entityId")
+mastra_knowledge_activity	mastra_knowledge_activity_pkey	p	t	PRIMARY KEY (id)
+mastra_knowledge_cursors	mastra_knowledge_cursors_pkey	p	t	PRIMARY KEY ("sourceThreadId", agent)
+mastra_knowledge_mentions	mastra_knowledge_mentions_pkey	p	t	PRIMARY KEY ("sourceType", "sourceId", "recordId")
+mastra_knowledge_nodes	mastra_knowledge_nodes_pkey	p	t	PRIMARY KEY (id)
+mastra_knowledge_records	mastra_knowledge_records_pkey	p	t	PRIMARY KEY (id)
+mastra_knowledge_semantic_outbox	mastra_knowledge_semantic_outbox_pkey	p	t	PRIMARY KEY (id)
+mastra_mcp_client_versions	mastra_mcp_client_versions_pkey	p	t	PRIMARY KEY (id)
+mastra_mcp_clients	mastra_mcp_clients_pkey	p	t	PRIMARY KEY (id)
+mastra_mcp_server_versions	mastra_mcp_server_versions_pkey	p	t	PRIMARY KEY (id)
+mastra_mcp_servers	mastra_mcp_servers_pkey	p	t	PRIMARY KEY (id)
+mastra_messages	mastra_messages_pkey	p	t	PRIMARY KEY (id)
+mastra_observational_memory	mastra_observational_memory_pkey	p	t	PRIMARY KEY (id)
+mastra_prompt_block_versions	mastra_prompt_block_versions_pkey	p	t	PRIMARY KEY (id)
+mastra_prompt_blocks	mastra_prompt_blocks_pkey	p	t	PRIMARY KEY (id)
+mastra_resources	mastra_resources_pkey	p	t	PRIMARY KEY (id)
+mastra_schedule_triggers	mastra_schedule_triggers_pkey	p	t	PRIMARY KEY (id)
+mastra_schedules	mastra_schedules_pkey	p	t	PRIMARY KEY (id)
+mastra_scorer_definition_versions	mastra_scorer_definition_versions_pkey	p	t	PRIMARY KEY (id)
+mastra_scorer_definitions	mastra_scorer_definitions_pkey	p	t	PRIMARY KEY (id)
+mastra_scorers	mastra_scorers_pkey	p	t	PRIMARY KEY (id)
+mastra_skill_blobs	mastra_skill_blobs_pkey	p	t	PRIMARY KEY (hash)
+mastra_skill_versions	mastra_skill_versions_pkey	p	t	PRIMARY KEY (id)
+mastra_skills	mastra_skills_pkey	p	t	PRIMARY KEY (id)
+mastra_thread_state	mastra_thread_state_pkey	p	t	PRIMARY KEY ("threadId", type)
+mastra_threads	mastra_threads_pkey	p	t	PRIMARY KEY (id)
+mastra_tool_provider_connections	mastra_tool_provider_connections_pkey	p	t	PRIMARY KEY ("authorId", "providerId", "connectionId")
+mastra_traces	mastra_traces_pkey	p	t	PRIMARY KEY (id)
+mastra_workflow_definitions	mastra_workflow_definitions_pkey	p	t	PRIMARY KEY (id)
+mastra_workspace_versions	mastra_workspace_versions_pkey	p	t	PRIMARY KEY (id)
+mastra_workspaces	mastra_workspaces_pkey	p	t	PRIMARY KEY (id)

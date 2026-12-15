@@ -7,9 +7,10 @@ import {
   headerName,
   languages,
 } from '@gitroom/react/translation/i18n.config';
+import { buildFrameAncestorsCsp } from '@gitroom/frontend/utils/frame-ancestors';
 acceptLanguage.languages(languages);
 
-export async function proxy(request: NextRequest) {
+async function handleProxy(request: NextRequest): Promise<NextResponse> {
   const nextUrl = request.nextUrl;
   const lng = request.cookies.has(cookieName)
     ? acceptLanguage.get(request.cookies.get(cookieName).value)
@@ -133,6 +134,16 @@ export async function proxy(request: NextRequest) {
     console.log('err', err);
     return NextResponse.redirect(new URL('/auth/logout', nextUrl.href));
   }
+}
+
+export async function proxy(request: NextRequest) {
+  const response = await handleProxy(request);
+  response.headers.set(
+    'Content-Security-Policy',
+    buildFrameAncestorsCsp(process.env.FRAME_ANCESTORS_EXTRA)
+  );
+  response.headers.delete('X-Frame-Options');
+  return response;
 }
 
 export const config = {

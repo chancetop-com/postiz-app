@@ -121,11 +121,14 @@ export class UsersRepository {
     });
   }
 
-  getUserByEmail(email: string) {
-    return this._user.model.user.findFirst({
+  async getUserByEmail(email: string) {
+    // Prisma uses ILIKE on Postgres. Escape its pattern metacharacters before
+    // limiting the candidates, then keep the literal check as a second guard.
+    const literal = email.replace(/[\\%_]/g, '\\$&');
+    const users = await this._user.model.user.findMany({
       where: {
         email: {
-          equals: email,
+          equals: literal,
           mode: 'insensitive',
         },
         providerName: Provider.LOCAL,
@@ -139,7 +142,13 @@ export class UsersRepository {
           },
         },
       },
+      take: 50,
     });
+
+    return (
+      users.find((user) => user.email.toLowerCase() === email.toLowerCase()) ||
+      null
+    );
   }
 
   getUserWithActiveSubscriptionByEmail(email: string, excludeUserId: string) {
@@ -168,6 +177,11 @@ export class UsersRepository {
       },
       data: {
         activated: true,
+        // the activation link is a sign-in token too: it stops there
+        sessionsValidAfter: new Date(),
+      },
+      select: {
+        id: true,
       },
     });
   }
@@ -219,16 +233,24 @@ export class UsersRepository {
     });
   }
 
-  updatePassword(id: string, password: string) {
-    return this._user.model.user.update({
+  async updatePassword(id: string, password: string, validAfter: Date | null) {
+    // Conditionally consume the observed version in the same SQL write as
+    // the password change. A concurrent redemption must update zero rows.
+    const hash = AuthService.hashPassword(password);
+    const nextVersion = Math.max(Date.now(), (validAfter?.getTime() ?? 0) + 1);
+    const { count } = await this._user.model.user.updateMany({
       where: {
         id,
         providerName: Provider.LOCAL,
+        deletedAt: null,
+        sessionsValidAfter: validAfter,
       },
       data: {
-        password: AuthService.hashPassword(password),
+        password: hash,
+        sessionsValidAfter: new Date(nextVersion),
       },
     });
+    return count === 1;
   }
 
   changeAudienceSize(userId: string, audience: number) {
@@ -293,6 +315,7 @@ export class UsersRepository {
         sendSuccessEmails: true,
         sendFailureEmails: true,
         sendStreakEmails: true,
+        sendInfoEmails: true,
       },
     });
   }
@@ -306,6 +329,7 @@ export class UsersRepository {
         sendSuccessEmails: body.sendSuccessEmails,
         sendFailureEmails: body.sendFailureEmails,
         sendStreakEmails: body.sendStreakEmails,
+        sendInfoEmails: body.sendInfoEmails,
       },
     });
   }

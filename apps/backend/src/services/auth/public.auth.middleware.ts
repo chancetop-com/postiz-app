@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable, Logger, NestMiddleware } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
-import { Organization } from '@prisma/client';
+import { Organization, Role } from '@prisma/client';
+import type { PolicyOrganization } from '@gitroom/nestjs-libraries/user/org.from.request';
 import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
 import { OAuthService } from '@gitroom/nestjs-libraries/database/prisma/oauth/oauth.service';
 import { HttpForbiddenException } from '@gitroom/nestjs-libraries/services/exception.filter';
@@ -16,20 +17,22 @@ export class PublicAuthMiddleware implements NestMiddleware {
     private _oauthService: OAuthService
   ) {}
 
-  private setOrg(req: Request, org: Organization) {
-    // @ts-ignore
-    req.org = { ...org, users: [{ users: { role: 'SUPERADMIN' } }] };
+  private setOrg(req: Request, org: Organization, role: Role = 'SUPERADMIN') {
+    const context: PolicyOrganization = { ...org, users: [{ role }] };
+    Object.assign(req, { org: context });
   }
 
   async use(req: Request, res: Response, next: NextFunction) {
-    const auth = (req.headers.authorization ||
-      req.headers.Authorization) as string;
+    const auth = (
+      ((req.headers.authorization || req.headers.Authorization) as string) || ''
+    ).replace(/^Bearer\s+/i, '');
     if (!auth) {
       res.status(HttpStatus.UNAUTHORIZED).json({ msg: 'No API Key found' });
       return;
     }
     try {
       let org: Organization & { subscription?: unknown };
+      let role: Role = 'SUPERADMIN';
       const isOAuthApp = auth.startsWith('pos_');
 
       // @ts-ignore
@@ -45,6 +48,7 @@ export class PublicAuthMiddleware implements NestMiddleware {
         }
 
         org = authorization.organization;
+        role = authorization.role;
         // The user who approved the OAuth app, so /me can show who is connected
         // @ts-ignore
         req.oauthUserId = authorization.userId;
@@ -77,7 +81,7 @@ export class PublicAuthMiddleware implements NestMiddleware {
         return;
       }
 
-      this.setOrg(req, org);
+      this.setOrg(req, org, role);
       const includeDeleted =
         (req.headers['x-postiz-include-deleted'] as string)?.trim() === 'true';
       // @ts-ignore

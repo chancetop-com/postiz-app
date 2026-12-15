@@ -1,3 +1,5 @@
+import type { PolicyOrganization } from '@gitroom/nestjs-libraries/user/org.from.request';
+import { canSeeBillingAccount } from '@gitroom/nestjs-libraries/database/prisma/organizations/billing-visibility';
 import {
   Body,
   Controller,
@@ -16,7 +18,7 @@ import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.reque
 import { PaymentService } from '@gitroom/nestjs-libraries/services/payment/payment.service';
 import { Response, Request } from 'express';
 import { AuthService } from '@gitroom/backend/services/auth/auth.service';
-import { AuthService as AuthChecker } from '@gitroom/helpers/auth/auth.service';
+import { resolveRequestSessionAuth } from '@gitroom/backend/services/auth/auth.middleware';
 import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
 import { CheckPolicies } from '@gitroom/backend/services/auth/permissions/permissions.ability';
 import { getCookieUrlFromDomain } from '@gitroom/helpers/subdomain/subdomain.management';
@@ -54,17 +56,20 @@ export class UsersController {
   @Get('/chatbase-token')
   async getChatbaseToken(
     @GetUserFromRequest() user: User,
-    @GetOrgFromRequest() organization: Organization
+    @GetOrgFromRequest() organization: PolicyOrganization
   ) {
     if (!process.env.CHATBASE_TOKEN) {
       throw new HttpException('Chatbase SSO is not configured', 400);
     }
 
+    const role = organization.users?.[0]?.role;
+    const canSeeBilling = canSeeBillingAccount(!!user.isSuperAdmin, role);
+
     const token = sign(
       {
         user_id: organization.id,
         email: user.email,
-        ...(organization.paymentId
+        ...(canSeeBilling && organization.paymentId
           ? {
               stripe_accounts: [
                 {
@@ -116,13 +121,14 @@ export class UsersController {
         : organization?.isTrailing,
       allowTrial: organization?.allowTrial,
       streakSince: organization?.streakSince || null,
-      publicApi:
+      publicApi: (await this._orgService.canSeeApiKey(
+        organization.id,
+        !!user.isSuperAdmin,
         // @ts-ignore
-        organization?.users[0]?.role === 'SUPERADMIN' ||
-        // @ts-ignore
-        organization?.users[0]?.role === 'ADMIN'
-          ? organization?.apiKey
-          : '',
+        organization?.users[0]?.role
+      ))
+        ? organization?.apiKey
+        : '',
     };
   }
 
@@ -204,8 +210,8 @@ export class UsersController {
 
   private getRequestUserId(req: Request): string | null {
     try {
-      const auth = (req.headers.auth as string) || req.cookies?.auth;
-      return AuthChecker.verifySessionJWT(auth).id;
+      const { id, conflictId } = resolveRequestSessionAuth(req);
+      return conflictId ? null : id;
     } catch {
       return null;
     }

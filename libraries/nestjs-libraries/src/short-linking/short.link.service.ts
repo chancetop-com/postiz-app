@@ -5,8 +5,8 @@ import { Injectable } from '@nestjs/common';
 import { ShortIo } from './providers/short.io';
 import { Kutt } from './providers/kutt';
 import { LinkDrip } from './providers/linkdrip';
-import { uniq } from 'lodash';
 import striptags from 'striptags';
+import { schemeUrl } from '@gitroom/helpers/utils/strip.links';
 
 const getProvider = (): ShortLinking => {
   if (process.env.DUB_TOKEN) {
@@ -28,6 +28,29 @@ const getProvider = (): ShortLinking => {
   return new Empty();
 };
 
+// Inspect each message independently. Keep image tags byte-for-byte intact,
+// even if a link elsewhere in the message happens to point to the same URL.
+const shortLinkParts = (message: string, domain: string) => {
+  const parts = message.split(/(<img\b[^>]*>)/gi);
+  const pattern = new RegExp(schemeUrl.source, 'gmu');
+  const urls = new Set<string>();
+  for (let i = 0; i < parts.length; i += 2) {
+    parts[i] = parts[i]
+      .replace(/&amp;/g, '&')
+      .replace(/&quest;/g, '?')
+      .replace(/&num;/g, '#');
+    for (const url of parts[i].match(pattern) ?? []) {
+      if (!url.includes(domain)) urls.add(url);
+    }
+  }
+  return { parts, pattern, urls };
+};
+
+// a link with non-Latin letters (he.wikipedia.org/wiki/שלום) goes to the
+// provider percent-encoded, the way a browser sends it
+const toAsciiUrl = (url: string) =>
+  url.replace(/[^\x00-\x7F]+/g, (letters) => encodeURIComponent(letters));
+
 @Injectable()
 export class ShortLinkService {
   static provider = getProvider();
@@ -37,67 +60,33 @@ export class ShortLinkService {
       return false;
     }
 
-    const mergeMessages = messages.join(' ');
-    const urlRegex =
-      /(https?:\/\/(?:www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9()@:%_\+.~#?&//=]*))/gm;
-    const urls = mergeMessages.match(urlRegex);
-    if (!urls) {
-      // No URLs found, return the original text
-      return false;
-    }
-
-    return urls.some(
-      (url) => url.indexOf(ShortLinkService.provider.shortLinkDomain) === -1
-    );
+    const domain = ShortLinkService.provider.shortLinkDomain;
+    return messages.some((text) => shortLinkParts(text, domain).urls.size > 0);
   }
 
   async convertTextToShortLinks(id: string, messagesList: string[]) {
-    if (ShortLinkService.provider.shortLinkDomain === 'empty') {
-      return messagesList;
-    }
+    const provider = ShortLinkService.provider;
+    if (provider.shortLinkDomain === 'empty') return messagesList;
 
-    const messages = messagesList.map((text) => {
-      return text
-        .replace(/&amp;/g, '&')
-        .replace(/&quest;/g, '?')
-        .replace(/&num;/g, '#');
-    });
-
-    const urlRegex =
-      /(https?:\/\/(?:www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9()@:%_\+.~#?&//=]*))/gm;
     return Promise.all(
-      messages.map(async (text) => {
-        const urls = uniq(text.match(urlRegex));
-        if (!urls) {
-          // No URLs found, return the original text
-          return text;
-        }
-
-        const replacementMap: Record<string, string> = {};
-
-        // Process each URL asynchronously
+      messagesList.map(async (text) => {
+        const { parts, pattern, urls } = shortLinkParts(text, provider.shortLinkDomain);
+        const replacements = new Map<string, string>();
         await Promise.all(
-          urls.map(async (url) => {
-            if (url.indexOf(ShortLinkService.provider.shortLinkDomain) === -1) {
-              // a failed provider call keeps the original URL instead of "undefined"
-              try {
-                replacementMap[url] =
-                  (await ShortLinkService.provider.convertLinkToShortLink(
-                    id,
-                    url
-                  )) || url;
-              } catch (e) {
-                console.error('Short link failed:', e);
-                replacementMap[url] = url;
-              }
-            } else {
-              replacementMap[url] = url; // Keep the original URL if it matches the prefix
+          Array.from(urls, async (url) => {
+            try {
+              const short = await provider.convertLinkToShortLink(id, toAsciiUrl(url));
+              if (short) replacements.set(url, short);
+            } catch (error) {
+              console.error('Short link failed:', error);
             }
           })
         );
 
-        // Replace the URLs in the text with their replacements
-        return text.replace(urlRegex, (url) => replacementMap[url]);
+        for (let i = 0; i < parts.length; i += 2) {
+          parts[i] = parts[i].replace(pattern, (url) => replacements.get(url) ?? url);
+        }
+        return parts.join('');
       })
     );
   }

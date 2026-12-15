@@ -1,0 +1,9 @@
+product=7d6b6f94a48f36ca04b979eac3a5a138a2affb1a
+test_source=product
+test_branch=d0bad4c2c08b2ac2e047250b0f2d6568941d9943
+dependencies=/private/tmp/postiz-v2264-wt/12-acceptance-gates/node_modules
+v22.22.3
+10.6.1
+v2262=0
+legacy=0
+browser=0

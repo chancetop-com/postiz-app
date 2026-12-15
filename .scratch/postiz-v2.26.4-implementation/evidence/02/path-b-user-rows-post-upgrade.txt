@@ -1,0 +1,10 @@
+                  id                  |            email             | providerName | activated |      deletedAt      | sendSuccessEmails | sendFailureEmails | sendStreakEmails | sendInfoEmails | sessionsValidAfter 
+--------------------------------------+------------------------------+--------------+-----------+---------------------+-------------------+-------------------+------------------+----------------+--------------------
+ aaaaaaaa-0000-4000-8000-000000000001 | merchant-1001@sso.merchant   | GENERIC      | t         | NULL                | t                 | t                 | t                | t              | NULL
+ aaaaaaaa-0000-4000-8000-000000000002 | bob@example.invalid          | LOCAL        | t         | NULL                | t                 | t                 | f                | t              | NULL
+ aaaaaaaa-0000-4000-8000-000000000003 | carol@example.invalid        | GENERIC      | t         | NULL                | t                 | t                 | t                | t              | NULL
+ aaaaaaaa-0000-4000-8000-000000000004 | unactivated@example.invalid  | LOCAL        | f         | NULL                | f                 | t                 | f                | t              | NULL
+ aaaaaaaa-0000-4000-8000-000000000005 | oauth-google@example.invalid | GOOGLE       | t         | NULL                | t                 | f                 | t                | t              | NULL
+ aaaaaaaa-0000-4000-8000-000000000006 | deleted_user@example.invalid | LOCAL        | t         | 2026-01-15 10:00:00 | t                 | t                 | t                | t              | NULL
+(6 rows)
+

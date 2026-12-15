@@ -1,0 +1,189 @@
+v2.26.2 Baseline (1f22c5647): 1384 assertions across 140 files: {'passed': 1384}
+v2.26.4 Candidate (7d6b6f94a48f36ca04b979eac3a5a138a2affb1a): 1715 assertions across 165 files: {'passed': 1698, 'skipped': 17}
+
+Transition breakdown (1f22c5647 -> 7d6b6f94a):
+  absent -> passed: 339
+  passed -> absent: 8
+  passed -> passed: 1359
+  passed -> skipped: 17
+
+Skipped assertions (17):
+  - tests/browser-publishing-http.test.ts :: browser publishing API declines a revoked channel before upload and retains the reason on its calendar card (recovered workflow) (reason: BROWSER_TRACER_SAU unset; live external social-auto-upload tracer)
+  - tests/browser-publishing-http.test.ts :: browser publishing API declines a revoked channel before upload and retains the reason on its calendar card (scheduled workflow) (reason: BROWSER_TRACER_SAU unset; live external social-auto-upload tracer)
+  - tests/browser-publishing-http.test.ts :: browser publishing API keeps the second selected account eligible after a login failure or cancellation on the first (reason: BROWSER_TRACER_SAU unset; live external social-auto-upload tracer)
+  - tests/browser-publishing-http.test.ts :: browser publishing API prepares an immediate explicit ordinary Chrome test target without reporting a publication (reason: BROWSER_TRACER_SAU unset; live external social-auto-upload tracer)
+  - tests/browser-publishing-http.test.ts :: browser publishing API publishes TikTok and Instagram drafts through their bound CLI actions and keeps late processing subordinate to the final receipt (reason: BROWSER_TRACER_SAU unset; live external social-auto-upload tracer)
+  - tests/browser-publishing-http.test.ts :: browser publishing API publishes each regional video and photo occurrence on its selected channel without a work ID (reason: BROWSER_TRACER_SAU unset; live external social-auto-upload tracer)
+  - tests/browser-publishing-http.test.ts :: browser publishing API reconciles before-report on the original calendar occurrence (reason: BROWSER_TRACER_SAU unset; live external social-auto-upload tracer)
+  - tests/browser-publishing-http.test.ts :: browser publishing API reconciles claim-lost on the original calendar occurrence (reason: BROWSER_TRACER_SAU unset; live external social-auto-upload tracer)
+  - tests/browser-publishing-http.test.ts :: browser publishing API reconciles gateway-offline on the original calendar occurrence (reason: BROWSER_TRACER_SAU unset; live external social-auto-upload tracer)
+  - tests/browser-publishing-http.test.ts :: browser publishing API reconciles late-on-open on the original calendar occurrence (reason: BROWSER_TRACER_SAU unset; live external social-auto-upload tracer)
+  - tests/browser-publishing-http.test.ts :: browser publishing API reconciles late-while-offline on the original calendar occurrence (reason: BROWSER_TRACER_SAU unset; live external social-auto-upload tracer)
+  - tests/browser-publishing-http.test.ts :: browser publishing API reconciles lost-ack on the original calendar occurrence (reason: BROWSER_TRACER_SAU unset; live external social-auto-upload tracer)
+  - tests/browser-publishing-http.test.ts :: browser publishing API reconciles offline-orchestrator on the original calendar occurrence (reason: BROWSER_TRACER_SAU unset; live external social-auto-upload tracer)
+  - tests/browser-publishing-http.test.ts :: browser publishing API reconciles review-after-three-days on the original calendar occurrence (reason: BROWSER_TRACER_SAU unset; live external social-auto-upload tracer)
+  - tests/browser-publishing-http.test.ts :: browser publishing API recovers missed workflow starts inside the original claim window and expires an older root (reason: BROWSER_TRACER_SAU unset; live external social-auto-upload tracer)
+  - tests/browser-publishing-http.test.ts :: browser publishing API schedules one authorized video through Temporal, the Gateway, the desktop and the original calendar card (reason: BROWSER_TRACER_SAU unset; live external social-auto-upload tracer)
+  - tests/browser-publishing-http.test.ts :: browser publishing API starts the next daily occurrence with a distinct Temporal ID at its actual scheduled instant (reason: BROWSER_TRACER_SAU unset; live external social-auto-upload tracer)
+
+Replaced/renamed assertions (8 passed in 1f22c5647 -> absent under exact title in 7d6b6f94a):
+  [tests/azure-meta-google-media.test.ts] current cases (90 passed):
+    - (passed) 'instagram' Blob media submits the exact image URL and returns the accepted container
+    - (passed) 'instagram' Blob media sends the video and selected cover URLs on a Reel
+    - (passed) 'instagram' Blob media publishes a mixed carousel using the accepted child and parent IDs
+    - (passed) 'instagram' Blob media creates individual image and video Stories from their Blob URLs
+    - (passed) 'instagram' Blob media creates a single Story by 'image_url'
+    - (passed) 'instagram' Blob media creates a single Story by 'video_url'
+    - (passed) 'instagram' Blob media returns the platform reason for a rejected media pull
+    - (passed) 'instagram-standalone' Blob media submits the exact image URL and returns the accepted container
+    - (passed) 'instagram-standalone' Blob media sends the video and selected cover URLs on a Reel
+    - (passed) 'instagram-standalone' Blob media publishes a mixed carousel using the accepted child and parent IDs
+    - (passed) 'instagram-standalone' Blob media creates individual image and video Stories from their Blob URLs
+    - (passed) 'instagram-standalone' Blob media creates a single Story by 'image_url'
+    - (passed) 'instagram-standalone' Blob media creates a single Story by 'video_url'
+    - (passed) 'instagram-standalone' Blob media returns the platform reason for a rejected media pull
+    - (passed) Facebook Page Blob media attaches 1 photos to the feed by ID
+    - (passed) Facebook Page Blob media attaches 2 photos to the feed by ID
+    - (passed) Facebook Page Blob media sends the selected place on a 'text' Feed post without the display metadata
+    - (passed) Facebook Page Blob media sends the selected place on a 'link' Feed post without the display metadata
+    - (passed) Facebook Page Blob media sends the selected place on a 'single-photo' Feed post without the display metadata
+    - (passed) Facebook Page Blob media sends the selected place on a 'multi-photo' Feed post without the display metadata
+    - (passed) Facebook Page Blob media omits place when no location is selected
+    - (passed) Facebook Page Blob media fails a rejected place through the normal error flow instead of dropping it
+    - (passed) Facebook Page Blob media keeps the background-preset fallback and still sends place on the retry
+    - (passed) Facebook Page Blob media keeps the existing AI disclosure update after publishing with place
+    - (passed) Facebook Page Blob media publishes a feed video by file_url
+    - (passed) Facebook Page Blob media never sends collaborators for a post without an explicit Video type
+    - (passed) Facebook Page Blob media never sends a hidden collaborator selection from a plain Post
+    - (passed) Facebook Page Blob media prepares 1 photo Stories with their Blob URLs
+    - (passed) Facebook Page Blob media prepares 2 photo Stories with their Blob URLs
+    - (passed) Facebook Page Blob media sends the selected place on every unpublished photo Story upload
+    - (passed) Facebook Page Blob media marks the published photo Story as AI generated using the Story post ID
+    - (passed) Facebook Page Blob media preserves the published Story result when the AI update fails, without republishing
+    - (passed) Facebook Page Blob media keeps the Story confirmation protection for photo items
+    - (passed) Facebook Page Blob media submits a video Story URL to the returned upload endpoint and polls its video ID
+    - (passed) Facebook Page Blob media sends a media reply to the preceding comment with attachment_url
+    - (passed) Facebook Page Blob media surfaces Facebook’s media URL rejection without trying another upload
+    - (passed) Facebook Reel validity accepts exactly one video
+    - (passed) Facebook Reel validity rejects a single photo because a Reel must be a video
+    - (passed) Facebook Reel validity rejects more than one Reel media
+    - (passed) Facebook Reel validity rejects a Reel with no media
+    - (passed) Facebook ordinary Video validity accepts one video
+    - (passed) Facebook ordinary Video validity rejects a Video without a video file instead of falling back to the Feed
+    - (passed) Facebook Reel publishing publishes a Reel through start, upload, processing and finish
+    - (passed) Facebook Reel publishing persists the upload session before sending the media
+    - (passed) Facebook Reel publishing re-uploads into the same session when the media upload is retried
+    - (passed) Facebook Reel publishing skips the upload step for pending data written before it existed
+    - (passed) Facebook Reel publishing waits for processing before finishing and never uploads the video again
+    - (passed) Facebook Reel publishing sends AI disclosure and place only on the finish call when selected
+    - (passed) Facebook Reel publishing fails the publication when Meta rejects a selected parameter before finish
+    - (passed) Facebook Reel publishing never replays a finish whose response was lost
+    - (passed) Facebook Reel publishing completes a lost finish when the Reel status reports it published
+    - (passed) Facebook Reel publishing keeps ordinary Video on the existing /videos upload
+    - (passed) Facebook Reel publishing fails a finish that errored when the status does not prove publication
+    - (passed) Facebook Reel publishing completes a Reel whose finish answered a 5xx but is already published
+    - (passed) Facebook Reel collaborators invites every selected Page to the uploaded video before the finish
+    - (passed) Facebook Reel collaborators resumes after partial progress without inviting a recorded target again
+    - (passed) Facebook Reel collaborators reads back a lost invitation response instead of sending it again
+    - (passed) Facebook Reel collaborators stops with an uncertain-result failure when a lost invitation cannot be read back
+    - (passed) Facebook Reel collaborators fails the publication before the finish when an invitation is rejected
+    - (passed) Facebook Reel collaborators reports an exhausted invitation quota separately from a permission error
+    - (passed) Facebook Reel collaborators does not invite anyone when no collaborator is selected
+    - (passed) Facebook ordinary Video options omits AI disclosure at video creation and applies it on the associated Page post after processing
+    - (passed) Facebook ordinary Video options leaves the AI parameter off an unchecked video
+    - (passed) Facebook ordinary Video options invites each selected collaborator to the video, then applies location to its Page post
+    - (passed) Facebook ordinary Video options resumes after partial progress without re-inviting or re-uploading
+    - (passed) Facebook ordinary Video options reads back a lost invitation response instead of inviting the Page again
+    - (passed) Facebook ordinary Video options fails the publication with a missing post_id after the video is live
+    - (passed) Facebook ordinary Video options preserves the published video when a follow-up invitation fails
+    - (passed) Facebook ordinary Video options preserves the published video when the location update fails
+    - (passed) Facebook ordinary Video options does not create a pending lifecycle when no follow-up is selected
+    - (passed) Facebook video Story options and collaborators keeps a photo-only Story away from the collaborator edge even when collaborators were selected
+    - (passed) Facebook video Story options and collaborators sends the video Story finish without the optional parameters when none are selected
+    - (passed) Facebook video Story options and collaborators sends AI disclosure and place at the finish and invites collaborators through the item video ID
+    - (passed) Facebook video Story options and collaborators invites each video Story item through its own video ID at its own stage
+    - (passed) Facebook video Story options and collaborators preserves the items already published when a later Story item fails
+    - (passed) Facebook video Story options and collaborators never invites a photo Story item or substitutes its photo ID for a video ID
+    - (passed) Facebook video Story options and collaborators resumes a partially published video Story without re-inviting a recorded target or republishing
+    - (passed) Facebook video Story options and collaborators fails before the public finish when an invitation is rejected
+    - (passed) Facebook video Story options and collaborators fails a rejected video Story finish without dropping the selected options or retrying it
+    - (passed) Facebook video Story options and collaborators never replays a video Story finish whose response was lost
+    - (passed) Threads Blob media accepts a single 'IMAGE' by URL
+    - (passed) Threads Blob media accepts a single 'VIDEO' by URL
+    - (passed) Threads Blob media links the accepted media children to a carousel and publishes the parent
+    - (passed) Threads Blob media publishes a 'IMAGE' reply to the preceding comment
+    - (passed) Threads Blob media publishes a 'VIDEO' reply to the preceding comment
+    - (passed) Threads Blob media reports a rejected pull when checking an accepted container
+    - (passed) Google Business Profile Blob media publishes a text update with one PHOTO sourceUrl
+    - (passed) Google Business Profile Blob media returns the Google error for an inaccessible sourceUrl
+    - (passed) Google Business Profile Blob media rejects unsupported attachments before sending: /only have one image/
+    - (passed) Google Business Profile Blob media rejects unsupported attachments before sending: /do not support video/
+  [tests/merchant-oauth-delegation.test.ts] current cases (3 passed):
+    - (passed) merchant OAuth and MCP delegation access blocks invited members and foreign merchants from browser channels, and rejects disabled memberships on Public API OAuth tokens
+    - (passed) merchant OAuth and MCP delegation access allows the active owner merchant OAuth token and org API keys on Public API
+    - (passed) merchant OAuth and MCP delegation access enforces OAuth delegation actor across MCP tools, rejects disabled memberships, and preserves org API key access
+  [tests/password-reset-token.test.ts] current cases (55 passed):
+    - (passed) password reset tokens cannot become login sessions rejects a newly issued reset token (cookie=false)
+    - (passed) password reset tokens cannot become login sessions rejects a newly issued reset token (cookie=true)
+    - (passed) password reset tokens cannot become login sessions rejects a new expired reset token (cookie=false)
+    - (passed) password reset tokens cannot become login sessions rejects a new expired reset token (cookie=true)
+    - (passed) password reset tokens cannot become login sessions rejects legacy reset tokens with expiry offset -60 minutes
+    - (passed) password reset tokens cannot become login sessions rejects legacy reset tokens with expiry offset 0 minutes
+    - (passed) password reset tokens cannot become login sessions rejects legacy reset tokens with expiry offset 20 minutes
+    - (passed) password reset tokens cannot become login sessions rejects a reset token even if it includes user-shaped claims
+    - (passed) password reset tokens cannot become login sessions rejects a signed token for a different purpose: {"id":"user-reset","email":"reset@example.test","orgId":"org-first","role":"ADMIN","timeLimit":"2099-01-01"}
+    - (passed) password reset tokens cannot become login sessions rejects a signed token for a different purpose: {"id":"user-reset","apiKey":"provisioning-key","provider":"GENERIC"}
+    - (passed) password reset tokens cannot become login sessions rejects a signed token for a different purpose: {"id":"user-reset","email":"reset@example.test","providerName":"LOCAL","activated":true,"isSuperAdmin":false,"purpose":"oauth-state"}
+    - (passed) reset endpoint validates purpose and expiry signs the new link with HS256, the derived reset key and the full claim set
+    - (passed) reset endpoint validates purpose and expiry handles a new reset link one second before expiry
+    - (passed) reset endpoint validates purpose and expiry handles a new reset link exactly at expiry
+    - (passed) reset endpoint validates purpose and expiry handles a new reset link one second after expiry
+    - (passed) reset endpoint validates purpose and expiry rejects a legacy pre-upgrade {id, expires} reset link one second before expiry
+    - (passed) reset endpoint validates purpose and expiry rejects a legacy pre-upgrade {id, expires} reset link exactly at expiry
+    - (passed) reset endpoint validates purpose and expiry rejects a legacy pre-upgrade {id, expires} reset link one second after expiry
+    - (passed) reset endpoint validates purpose and expiry allows a new reset link once within 20 minutes and rejects a second redemption
+    - (passed) reset endpoint validates purpose and expiry rejects a non-reset or invalid legacy token: {"id":"user-reset","expires":"2020-01-01 00:00:00"}
+    - (passed) reset endpoint validates purpose and expiry rejects a non-reset or invalid legacy token: {"id":"user-reset","expires":"2026-11-13 12:00:00"}
+    - (passed) reset endpoint validates purpose and expiry rejects a non-reset or invalid legacy token: {"id":"user-reset","expires":"invalid"}
+    - (passed) reset endpoint validates purpose and expiry rejects a non-reset or invalid legacy token: {"id":"user-reset","expires":"2099-02-31 00:00:00"}
+    - (passed) reset endpoint validates purpose and expiry rejects a non-reset or invalid legacy token: {"id":"user-reset"}
+    - (passed) reset endpoint validates purpose and expiry rejects a non-reset or invalid legacy token: {"id":"user-reset","email":"reset@example.test","providerName":"LOCAL","activated":true,"isSuperAdmin":false}
+    - (passed) reset endpoint validates purpose and expiry rejects a non-reset or invalid legacy token: {"id":"user-reset","expires":"2099-01-01 00:00:00","purpose":"session"}
+    - (passed) reset endpoint validates purpose and expiry rejects invalid signatures without changing the password
+    - (passed) reset endpoint validates purpose and expiry rejects a new token with invalid purpose
+    - (passed) reset endpoint validates purpose and expiry rejects a new token with invalid issuer
+    - (passed) reset endpoint validates purpose and expiry rejects a new token with invalid audience
+    - (passed) reset endpoint validates purpose and expiry rejects a new token with invalid expiry
+    - (passed) reset endpoint validates purpose and expiry rejects a new token with invalid subject
+    - (passed) reset endpoint validates purpose and expiry rejects a new token with invalid algorithm
+    - (passed) existing session compatibility preserves the full-User session format used by the old commits for LOCAL
+    - (passed) existing session compatibility preserves the full-User session format used by the old commits for GITHUB
+    - (passed) existing session compatibility preserves the full-User session format used by the old commits for GOOGLE
+    - (passed) existing session compatibility preserves the full-User session format used by the old commits for APPLE
+    - (passed) existing session compatibility preserves the full-User session format used by the old commits for FARCASTER
+    - (passed) existing session compatibility preserves the full-User session format used by the old commits for WALLET
+    - (passed) existing session compatibility preserves the full-User session format used by the old commits for GENERIC
+    - (passed) existing session compatibility accepts a current session from the same signJwt path used by SSO and OAuth with a 365d expiry
+    - (passed) existing session compatibility rejects session tokens issued before sessionsValidAfter while passing no-exp historical tokens when null
+    - (passed) existing session compatibility keeps an admin impersonation session alive across target password change while checking admin revocation line
+    - (passed) existing session compatibility uses current database activation and privileges rather than old JWT claims
+    - (passed) existing session compatibility resolves a pre-upgrade session into the database user, organisation and role
+    - (passed) the original administrator lookup accepts only real sessions resolves the administrator from a real session (cookie=false)
+    - (passed) the original administrator lookup accepts only real sessions resolves the administrator from a real session (cookie=true)
+    - (passed) the original administrator lookup accepts only real sessions rejects a newly issued reset token (cookie=false)
+    - (passed) the original administrator lookup accepts only real sessions rejects a newly issued reset token (cookie=true)
+    - (passed) the original administrator lookup accepts only real sessions rejects an expired new reset token (cookie=false)
+    - (passed) the original administrator lookup accepts only real sessions rejects an expired new reset token (cookie=true)
+    - (passed) the original administrator lookup accepts only real sessions rejects a legacy reset token with expiry offset -60 minutes (both transports)
+    - (passed) the original administrator lookup accepts only real sessions rejects a legacy reset token with expiry offset 0 minutes (both transports)
+    - (passed) the original administrator lookup accepts only real sessions rejects a legacy reset token with expiry offset 20 minutes (both transports)
+    - (passed) the original administrator lookup accepts only real sessions rejects a reset-shaped token that also carries full user claims
+  [tests/security-psa-v2261.test.ts] current cases (8 passed):
+    - (passed) PSA-2026-AD91TP: WordPress post type validation on PostActivity -> WordpressProvider rejects a removed/undeclared WordPress post type before cover download or post write
+    - (passed) PSA-2026-AD91TP: WordPress post type validation on PostActivity -> WordpressProvider publishes when the declared WordPress post type is present on the connected site
+    - (passed) PSA-2026-X4710P & PSA-2026-6B4FK5: Auth plain-text errors, Redis OAuth handoff ref, and merchant SSO PSA-2026-6B4FK5: enforces server-side Redis handoff ref (rejects raw/expired/cross-provider tokens) and keeps production self-registration closed
+    - (passed) PSA-2026-2EAZAA: Telegram server-confirmed pairing isolation binds org A and org B to their respective server-paired chats and rejects expired/unpaired codes
+    - (passed) PSA-2026-XG31KA: Discord guild channel ownership check on post & comment blocks both post and comment with 0 sends when the channel is not in the connected guild
+    - (passed) PSA-2026-6DAJ4T: Workspace tags cross-org update isolation updates own org tag and rejects cross-org tag edit leaving both orgs unchanged
+    - (passed) PSA-2026-AE19ST: AI image monthly quota concurrency across Dashboard & MCP allows only the first request (Dashboard) when Dashboard and MCP race for the last credit, refunds on error, and isolates org B
+    - (passed) PSA-2026-AE19ST: AI image monthly quota concurrency across Dashboard & MCP allows only the first request (MCP) when Dashboard and MCP race for the last credit, refunds on error, and isolates org B

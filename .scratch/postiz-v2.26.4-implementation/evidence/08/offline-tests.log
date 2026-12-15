@@ -1,0 +1,185 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2264-wt/08-channel-lifecycle-providers
+
+ ✓ tests/channel-lifecycle-and-providers-ui.test.tsx (8 tests) 253ms
+ ✓ tests/channel-add-flow.test.tsx (6 tests) 412ms
+ ✓ tests/mastodon-delivery.test.ts (38 tests) 1039ms
+ ✓ tests/dashboard-channel-ui.test.tsx (1 test) 184ms
+stderr | tests/azure-meta-google-media.test.ts > Facebook Page Blob media > keeps the background-preset fallback and still sends place on the retry
+Facebook rejected text_format_preset_id — dropping the background and publishing as plain text {
+  preset: '106018623298955',
+  facebook: '{"error":{"code":100,"message":"Invalid text_format_preset_id"}}',
+  message: 'Unknown Error'
+}
+
+ ✓ tests/azure-meta-google-media.test.ts (90 tests) 193ms
+ ✓ tests/channel-add-entries.test.tsx (5 tests) 139ms
+ ✓ tests/browser-media-schedule.test.ts (4 tests) 26ms
+stdout | tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 1: Deleted-channel rejection at postingIntegration > rejects deleted official and browser channels on create, validate, mapTypeToPost, and browser reschedule while leaving global predicates unchanged
+Encryption provider: no provider
+
+stdout | tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 2: X article vs ordinary post stripLinks, short-linking, and formatted links > preserves X article links and <img src> under STRIP_LINKS_FROM_X_POSTS while skipping short-linking and stripping ordinary X posts before short-linking
+Encryption provider: no provider
+
+stdout | tests/channel-authorization-upgrade.test.ts > commits a submitted custom-fields form only once when its save overlaps a duplicate submission
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/channel-authorization-upgrade.test.ts > honors the remaining lifetime of a pre-upgrade authorization without a provider marker
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 4: Stopped-post curatedError reasons & IG session-expiry rewrite > returns platform- and channel-named stopped-post reasons for Refresh channel needed, Channel disabled, and workflow refresh_token failures
+Encryption provider: no provider
+
+stdout | tests/security/policies.test.ts > 07 privileged organization API > checks membership role USER for the public user directory
+User directory USER 403
+
+stdout | tests/security/policies.test.ts > 07 privileged organization API > checks membership role ADMIN for the public user directory
+User directory ADMIN 403
+
+stdout | tests/security/policies.test.ts > 07 privileged organization API > checks membership role SUPERADMIN for the public user directory
+User directory SUPERADMIN 200
+
+stdout | tests/channel-public-connect-link.test.ts > the provider callback > rejects a state that was never issued or already used
+Connect link expired or already used for tiktok in organization null
+
+ ✓ tests/channel-public-connect-link.test.ts (21 tests) 40ms
+stdout | tests/security/policies.test.ts > 09 resolves the fixed ws from the root and each overridden consumer
+Installed ws engine.io-client 8.23.2
+Installed ws viem 8.23.2
+Installed ws @copilotkit/runtime 8.23.2
+
+stdout | tests/channel-authorization-upgrade.test.ts > honors the remaining lifetime of a pre-upgrade authorization without a provider marker
+Connect link expired or already used for wordpress in organization undefined
+
+ ✓ tests/security/policies.test.ts (9 tests) 854ms
+   ✓ 09 resolves the fixed ws from the root and each overridden consumer  737ms
+stdout | tests/channel-authorization-upgrade.test.ts > preserves the original expiry and reconnect context after an unsuccessful save
+Encryption provider: no provider
+Encryption provider: no provider
+
+ ✓ tests/published-post-reschedule.test.ts (4 tests) 114ms
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: YouTube 0-channel OAuth > rejects 0-channel YouTube OAuth without creating a row or consuming a slot, then succeeds on retry when channel exists
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: YouTube 0-channel OAuth > rejects 0-channel YouTube OAuth without creating a row or consuming a slot, then succeeds on retry when channel exists
+Failed to fetch pages: NotEnoughScopes {
+  message: 'This Google account has no YouTube channel, please create one or connect the Google account that owns your channel'
+}
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'youtube' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'youtube' callback to initiating org-a even after switching to org-b mid-flow
+reconnect
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'linkedin' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'tiktok' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'tiktok-business' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'facebook' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'facebook' callback to initiating org-a even after switching to org-b mid-flow
+reconnect
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'instagram' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'instagram' callback to initiating org-a even after switching to org-b mid-flow
+reconnect
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'instagram-standalone' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-old during an in-flight refresh
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-old during an in-flight refresh
+reconnect
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-new during an in-flight refresh
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-new during an in-flight refresh
+reconnect
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Historical YouTube pending-selection rows > classifies legacy YouTube inBetweenSteps=true row as non-pending while preserving name, picture, id, and refreshNeeded
+Encryption provider: no provider
+Encryption provider: no provider
+
+ ✓ tests/dashboard-channel-reconnect.test.ts (11 tests) 18ms
+stdout | tests/security/channel-authorization.test.ts > 01 accepts the selected provider and rejects a mismatched callback before the provider is contacted
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 01 accepts the selected provider and rejects a mismatched callback before the provider is contacted
+Connect link expired or already used for mastodon in organization org-a
+
+stdout | tests/security/channel-authorization.test.ts > 02 retains a custom-fields state after a storage failure and consumes it after a successful retry
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 02 retains a custom-fields state after a storage failure and consumes it after a successful retry
+Connect link expired or already used for wordpress in organization org-a
+
+stdout | tests/security/channel-authorization.test.ts > 03 allows a same-provider reconnect and rejects a conflicting provider before a credential write
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when dashboard issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when public API issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when enterprise issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when Connect Link issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+ ✓ tests/security/channel-authorization.test.ts (7 tests) 14ms
+stdout | tests/channel-authorization-upgrade.test.ts > preserves the original expiry and reconnect context after an unsuccessful save
+Connect link expired or already used for wordpress in organization org-a
+
+stdout | tests/channel-authorization-upgrade.test.ts > publishes the callback verifier only after its provider binding has been stored
+Encryption provider: no provider
+Encryption provider: no provider
+
+ ✓ tests/channel-authorization-upgrade.test.ts (4 tests) 2244ms
+   ✓ honors the remaining lifetime of a pre-upgrade authorization without a provider marker  1112ms
+   ✓ preserves the original expiry and reconnect context after an unsuccessful save  1105ms
+stderr | tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 6: GMB, LinkedIn, and OpenAI providers > uses gpt-image-2.6-sunburst in OpenaiService.generateImage and preserves MediaService.generateImage credit reserve/refund
+AI generation failed: OpenAI failure
+
+ ✓ tests/channel-lifecycle-and-providers.test.ts (9 tests) 3409ms
+     ✓ sends LinkedIn comments and page auto-plug comments as plain text while main posts preserve fixText escaping  2005ms
+     ✓ uses gpt-image-2.6-sunburst in OpenaiService.generateImage and preserves MediaService.generateImage credit reserve/refund  1226ms
+
+ Test Files  14 passed (14)
+      Tests  217 passed (217)
+   Start at  23:53:45
+   Duration  10.97s (transform 6.46s, setup 0ms, import 50.07s, tests 8.94s, environment 2.80s)
+

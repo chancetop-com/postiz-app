@@ -998,6 +998,9 @@ export class IntegrationService {
     ]);
     // Pre-upgrade states retain their verifier and organization for their original one-hour TTL.
     if (!verifier || (marker != null && marker !== provider)) {
+      console.log(
+        `Connect link expired or already used for ${provider} in organization ${organization}`
+      );
       throw new HttpException(
         'This connection link expired or was already used, please connect the channel again',
         400
@@ -1301,6 +1304,13 @@ export class IntegrationService {
       .startRefreshWorkflow(org, bound.id, provider)
       .catch(console.error);
     return { id: String(info.id), name: info.name };
+  }
+
+  getTelegramLinks() {
+    const telegram = this._integrationManager.getSocialIntegration(
+      'telegram'
+    ) as TelegramProvider;
+    return telegram.getBotLinks();
   }
 
   telegramUpdates(query: { word: string; id?: number }) {

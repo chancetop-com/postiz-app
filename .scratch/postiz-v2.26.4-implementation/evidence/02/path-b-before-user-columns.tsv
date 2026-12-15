@@ -1,0 +1,32 @@
+account	text	text	YES	NULL
+activated	boolean	bool	NO	true
+agent	text	text	YES	NULL
+audience	integer	int4	NO	0
+bio	text	text	YES	NULL
+connectedAccount	boolean	bool	NO	false
+createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP
+deletedAt	timestamp without time zone	timestamp	YES	NULL
+email	text	text	NO	NULL
+id	text	text	NO	NULL
+inviteId	text	text	YES	NULL
+ip	text	text	YES	NULL
+isSuperAdmin	boolean	bool	NO	false
+lastName	text	text	YES	NULL
+lastOnline	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP
+lastReadNotifications	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP
+name	text	text	YES	NULL
+password	text	text	YES	NULL
+pictureId	text	text	YES	NULL
+providerId	text	text	YES	NULL
+providerName	USER-DEFINED	Provider	NO	NULL
+reviewAskCount	integer	int4	NO	0
+reviewAskedAt	timestamp without time zone	timestamp	YES	NULL
+reviewBannerClosedAt	timestamp without time zone	timestamp	YES	NULL
+reviewClickedAt	timestamp without time zone	timestamp	YES	NULL
+reviewOptOutAt	timestamp without time zone	timestamp	YES	NULL
+sendFailureEmails	boolean	bool	NO	true
+sendStreakEmails	boolean	bool	NO	true
+sendSuccessEmails	boolean	bool	NO	true
+timezone	integer	int4	NO	NULL
+timezoneName	text	text	YES	NULL
+updatedAt	timestamp without time zone	timestamp	NO	NULL

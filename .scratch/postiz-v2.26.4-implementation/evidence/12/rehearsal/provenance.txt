@@ -1,0 +1,9 @@
+delivery=7d6b6f94a48f36ca04b979eac3a5a138a2affb1a
+parents=f937f05e784846a6dda8c9a5baded21742513adc 2174aebd2a17663f7617c6e84d481e81a67130d0
+checkout=d0bad4c2c08b2ac2e047250b0f2d6568941d9943
+10.6.1
+v22.22.3
+PostgreSQL 17.12 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+container=/postiz-v2264-12-pg image=sha256:526f86d93c6ea08fd3f1fe5605650cacc781b2c6013169a0ad8f42c7d3d84f32 port={"5432/tcp":[{"HostIp":"127.0.0.1","HostPort":"55424"}]}
+d82d0733c02157396f148105ad6fc8ee96fd604729f65ee74e15ddaaebb43440  first-parent.prisma
+e89f1507b79dd5940e872c4eba2ecb6e4cb096e876f70c1ef0fe2acda372de63  libraries/nestjs-libraries/src/database/prisma/schema.prisma

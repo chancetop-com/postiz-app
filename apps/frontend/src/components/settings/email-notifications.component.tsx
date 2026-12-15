@@ -11,6 +11,7 @@ interface EmailNotifications {
   sendSuccessEmails: boolean;
   sendFailureEmails: boolean;
   sendStreakEmails: boolean;
+  sendInfoEmails: boolean;
 }
 
 export const useEmailNotifications = () => {
@@ -40,6 +41,7 @@ const EmailNotificationsComponent = () => {
     sendSuccessEmails: true,
     sendFailureEmails: true,
     sendStreakEmails: true,
+    sendInfoEmails: true,
   });
 
   // Keep a ref to always have the latest state
@@ -96,6 +98,13 @@ const EmailNotificationsComponent = () => {
     [updateSetting]
   );
 
+  const handleInfoEmailsChange = useCallback(
+    (value: 'on' | 'off') => {
+      updateSetting('sendInfoEmails', value === 'on');
+    },
+    [updateSetting]
+  );
+
   if (isLoading) {
     return (
       <div className="my-[16px] mt-[16px] bg-sixth border-fifth border rounded-[4px] p-[24px]">
@@ -116,7 +125,7 @@ const EmailNotificationsComponent = () => {
           <div className="text-[14px]">
             {t('success_emails', 'Success Emails')}
           </div>
-          <div className="text-[12px] text-customColor18">
+          <div className="text-[12px] text-textItemBlur">
             {t(
               'success_emails_description',
               'Receive email notifications when posts are published successfully'
@@ -134,7 +143,7 @@ const EmailNotificationsComponent = () => {
           <div className="text-[14px]">
             {t('failure_emails', 'Failure Emails')}
           </div>
-          <div className="text-[12px] text-customColor18">
+          <div className="text-[12px] text-textItemBlur">
             {t(
               'failure_emails_description',
               'Receive email notifications when posts fail to publish'
@@ -152,7 +161,7 @@ const EmailNotificationsComponent = () => {
           <div className="text-[14px]">
             {t('streak_emails', 'Streak Reminder Emails')}
           </div>
-          <div className="text-[12px] text-customColor18">
+          <div className="text-[12px] text-textItemBlur">
             {t(
               'streak_emails_description',
               'Receive email reminders when your posting streak is about to end'
@@ -162,6 +171,24 @@ const EmailNotificationsComponent = () => {
         <Slider
           value={localSettings.sendStreakEmails ? 'on' : 'off'}
           onChange={handleStreakEmailsChange}
+          fill={true}
+        />
+      </div>
+      <div className="flex items-center justify-between">
+        <div className="flex flex-col">
+          <div className="text-[14px]">
+            {t('info_emails', 'Channel Status Emails')}
+          </div>
+          <div className="text-[12px] text-textItemBlur">
+            {t(
+              'info_emails_description',
+              'Receive email notifications when a channel needs to be reconnected or is disabled, including for each post that could not be published because of it'
+            )}
+          </div>
+        </div>
+        <Slider
+          value={localSettings.sendInfoEmails ? 'on' : 'off'}
+          onChange={handleInfoEmailsChange}
           fill={true}
         />
       </div>

@@ -36,7 +36,12 @@ describe.skipIf(!process.env.DATABASE_URL)(
       );
       db = new PrismaClient({ datasourceUrl: url.toString() });
       const repository = { model: db } as never;
-      repo = new OrganizationRepository(repository, repository, repository);
+      repo = new OrganizationRepository(
+        repository,
+        repository,
+        repository,
+        repository
+      );
       await db.organization.createMany({
         data: ['personal', 'first', 'second'].map((id) => ({ id, name: id })),
       });

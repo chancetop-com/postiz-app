@@ -1,0 +1,158 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2264-wt/11-email-locale-mechanical
+
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > ar parses cleanly with zero duplicate keys and retains fork facebook_made_with_ai 164ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > bn parses cleanly with zero duplicate keys and retains fork facebook_made_with_ai 72ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > de parses cleanly with zero duplicate keys and retains fork facebook_made_with_ai 60ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > en parses cleanly with zero duplicate keys and retains fork facebook_made_with_ai 59ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > es parses cleanly with zero duplicate keys and retains fork facebook_made_with_ai 44ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > fr parses cleanly with zero duplicate keys and retains fork facebook_made_with_ai 49ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > he parses cleanly with zero duplicate keys and retains fork facebook_made_with_ai 49ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > it parses cleanly with zero duplicate keys and retains fork facebook_made_with_ai 116ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > ja parses cleanly with zero duplicate keys and retains fork facebook_made_with_ai 33ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > ko parses cleanly with zero duplicate keys and retains fork facebook_made_with_ai 35ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > pt parses cleanly with zero duplicate keys and retains fork facebook_made_with_ai 34ms
+stdout | tests/channel-status-email-settings.test.tsx > EmailNotificationsComponent channel-status email toggle > defaults Channel Status Emails to on and posts sendInfoEmails=false then true on toggle
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > ru parses cleanly with zero duplicate keys and retains fork facebook_made_with_ai 40ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > tr parses cleanly with zero duplicate keys and retains fork facebook_made_with_ai 38ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > vi parses cleanly with zero duplicate keys and retains fork facebook_made_with_ai 44ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > zh parses cleanly with zero duplicate keys and retains fork facebook_made_with_ai 79ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > ka_ge parses cleanly with zero duplicate keys and retains fork facebook_made_with_ai 18ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > ar includes all 15 upstream-added keys with localized non-keyname strings and retains fork keys 1ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > bn includes all 15 upstream-added keys with localized non-keyname strings and retains fork keys 1ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > de includes all 15 upstream-added keys with localized non-keyname strings and retains fork keys 2ms
+ ✓ tests/channel-status-email-settings.test.tsx > EmailNotificationsComponent channel-status email toggle > defaults Channel Status Emails to on and posts sendInfoEmails=false then true on toggle 138ms
+ ✓ tests/channel-status-email-settings.test.tsx > EmailNotificationsComponent channel-status email toggle > renders Chinese Channel Status Emails copy from zh locale and falls back to English for fr 45ms
+stdout | tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > resolves info_emails in en and zh and falls back to en for other supported locales via i18next
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > en includes all 15 upstream-added keys with localized non-keyname strings and retains fork keys 1ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > es includes all 15 upstream-added keys with localized non-keyname strings and retains fork keys 1ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > fr includes all 15 upstream-added keys with localized non-keyname strings and retains fork keys 2ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > he includes all 15 upstream-added keys with localized non-keyname strings and retains fork keys 1ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > it includes all 15 upstream-added keys with localized non-keyname strings and retains fork keys 1ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > ja includes all 15 upstream-added keys with localized non-keyname strings and retains fork keys 1ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > ko includes all 15 upstream-added keys with localized non-keyname strings and retains fork keys 1ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > pt includes all 15 upstream-added keys with localized non-keyname strings and retains fork keys 1ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > ru includes all 15 upstream-added keys with localized non-keyname strings and retains fork keys 1ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > tr includes all 15 upstream-added keys with localized non-keyname strings and retains fork keys 1ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > vi includes all 15 upstream-added keys with localized non-keyname strings and retains fork keys 1ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > zh includes all 15 upstream-added keys with localized non-keyname strings and retains fork keys 1ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > adds info_emails and info_emails_description ONLY in en and zh with exact spec literals 22ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > retains fork entries and merges upstream additions in i18n.lock without fabricating info_emails checksums 11ms
+ ✓ tests/i18n-locales-union.test.ts > 15-locale union, info_emails copy, and i18n.lock > resolves info_emails in en and zh and falls back to en for other supported locales via i18next 29ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Organization rows compatible with their historical values 2ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps User rows compatible with their historical values 1ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Media rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Integration rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Subscription rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Post rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps OAuthApp rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Credits rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps BrowserPublishingMerchant rows compatible with their historical values 2ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps BrowserProfileBinding rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps AcceptedOrganizationInvite rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps FirstPaymentConversion rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps BrowserPublicationDelivery rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps BrowserPostOccurrence rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Automation rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps AutomationRun rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps AutomationOptOut rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > adds no indexes or unique constraints on sendInfoEmails or sessionsValidAfter while preserving User indexes 1ms
+ ✓ tests/channel-lifecycle-and-providers-ui.test.tsx > Ticket 08 UI: Picker refreshNeeded visibility > excludes refreshNeeded channels from new-post selection (list=false) and leaves picker empty when sole channel needs reconnection 25ms
+ ✓ tests/channel-lifecycle-and-providers-ui.test.tsx > Ticket 08 UI: Picker refreshNeeded visibility > excludes refreshNeeded channels from new-post selection (list=true) and leaves picker empty when sole channel needs reconnection 7ms
+ ✓ tests/channel-lifecycle-and-providers-ui.test.tsx > Ticket 08 UI: Picker refreshNeeded visibility > retains refreshNeeded channels for existing-post editing, queued rescheduling, and SAU-locked editing (list=false) 8ms
+ ✓ tests/channel-lifecycle-and-providers-ui.test.tsx > Ticket 08 UI: Picker refreshNeeded visibility > retains refreshNeeded channels for existing-post editing, queued rescheduling, and SAU-locked editing (list=true) 5ms
+ ✓ tests/channel-lifecycle-and-providers-ui.test.tsx > Ticket 08 UI: Telegram 3-choice bot linking, QR, and fallback > offers channel/group tabs, QR code, direct open link, exact-username warning, continue/back, 60s hint, and completes pairing 51ms
+ ✓ tests/channel-lifecycle-and-providers-ui.test.tsx > Ticket 08 UI: Telegram 3-choice bot linking, QR, and fallback > falls back to legacy @telegramBotName + Connect Telegram flow when /integrations/telegram/links fails 63ms
+ ✓ tests/channel-lifecycle-and-providers-ui.test.tsx > Ticket 08 UI: Instagram audio & TikTok music pickers > renders InstagramAudioSelector, auditions selected audio via query, and resets play state on playback rejection 16ms
+ ✓ tests/channel-lifecycle-and-providers-ui.test.tsx > Ticket 08 UI: Instagram audio & TikTok music pickers > renders TikTokMusicSelector search rows with separate play/add buttons and handles preview rejection 38ms
+ ✓ tests/mechanical-dispositions.test.tsx > Mechanical dispositions (CLAUDE.md/AGENTS.md, CCLA/ICLA, icons, compose) > keeps CLAUDE.md symlinked to AGENTS.md with no trial shadow files and GAdvisory lines folded near Agent skills 5ms
+ ✓ tests/mechanical-dispositions.test.tsx > Mechanical dispositions (CLAUDE.md/AGENTS.md, CCLA/ICLA, icons, compose) > CCLA.md reflects upstream Gitroom Limited legal-entity text 3ms
+ ✓ tests/mechanical-dispositions.test.tsx > Mechanical dispositions (CLAUDE.md/AGENTS.md, CCLA/ICLA, icons, compose) > ICLA.md reflects upstream Gitroom Limited legal-entity text 1ms
+ ✓ tests/mechanical-dispositions.test.tsx > Mechanical dispositions (CLAUDE.md/AGENTS.md, CCLA/ICLA, icons, compose) > retains fork light-mode NoMediaIcon default and adds upstream PlayIcon and StopIcon without export collisions 33ms
+ ✓ tests/mechanical-dispositions.test.tsx > Mechanical dispositions (CLAUDE.md/AGENTS.md, CCLA/ICLA, icons, compose) > keeps dev/internal service ports bound to 127.0.0.1 in docker-compose files 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > ar translates made_with_ai 2ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > bn translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > de translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > en translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > es translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > fr translates made_with_ai 5ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > he translates made_with_ai 3ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > it translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > ja translates made_with_ai 5ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > ka_ge translates made_with_ai 0ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > ko translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > pt translates made_with_ai 0ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > ru translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > tr translates made_with_ai 0ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > vi translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > zh translates made_with_ai 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > uses the approved en disclosure wording 1ms
+ ✓ tests/i18n-made-with-ai.test.ts > the made_with_ai copy > uses the approved zh disclosure wording 1ms
+ ✓ tests/digest-review-invitations.test.ts > delivers one occurrence per recipient and includes a signed review action only for the eligible account 7ms
+ ✓ tests/digest-review-invitations.test.ts > continues an unmarked v1 run with its historical messages and delivery IDs 0ms
+ ✓ tests/digest-review-invitations.test.ts > keeps an otherwise eligible recipient’s banner and invitation hidden when Stripe is disabled 0ms
+ ✓ tests/digest-review-invitations.test.ts > honors a recipient’s email opt-out independently of closing their calendar banner 0ms
+ ✓ tests/digest-review-invitations.test.ts > respects the email review schedule at 15 days after ask 1 0ms
+ ✓ tests/digest-review-invitations.test.ts > respects the email review schedule at 40 days after ask 2 0ms
+ ✓ tests/digest-review-invitations.test.ts > respects the email review schedule at 40 days after ask 3 0ms
+ ✓ tests/digest-review-invitations.test.ts > respects the email review schedule at 400 days after ask 3 0ms
+ ↓ tests/digest-review-invitations.test.ts > omits a digest invitation when the recipient opts out during a claim
+ ✓ tests/review-ask-banner.test.tsx > hides a previously eligible calendar review banner when billing is off 78ms
+stdout | tests/browser-notification-workflow.test.ts > uses failure preferences and plain subjects for a fail browser failure
+Email service provider: no provider
+
+stdout | tests/browser-notification-workflow.test.ts > uses failure preferences and plain subjects for a fail browser failure
+undefined
+
+stdout | tests/browser-notification-workflow.test.ts > uses failure preferences and plain subjects for a info browser failure
+Email service provider: no provider
+
+stdout | tests/browser-notification-workflow.test.ts > uses failure preferences and plain subjects for a info browser failure
+undefined
+
+ ✓ tests/browser-notification-workflow.test.ts > uses failure preferences and plain subjects for a fail browser failure 3ms
+ ✓ tests/browser-notification-workflow.test.ts > uses failure preferences and plain subjects for a info browser failure 0ms
+ ↓ tests/browser-notification-workflow.test.ts > signals both a new and an existing digest once per publication across worker replay
+ ✓ tests/browser-notification-workflow.test.ts > reuses a recipient delivery ID on retry and gives the next digest its own ID 3ms
+ ✓ tests/browser-notification-workflow.test.ts > retries a signal after a closed or full digest run explicitly rejects it 8ms
+ ✓ tests/sau-review-and-uncertain-outcome.test.ts > SAU late receipt & manual review > reconciles a late Gateway receipt to the original SAU occurrence and unlocks the post 14ms
+ ✓ tests/sau-review-and-uncertain-outcome.test.ts > SAU late receipt & manual review > records manual reviewer decision on the original occurrence and prevents late Gateway receipt from overwriting it 11ms
+stdout | tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 1: Deleted-channel rejection at postingIntegration > rejects deleted official and browser channels on create, validate, mapTypeToPost, and browser reschedule while leaving global predicates unchanged
+Encryption provider: no provider
+
+stdout | tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 2: X article vs ordinary post stripLinks, short-linking, and formatted links > preserves X article links and <img src> under STRIP_LINKS_FROM_X_POSTS while skipping short-linking and stripping ordinary X posts before short-linking
+Encryption provider: no provider
+
+stdout | tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 4: Stopped-post curatedError reasons & IG session-expiry rewrite > returns platform- and channel-named stopped-post reasons for Refresh channel needed, Channel disabled, and workflow refresh_token failures
+Encryption provider: no provider
+
+ ✓ tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 1: Deleted-channel rejection at postingIntegration > rejects deleted official and browser channels on create, validate, mapTypeToPost, and browser reschedule while leaving global predicates unchanged 6ms
+ ✓ tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 2: X article vs ordinary post stripLinks, short-linking, and formatted links > preserves X article links and <img src> under STRIP_LINKS_FROM_X_POSTS while skipping short-linking and stripping ordinary X posts before short-linking 19ms
+ ✓ tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 2: X article vs ordinary post stripLinks, short-linking, and formatted links > excludes <img src> URLs from askShortLinkedin and convertTextToShortLinks and preserves formatted links in convertToAscii 30ms
+ ✓ tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 3: NoAuthIntegrationsController connection-failure logging > logs expired/used state, connect rejection, and reconnect migration rejection without tokens or state, rethrowing original errors 2ms
+ ✓ tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 4: Stopped-post curatedError reasons & IG session-expiry rewrite > returns platform- and channel-named stopped-post reasons for Refresh channel needed, Channel disabled, and workflow refresh_token failures 1ms
+ ✓ tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 5: Telegram getBotLinks, no-match log, and /connect Redis NX pairing > returns channel/group links + QR from GET /integrations/telegram/links, logs unmatched updates, and preserves Redis NX /connect pairing 20ms
+ ✓ tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 6: GMB, LinkedIn, and OpenAI providers > logs GMB account/location/missing-location errors while preserving address assembly, video validation, and location recheck 4ms
+stdout | tests/channel-status-email-switch.test.ts > Ticket 11: channel-status email switch (HTTP DTO, NotificationService, SAU & digest invariants)
+Email service provider: no provider
+
+ ✓ tests/channel-status-email-switch.test.ts > Ticket 11: channel-status email switch (HTTP DTO, NotificationService, SAU & digest invariants) > GET /user/email-notifications defaults sendInfoEmails=true and DTO rejects missing or non-boolean sendInfoEmails 25ms
+ ✓ tests/channel-status-email-switch.test.ts > Ticket 11: channel-status email switch (HTTP DTO, NotificationService, SAU & digest invariants) > suppresses only info-class emails when sendInfoEmails=false while preserving in-app notifications, fail/success mail, and SAU fail-normalized mail 3ms
+ ✓ tests/channel-status-email-switch.test.ts > Ticket 11: channel-status email switch (HTTP DTO, NotificationService, SAU & digest invariants) > preserves digest deduplication and per-recipient delivery IDs when sendInfoEmails=false 1ms
+ ↓ tests/channel-status-email-switch.test.ts > Ticket 11: Postgres 17 sendInfoEmails default & persistence > defaults sendInfoEmails=true on new User rows, persists updates, and filters info mail in NotificationService
+ ✓ tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 6: GMB, LinkedIn, and OpenAI providers > sends LinkedIn comments and page auto-plug comments as plain text while main posts preserve fixText escaping 2002ms
+stderr | tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 6: GMB, LinkedIn, and OpenAI providers > uses gpt-image-2.6-sunburst in OpenaiService.generateImage and preserves MediaService.generateImage credit reserve/refund
+AI generation failed: OpenAI failure
+
+ ✓ tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 6: GMB, LinkedIn, and OpenAI providers > uses gpt-image-2.6-sunburst in OpenaiService.generateImage and preserves MediaService.generateImage credit reserve/refund 1277ms
+
+ Test Files  12 passed (12)
+      Tests  112 passed | 3 skipped (115)
+   Start at  23:57:45
+   Duration  8.69s (transform 4.67s, setup 0ms, import 22.64s, tests 6.31s, environment 2.22s)
+

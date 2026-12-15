@@ -1,4 +1,5 @@
 'use client';
+import { canSelectForNewPost } from './channel-selection';
 
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { FC } from 'react';
@@ -109,7 +110,7 @@ export const PicksSocialsComponent: FC<{
         !!exising.siblings?.some((sibling) => sibling.integration === f.id)
       );
     }
-    return !f.inBetweenSteps && !f.disabled;
+    return canSelectForNewPost(f);
   });
 
   const toggleIntegration = (integration: Integrations) => () => {

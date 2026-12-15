@@ -1,7 +1,6 @@
-import { sign, verify } from 'jsonwebtoken';
+import { sign, SignOptions, verify } from 'jsonwebtoken';
 import { hashSync, compareSync } from 'bcrypt';
 import crypto from 'crypto';
-import dayjs from 'dayjs';
 // @ts-ignore
 import EVP_BytesToKey from 'evp_bytestokey';
 const algorithm = 'aes-256-cbc';
@@ -40,34 +39,48 @@ export class AuthService {
   static comparePassword(password: string, hash: string) {
     return compareSync(password, hash);
   }
-  static signJWT(value: object) {
-    return sign(value, process.env.JWT_SECRET!);
+  static signJWT(value: object, options?: SignOptions) {
+    return sign(value, process.env.JWT_SECRET!, options);
   }
   static verifyJWT(token: string) {
     return verify(token, process.env.JWT_SECRET!);
   }
+  // A token signed before the date (a user's sessionsValidAfter) is no
+  // longer accepted. iat is in seconds
+  static issuedBefore(payload: unknown, date?: Date | null) {
+    if (!date) {
+      return false;
+    }
 
-  static verifySessionJWT(token: string): { id: string } {
+    const iat = (payload as { iat?: unknown } | null)?.iat;
+    return typeof iat !== 'number' || iat < Math.floor(date.getTime() / 1000);
+  }
+
+  static verifySessionJWT(token: string): { id: string; iat?: number } {
     const payload = verify(token, process.env.JWT_SECRET!, {
       algorithms: ['HS256'],
     });
     // Historical login tokens contain the User record. Keep those sessions
-    // working, but never interpret reset/invitation/provisioning tokens as users.
-    // These fields identify the format; permissions still come from the DB.
+    // working, but never interpret reset/invitation/provisioning/activation
+    // tokens as users. These fields identify the format; permissions still
+    // come from the DB.
     if (
       typeof payload === 'string' ||
       typeof payload.id !== 'string' ||
       !payload.id ||
       typeof payload.email !== 'string' ||
       typeof payload.providerName !== 'string' ||
-      typeof payload.activated !== 'boolean' ||
+      payload.activated !== true ||
       'expires' in payload ||
       'timeLimit' in payload ||
       'purpose' in payload
     ) {
       throw new Error('Invalid session token');
     }
-    return { id: payload.id };
+    return {
+      id: payload.id,
+      ...(typeof payload.iat === 'number' ? { iat: payload.iat } : {}),
+    };
   }
 
   private static passwordResetKey() {
@@ -83,8 +96,12 @@ export class AuthService {
       .digest();
   }
 
-  static signPasswordResetToken(userId: string) {
-    return sign({ purpose: 'password-reset' }, this.passwordResetKey(), {
+  static signPasswordResetToken(userId: string, validAfter: Date | null = null) {
+    const claims = {
+      purpose: 'password-reset',
+      resetVersion: validAfter?.getTime() ?? null,
+    };
+    return sign(claims, this.passwordResetKey(), {
       algorithm: 'HS256',
       issuer: 'postiz',
       audience: 'password-reset',
@@ -93,49 +110,34 @@ export class AuthService {
     });
   }
 
-  static verifyPasswordResetToken(token: string): { id: string } {
-    try {
-      const payload = verify(token, this.passwordResetKey(), {
-        algorithms: ['HS256'],
-        issuer: 'postiz',
-        audience: 'password-reset',
-      });
-      if (
-        typeof payload === 'string' ||
-        payload.purpose !== 'password-reset' ||
-        typeof payload.sub !== 'string' ||
-        !payload.sub ||
-        typeof payload.exp !== 'number' ||
-        !Number.isFinite(payload.exp)
-      ) {
-        throw new Error('Invalid password reset token');
-      }
-      return { id: payload.sub };
-    } catch {
-      // Links already emailed before the upgrade remain usable only for their
-      // original lifetime. Never let another legacy JWT purpose use this path.
-      const payload = verify(token, process.env.JWT_SECRET!, {
-        algorithms: ['HS256'],
-      });
-      if (
-        typeof payload === 'string' ||
-        typeof payload.id !== 'string' ||
-        !payload.id ||
-        typeof payload.expires !== 'string' ||
-        Object.keys(payload).some((key) => !['id', 'expires', 'iat'].includes(key))
-      ) {
-        throw new Error('Invalid password reset token');
-      }
-      const expires = dayjs(payload.expires);
-      if (
-        !expires.isValid() ||
-        expires.format('YYYY-MM-DD HH:mm:ss') !== payload.expires ||
-        !expires.isAfter(dayjs())
-      ) {
-        throw new Error('Expired or invalid password reset token');
-      }
-      return { id: payload.id };
+  static verifyPasswordResetToken(token: string): {
+    id: string;
+    iat: number;
+    resetVersion?: number | null;
+  } {
+    const payload = verify(token, this.passwordResetKey(), {
+      algorithms: ['HS256'],
+      issuer: 'postiz',
+      audience: 'password-reset',
+    });
+    if (
+      typeof payload === 'string' ||
+      payload.purpose !== 'password-reset' ||
+      typeof payload.iat !== 'number' ||
+      !Number.isSafeInteger(payload.iat) ||
+      (payload.resetVersion != null && !Number.isSafeInteger(payload.resetVersion)) ||
+      typeof payload.sub !== 'string' ||
+      !payload.sub ||
+      typeof payload.exp !== 'number' ||
+      !Number.isFinite(payload.exp)
+    ) {
+      throw new Error('Invalid password reset token');
     }
+    return {
+      id: payload.sub,
+      iat: payload.iat,
+      resetVersion: payload.resetVersion,
+    };
   }
 
   static fixedEncryption(value: string) {

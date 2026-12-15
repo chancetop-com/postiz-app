@@ -94,26 +94,18 @@ export class OAuthRepository {
     });
   }
 
-  async updateApp(
+  updateApp(
     orgId: string,
+    id: string,
     data: {
       name?: string;
       description?: string;
-      pictureId?: string;
+      pictureId?: string | null;
       redirectUrl?: string;
     }
   ) {
-    const app = await this._oauthApp.model.oAuthApp.findFirst({
-      where: {
-        organizationId: orgId,
-        deletedAt: null,
-      },
-    });
-    if (!app) {
-      return null;
-    }
     return this._oauthApp.model.oAuthApp.update({
-      where: { id: app.id },
+      where: { id, organizationId: orgId, deletedAt: null },
       data,
       include: {
         picture: true,
@@ -206,16 +198,27 @@ export class OAuthRepository {
     });
   }
 
-  exchangeCodeForToken(id: string, encryptedToken: string) {
-    return this._oauthAuth.model.oAuthAuthorization.update({
-      where: { id },
-      select: {
-        organizationId: true,
-        organization: {
-          select: {
-            paymentId: true,
-          }
-        }
+  consumeCode(
+    id: string,
+    organizationId: string,
+    authorizationCode: string,
+    encryptedToken: string
+  ) {
+    // Verification (including PKCE) precedes this write. Never consume a
+    // replaced or already-used code, or exchange for an inactive membership.
+    return this._oauthAuth.model.oAuthAuthorization.updateMany({
+      where: {
+        id,
+        organizationId,
+        authorizationCode,
+        codeExpiresAt: { gt: new Date() },
+        revokedAt: null,
+        organization: { deletedAt: null },
+        oauthApp: { deletedAt: null },
+        user: {
+          deletedAt: null,
+          organizations: { some: { organizationId, disabled: false } },
+        },
       },
       data: {
         accessToken: encryptedToken,
@@ -233,6 +236,12 @@ export class OAuthRepository {
       where: {
         accessToken: encryptedToken,
         revokedAt: null,
+        organization: {
+          deletedAt: null,
+        },
+        user: {
+          deletedAt: null,
+        },
       },
       include: {
         oauthApp: {
@@ -258,9 +267,19 @@ export class OAuthRepository {
             id: true,
             email: true,
             activated: true,
+            isSuperAdmin: true,
             providerName: true,
             providerId: true,
             deletedAt: true,
+            organizations: {
+              where: {
+                disabled: false,
+              },
+              select: {
+                organizationId: true,
+                role: true,
+              },
+            },
           },
         },
       },
@@ -274,10 +293,23 @@ export class OAuthRepository {
         revokedAt: null,
         accessToken: { not: null },
       },
-      include: {
+      // what the approved apps list shows: the rows hold the token and the
+      // app its (encrypted) client secret
+      select: {
+        id: true,
+        createdAt: true,
         oauthApp: {
-          include: {
-            picture: true,
+          select: {
+            name: true,
+            description: true,
+            organizationId: true,
+            picture: {
+              select: {
+                path: true,
+                organizationId: true,
+                deletedAt: true,
+              },
+            },
           },
         },
       },

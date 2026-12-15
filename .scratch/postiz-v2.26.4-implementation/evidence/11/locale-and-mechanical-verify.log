@@ -1,0 +1,39 @@
+=== 1. 15-Locale & i18n.lock 3-way Verification ===
+ar: M=1189 U=1150 HEAD=1204 lostM=0 changedM=0 added=15
+bn: M=1136 U=1150 HEAD=1151 lostM=0 changedM=0 added=15
+de: M=1189 U=1150 HEAD=1204 lostM=0 changedM=0 added=15
+en: M=1364 U=1150 HEAD=1381 lostM=0 changedM=0 added=17
+es: M=1189 U=1150 HEAD=1204 lostM=0 changedM=0 added=15
+fr: M=1189 U=1150 HEAD=1204 lostM=0 changedM=0 added=15
+he: M=1189 U=1150 HEAD=1204 lostM=0 changedM=0 added=15
+it: M=1189 U=1150 HEAD=1204 lostM=0 changedM=0 added=15
+ja: M=1189 U=1150 HEAD=1204 lostM=0 changedM=0 added=15
+ko: M=1189 U=1150 HEAD=1204 lostM=0 changedM=0 added=15
+pt: M=1189 U=1150 HEAD=1204 lostM=0 changedM=0 added=15
+ru: M=1189 U=1150 HEAD=1204 lostM=0 changedM=0 added=15
+tr: M=1189 U=1150 HEAD=1204 lostM=0 changedM=0 added=15
+vi: M=1189 U=1150 HEAD=1204 lostM=0 changedM=0 added=15
+zh: M=1364 U=1150 HEAD=1381 lostM=0 changedM=0 added=17
+i18n.lock includes facebook_made_with_ai: true
+i18n.lock excludes info_emails: true
+=== 2. CLAUDE.md / AGENTS.md / CCLA / ICLA / onlyU Diff vs v2.26.4 ===
+lrwxr-xr-x@ 1 chancetio  wheel  9 Dec 14 19:47 CLAUDE.md -> AGENTS.md
+=== 3. docker compose config --quiet ===
+docker-compose.yaml OK
+docker-compose.dev.yaml OK
+=== 4. icons/index.tsx diffs vs M and U ===
+ apps/frontend/src/components/ui/icons/index.tsx | 30 +++++++++++++++++++++++++
+ 1 file changed, 30 insertions(+)
+diff --git a/apps/frontend/src/components/ui/icons/index.tsx b/apps/frontend/src/components/ui/icons/index.tsx
+index 8dbfbb7ec..cca040d7a 100644
+--- a/apps/frontend/src/components/ui/icons/index.tsx
++++ b/apps/frontend/src/components/ui/icons/index.tsx
+@@ -919,7 +919,7 @@ export const VerticalDividerIcon: FC<IconProps> = ({ className, ...props }) => (
+ );
+ 
+ export const NoMediaIcon: FC = () => {
+-  const [mode, setMode] = useCookie('mode', 'dark');
++  const [mode, setMode] = useCookie('mode', 'light');
+ 
+   useEffect(() => {
+     modeEmitter.on('mode', (value) => {

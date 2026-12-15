@@ -1,0 +1,66 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2264-wt/06-oauth-org-permissions
+
+stdout | tests/organization-credit-usage.test.ts > selected organization credit usage > reconciles both merchants across the current and previous periods through HTTP
+Alpha Merchant HTTP 200, current and previous: [{"from":"2026-11-30T16:00:00.000Z","to":null,"hasMore":true,"rows":[{"id":"b7bb26a3-1c65-472e-bd16-59684d95ef61","type":"ai_images","credits":11,"createdAt":"2026-11-30T16:00:00.000Z","source":"design_editor","path":"/uploads/ca7f88be-9253-4861-833d-936b3273ca2a.png","clips":null}]},{"from":"2026-10-31T16:00:00.000Z","to":"2026-11-30T16:00:00.000Z","hasMore":false,"rows":[{"id":"8314ccf9-11e4-4bc6-81fd-6d01f1cbaad3","type":"ai_images","credits":12,"createdAt":"2026-11-29T16:00:00.000Z","source":null,"path":null,"clips":null}]}]
+
+stdout | tests/organization-credit-usage.test.ts > selected organization credit usage > reconciles both merchants across the current and previous periods through HTTP
+Beta Merchant HTTP 200, current and previous: [{"from":"2026-11-30T16:00:00.000Z","to":null,"hasMore":true,"rows":[{"id":"667ed1dc-3c7e-4c5c-833c-e1ea0160e4eb","type":"ai_images","credits":21,"createdAt":"2026-11-30T16:00:00.000Z","source":"design_editor","path":"/uploads/7b8128c7-e974-4a88-921b-b4eb73c16ef6.png","clips":null}]},{"from":"2026-10-31T16:00:00.000Z","to":"2026-11-30T16:00:00.000Z","hasMore":false,"rows":[{"id":"ade3a3b4-b13b-432c-954c-017297849b9e","type":"ai_images","credits":22,"createdAt":"2026-11-29T16:00:00.000Z","source":null,"path":null,"clips":null}]}]
+
+stdout | tests/organization-credit-usage.test.ts > selected organization credit usage > reconciles both merchants across the current and previous periods through HTTP
+Free Merchant HTTP 404 {"statusCode":404,"message":"No subscription found"}
+
+ ✓ tests/organization-credit-usage.test.ts > selected organization credit usage > reconciles both merchants across the current and previous periods through HTTP 97ms
+stdout | tests/organization-credit-usage.test.ts > selected organization credit usage > switches impersonated organizations and shows each source and saved media on the right period
+Alpha Merchant 158.0.8127.108 displayed 11 and 12 using membership 99f2b3c6-b0d5-49cc-920f-906caf7b37cd
+
+stdout | tests/organization-credit-usage.test.ts > selected organization credit usage > switches impersonated organizations and shows each source and saved media on the right period
+Beta Merchant 158.0.8127.108 displayed 21 and 22 using membership 2389835e-0655-45b0-913d-0dee1974b9f1
+
+ ✓ tests/organization-credit-usage.test.ts > selected organization credit usage > switches impersonated organizations and shows each source and saved media on the right period 1886ms
+stdout | tests/oauth-org-permissions.test.ts > Ticket 06: OAuth and organization permission gates (HTTP + Postgres)
+Encryption provider: no provider
+
+ ✓ tests/oauth-org-permissions.test.ts > Ticket 06: OAuth and organization permission gates (HTTP + Postgres) > S-V1/S-V2: revokes OAuth authorizations on member removal and re-add, enforces active membership with real role, preserves API-key SUPERADMIN & x-postiz-org override, and restores oauthActor select fields 229ms
+ ✓ tests/oauth-org-permissions.test.ts > Ticket 06: OAuth and organization permission gates (HTTP + Postgres) > S-V3/S-V4/S-V5/S-M2: enforces unified admin definition for Chatbase stripe_accounts, OAuth cus, billing read vs sync, and canSeeApiKey 4-role matrix 119ms
+ ✓ tests/oauth-org-permissions.test.ts > Ticket 06: OAuth and organization permission gates (HTTP + Postgres) > S-V7: isolates member commenting by organization (404 cross-org, 201 same-org) while public preview commenting stays unaffected 46ms
+ ✓ tests/oauth-org-permissions.test.ts > Ticket 06: OAuth and organization permission gates (HTTP + Postgres) > S-V6: enforces Auto Post entitlement on create, update, and activate when Stripe gate is enabled while always allowing pause 47ms
+ ✓ tests/oauth-org-permissions.test.ts > Ticket 06: OAuth and organization permission gates (HTTP + Postgres) > S-L2/S-L3/S-L4: narrows consent picture to path-only, restricts OAuth app pictureId to owning org, and strips credentials from approved-apps 44ms
+ ✓ tests/oauth-org-permissions.test.ts > Ticket 06: OAuth and organization permission gates (HTTP + Postgres) > S-V10: denies Sections.ADMIN to non-admin members in no-billing mode while preserving fork channelLimit quota behavior 31ms
+ ✓ tests/accepted-invitations.test.ts > accepted organization invitations > retains both acceptance receipts across changes to membership 45ms
+ ✓ tests/accepted-invitations.test.ts > accepted organization invitations > offers only active choices for a pre-upgrade account without a recorded target 9ms
+stdout | tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis
+Encryption provider: local
+
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > offers the issuer-authorized multi-page picker for a link issued by API 106ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > offers the issuer-authorized multi-page picker for a link issued by MCP 39ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > saves and refreshes the issuer’s pages for a recipient who is anonymous 104ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > saves and refreshes the issuer’s pages for a recipient who is signed into another organization 99ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > enforces one selected page for historical links 44ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > enforces one selected page for explicit single links 37ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > enforces one selected page for default single links 34ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > keeps successes, returns the original failed indices and consumes a partial batch 32ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > validates the batch size and provider-confirmed page identity before consuming the selection 27ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > reopens the chooser after a completely failed batch and accepts the same pages on retry 36ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > grants only one confirmation of a selection submitted concurrently 36ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > shares the issuer’s last slots across concurrent links and keeps the recipient’s slots free 40ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > applies one 30-per-hour save allowance to two merchants sharing an egress address 395ms
+stdout | tests/merchant-oauth-delegation.test.ts > merchant OAuth and MCP delegation access
+Encryption provider: no provider
+
+ ✓ tests/merchant-oauth-delegation.test.ts > merchant OAuth and MCP delegation access > blocks invited members and foreign merchants from browser channels, and rejects disabled memberships on Public API OAuth tokens 133ms
+ ✓ tests/merchant-oauth-delegation.test.ts > merchant OAuth and MCP delegation access > allows the active owner merchant OAuth token and org API keys on Public API 91ms
+ ✓ tests/merchant-oauth-delegation.test.ts > merchant OAuth and MCP delegation access > enforces OAuth delegation actor across MCP tools, rejects disabled memberships, and preserves org API key access 129ms
+stdout | tests/dashboard-page-quota.test.ts > dashboard page selection over HTTP and PostgreSQL
+Encryption provider: no provider
+Encryption provider: no provider
+
+ ✓ tests/dashboard-page-quota.test.ts > dashboard page selection over HTTP and PostgreSQL > keeps historical rows, connects the first page on the login and refreshes both pages from one grant 125ms
+ ✓ tests/dashboard-page-quota.test.ts > dashboard page selection over HTTP and PostgreSQL > two dashboard selections competing for the last extra slot connect only one additional page 50ms
+
+ Test Files  6 passed (6)
+      Tests  28 passed (28)
+   Start at  00:02:24
+   Duration  25.68s (transform 1.35s, setup 0ms, import 17.15s, tests 7.78s, environment 0ms)
+

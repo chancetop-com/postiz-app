@@ -17,10 +17,17 @@ export const customFetch = (
     options: RequestInit = {},
     behavior?: { returnHandledResponse?: boolean }
   ) {
-    const loggedAuth =
+    // The token of the mobile app's WebViews, only on their /provider/ pages:
+    // anywhere else a link could make the page act as another account
+    const currentUrl =
+      typeof window === 'undefined' ? null : new URL(window.location.href);
+    const pathname =
       typeof window === 'undefined'
         ? undefined
-        : new URL(window.location.href).searchParams.get('loggedAuth');
+        : window.location.pathname ?? currentUrl?.pathname;
+    const loggedAuth = pathname?.startsWith('/provider/')
+      ? currentUrl?.searchParams.get('loggedAuth')
+      : undefined;
     const newRequestObject = await params?.beforeRequest?.(url, options);
     const sessionAuth =
       typeof window === 'undefined'

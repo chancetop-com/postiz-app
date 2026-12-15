@@ -37,6 +37,8 @@ describe('06 OAuth redirect policy', () => {
       }
       const app = {
         clientId: 'local-client',
+        // getAppByClientId includes the relation even when no logo is configured.
+        picture: null,
         dynamic: false,
         redirectUrl: url,
       };
@@ -69,6 +71,7 @@ describe('07 privileged organization API', () => {
     const repository = new OrganizationRepository(
       undefined!,
       { model: { userOrganization: { findFirst } } } as never,
+      undefined!,
       undefined!
     );
     const module = await Test.createTestingModule({

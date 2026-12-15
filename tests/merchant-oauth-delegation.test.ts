@@ -459,11 +459,10 @@ describe.skipIf(!url)('merchant OAuth and MCP delegation access', () => {
     vi.unstubAllEnvs();
   });
 
-  it('blocks invited members, foreign merchants, and disabled memberships on Public API OAuth tokens', async () => {
+  it('blocks invited members and foreign merchants from browser channels, and rejects disabled memberships on Public API OAuth tokens', async () => {
     for (const tokenKey of [
       'member',
       'foreignMerchant',
-      'disabledOwner',
     ] as const) {
       const token = tokens[tokenKey];
 
@@ -521,6 +520,37 @@ describe.skipIf(!url)('merchant OAuth and MCP delegation access', () => {
       );
       expect(changeStatus.status, `${tokenKey} PUT status`).toBe(400);
     }
+
+    // S-V2: disabled membership invalidates the OAuth token at middleware level
+    for (const [method, path, body] of [
+      ['GET', '/integrations', undefined],
+      ['POST', '/posts', publicPostBody(browserChannelId)],
+      ['GET', '/integration-settings/' + browserChannelId, undefined],
+      [
+        'POST',
+        '/integration-trigger/' + browserChannelId,
+        { methodName: 'anything', data: {} },
+      ],
+      [
+        'PUT',
+        '/posts/' + browserPostId + '/settings',
+        { settings: { __type: 'browser-tiktok' } },
+      ],
+      [
+        'PUT',
+        '/posts/' + browserPostId + '/attachments',
+        { attachments: [{ id: media.id, path: media.path }] },
+      ],
+      ['PUT', '/posts/' + browserPostId + '/status', { status: 'schedule' }],
+    ] as const) {
+      const disabledRes = await publicRequest(
+        method,
+        path,
+        tokens.disabledOwner,
+        body
+      );
+      expect(disabledRes.status, `disabledOwner ${method} ${path}`).toBe(401);
+    }
   });
 
   it('allows the active owner merchant OAuth token and org API keys on Public API', async () => {
@@ -554,11 +584,10 @@ describe.skipIf(!url)('merchant OAuth and MCP delegation access', () => {
     }
   });
 
-  it('enforces OAuth delegation actor across MCP tools and preserves org API key access', async () => {
+  it('enforces OAuth delegation actor across MCP tools, rejects disabled memberships, and preserves org API key access', async () => {
     for (const tokenKey of [
       'member',
       'foreignMerchant',
-      'disabledOwner',
     ] as const) {
       const token = tokens[tokenKey];
 
@@ -625,6 +654,15 @@ describe.skipIf(!url)('merchant OAuth and MCP delegation access', () => {
         /unavailable in this organization/
       );
     }
+
+    // S-V2: disabled membership invalidates MCP OAuth auth resolution
+    expect(
+      await resolveMcpAuth(
+        tokens.disabledOwner,
+        oauthService,
+        organizationService
+      )
+    ).toBeNull();
 
     for (const credential of [tokens.owner, apiKey]) {
       const listResult = await runMcpWithToken(credential, (ctx) =>

@@ -218,7 +218,7 @@ export class FacebookDto {
   @IsOptionalJsonBoolean()
   @JSONSchema({
     description:
-      'Labels the post as AI generated. Applies to text, link and photo posts, to ordinary video posts (sent on the video creation request), to Reels (sent with the Reel finish), and to Stories: each published photo Story is labeled and each video Story takes the disclosure on its finish.',
+      'Labels the post as AI generated. Applies to text, link and photo posts, to ordinary video posts (applied to the associated Page post once the video finishes processing), to Reels (sent with the Reel finish), and to Stories: each published photo Story is labeled and each video Story takes the disclosure on its finish.',
   })
   made_with_ai?: boolean;
 }

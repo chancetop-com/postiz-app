@@ -37,7 +37,7 @@ Each cell states its basis as one of:
 | Content type | AI Disclosure | Collaborators | Location |
 | --- | --- | --- | --- |
 | **Post** (text, link, single-photo, multi-photo Feed) | **Documented contract.** Publish the post, then update the PagePost `is_ai_generated` (v27). Existing best-effort behavior is preserved. | Not implemented. No write entry was found for Feed or Photo; this is an implementation-scope decision, not a claim that Meta forbids it. | **Documented contract.** `place` on the Feed create request. |
-| **Video** (ordinary) | **Official SDK write parameter.** `is_ai_generated` on `POST /{page-id}/videos`, present in the newer (26/27) official SDK creation method and omitted from the v25/v27 web reference. | **Accepted assumption.** The documented Video `collaborators` edge is applied to an ordinary Video upload. Meta's business guidance describes this edge for Reels; the ordinary-Video case was accepted by the project owner. | **Accepted combination.** Read the Video's documented `post_id`, then update the associated PagePost's documented `place`. Not verified for every video subtype or for final display. |
+| **Video** (ordinary) | **Shipped flow.** After video processing finishes, apply the AI flag to the linked Page post. Label display still requires live verification. | **Accepted assumption.** The documented Video `collaborators` edge is applied to an ordinary Video upload. Meta's business guidance describes this edge for Reels; the ordinary-Video case was accepted by the project owner. | **Accepted combination.** Read the Video's documented `post_id`, then update the associated PagePost's documented `place`. Not verified for every video subtype or for final display. |
 | **Reel** | **Documented contract.** `is_ai_generated` on the `video_reels` finish. | **Documented contract.** `POST /{video-id}/collaborators` from the Reels collaborators flow. | **Documented contract.** `place` on the `video_reels` finish. |
 | **Story — video item** | **Official SDK write parameter.** `is_ai_generated` on the `video_stories` finish (v27 SDK). | **Accepted combination.** The Video `collaborators` edge is applied to the Story item's video ID. Suitability for Story-produced video IDs and the resulting collaboration are not proven. | **Official SDK write parameter.** `place` on the `video_stories` finish. The tutorial does not describe the location, and the reference page was unavailable during research. |
 | **Story — photo item** | **Accepted combination.** Use the `post_id` returned by `/photo_stories` with the documented PagePost AI update (v27). Story-post editability is not proven. | Not implemented. No write entry was found for Photo/PagePost/photo Stories; scope decision only. | **Accepted combination.** `place` on the unpublished Photo upload (`POST /photos`, `published:false`). Whether the Story inherits or displays the source Photo location is not proven. |
@@ -54,10 +54,9 @@ The explicit accepted assumptions are therefore:
 All Meta calls use one Graph version: `META_GRAPH_API_VERSION = v27.0`. It is shared by
 Facebook, Instagram (Facebook Login), Instagram Standalone, and the Conversions API. The v25 and
 v27 references expose the same objects and edges these providers use. v27 is required for the
-PagePost AI-disclosure edit; every publish parameter these flows send is documented on v27
-except the three that only appear in the official SDKs (`is_ai_generated` on ordinary video and
-on video Stories, and `place` on video Stories; each is called out in the capability table
-above); and the v26 protocol changes already apply from v25. One version therefore avoids mixing
+PagePost AI-disclosure edit. The video Story flow uses SDK parameters for AI disclosure
+and location. The ordinary video flow uses the Page post edit described below.
+One version therefore avoids mixing
 contracts inside a single post. The reasoning and per-endpoint evidence are in
 [`graph-api-25-to-27-impact.md`](../.scratch/facebook-page-publishing-capabilities/graph-api-25-to-27-impact.md).
 
@@ -77,10 +76,14 @@ contracts inside a single post. The reasoning and per-endpoint evidence are in
 
 ### Video (ordinary)
 
-- Creation: `POST /v27.0/{page-id}/videos` with `file_url`, `description`, optional `title`,
- `published:true`, and `is_ai_generated:true` when selected.
+- Create the video with `POST /v27.0/{page-id}/videos` using `file_url`, `description`,
+ optional `title` and `published:true`.
 - The video is public as soon as that create call succeeds. The returned video ID and release
  URL are persisted before any follow-up step, and the media is never uploaded again.
+- When AI disclosure is selected, wait up to seven minutes for processing, then edit
+ the linked Page post. This also covers a feed post whose first attachment is a video.
+ On timeout, processing error or edit failure, record a warning and continue with
+ the remaining steps. Never send the video again.
 - **Collaborators:** after creation, one target at a time, `POST /v27.0/{video-id}/collaborators`
  with `target_id`. The invitation request is sent without a preceding read, so an unavailable
  collaborator edge cannot block a target that was never invited. Only after that request fails is
@@ -90,8 +93,8 @@ contracts inside a single post. The reasoning and per-endpoint evidence are in
 - **Location:** `GET /v27.0/{video-id}?fields=post_id`, then `POST /v27.0/{post-id}` with
  `{"place":"<page-id>"}`. A missing or ambiguous `post_id` is a publishing error; the provider
  does not fabricate a compound ID and does not use `location_source_id` as an alias.
-- A failure after creation surfaces the existing published-result error and preserves the video
- ID and URL.
+- A collaborator or location failure surfaces the published-result error and preserves
+ the video ID and URL. AI disclosure failures only produce a warning.
 
 ### Reel
 

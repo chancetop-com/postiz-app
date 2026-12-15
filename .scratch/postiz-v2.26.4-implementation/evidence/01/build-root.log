@@ -1,0 +1,45 @@
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"10.6.1"})
+
+> gitroom@1.0.0 build /private/tmp/postiz-v2264-wt/01-merge-candidate
+> pnpm -r --workspace-concurrency=1 --filter ./apps/frontend --filter ./apps/backend --filter ./apps/orchestrator run build
+
+.                                        |  WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"10.6.1"})
+Scope: 3 of 7 workspace projects
+
+> postiz-frontend@1.0.0 prebuild /private/tmp/postiz-v2264-wt/01-merge-candidate/apps/frontend
+> node scripts/fetch-gtm.mjs && node scripts/fetch-pixels.mjs
+
+[fetch-gtm] NEXT_PUBLIC_GTM_ID not set, skipping
+[fetch-pixels] NEXT_PUBLIC_FACEBOOK_PIXEL not set, skipping facebook
+[fetch-pixels] NEXT_PUBLIC_X_PIXEL not set, skipping x
+[fetch-pixels] NEXT_PUBLIC_LINKEDIN_PIXEL not set, skipping linkedin
+
+> postiz-frontend@1.0.0 build /private/tmp/postiz-v2264-wt/01-merge-candidate/apps/frontend
+> next build
+
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.js took 223ms
+- Experiments (use with caution):
+  · proxyTimeout: 90000
+  ⨯ serverSourceMaps
+  ⨯ turbopackSourceMaps
+
+  Creating an optimized production build ...
+
+warn - The `min-*` and `max-*` variants are not supported with a `screens` configuration containing objects.
+✓ Compiled successfully in 23.5s
+  Running TypeScript ...
+src/components/launches/information.component.tsx(82,25): error TS2339: Property 'stripLinks' does not exist on type 'StoreState'.
+src/components/new-launch/manage.modal.tsx(168,25): error TS2339: Property 'stripLinks' does not exist on type 'StoreState'.
+src/components/new-launch/providers/high.order.provider.tsx(115,30): error TS2339: Property 'setStripLinks' does not exist on type 'StoreState'.
+Failed to type check.
+
+/private/tmp/postiz-v2264-wt/01-merge-candidate/apps/frontend:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  postiz-frontend@1.0.0 build: `next build`
+Exit status 1
+ WARN   Local package.json exists, but node_modules missing, did you mean to install?
+
+> postiz-backend@1.0.0 build /private/tmp/postiz-v2264-wt/01-merge-candidate/apps/backend
+> cross-env NODE_ENV=production nest build
+
+ ELIFECYCLE  Command failed with exit code 1.

@@ -1,0 +1,57 @@
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"10.6.1"})
+Scope: all 7 workspace projects
+Lockfile is up to date, resolution step is skipped
+Packages: +3620
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 0, reused 1, downloaded 0, added 0
+Progress: resolved 0, reused 546, downloaded 0, added 0
+Progress: resolved 0, reused 1601, downloaded 0, added 0
+Progress: resolved 0, reused 3199, downloaded 0, added 13
+Progress: resolved 0, reused 3199, downloaded 0, added 111
+Progress: resolved 0, reused 3199, downloaded 0, added 242
+Progress: resolved 0, reused 3199, downloaded 0, added 404
+Progress: resolved 0, reused 3199, downloaded 0, added 555
+Progress: resolved 0, reused 3199, downloaded 0, added 707
+Progress: resolved 0, reused 3199, downloaded 0, added 853
+Progress: resolved 0, reused 3199, downloaded 0, added 1063
+Progress: resolved 0, reused 3199, downloaded 0, added 1221
+Progress: resolved 0, reused 3199, downloaded 0, added 1416
+Progress: resolved 0, reused 3199, downloaded 0, added 1629
+Progress: resolved 0, reused 3199, downloaded 0, added 1965
+Progress: resolved 0, reused 3199, downloaded 0, added 2162
+Progress: resolved 0, reused 3199, downloaded 0, added 2367
+Progress: resolved 0, reused 3199, downloaded 0, added 2437
+Progress: resolved 0, reused 3199, downloaded 0, added 2545
+Progress: resolved 0, reused 3199, downloaded 0, added 2674
+Progress: resolved 0, reused 3199, downloaded 0, added 2683
+Progress: resolved 0, reused 3199, downloaded 0, added 2807
+Progress: resolved 0, reused 3199, downloaded 0, added 2900
+Progress: resolved 0, reused 3199, downloaded 0, added 2961
+Progress: resolved 0, reused 3199, downloaded 0, added 3034
+Progress: resolved 0, reused 3199, downloaded 0, added 3099
+Progress: resolved 0, reused 3199, downloaded 0, added 3264
+Progress: resolved 0, reused 3199, downloaded 0, added 3433
+Progress: resolved 0, reused 3199, downloaded 0, added 3553
+Progress: resolved 0, reused 3199, downloaded 0, added 3615
+Progress: resolved 0, reused 3199, downloaded 0, added 3616
+Progress: resolved 0, reused 3199, downloaded 0, added 3617
+Progress: resolved 0, reused 3199, downloaded 0, added 3620, done
+
+╭ Warning ─────────────────────────────────────────────────────────────────────╮│                                                                              ││   Ignored build scripts: @parcel/watcher, @prisma/client, @prisma/engines,   ││   @scarf/scarf, @sentry-internal/node-cpu-profiler, @sentry/cli,             ││   @swc/core, bufferutil, canvas, core-js, core-js-pure, esbuild, prisma,     ││   protobufjs, unrs-resolver, utf-8-validate.                                 ││   Run "pnpm approve-builds" to pick which dependencies should be allowed     ││   to run scripts.                                                            ││                                                                              │╰──────────────────────────────────────────────────────────────────────────────╯
+
+apps/frontend postinstall$ node scripts/fetch-gtm.mjs && node scripts/fetch-pixels.mjs
+apps/frontend postinstall: [fetch-gtm] NEXT_PUBLIC_GTM_ID not set, skipping
+apps/frontend postinstall: [fetch-pixels] NEXT_PUBLIC_FACEBOOK_PIXEL not set, skipping facebook
+apps/frontend postinstall: [fetch-pixels] NEXT_PUBLIC_X_PIXEL not set, skipping x
+apps/frontend postinstall: [fetch-pixels] NEXT_PUBLIC_LINKEDIN_PIXEL not set, skipping linkedin
+apps/frontend postinstall: Done
+. postinstall$ pnpm run prisma-generate
+. postinstall:  WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"10.6.1"})
+. postinstall: > gitroom@1.0.0 prisma-generate /private/tmp/postiz-v2264-wt/01-merge-candidate
+. postinstall: > prisma generate --schema ./libraries/nestjs-libraries/src/database/prisma/schema.prisma
+. postinstall: Prisma schema loaded from libraries/nestjs-libraries/src/database/prisma/schema.prisma
+. postinstall: ✔ Generated Prisma Client (v6.5.0) to ./node_modules/@prisma/client in 625ms
+. postinstall: Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+. postinstall: Tip: Want to turn off tips and other hints? https://pris.ly/tip-4-nohints
+. postinstall: Done
+Done in 36.7s using pnpm v10.6.1

@@ -1,0 +1,15 @@
+
+ RUN  v4.1.12 /private/tmp/postiz-v2264-wt/03-postiz-login-hardening
+
+ ✓ tests/users-email-lookup.test.ts > S-L5: UsersRepository.getUserByEmail exact literal match against Postgres > rejects Postgres _ and % wildcards instead of matching axb@example.com or axyzb@example.com 53ms
+ ✓ tests/users-email-lookup.test.ts > S-L5: UsersRepository.getUserByEmail exact literal match against Postgres > preserves providerName=LOCAL and deletedAt=null filters 11ms
+ ✓ tests/users-email-lookup.test.ts > S-L5: UsersRepository.getUserByEmail exact literal match against Postgres > matches literal addresses case-insensitively with picture { id, path } intact 11ms
+ ✓ tests/users-email-lookup.test.ts > S-L5: UsersRepository.getUserByEmail exact literal match against Postgres > matches literal % address only when that exact literal row exists 6ms
+ ✓ tests/accepted-invitations.test.ts > accepted organization invitations > retains both acceptance receipts across changes to membership 132ms
+ ✓ tests/accepted-invitations.test.ts > accepted organization invitations > offers only active choices for a pre-upgrade account without a recorded target 14ms
+
+ Test Files  2 passed (2)
+      Tests  6 passed (6)
+   Start at  19:27:07
+   Duration  5.94s (transform 650ms, setup 0ms, import 2.94s, tests 7.93s, environment 0ms)
+

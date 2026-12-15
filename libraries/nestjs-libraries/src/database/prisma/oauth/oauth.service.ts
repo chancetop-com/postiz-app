@@ -1,3 +1,4 @@
+import { canSeeBillingAccount } from '@gitroom/nestjs-libraries/database/prisma/organizations/billing-visibility';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { OAuthRepository } from '@gitroom/nestjs-libraries/database/prisma/oauth/oauth.repository';
 import { CreateOAuthAppDto } from '@gitroom/nestjs-libraries/dtos/oauth/create-oauth-app.dto';
@@ -9,6 +10,7 @@ import { extractBearerToken } from '@gitroom/nestjs-libraries/chat/oauth-types';
 import { createHash } from 'crypto';
 import { OAuthApp } from '@prisma/client';
 import type { SelfHostedInstance } from '@gitroom/nestjs-libraries/chat/mcp.relay.service';
+import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
 
 const openAiOAuthClientId = () =>
   process.env.OPENAI_OAUTH_CLIENT_ID?.trim();
@@ -82,15 +84,37 @@ const browserSchemes = [
   'about:',
 ];
 
+// Pre-upgrade rows may still reference media outside the app's library.
+function ownedPicture<T extends { organizationId: string; deletedAt: Date | null }>(
+  app: { organizationId: string | null; picture: T | null }
+) {
+  return app.picture && !app.picture.deletedAt &&
+    app.picture.organizationId === app.organizationId
+    ? app.picture
+    : null;
+}
+
 @Injectable()
 export class OAuthService {
-  constructor(private _oauthRepository: OAuthRepository) {}
+  constructor(
+    private _oauthRepository: OAuthRepository,
+    private _mediaService: MediaService
+  ) {}
 
   async getApp(orgId: string) {
     const app = await this._oauthRepository.getAppByOrgId(orgId);
     if (!app) return false;
     const { clientSecret, ...rest } = app;
-    return rest;
+    const picture = ownedPicture(app);
+    return { ...rest, picture, pictureId: picture?.id ?? null };
+  }
+
+  // The app's picture comes from the organization's own media library (a
+  // 404 otherwise)
+  private async checkPicture(orgId: string, pictureId?: string) {
+    if (pictureId) {
+      await this._mediaService.getMediaStatus(orgId, pictureId);
+    }
   }
 
   async createApp(orgId: string, dto: CreateOAuthAppDto) {
@@ -101,6 +125,8 @@ export class OAuthService {
         HttpStatus.BAD_REQUEST
       );
     }
+
+    await this.checkPicture(orgId, dto.pictureId);
 
     const clientId = 'pca_' + makeSecureId(32);
     const clientSecret = 'pcs_' + makeSecureId(48);
@@ -119,10 +145,17 @@ export class OAuthService {
   }
 
   async updateApp(orgId: string, dto: UpdateOAuthAppDto) {
-    return this._oauthRepository.updateApp(orgId, {
+    const app = await this._oauthRepository.getAppByOrgId(orgId);
+    if (!app) return null;
+
+    // A partial edit must also validate an existing pre-upgrade association.
+    const pictureId = dto.pictureId === undefined ? app.pictureId : dto.pictureId;
+    if (pictureId) await this.checkPicture(orgId, pictureId);
+
+    return this._oauthRepository.updateApp(orgId, app.id, {
       ...(dto.name && { name: dto.name }),
       ...(dto.description !== undefined && { description: dto.description }),
-      ...(dto.pictureId !== undefined && { pictureId: dto.pictureId }),
+      ...(dto.pictureId !== undefined && { pictureId: dto.pictureId || null }),
       ...(dto.redirectUrl && { redirectUrl: dto.redirectUrl }),
     });
   }
@@ -404,7 +437,7 @@ export class OAuthService {
       }
     }
 
-    return app;
+    return { ...app, picture: ownedPicture(app) };
   }
 
   // Clients that authenticate with PKCE instead of a client secret: dynamic
@@ -544,17 +577,30 @@ export class OAuthService {
 
     const token = 'pos_' + makeSecureId(40);
     const encryptedToken = AuthService.fixedEncryption(token);
+    const { count } = await this._oauthRepository.consumeCode(
+      auth.id,
+      auth.organizationId,
+      encryptedCode,
+      encryptedToken
+    );
+    // Resolve the same active membership used by public API requests.
+    const active =
+      count === 1 ? await this.findActiveAuthorization(encryptedToken) : null;
+    if (!active || active.id !== auth.id) {
+      throw new HttpException({ error: 'invalid_grant' }, HttpStatus.BAD_REQUEST);
+    }
+
     const {
       organizationId,
       organization: { paymentId },
-    } = await this._oauthRepository.exchangeCodeForToken(
-      auth.id,
-      encryptedToken
-    );
+      user,
+      role,
+    } = active;
+    const canSeeBilling = canSeeBillingAccount(user.isSuperAdmin, role);
 
     return {
       id: organizationId,
-      cus: paymentId,
+      ...(canSeeBilling ? { cus: paymentId } : {}),
       access_token: token,
       token_type: 'bearer',
       scope: this.grantedScope(app),
@@ -716,7 +762,7 @@ export class OAuthService {
       ? selfHostedRelayEnabled()
         ? await this._oauthRepository.findSelfHostedByAccessToken(encryptedToken)
         : null
-      : await this._oauthRepository.findByAccessToken(encryptedToken);
+      : await this.findActiveAuthorization(encryptedToken);
     if (!authorization || authorization.oauthAppId !== app.id) {
       throw new HttpException(
         { error: 'invalid_grant' },
@@ -802,9 +848,26 @@ export class OAuthService {
     return this._oauthRepository.deleteSelfHostedAuthorization(id);
   }
 
+  private async findActiveAuthorization(encryptedToken: string) {
+    const authorization = await this._oauthRepository.findByAccessToken(
+      encryptedToken
+    );
+    if (!authorization) {
+      return null;
+    }
+
+    const membership = authorization.user.organizations.find(
+      (org) => org.organizationId === authorization.organizationId
+    );
+    if (!membership) {
+      return null;
+    }
+
+    return { ...authorization, role: membership.role };
+  }
+
   async getOrgByOAuthToken(token: string) {
-    const encrypted = AuthService.fixedEncryption(token);
-    return this._oauthRepository.findByAccessToken(encrypted);
+    return this.findActiveAuthorization(AuthService.fixedEncryption(token));
   }
 
   async getUserInfo(authorization?: string) {
@@ -892,7 +955,19 @@ export class OAuthService {
   }
 
   async getApprovedApps(userId: string) {
-    return this._oauthRepository.getApprovedApps(userId);
+    const approvals = await this._oauthRepository.getApprovedApps(userId);
+    return approvals.map(({ oauthApp, ...approval }) => {
+      const { name, description } = oauthApp;
+      const picture = ownedPicture(oauthApp);
+      return {
+        ...approval,
+        oauthApp: {
+          name,
+          description,
+          picture: picture ? { path: picture.path } : null,
+        },
+      };
+    });
   }
 
   async revokeApp(userId: string, authId: string) {

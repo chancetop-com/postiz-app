@@ -54,6 +54,7 @@ vi.hoisted(() => {
 });
 
 const versioned = (url: string) => expect.stringContaining(url + '#sau-media-');
+const workflowsPath = resolve('apps/orchestrator/src/workflows/index.ts');
 const url = process.env.BROWSER_CHANNEL_TEST_DATABASE_URL;
 describe.skipIf(!url)('browser publishing API', () => {
   const organizationId = randomUUID();
@@ -124,7 +125,7 @@ describe.skipIf(!url)('browser publishing API', () => {
       }
       temporal = new Client({ connection, namespace });
     }
-    const module = await Test.createTestingModule({
+    const testingModule = await Test.createTestingModule({
       controllers: [
         BrowserReviewController,
         NotificationsController,
@@ -191,7 +192,7 @@ describe.skipIf(!url)('browser publishing API', () => {
     })
       .useMocker(() => ({}))
       .compile();
-    db = module.get(PrismaService);
+    db = testingModule.get(PrismaService);
     for (const [id, ssoId, userId] of [
       [organizationId, merchantId, actors.merchant],
       [otherOrg, otherMerchant, actors.foreign],
@@ -238,10 +239,10 @@ describe.skipIf(!url)('browser publishing API', () => {
         },
       });
     }
-    app = module.createNestApplication({ logger: false });
+    app = testingModule.createNestApplication({ logger: false });
     app.use(cookieParser());
-    const dashboardAuth = module.get(AuthMiddleware);
-    const publicAuth = module.get(PublicAuthMiddleware);
+    const dashboardAuth = testingModule.get(AuthMiddleware);
+    const publicAuth = testingModule.get(PublicAuthMiddleware);
     app.use((req: any, res: any, next: any) =>
       req.path.startsWith('/internal/')
         ? next()
@@ -296,7 +297,7 @@ describe.skipIf(!url)('browser publishing API', () => {
         connection: native,
         namespace,
         taskQueue: 'main',
-        workflowsPath: resolve('apps/orchestrator/src/workflows/index.ts'),
+        workflowsPath,
         activities: {
           getPost: activity.getPost.bind(activity),
           getPostsList: activity.getPostsList.bind(activity),
@@ -1420,14 +1421,17 @@ describe.skipIf(!url)('browser publishing API', () => {
     const native = await NativeConnection.connect({
       address: process.env.BROWSER_TRACER_TEMPORAL,
     });
-    const entry = 'tests/browser-recovery-workflows.ts';
-    const launch = (workflowsPath: string) =>
+    const launch = () =>
       Worker.create({
         connection: native,
         namespace: temporal!.options.namespace,
         taskQueue: 'main',
         workflowsPath,
         activities: {
+          // Enabling the scan also starts daily maintenance. This fixture has
+          // no automation runs or channels to process.
+          cleanupAutomationRuns: async () => {},
+          resubscribeAutomationChannels: async (): Promise<string | null> => null,
           searchForMissingThreeHoursPosts:
             activity.searchForMissingThreeHoursPosts.bind(activity),
           sendBrowserPublicationEmail:
@@ -1443,8 +1447,8 @@ describe.skipIf(!url)('browser publishing API', () => {
       });
     let worker: Worker | undefined;
     let running: Promise<void> | undefined;
-    const start = async (root = process.cwd()) => {
-      worker = await launch(resolve(root, entry));
+    const start = async () => {
+      worker = await launch();
       running = worker.run();
     };
     const stop = async () => {
@@ -2026,9 +2030,17 @@ describe.skipIf(!url)('browser publishing API', () => {
           app.get(TemporalService)
         );
         const scanner = temporal!.workflow.getHandle('missing-post-workflow');
+        const maintenance = temporal!.workflow.getHandle('automation-cleanup-workflow');
+        const previousCron = process.env.RUN_CRON;
         try {
           vi.stubEnv('RUN_CRON', 'true');
           await registration.onModuleInit();
+          // Both registered workflows must be runnable by the same worker.
+          await eventually(async () =>
+            (await maintenance.fetchHistory()).events?.some(
+              (event) => Boolean(event.timerStartedEventAttributes)
+            ) === true
+          );
           await eventually(
             async () =>
               (
@@ -2144,7 +2156,8 @@ describe.skipIf(!url)('browser publishing API', () => {
         } finally {
           fault.mockRestore();
           vi.stubEnv('BROWSER_CLAIM_TIMEOUT_SECONDS', '1800');
-          await scanner.terminate();
+          vi.stubEnv('RUN_CRON', previousCron);
+          await Promise.all([scanner.terminate(), maintenance.terminate()]);
         }
       }),
     60000

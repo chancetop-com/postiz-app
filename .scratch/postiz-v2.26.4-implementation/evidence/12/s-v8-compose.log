@@ -1,0 +1,25 @@
+=== S-V8 compose config check ===
+
+[docker-compose.yaml] services=['postiz', 'postiz-postgres', 'postiz-redis', 'spotlight', 'temporal', 'temporal-admin-tools', 'temporal-elasticsearch', 'temporal-postgresql', 'temporal-ui']
+  postiz: ['4007:5000']
+  postiz-postgres: []
+  postiz-redis: []
+  spotlight: ['127.0.0.1:8969:8969']
+  temporal: ['127.0.0.1:7233:7233']
+  temporal-admin-tools: []
+  temporal-elasticsearch: []
+  temporal-postgresql: []
+  temporal-ui: ['127.0.0.1:8080:8080']
+
+[docker-compose.dev.yaml] services=['postiz-pg-admin', 'postiz-postgres', 'postiz-redis', 'postiz-redisinsight', 'temporal', 'temporal-admin-tools', 'temporal-elasticsearch', 'temporal-postgresql', 'temporal-ui']
+  postiz-pg-admin: ['127.0.0.1:8085:80']
+  postiz-postgres: ['127.0.0.1:5432:5432']
+  postiz-redis: ['127.0.0.1:6379:6379']
+  postiz-redisinsight: ['127.0.0.1:5540:5540']
+  temporal: ['127.0.0.1:7233:7233']
+  temporal-admin-tools: []
+  temporal-elasticsearch: []
+  temporal-postgresql: []
+  temporal-ui: ['127.0.0.1:8080:8080']
+
+S-V8: ALL rendered internal/dev ports bind 127.0.0.1

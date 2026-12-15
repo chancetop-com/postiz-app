@@ -1,0 +1,34 @@
+1	id	text	text	NO	NULL
+2	email	text	text	NO	NULL
+3	password	text	text	YES	NULL
+4	providerName	USER-DEFINED	Provider	NO	NULL
+5	name	text	text	YES	NULL
+6	lastName	text	text	YES	NULL
+7	isSuperAdmin	boolean	bool	NO	false
+8	bio	text	text	YES	NULL
+9	audience	integer	int4	NO	0
+10	pictureId	text	text	YES	NULL
+11	providerId	text	text	YES	NULL
+12	timezone	integer	int4	NO	NULL
+13	timezoneName	text	text	YES	NULL
+14	createdAt	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP
+15	updatedAt	timestamp without time zone	timestamp	NO	NULL
+16	lastReadNotifications	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP
+17	inviteId	text	text	YES	NULL
+18	activated	boolean	bool	NO	true
+19	account	text	text	YES	NULL
+20	connectedAccount	boolean	bool	NO	false
+21	lastOnline	timestamp without time zone	timestamp	NO	CURRENT_TIMESTAMP
+22	ip	text	text	YES	NULL
+23	agent	text	text	YES	NULL
+24	deletedAt	timestamp without time zone	timestamp	YES	NULL
+25	sendSuccessEmails	boolean	bool	NO	true
+26	sendFailureEmails	boolean	bool	NO	true
+27	sendStreakEmails	boolean	bool	NO	true
+28	reviewAskCount	integer	int4	NO	0
+29	reviewAskedAt	timestamp without time zone	timestamp	YES	NULL
+30	reviewClickedAt	timestamp without time zone	timestamp	YES	NULL
+31	reviewOptOutAt	timestamp without time zone	timestamp	YES	NULL
+32	reviewBannerClosedAt	timestamp without time zone	timestamp	YES	NULL
+33	sendInfoEmails	boolean	bool	NO	true
+34	sessionsValidAfter	timestamp without time zone	timestamp	YES	NULL

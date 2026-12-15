@@ -11,7 +11,8 @@ export class OrganizationRepository {
   constructor(
     private _organization: PrismaRepository<'organization'>,
     private _userOrg: PrismaRepository<'userOrganization'>,
-    private _user: PrismaRepository<'user' | 'acceptedOrganizationInvite'>
+    private _user: PrismaRepository<'user' | 'acceptedOrganizationInvite'>,
+    private _oauthAuth: PrismaRepository<'oAuthAuthorization'>
   ) {}
 
   createMaxUser(id: string, name: string, saasName: string, email: string) {
@@ -247,6 +248,9 @@ export class OrganizationRepository {
       },
       data: {
         apiKey: AuthService.fixedEncryption(makeSecureId(20)),
+      },
+      select: {
+        id: true,
       },
     });
   }
@@ -503,6 +507,8 @@ export class OrganizationRepository {
       return false;
     }
 
+    await this.revokeOAuthAuthorizations(orgId, userId);
+
     const user = await this._user.model.user.findUniqueOrThrow({
       where: { id: userId },
       select: { inviteId: true },
@@ -714,6 +720,7 @@ export class OrganizationRepository {
                 id: true,
                 sendSuccessEmails: true,
                 sendFailureEmails: true,
+                sendInfoEmails: true,
               },
             },
           },
@@ -750,7 +757,22 @@ export class OrganizationRepository {
     });
   }
 
+  private revokeOAuthAuthorizations(orgId: string, userId: string) {
+    return this._oauthAuth.model.oAuthAuthorization.updateMany({
+      where: {
+        organizationId: orgId,
+        userId,
+        revokedAt: null,
+      },
+      data: {
+        revokedAt: new Date(),
+      },
+    });
+  }
+
   async deleteTeamMember(orgId: string, userId: string) {
+    await this.revokeOAuthAuthorizations(orgId, userId);
+
     return this._userOrg.model.userOrganization.delete({
       where: {
         userId_organizationId: {

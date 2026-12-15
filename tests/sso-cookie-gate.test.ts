@@ -20,7 +20,10 @@ const visit = (path: string, cookies: Record<string, string> = {}) => {
   return proxy(request);
 };
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 
 describe('login callback routing without auth cookies', () => {
   it.each([
@@ -85,31 +88,26 @@ describe('page proxy without an auth cookie', () => {
     expect(response.headers.get('location')).toBeNull();
   });
 
-  it('keeps the dedicated logout route redirecting', async () => {
+  it('expires the stale auth cookie and redirects to login at logout', async () => {
     const response = await visit('/auth/logout', { auth: 'jwt-stale' });
 
-    expect(response.status).toBeGreaterThanOrEqual(300);
-    expect(response.headers.get('location')).toContain('/auth/login');
+    expect(response.status).toBe(307);
+    expect(response.headers.get('location')).toBe('http://localhost:4200/auth/login');
+    expect(response.cookies.get('auth')).toMatchObject({ value: '', maxAge: -1 });
   });
 });
 
 describe('organization invitation link', () => {
-  it('hands the signed invite to the session-aware login page in this tab', async () => {
-    const response = await visit('/?org=signed-invite-token');
+  it.each(['/', '/launches'])('hands the signed invite on %s to login in this tab', async (path) => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const response = await visit(path + '?org=signed-invite-token');
 
-    expect(response.status).toBeGreaterThanOrEqual(300);
+    expect(response.status).toBe(307);
     const redirect = new URL(response.headers.get('location')!);
     expect(redirect.pathname).toBe('/auth/login');
     expect(redirect.searchParams.get('org')).toBe('signed-invite-token');
     // sessionStorage, not a shared or cross-site cookie, carries the invite
     expect(response.headers.get('set-cookie')).toBeNull();
-  });
-
-  it('does not try to join the organization in the stateless proxy', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
-    const response = await visit('/?org=signed-invite-token');
-
-    expect(response.status).toBeGreaterThanOrEqual(300);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 

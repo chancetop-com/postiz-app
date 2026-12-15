@@ -106,6 +106,7 @@ export interface Integrations {
   id: string;
   internalId?: string;
   disabled?: boolean;
+  refreshNeeded?: boolean;
   inBetweenSteps: boolean;
   editor: 'none' | 'normal' | 'markdown' | 'html';
   stripLinks?: boolean;

@@ -554,6 +554,11 @@ export class IntegrationsController {
     return this._integrationService.changePlugActivation(org.id, id, status);
   }
 
+  @Get('/telegram/links')
+  async getTelegramLinks() {
+    return this._integrationService.getTelegramLinks();
+  }
+
   @Get('/telegram/updates')
   async getUpdates(@Query() query: { word: string; id?: number }) {
     return this._integrationService.telegramUpdates(query);

@@ -1,0 +1,45 @@
+                  id                  |            email             | providerName | activated |      deletedAt      | sendInfoEmails | sessionsValidAfter 
+--------------------------------------+------------------------------+--------------+-----------+---------------------+----------------+--------------------
+ aaaaaaaa-0000-4000-8000-000000000001 | merchant-1001@sso.merchant   | GENERIC      | t         | NULL                | t              | NULL
+ aaaaaaaa-0000-4000-8000-000000000002 | bob@example.invalid          | LOCAL        | t         | NULL                | t              | NULL
+ aaaaaaaa-0000-4000-8000-000000000003 | carol@example.invalid        | GENERIC      | t         | NULL                | t              | NULL
+ aaaaaaaa-0000-4000-8000-000000000004 | unactivated@example.invalid  | LOCAL        | f         | NULL                | t              | NULL
+ aaaaaaaa-0000-4000-8000-000000000005 | oauth-google@example.invalid | GOOGLE       | t         | NULL                | t              | NULL
+ aaaaaaaa-0000-4000-8000-000000000006 | deleted_user@example.invalid | LOCAL        | t         | 2026-01-15 10:00:00 | t              | NULL
+(6 rows)
+
+                  id                  | reviewAskCount | reviewAskedAt | reviewClickedAt | reviewOptOutAt | reviewBannerClosedAt 
+--------------------------------------+----------------+---------------+-----------------+----------------+----------------------
+ aaaaaaaa-0000-4000-8000-000000000001 |              0 | NULL          | NULL            | NULL           | NULL
+ aaaaaaaa-0000-4000-8000-000000000002 |              0 | NULL          | NULL            | NULL           | NULL
+ aaaaaaaa-0000-4000-8000-000000000003 |              0 | NULL          | NULL            | NULL           | NULL
+ aaaaaaaa-0000-4000-8000-000000000004 |              0 | NULL          | NULL            | NULL           | NULL
+ aaaaaaaa-0000-4000-8000-000000000005 |              0 | NULL          | NULL            | NULL           | NULL
+ aaaaaaaa-0000-4000-8000-000000000006 |              0 | NULL          | NULL            | NULL           | NULL
+(6 rows)
+
+        id         | mediaId | source 
+-------------------+---------+--------
+ credit-image-acme | NULL    | NULL
+ credit-image-beta | NULL    | NULL
+ credit-video-acme | NULL    | NULL
+(3 rows)
+
+                  id                  | publishedAt 
+--------------------------------------+-------------
+ ffffffff-0000-4000-8000-000000000001 | NULL
+ ffffffff-0000-4000-8000-000000000002 | NULL
+ ffffffff-0000-4000-8000-000000000003 | NULL
+ ffffffff-0000-4000-8000-000000000004 | NULL
+ ffffffff-0000-4000-8000-000000000005 | NULL
+ ffffffff-0000-4000-8000-000000000006 | NULL
+ ffffffff-0000-4000-8000-000000000007 | NULL
+ ffffffff-0000-4000-8000-000000000008 | NULL
+ ffffffff-0000-4000-8000-000000000009 | NULL
+ ffffffff-0000-4000-8000-000000000010 | NULL
+ ffffffff-0000-4000-8000-000000000011 | NULL
+ ffffffff-0000-4000-8000-000000000012 | NULL
+ ffffffff-0000-4000-8000-000000000013 | NULL
+ ffffffff-0000-4000-8000-000000000014 | NULL
+(14 rows)
+

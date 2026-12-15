@@ -1,0 +1,45 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2264-wt/08-channel-lifecycle-providers
+
+stdout | tests/selected-channel-posts.test.ts > selected-channel posts
+Encryption provider: no provider
+
+stdout | tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > decodes the designer PNG and associates its charge with the first save by its own organization
+Stored media and charge [{"id":"dd911e4b-a586-41d5-a56c-dd3b99eb8e10","type":"ai_images","credits":1,"source":"design_editor","organizationId":"b3f507bd-7acf-4573-8a8d-95c2b3427032","mediaId":"4bdf15e3-58aa-4c87-9bc0-82fa8fb326f2","mediaOwner":"b3f507bd-7acf-4573-8a8d-95c2b3427032","path":"https://127.0.0.1:50942/postiz/dev/b3f507bd-7acf-4573-8a8d-95c2b3427032/32469461-9023-4552-bc68-405d2a34955f.png"}]
+
+stdout | tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > stores a decodable prompt-generated image with its charge
+Stored media and charge [{"id":"generation:7e3cd73e-5b54-5b13-a02b-5df0d87c8211:2b61a630-bf1b-478e-b010-86f3ccec2c1a","type":"ai_images","credits":1,"source":null,"organizationId":"b3f507bd-7acf-4573-8a8d-95c2b3427032","mediaId":"2b61a630-bf1b-478e-b010-86f3ccec2c1a","mediaOwner":"b3f507bd-7acf-4573-8a8d-95c2b3427032","path":"https://127.0.0.1:50942/postiz/dev/b3f507bd-7acf-4573-8a8d-95c2b3427032/f30aecdc-5b42-42c8-8eb2-5fc58eb53fe2.png"}]
+
+stdout | tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > stores a decodable image and its charge in the MCP authentication context
+Stored media and charge [{"id":"generation:199b03f0-6d37-5049-99a3-b069f88ed061:8741b653-1536-4fff-8f01-1d3e716dcf46","type":"ai_images","credits":1,"source":null,"organizationId":"e5b90576-0a06-4fb7-8e1f-35ce28138019","mediaId":"8741b653-1536-4fff-8f01-1d3e716dcf46","mediaOwner":"e5b90576-0a06-4fb7-8e1f-35ce28138019","path":"https://127.0.0.1:50942/postiz/dev/e5b90576-0a06-4fb7-8e1f-35ce28138019/ab9c877e-3db3-4517-9599-2f1029ccd61b.png"}]
+
+stdout | tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > recovers a failed final credit write for HTTP image with no supplied request key
+Stored media and charge [{"id":"generation:0468e170-b923-55e4-82ef-f42d18f65449:759de4e0-cb79-4b5e-9a3c-b2c523ade2c5","type":"ai_images","credits":1,"source":null,"organizationId":"b3f507bd-7acf-4573-8a8d-95c2b3427032","mediaId":"759de4e0-cb79-4b5e-9a3c-b2c523ade2c5","mediaOwner":"b3f507bd-7acf-4573-8a8d-95c2b3427032","path":"https://127.0.0.1:50942/postiz/dev/b3f507bd-7acf-4573-8a8d-95c2b3427032/d9d96477-e8eb-4aa3-a1ae-6eec4a2a816f.png"}]
+
+ ✓ tests/selected-channel-posts.test.ts (7 tests) 266ms
+stdout | tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > recovers a failed final credit write for MCP image with no supplied request key
+Stored media and charge [{"id":"generation:4a7faf10-1f14-5ea0-85b1-e4629eea19b8:f68e7814-2ac7-4e0e-a658-f5afb1394f6d","type":"ai_images","credits":1,"source":null,"organizationId":"b3f507bd-7acf-4573-8a8d-95c2b3427032","mediaId":"f68e7814-2ac7-4e0e-a658-f5afb1394f6d","mediaOwner":"b3f507bd-7acf-4573-8a8d-95c2b3427032","path":"https://127.0.0.1:50942/postiz/dev/b3f507bd-7acf-4573-8a8d-95c2b3427032/a26f68e9-9197-428a-ada8-0efd5c6312b2.png"}]
+
+stdout | tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > recovers a failed final credit write for HTTP video with no supplied request key
+Stored media and charge [{"id":"generation:a9a96789-fe83-571f-b882-462eaea219a7:48bd8f35-87ac-4994-97a7-02fbb189a08b","type":"ai_videos","credits":1,"source":null,"organizationId":"b3f507bd-7acf-4573-8a8d-95c2b3427032","mediaId":"48bd8f35-87ac-4994-97a7-02fbb189a08b","mediaOwner":"b3f507bd-7acf-4573-8a8d-95c2b3427032","path":"https://127.0.0.1:50942/postiz/dev/b3f507bd-7acf-4573-8a8d-95c2b3427032/9f43cf5b-aa6c-44e7-88f4-a7c58341858f.mp4"}]
+
+stdout | tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > returns the saved response when the final transaction loses its acknowledgement
+Stored media and charge [{"id":"generation:158276c5-39ac-54dc-88ff-96ee00d125c0:72880bdc-fbec-4dbb-b607-1514a25d4bdb","type":"ai_images","credits":1,"source":null,"organizationId":"b3f507bd-7acf-4573-8a8d-95c2b3427032","mediaId":"72880bdc-fbec-4dbb-b607-1514a25d4bdb","mediaOwner":"b3f507bd-7acf-4573-8a8d-95c2b3427032","path":"https://127.0.0.1:50942/postiz/dev/b3f507bd-7acf-4573-8a8d-95c2b3427032/76a26dd0-5cb4-4160-81e4-89d40d771d2f.png"}]
+
+stderr | tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > reclaims a stale keyless reservation and prevents the former worker from refunding its successor
+AI generation failed: Previous worker failed
+
+stdout | tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > reclaims a stale keyless reservation and prevents the former worker from refunding its successor
+Stored media and charge [{"id":"generation:889900c4-b5ff-52e9-a6a9-77cb3451b755:e9814aa3-ce44-4cc1-a40f-ba8d555d33f2","type":"ai_images","credits":1,"source":null,"organizationId":"b3f507bd-7acf-4573-8a8d-95c2b3427032","mediaId":"e9814aa3-ce44-4cc1-a40f-ba8d555d33f2","mediaOwner":"b3f507bd-7acf-4573-8a8d-95c2b3427032","path":"https://127.0.0.1:50942/postiz/dev/b3f507bd-7acf-4573-8a8d-95c2b3427032/0c9da635-a013-4147-aa42-4fad76abe1d3.png"}]
+
+stdout | tests/generated-media-credits.test.ts > generated media on PostgreSQL with Stripe disabled > decodes a saved video frame and records the associated video charge
+Stored media and charge [{"id":"generation:f8af403f-092b-5ef5-bfe0-8f88802978fd:a62be1f3-e256-4eda-a691-55b0bd06d216","type":"ai_videos","credits":1,"source":null,"organizationId":"b3f507bd-7acf-4573-8a8d-95c2b3427032","mediaId":"a62be1f3-e256-4eda-a691-55b0bd06d216","mediaOwner":"b3f507bd-7acf-4573-8a8d-95c2b3427032","path":"https://127.0.0.1:50942/postiz/dev/b3f507bd-7acf-4573-8a8d-95c2b3427032/8bc3e0ed-f8f6-4429-a501-5ece020b4836.mp4"}]
+
+ ✓ tests/generated-media-credits.test.ts (12 tests | 1 skipped) 970ms
+
+ Test Files  2 passed (2)
+      Tests  18 passed | 1 skipped (19)
+   Start at  23:54:11
+   Duration  3.06s (transform 871ms, setup 0ms, import 4.13s, tests 1.24s, environment 0ms)
+

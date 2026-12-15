@@ -1,0 +1,11 @@
+stage/postiz-v2.26.4 = 71d445748b71bd23e52c7fcd6c08c98f713f4294
+parents = f937f05e784846a6dda8c9a5baded21742513adc 2174aebd2a17663f7617c6e84d481e81a67130d0
+both-sides = 58 (content=32, distinct-types=1, auto-merged=25)
+upstream-only = 33
+disposition-ledger.md rows = 58 (100% 1-to-1 match, all status=temporary, tickets 02..11)
+upstream-only-and-deps.md rows = 33 (100% 1-to-1 match)
+15 locales JSON parse = PASS
+CLAUDE.md -> AGENTS.md symlink & no shadow = PASS
+Zero conflict markers & zero unmerged index = PASS
+Dependency files B==U & stage==M = PASS
+ALL CHECKS PASSED

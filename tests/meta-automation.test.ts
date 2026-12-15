@@ -9,6 +9,7 @@ import express from 'express';
 import dayjs from 'dayjs';
 import { AutomationsController } from '@gitroom/backend/api/routes/automations.controller';
 import { UsersService } from '@gitroom/nestjs-libraries/database/prisma/users/users.service';
+import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
 import { PublicController } from '@gitroom/backend/api/routes/public.controller';
 import { IntegrationsController } from '@gitroom/backend/api/routes/integrations.controller';
 import { NoAuthIntegrationsController } from '@gitroom/backend/api/routes/no.auth.integrations.controller';
@@ -578,6 +579,7 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
         NoAuthIntegrationsController,
       ],
       providers: [
+        { provide: MediaService, useValue: {} },
         { provide: AutomationService, useValue: harness.automationService },
         { provide: IntegrationService, useValue: harness.integrationService },
         { provide: IntegrationManager, useValue: harness.integrationManager },

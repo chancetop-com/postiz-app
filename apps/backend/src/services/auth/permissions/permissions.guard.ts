@@ -10,7 +10,7 @@ import {
   BROWSER_SCHEDULE_POLICY,
   CHECK_POLICIES_KEY,
 } from '@gitroom/backend/services/auth/permissions/permissions.ability';
-import { Organization } from '@prisma/client';
+import type { PolicyOrganization } from '@gitroom/nestjs-libraries/user/org.from.request';
 import { Request } from 'express';
 import { SubscriptionException } from './permission.exception.class';
 
@@ -42,9 +42,7 @@ export class PoliciesGuard implements CanActivate {
       return true;
     }
 
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-expect-error
-    const { org }: { org: Organization } = request;
+    const { org } = request as Request & { org: PolicyOrganization };
 
     const schedulePolicy = this._reflector.get(
       BROWSER_SCHEDULE_POLICY,
@@ -69,7 +67,7 @@ export class PoliciesGuard implements CanActivate {
 
   private async check(
     request: Request,
-    org: Organization,
+    org: PolicyOrganization,
     policyHandlers: AbilityPolicy[]
   ) {
     const refreshChannelId =
@@ -77,8 +75,13 @@ export class PoliciesGuard implements CanActivate {
         ? request.query.refresh
         : undefined;
 
-    // @ts-ignore
-    const ability = await this._authorizationService.check(org.id, org.createdAt, org.users[0].role, policyHandlers, refreshChannelId);
+    const ability = await this._authorizationService.check(
+      org.id,
+      org.createdAt,
+      org.users[0].role,
+      policyHandlers,
+      refreshChannelId
+    );
 
     const item = policyHandlers.find(
       (handler) => !this.execPolicyHandler(handler, ability)

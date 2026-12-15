@@ -13,7 +13,7 @@ export class UpdateOAuthAppDto {
 
   @IsString()
   @IsOptional()
-  pictureId?: string;
+  pictureId?: string | null;
 
   @IsString()
   @IsOptional()

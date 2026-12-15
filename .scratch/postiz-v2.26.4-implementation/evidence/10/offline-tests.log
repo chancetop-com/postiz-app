@@ -1,0 +1,145 @@
+
+ RUN  v4.1.12 /private/tmp/postiz-v2264-wt/10-composer-calendar-chat
+
+stdout | tests/browser-publishing-editor.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | tests/composer-strip-links-and-picker.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | tests/browser-batch-editor.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | tests/session-copilot-headers.test.tsx > main layout Copilot > passes auth/showorg headers and leaves impersonate to the request fetch
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | tests/public-preview-route.test.tsx > public preview route > renders the posts returned for the requested preview in order
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | tests/public-preview-route.test.tsx > public preview route > sanitises the post content the backend returned
+2026-11-01T10:00:00.000Z
+
+ ✓ tests/public-preview-route.test.tsx > public preview route > renders the posts returned for the requested preview in order 978ms
+ ✓ tests/public-preview-route.test.tsx > public preview route > renders the inline comment panel of a valid preview 12ms
+ ✓ tests/public-preview-route.test.tsx > public preview route > renders the media of a valid preview 10ms
+ ✓ tests/public-preview-route.test.tsx > public preview route > sanitises the post content the backend returned 14ms
+ ✓ tests/public-preview-route.test.tsx > public preview route > shows the Post not found fallback for a rejected request with a valid-looking post 3ms
+ ✓ tests/public-preview-route.test.tsx > public preview route > shows the Post not found fallback for a network failure 2ms
+ ✓ tests/public-preview-route.test.tsx > public preview route > shows the Post not found fallback for an invalid JSON body 3ms
+ ✓ tests/public-preview-route.test.tsx > public preview route > shows the Post not found fallback for a non-array body 3ms
+ ✓ tests/public-preview-route.test.tsx > public preview route > shows the Post not found fallback for an empty array 4ms
+ ✓ tests/channel-lifecycle-and-providers-ui.test.tsx > Ticket 08 UI: Picker refreshNeeded visibility > excludes refreshNeeded channels from new-post selection (list=false) and leaves picker empty when sole channel needs reconnection 21ms
+ ✓ tests/channel-lifecycle-and-providers-ui.test.tsx > Ticket 08 UI: Picker refreshNeeded visibility > excludes refreshNeeded channels from new-post selection (list=true) and leaves picker empty when sole channel needs reconnection 10ms
+ ✓ tests/channel-lifecycle-and-providers-ui.test.tsx > Ticket 08 UI: Picker refreshNeeded visibility > retains refreshNeeded channels for existing-post editing, queued rescheduling, and SAU-locked editing (list=false) 7ms
+ ✓ tests/channel-lifecycle-and-providers-ui.test.tsx > Ticket 08 UI: Picker refreshNeeded visibility > retains refreshNeeded channels for existing-post editing, queued rescheduling, and SAU-locked editing (list=true) 4ms
+ ✓ tests/channel-lifecycle-and-providers-ui.test.tsx > Ticket 08 UI: Telegram 3-choice bot linking, QR, and fallback > offers channel/group tabs, QR code, direct open link, exact-username warning, continue/back, 60s hint, and completes pairing 38ms
+ ✓ tests/session-copilot-headers.test.tsx > main layout Copilot > passes auth/showorg headers and leaves impersonate to the request fetch 1790ms
+ ✓ tests/channel-lifecycle-and-providers-ui.test.tsx > Ticket 08 UI: Telegram 3-choice bot linking, QR, and fallback > falls back to legacy @telegramBotName + Connect Telegram flow when /integrations/telegram/links fails 61ms
+ ✓ tests/channel-lifecycle-and-providers-ui.test.tsx > Ticket 08 UI: Instagram audio & TikTok music pickers > renders InstagramAudioSelector, auditions selected audio via query, and resets play state on playback rejection 20ms
+ ✓ tests/channel-lifecycle-and-providers-ui.test.tsx > Ticket 08 UI: Instagram audio & TikTok music pickers > renders TikTokMusicSelector search rows with separate play/add buttons and handles preview rejection 17ms
+ ✓ tests/session-copilot-headers.test.tsx > Agent Copilot > passes the same auth/showorg headers to the agent runtime 182ms
+ ✓ tests/session-copilot-headers.test.tsx > preview Copilot > passes no explicit headers and keeps cookie credentials 14ms
+stdout | tests/publish-options-preview.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/composer-strip-links-and-picker.test.tsx > Ticket 10 Slice 1: Composer per-channel stripLinks (X article vs ordinary post) > warns and skips shortlink check for ordinary X posts, and toggles warning live when switching post_type 488ms
+ ✓ tests/browser-batch-editor.test.tsx > sends shared follow-ups only to the supported channel on schedule 1263ms
+ ✓ tests/composer-strip-links-and-picker.test.tsx > Ticket 10 Slice 1: Composer per-channel stripLinks (X article vs ordinary post) > clears the warning and sends X article content to /posts/should-shortlink when saving an article 349ms
+ ✓ tests/browser-publishing-editor.test.tsx > selects the browser-labelled account alongside an official channel and collects its incomplete draft 68ms
+stdout | tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 1: Deleted-channel rejection at postingIntegration > rejects deleted official and browser channels on create, validate, mapTypeToPost, and browser reschedule while leaving global predicates unchanged
+Encryption provider: no provider
+
+stdout | tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 2: X article vs ordinary post stripLinks, short-linking, and formatted links > preserves X article links and <img src> under STRIP_LINKS_FROM_X_POSTS while skipping short-linking and stripping ordinary X posts before short-linking
+Encryption provider: no provider
+
+ ✓ tests/browser-publishing-editor.test.tsx > shows an original link only on official calendar cards and allows removing a published browser record 1064ms
+ ✓ tests/browser-publishing-editor.test.tsx > edits and clears declarations for a rednote channel draft 99ms
+stdout | tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 4: Stopped-post curatedError reasons & IG session-expiry rewrite > returns platform- and channel-named stopped-post reasons for Refresh channel needed, Channel disabled, and workflow refresh_token failures
+Encryption provider: no provider
+
+ ✓ tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 1: Deleted-channel rejection at postingIntegration > rejects deleted official and browser channels on create, validate, mapTypeToPost, and browser reschedule while leaving global predicates unchanged 14ms
+ ✓ tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 2: X article vs ordinary post stripLinks, short-linking, and formatted links > preserves X article links and <img src> under STRIP_LINKS_FROM_X_POSTS while skipping short-linking and stripping ordinary X posts before short-linking 31ms
+ ✓ tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 2: X article vs ordinary post stripLinks, short-linking, and formatted links > excludes <img src> URLs from askShortLinkedin and convertTextToShortLinks and preserves formatted links in convertToAscii 31ms
+ ✓ tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 3: NoAuthIntegrationsController connection-failure logging > logs expired/used state, connect rejection, and reconnect migration rejection without tokens or state, rethrowing original errors 2ms
+ ✓ tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 4: Stopped-post curatedError reasons & IG session-expiry rewrite > returns platform- and channel-named stopped-post reasons for Refresh channel needed, Channel disabled, and workflow refresh_token failures 1ms
+ ✓ tests/browser-publishing-editor.test.tsx > edits and clears declarations for a xiaohongshu channel draft 145ms
+ ✓ tests/browser-publishing-editor.test.tsx > checks for a definitive receipt when a reviewer opens the calendar form 9ms
+ ✓ tests/browser-publishing-editor.test.tsx > records an inspected account outcome and optional evidence without posting 19ms
+ ✓ tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 5: Telegram getBotLinks, no-match log, and /connect Redis NX pairing > returns channel/group links + QR from GET /integrations/telegram/links, logs unmatched updates, and preserves Redis NX /connect pairing 35ms
+ ✓ tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 6: GMB, LinkedIn, and OpenAI providers > logs GMB account/location/missing-location errors while preserving address assembly, video validation, and location recheck 7ms
+ ✓ tests/composer-strip-links-and-picker.test.tsx > Ticket 10 Slice 1: Composer per-channel stripLinks (X article vs ordinary post) > tracks per-channel stripLinks independently across two X channels and preserves settings when opening an existing X article 834ms
+ ✓ tests/composer-strip-links-and-picker.test.tsx > Ticket 10 Slice 1: Composer per-channel stripLinks (X article vs ordinary post) > falls back to integration.stripLinks in InformationComponent when store stripLinks has no entry for the channel 2ms
+stdout | tests/security/policies.test.ts > 07 privileged organization API > checks membership role USER for the public user directory
+User directory USER 403
+
+stdout | tests/security/policies.test.ts > 07 privileged organization API > checks membership role ADMIN for the public user directory
+User directory ADMIN 403
+
+stdout | tests/security/policies.test.ts > 07 privileged organization API > checks membership role SUPERADMIN for the public user directory
+User directory SUPERADMIN 200
+
+ ✓ tests/browser-batch-editor.test.tsx > sends shared follow-ups only to the supported channel on draft 1035ms
+ ✓ tests/composer-strip-links-and-picker.test.tsx > Ticket 10 Slice 1: Composer per-channel stripLinks (X article vs ordinary post) > falls back to integration.stripLinks in ManageModal shortlink filtering when store stripLinks is empty 297ms
+ ✓ tests/composer-strip-links-and-picker.test.tsx > Ticket 10 Slice 2: Picker refreshNeeded visibility in icon and list modes > hides refreshNeeded channel on new post (list=false) and shows it on existing-post edit 6ms
+ ✓ tests/composer-strip-links-and-picker.test.tsx > Ticket 10 Slice 2: Picker refreshNeeded visibility in icon and list modes > hides refreshNeeded channel on new post (list=true) and shows it on existing-post edit 6ms
+ ✓ tests/composer-strip-links-and-picker.test.tsx > Ticket 10 Slice 2: Picker refreshNeeded visibility in icon and list modes > displays stopped-post server reason on CalendarItem via existing post.error tooltip field 4ms
+ ✓ tests/agent-chat-and-text-conversion.test.tsx > Ticket 10 Slice 3: S-C3 agent chat escaping before media substitution > renders hostile string markup as plain text while turning system media lines into video/img elements and keeping auth/showorg headers 34ms
+ ✓ tests/agent-chat-and-text-conversion.test.tsx > Ticket 10 Slice 3: S-C3 agent chat escaping before media substitution > escapes hostile markup in array content parts and blocks attribute breakout inside media lines 5ms
+ ✓ tests/agent-chat-and-text-conversion.test.tsx > Ticket 10 Slice 4: Link-preserving text conversion alongside fork entity handling > keeps bold/underlined links as clickable <a> elements in html mode while preserving fork entity non-decoding and convertImages checks 14ms
+ ✓ tests/agent-chat-and-text-conversion.test.tsx > Ticket 10 Slice 4: Link-preserving text conversion alongside fork entity handling > preserves URLs, anchors, and mentions in plain ASCII during bold/underline conversion 29ms
+ ✓ tests/browser-batch-editor.test.tsx > restores a mixed draft with a legacy Bluesky sibling and keeps its saved IDs 574ms
+ ✓ tests/platform-icon-web.test.tsx > draws the web globe without a square background on a colored bar 20ms
+ ✓ tests/platform-icon-web.test.tsx > keeps the background square behind the web globe elsewhere 4ms
+ ✓ tests/publish-options-preview.test.tsx > uses seeded WebView video for tiktok 38ms
+ ✓ tests/publish-options-preview.test.tsx > uses seeded WebView video for tiktok-business 12ms
+ ✓ tests/publish-options-preview.test.tsx > updates disclosure when the attachments change from video to photo 15ms
+ ✓ tests/publish-options-preview.test.tsx > shows one set of Instagram controls for a two-photo carousel and clears the location on reset 30ms
+stdout | tests/security/policies.test.ts > 09 resolves the fixed ws from the root and each overridden consumer
+Installed ws engine.io-client 8.23.2
+Installed ws viem 8.23.2
+Installed ws @copilotkit/runtime 8.23.2
+
+ ✓ tests/security/policies.test.ts > 06 OAuth redirect policy > checks create, update and an existing static app with https://client.example.test/return 10ms
+ ✓ tests/security/policies.test.ts > 06 OAuth redirect policy > checks create, update and an existing static app with http://localhost/return 1ms
+ ✓ tests/security/policies.test.ts > 06 OAuth redirect policy > checks create, update and an existing static app with ftp://client.example.test/return 1ms
+ ✓ tests/security/policies.test.ts > 07 privileged organization API > checks membership role USER for the public user directory 12ms
+ ✓ tests/security/policies.test.ts > 07 privileged organization API > checks membership role ADMIN for the public user directory 2ms
+ ✓ tests/security/policies.test.ts > 07 privileged organization API > checks membership role SUPERADMIN for the public user directory 3ms
+ ✓ tests/security/policies.test.ts > 09 resolves the fixed ws from the root and each overridden consumer 712ms
+ ✓ tests/security/policies.test.ts > 10 keeps angle brackets in a post attribute encoded and preserves the formatted body and mention 3ms
+ ✓ tests/security/policies.test.ts > 10 preserves the HTML reader’s link title, query and visible comparison text 30ms
+ ✓ tests/published-post-reschedule.test.ts > Published post reschedule & SAU lock > re-arms a future ordinary queue on a default edit and preserves its precise recurring schedule 22ms
+ ✓ tests/published-post-reschedule.test.ts > Published post reschedule & SAU lock > returns 404 when changing the date of an unknown post 3ms
+ ✓ tests/published-post-reschedule.test.ts > Published post reschedule & SAU lock > PUT /posts/:id/date defaults to update (keeps PUBLISHED & release info) and reschedules both regular and unlocked SAU posts with action=schedule without republish 6ms
+ ✓ tests/published-post-reschedule.test.ts > Published post reschedule & SAU lock > POST /public/v1/posts reusing existing post ID handles update, schedule, now without republish, clears release info, and allocates new SAU workflow ID while rejecting locked SAU 25ms
+ ✓ tests/browser-batch-editor.test.tsx > restores a mixed draft with a inherited Bluesky sibling and keeps its saved IDs 449ms
+ ✓ tests/browser-batch-editor.test.tsx > restores a mixed draft with a customized Bluesky sibling and keeps its saved IDs 266ms
+ ✓ tests/browser-batch-editor.test.tsx > preserves reply IDs after a middle insertion (inherited, undo=false) when the Web sibling is gone 327ms
+ ✓ tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 6: GMB, LinkedIn, and OpenAI providers > sends LinkedIn comments and page auto-plug comments as plain text while main posts preserve fixText escaping 2004ms
+ ✓ tests/browser-batch-editor.test.tsx > preserves reply IDs after a middle insertion (customized, undo=false) when the Web sibling is gone 277ms
+ ✓ tests/browser-batch-editor.test.tsx > preserves reply IDs after a middle insertion (inherited, undo=true) when the Web sibling is gone 247ms
+ ✓ tests/browser-batch-editor.test.tsx > preserves reply IDs after a middle insertion (customized, undo=true) when the Web sibling is gone 202ms
+ ✓ tests/browser-batch-editor.test.tsx > keeps every saved row when updating a legacy Pinterest draft (mixed=false) 118ms
+ ✓ tests/browser-batch-editor.test.tsx > keeps every saved row when updating a legacy Pinterest draft (mixed=true) 438ms
+ ✓ tests/browser-batch-editor.test.tsx > sends only the root to Web and WordPress on draft 201ms
+ ✓ tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 6: GMB, LinkedIn, and OpenAI providers > uses gpt-image-2.6-sunburst in OpenaiService.generateImage and preserves MediaService.generateImage credit reserve/refund 1272ms
+ ✓ tests/browser-batch-editor.test.tsx > sends only the root to Web and WordPress on schedule 206ms
+ ✓ tests/browser-batch-editor.test.tsx > reopens two named TikTok accounts and lets the author change their shared content or customize one 245ms
+ ✓ tests/browser-batch-editor.test.tsx > restores Instagram Alt from a draft while continuing to inherit shared text 39ms
+ ✓ tests/browser-batch-editor.test.tsx > restores Instagram Alt from a set while continuing to inherit shared text 70ms
+ ✓ tests/browser-batch-editor.test.tsx > submits shared media and per-account drafts using both selected profile IDs 200ms
+ ✓ tests/browser-batch-editor.test.tsx > preserves the exact API schedule when editing privacy for 1 scheduled accounts 74ms
+ ✓ tests/browser-batch-editor.test.tsx > preserves the exact API schedule when editing privacy for 2 scheduled accounts 109ms
+ ✓ tests/browser-batch-editor.test.tsx > retains sub-minute precision on a minute picker round trip and applies an intentional change 36ms
+ ✓ tests/browser-batch-editor.test.tsx > edits the New York picker at the first 01:15 10ms
+ ✓ tests/browser-batch-editor.test.tsx > edits the New York picker at the second 01:15 9ms
+ ✓ tests/browser-batch-editor.test.tsx > edits the New York picker at the after the fall transition 11ms
+ ✓ tests/browser-batch-editor.test.tsx > edits the New York picker at the day after the fall transition 14ms
+ ✓ tests/browser-batch-editor.test.tsx > edits the New York picker at the skipped spring hour 11ms
+ ✓ tests/browser-batch-editor.test.tsx > preserves the newly replaced attachment after opening and saving an inherited SAU draft 142ms
+
+ Test Files  12 passed (12)
+      Tests  92 passed (92)
+   Start at  00:14:48
+   Duration  9.73s (transform 6.65s, setup 0ms, import 27.95s, tests 17.65s, environment 3.07s)
+

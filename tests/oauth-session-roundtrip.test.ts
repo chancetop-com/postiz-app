@@ -124,7 +124,10 @@ describe('cookie-free OAuth browser and API round trip', () => {
     expect(auth).toBeTruthy();
     // The OAuth completion must keep issuing the fork's full-User session,
     // which is what the middleware and the admin lookup accept after the merge.
-    expect(AuthChecker.verifySessionJWT(auth!)).toEqual({ id: 'user-1' });
+    expect(AuthChecker.verifySessionJWT(auth!)).toEqual({
+      id: 'user-1',
+      iat: expect.any(Number),
+    });
     // A password-reset credential is never a session, even in this flow.
     const reset = AuthChecker.signPasswordResetToken('user-1');
     expect(() => AuthChecker.verifySessionJWT(reset)).toThrow();

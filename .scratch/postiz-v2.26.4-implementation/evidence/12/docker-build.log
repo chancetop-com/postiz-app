@@ -1,0 +1,495 @@
+============================================
+ Postiz local layered image build
+============================================
+ context      : /private/tmp/postiz-v2264-wt/12-docker-src
+ image        : postiz-candidate:7d6b6f94a48f
+ commit       : 7d6b6f94a48f36ca04b979eac3a5a138a2affb1a (clean)
+ toolchain    : node 22.23.4 / pnpm 10.6.1 / prisma 6.5.0
+ base cache   : postiz-base:node22.23.4-pnpm10.6.1-aa2212d1bf7b-linux-arm64
+ deps cache   : postiz-deps:eb19e8695f22339a-linux-arm64
+============================================
+[1/4] Cache HIT : postiz-base:node22.23.4-pnpm10.6.1-aa2212d1bf7b-linux-arm64
+[2/4] Cache MISS: building postiz-deps:eb19e8695f22339a-linux-arm64
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            BuildKit is currently disabled; enable it by removing the DOCKER_BUILDKIT=0
+            environment-variable.
+
+Sending build context to Docker daemon  12.54MB
+Step 1/20 : ARG NODE_VERSION=22.23.4
+Step 2/20 : ARG BASE_IMAGE=base
+Step 3/20 : ARG DEPS_IMAGE=deps
+Step 4/20 : ARG RUNTIME_DEPS_IMAGE=runtime-deps
+Step 5/20 : ARG COMPILED_IMAGE=builder
+Step 6/20 : FROM node:${NODE_VERSION}-bookworm AS deps
+ ---> 7702d8aa4d59
+Step 7/20 : WORKDIR /app
+ ---> Using cache
+ ---> 233f64b190d2
+Step 8/20 : ARG PNPM_PACKAGE=pnpm@10.6.1
+ ---> Using cache
+ ---> a3cd9a1f294b
+Step 9/20 : RUN npm install --no-update-notifier --no-fund --global "$PNPM_PACKAGE"  && npm cache clean --force
+ ---> Using cache
+ ---> a15f0591db3c
+Step 10/20 : COPY .npmrc package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+ ---> 8b1e83b90638
+Step 11/20 : COPY apps/backend/package.json ./apps/backend/package.json
+ ---> d92dd8a6cd6b
+Step 12/20 : COPY apps/commands/package.json ./apps/commands/package.json
+ ---> 471e5b215080
+Step 13/20 : COPY apps/extension/package.json ./apps/extension/package.json
+ ---> b05cb8a505c0
+Step 14/20 : COPY apps/frontend/package.json ./apps/frontend/package.json
+ ---> 7b7d4f2b2b55
+Step 15/20 : COPY apps/frontend/scripts/fetch-gtm.mjs ./apps/frontend/scripts/fetch-gtm.mjs
+ ---> d27671fc9882
+Step 16/20 : COPY apps/frontend/scripts/fetch-pixels.mjs ./apps/frontend/scripts/fetch-pixels.mjs
+ ---> c4a3c866ca74
+Step 17/20 : COPY apps/orchestrator/package.json ./apps/orchestrator/package.json
+ ---> ca572274bd92
+Step 18/20 : COPY apps/sdk/package.json ./apps/sdk/package.json
+ ---> 3cf04caa8ee7
+Step 19/20 : COPY libraries/nestjs-libraries/src/database/prisma/schema.prisma      ./libraries/nestjs-libraries/src/database/prisma/schema.prisma
+ ---> 04415c4e72e4
+Step 20/20 : RUN pnpm config set store-dir /pnpm-store  && pnpm install --frozen-lockfile  && node -e 'require("@prisma/engines").ensureBinariesExist().catch((err) => { console.error(err); process.exit(1); })'
+ ---> Running in 4d65287c4b49
+Scope: all 7 workspace projects
+Lockfile is up to date, resolution step is skipped
+Packages: +3631
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 0, reused 0, downloaded 1, added 0
+
+   ╭───────────────────────────────────────────────────────────────────╮
+   │                                                                   │
+   │                Update available! 10.6.1 → 12.29.0.                │
+   │   Changelog: https://github.com/pnpm/pnpm/releases/tag/v12.29.0   │
+   │                 Run "pnpm add -g pnpm" to update.                 │
+   │                                                                   │
+   ╰───────────────────────────────────────────────────────────────────╯
+
+Progress: resolved 0, reused 0, downloaded 32, added 20
+Progress: resolved 0, reused 0, downloaded 54, added 34
+Progress: resolved 0, reused 0, downloaded 68, added 46
+Progress: resolved 0, reused 0, downloaded 84, added 83
+Progress: resolved 0, reused 0, downloaded 95, added 93
+Progress: resolved 0, reused 0, downloaded 120, added 120
+Progress: resolved 0, reused 0, downloaded 161, added 164
+Progress: resolved 0, reused 0, downloaded 180, added 184
+Progress: resolved 0, reused 0, downloaded 197, added 200
+Progress: resolved 0, reused 0, downloaded 222, added 224
+Progress: resolved 0, reused 0, downloaded 235, added 237
+Progress: resolved 0, reused 0, downloaded 242, added 244
+Progress: resolved 0, reused 0, downloaded 255, added 262
+Progress: resolved 0, reused 0, downloaded 269, added 276
+Progress: resolved 0, reused 0, downloaded 295, added 303
+Progress: resolved 0, reused 0, downloaded 329, added 337
+Progress: resolved 0, reused 0, downloaded 353, added 358
+Progress: resolved 0, reused 0, downloaded 378, added 388
+Progress: resolved 0, reused 0, downloaded 385, added 395
+Progress: resolved 0, reused 0, downloaded 404, added 417
+Progress: resolved 0, reused 0, downloaded 439, added 453
+Progress: resolved 0, reused 0, downloaded 477, added 497
+Progress: resolved 0, reused 0, downloaded 503, added 526
+Progress: resolved 0, reused 0, downloaded 536, added 557
+Progress: resolved 0, reused 0, downloaded 558, added 584
+Progress: resolved 0, reused 0, downloaded 581, added 599
+Progress: resolved 0, reused 0, downloaded 597, added 614
+Progress: resolved 0, reused 0, downloaded 602, added 623
+Progress: resolved 0, reused 0, downloaded 614, added 631
+Progress: resolved 0, reused 0, downloaded 621, added 636
+Progress: resolved 0, reused 0, downloaded 641, added 656
+Progress: resolved 0, reused 0, downloaded 665, added 686
+Progress: resolved 0, reused 0, downloaded 695, added 721
+Progress: resolved 0, reused 0, downloaded 721, added 749
+Progress: resolved 0, reused 0, downloaded 750, added 790
+Progress: resolved 0, reused 0, downloaded 776, added 821
+Progress: resolved 0, reused 0, downloaded 814, added 871
+Progress: resolved 0, reused 0, downloaded 867, added 930
+Progress: resolved 0, reused 0, downloaded 907, added 968
+Progress: resolved 0, reused 0, downloaded 932, added 992
+Progress: resolved 0, reused 0, downloaded 958, added 1021
+Progress: resolved 0, reused 0, downloaded 989, added 1057
+Progress: resolved 0, reused 0, downloaded 1027, added 1102
+Progress: resolved 0, reused 0, downloaded 1067, added 1144
+Progress: resolved 0, reused 0, downloaded 1093, added 1171
+Progress: resolved 0, reused 0, downloaded 1100, added 1178
+Progress: resolved 0, reused 0, downloaded 1112, added 1193
+Progress: resolved 0, reused 0, downloaded 1138, added 1218
+Progress: resolved 0, reused 0, downloaded 1158, added 1241
+Progress: resolved 0, reused 0, downloaded 1168, added 1253
+Progress: resolved 0, reused 0, downloaded 1188, added 1275
+Progress: resolved 0, reused 0, downloaded 1198, added 1285
+Progress: resolved 0, reused 0, downloaded 1211, added 1305
+Progress: resolved 0, reused 0, downloaded 1231, added 1325
+Progress: resolved 0, reused 0, downloaded 1243, added 1333
+Progress: resolved 0, reused 0, downloaded 1258, added 1352
+Progress: resolved 0, reused 0, downloaded 1281, added 1381
+Progress: resolved 0, reused 0, downloaded 1312, added 1421
+Progress: resolved 0, reused 0, downloaded 1342, added 1452
+Progress: resolved 0, reused 0, downloaded 1371, added 1484
+Progress: resolved 0, reused 0, downloaded 1388, added 1504
+Progress: resolved 0, reused 0, downloaded 1403, added 1520
+Progress: resolved 0, reused 0, downloaded 1420, added 1541
+Progress: resolved 0, reused 0, downloaded 1431, added 1552
+Progress: resolved 0, reused 0, downloaded 1439, added 1559
+Progress: resolved 0, reused 0, downloaded 1451, added 1571
+Progress: resolved 0, reused 0, downloaded 1474, added 1599
+Progress: resolved 0, reused 0, downloaded 1481, added 1605
+Progress: resolved 0, reused 0, downloaded 1497, added 1630
+Progress: resolved 0, reused 0, downloaded 1518, added 1652
+Progress: resolved 0, reused 0, downloaded 1545, added 1680
+Progress: resolved 0, reused 0, downloaded 1581, added 1740
+Progress: resolved 0, reused 0, downloaded 1622, added 1784
+Progress: resolved 0, reused 0, downloaded 1658, added 1825
+Progress: resolved 0, reused 0, downloaded 1689, added 1861
+Progress: resolved 0, reused 0, downloaded 1708, added 1880
+Progress: resolved 0, reused 0, downloaded 1731, added 1912
+Progress: resolved 0, reused 0, downloaded 1753, added 1933
+Progress: resolved 0, reused 0, downloaded 1770, added 1959
+Progress: resolved 0, reused 0, downloaded 1779, added 1973
+Progress: resolved 0, reused 0, downloaded 1792, added 1989
+Progress: resolved 0, reused 0, downloaded 1799, added 1998
+Progress: resolved 0, reused 0, downloaded 1807, added 2011
+Progress: resolved 0, reused 0, downloaded 1832, added 2041
+Progress: resolved 0, reused 0, downloaded 1855, added 2069
+Progress: resolved 0, reused 0, downloaded 1882, added 2096
+Progress: resolved 0, reused 0, downloaded 1910, added 2127
+Progress: resolved 0, reused 0, downloaded 1942, added 2159
+Progress: resolved 0, reused 0, downloaded 1973, added 2197
+Progress: resolved 0, reused 0, downloaded 2013, added 2246
+Progress: resolved 0, reused 0, downloaded 2056, added 2292
+Progress: resolved 0, reused 0, downloaded 2081, added 2320
+Progress: resolved 0, reused 0, downloaded 2124, added 2368
+Progress: resolved 0, reused 0, downloaded 2165, added 2409
+Progress: resolved 0, reused 0, downloaded 2189, added 2435
+Progress: resolved 0, reused 0, downloaded 2195, added 2440
+Progress: resolved 0, reused 0, downloaded 2222, added 2467
+Progress: resolved 0, reused 0, downloaded 2258, added 2503
+Progress: resolved 0, reused 0, downloaded 2295, added 2543
+Progress: resolved 0, reused 0, downloaded 2332, added 2586
+Progress: resolved 0, reused 0, downloaded 2365, added 2623
+Progress: resolved 0, reused 0, downloaded 2396, added 2664
+Progress: resolved 0, reused 0, downloaded 2425, added 2694
+Progress: resolved 0, reused 0, downloaded 2465, added 2738
+Progress: resolved 0, reused 0, downloaded 2510, added 2787
+Progress: resolved 0, reused 0, downloaded 2560, added 2841
+Progress: resolved 0, reused 0, downloaded 2619, added 2900
+Progress: resolved 0, reused 0, downloaded 2676, added 2960
+Progress: resolved 0, reused 0, downloaded 2719, added 3020
+Progress: resolved 0, reused 0, downloaded 2770, added 3082
+Progress: resolved 0, reused 0, downloaded 2829, added 3151
+Progress: resolved 0, reused 0, downloaded 2886, added 3205
+Progress: resolved 0, reused 0, downloaded 2936, added 3264
+Progress: resolved 0, reused 0, downloaded 2987, added 3317
+Progress: resolved 0, reused 0, downloaded 3029, added 3370
+Progress: resolved 0, reused 0, downloaded 3077, added 3466
+Progress: resolved 0, reused 0, downloaded 3134, added 3535
+Progress: resolved 0, reused 0, downloaded 3186, added 3597
+Progress: resolved 0, reused 0, downloaded 3209, added 3631, done
+node_modules/bcrypt install$ node-gyp-build
+node_modules/bcrypt install: Done
+
+╭ Warning ─────────────────────────────────────────────────────────────────────╮│                                                                              ││   Ignored build scripts: @parcel/watcher, @prisma/client, @prisma/engines,   ││   @scarf/scarf, @sentry-internal/node-cpu-profiler, @sentry/cli,             ││   @swc/core, bufferutil, canvas, core-js, core-js-pure, esbuild, prisma,     ││   protobufjs, unrs-resolver, utf-8-validate.                                 ││   Run "pnpm approve-builds" to pick which dependencies should be allowed     ││   to run scripts.                                                            ││                                                                              │╰──────────────────────────────────────────────────────────────────────────────╯
+
+apps/frontend postinstall$ node scripts/fetch-gtm.mjs && node scripts/fetch-pixels.mjs
+apps/frontend postinstall: [fetch-gtm] NEXT_PUBLIC_GTM_ID not set, skipping
+apps/frontend postinstall: [fetch-pixels] NEXT_PUBLIC_FACEBOOK_PIXEL not set, skipping facebook
+apps/frontend postinstall: [fetch-pixels] NEXT_PUBLIC_X_PIXEL not set, skipping x
+apps/frontend postinstall: [fetch-pixels] NEXT_PUBLIC_LINKEDIN_PIXEL not set, skipping linkedin
+apps/frontend postinstall: Done
+. postinstall$ pnpm run prisma-generate
+. postinstall: > gitroom@1.0.0 prisma-generate /app
+. postinstall: > prisma generate --schema ./libraries/nestjs-libraries/src/database/prisma/schema.prisma
+. postinstall: Prisma schema loaded from libraries/nestjs-libraries/src/database/prisma/schema.prisma
+. postinstall: ✔ Generated Prisma Client (v6.5.0) to ./node_modules/@prisma/client in 504ms
+. postinstall: Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+. postinstall: Tip: Need your database queries to be 1000x faster? Accelerate offers you that and more: https://pris.ly/tip-2-accelerate
+. postinstall: Done
+Done in 2m 6.4s using pnpm v10.6.1
+ ---> Removed intermediate container 4d65287c4b49
+ ---> e8d6f979f790
+Successfully built e8d6f979f790
+Successfully tagged postiz-deps:eb19e8695f22339a-linux-arm64
+[3/4] Cache MISS: building postiz-runtime-deps:eb19e8695f22339a-ef14805b784979f4
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            BuildKit is currently disabled; enable it by removing the DOCKER_BUILDKIT=0
+            environment-variable.
+
+Sending build context to Docker daemon  12.54MB
+Step 1/12 : ARG NODE_VERSION=22.23.4
+Step 2/12 : ARG BASE_IMAGE=base
+Step 3/12 : ARG DEPS_IMAGE=deps
+Step 4/12 : ARG RUNTIME_DEPS_IMAGE=runtime-deps
+Step 5/12 : ARG COMPILED_IMAGE=builder
+Step 6/12 : FROM ${DEPS_IMAGE} AS deps-prune
+ ---> e8d6f979f790
+Step 7/12 : WORKDIR /app
+ ---> Running in cd3258bb8a86
+ ---> Removed intermediate container cd3258bb8a86
+ ---> 5ebd7963f64b
+Step 8/12 : RUN set -eu  && test -d /app/node_modules/.prisma  && cp -a /app/node_modules/.prisma /tmp/.prisma  && mkdir -p /tmp/.prisma-engines  && find /app/node_modules/@prisma/engines -maxdepth 1       \( -name 'libquery_engine-*' -o -name 'schema-engine-*' -o -name 'query-engine-*' \)       -exec cp -a {} /tmp/.prisma-engines/ \;  && test -n "$(find /tmp/.prisma-engines -maxdepth 1 -name 'schema-engine-*')"  && CI=true npm_config_offline=true pnpm prune --prod --ignore-scripts  && test ! -e /app/node_modules/eslint  && rm -rf /app/node_modules/.prisma  && mv /tmp/.prisma /app/node_modules/.prisma  && cp -a /tmp/.prisma-engines/. /app/node_modules/@prisma/engines/  && rm -rf /tmp/.prisma-engines
+ ---> Running in 27887f78facb
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 0, reused 1, downloaded 0, added 0
+Packages: +59
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 0, reused 40, downloaded 0, added 0
+Progress: resolved 0, reused 40, downloaded 0, added 59
+Progress: resolved 0, reused 40, downloaded 0, added 59, done
+
+devDependencies: skipped
+
+ ---> Removed intermediate container 27887f78facb
+ ---> c215eae52074
+Step 9/12 : FROM ${BASE_IMAGE} AS runtime-deps
+ ---> 89c8dd11e086
+Step 10/12 : WORKDIR /app
+ ---> Using cache
+ ---> 8849f5ce10a0
+Step 11/12 : COPY --from=deps-prune /app/node_modules ./node_modules
+ ---> 4004eb8c18a2
+Step 12/12 : RUN set -eu  && CHECKPOINT_DISABLE=1 PRISMA_HIDE_UPDATE_MESSAGE=1     HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 NO_PROXY=     /app/node_modules/.bin/prisma --version > /tmp/prisma-version.txt  && cat /tmp/prisma-version.txt  && grep -Eq '^prisma[[:space:]]*:[[:space:]]*6\.5\.0$' /tmp/prisma-version.txt  && grep -Eq '^Query Engine \(Node-API\)[[:space:]]*:.*@prisma/engines/' /tmp/prisma-version.txt  && grep -Eq '^Schema Engine[[:space:]]*:.*@prisma/engines/' /tmp/prisma-version.txt  && rm -f /tmp/prisma-version.txt  && node -e 'const { PrismaClient } = require("@prisma/client"); if (typeof PrismaClient !== "function") process.exit(1);'  && node -e 'const { BlobServiceClient } = require("@azure/storage-blob"); if (typeof BlobServiceClient !== "function") process.exit(1);'
+ ---> Running in 40d48c212614
+prisma                  : 6.5.0
+@prisma/client          : 6.5.0
+Computed binaryTarget   : linux-arm64-openssl-3.0.x
+Operating System        : linux
+Architecture            : arm64
+Node.js                 : v22.23.4
+TypeScript              : 5.5.4
+Query Engine (Node-API) : libquery-engine 173f8d54f8d52e692c7e27e72a88314ec7aeff60 (at node_modules/@prisma/engines/libquery_engine-linux-arm64-openssl-3.0.x.so.node)
+Schema Engine           : schema-engine-cli 173f8d54f8d52e692c7e27e72a88314ec7aeff60 (at node_modules/@prisma/engines/schema-engine-linux-arm64-openssl-3.0.x)
+Schema Wasm             : @prisma/prisma-schema-wasm 6.5.0-73.173f8d54f8d52e692c7e27e72a88314ec7aeff60
+Default Engines Hash    : 173f8d54f8d52e692c7e27e72a88314ec7aeff60
+Studio                  : 0.510.0
+ ---> Removed intermediate container 40d48c212614
+ ---> 3b0221d9dd2d
+Successfully built 3b0221d9dd2d
+Successfully tagged postiz-runtime-deps:eb19e8695f22339a-ef14805b784979f4
+[4/4] Building application image: postiz-candidate:7d6b6f94a48f
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            BuildKit is currently disabled; enable it by removing the DOCKER_BUILDKIT=0
+            environment-variable.
+
+Sending build context to Docker daemon  12.53MB
+Step 1/42 : ARG NODE_VERSION=22.23.4
+Step 2/42 : ARG BASE_IMAGE=base
+Step 3/42 : ARG DEPS_IMAGE=deps
+Step 4/42 : ARG RUNTIME_DEPS_IMAGE=runtime-deps
+Step 5/42 : ARG COMPILED_IMAGE=builder
+Step 6/42 : FROM ${DEPS_IMAGE} AS builder
+ ---> e8d6f979f790
+Step 7/42 : WORKDIR /app
+ ---> Using cache
+ ---> 5ebd7963f64b
+Step 8/42 : COPY tsconfig.base.json tsconfig.json ./
+ ---> b999abd18544
+Step 9/42 : COPY apps ./apps
+ ---> b180b728ef20
+Step 10/42 : COPY libraries ./libraries
+ ---> c09a1bb3b7ce
+Step 11/42 : COPY var/docker/upload-sourcemaps.sh /app/var/docker/upload-sourcemaps.sh
+ ---> b1a04755ac53
+Step 12/42 : ARG COMPILED_IMAGE
+ ---> Running in db1e96970d27
+ ---> Removed intermediate container db1e96970d27
+ ---> c51ca269327b
+Step 13/42 : ARG SENTRY_BUILD_SOURCEMAPS=0
+ ---> Running in 5bd2848a0c9c
+ ---> Removed intermediate container 5bd2848a0c9c
+ ---> db40563bd9e6
+Step 14/42 : ARG SENTRY_RELEASE
+ ---> Running in 4a604ece5e31
+ ---> Removed intermediate container 4a604ece5e31
+ ---> 1cb9a7f59ea4
+Step 15/42 : ARG NODE_ENV=production
+ ---> Running in 414d8640edce
+ ---> Removed intermediate container 414d8640edce
+ ---> ba444afdb8d8
+Step 16/42 : ENV NODE_ENV=$NODE_ENV
+ ---> Running in 1a5f17b2cdb3
+ ---> Removed intermediate container 1a5f17b2cdb3
+ ---> 1e50ef0beb98
+Step 17/42 : RUN if [ "$COMPILED_IMAGE" = builder ]; then       NODE_OPTIONS="--max-old-space-size=4096" pnpm run build && rm -rf apps/frontend/.next/cache;     fi
+ ---> Running in f5bd6caa8499
+
+> gitroom@1.0.0 build /app
+> pnpm -r --workspace-concurrency=1 --filter ./apps/frontend --filter ./apps/backend --filter ./apps/orchestrator run build
+
+Scope: 3 of 7 workspace projects
+
+> postiz-frontend@1.0.0 prebuild /app/apps/frontend
+> node scripts/fetch-gtm.mjs && node scripts/fetch-pixels.mjs
+
+[fetch-gtm] NEXT_PUBLIC_GTM_ID not set, skipping
+[fetch-pixels] NEXT_PUBLIC_FACEBOOK_PIXEL not set, skipping facebook
+[fetch-pixels] NEXT_PUBLIC_X_PIXEL not set, skipping x
+[fetch-pixels] NEXT_PUBLIC_LINKEDIN_PIXEL not set, skipping linkedin
+
+> postiz-frontend@1.0.0 build /app/apps/frontend
+> next build
+
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.js took 156ms
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+- Experiments (use with caution):
+  · proxyTimeout: 90000
+  ⨯ serverSourceMaps
+  ⨯ turbopackSourceMaps
+
+  Creating an optimized production build ...
+[91m
+warn - The `min-*` and `max-*` variants are not supported with a `screens` configuration containing objects.
+[0m✓ Compiled successfully in 34.9s
+  Running TypeScript ...
+✓ Finished writing to filesystem cache in 14.3s
+  Finished TypeScript in 27.0s ...
+  Collecting page data using 7 workers ...
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+  Generating static pages using 7 workers (0/2) ...
+✓ Generating static pages using 7 workers (2/2) in 106ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /_not-found
+├ ƒ /admin/errors
+├ ƒ /admin/merchants
+├ ƒ /admin/stats
+├ ƒ /agents
+├ ƒ /agents/[id]
+├ ƒ /analytics
+├ ƒ /api/uploads/[[...path]]
+├ ƒ /auth
+├ ƒ /auth/activate
+├ ƒ /auth/activate/[code]
+├ ƒ /auth/forgot
+├ ƒ /auth/forgot/[token]
+├ ƒ /auth/login
+├ ƒ /auth/login-required
+├ ƒ /auth/sso
+├ ƒ /automations
+├ ƒ /billing
+├ ƒ /billing/lifetime
+├ ƒ /channel-relay
+├ ƒ /collaborations
+├ ƒ /err
+├ ƒ /integrations/connect/[token]
+├ ƒ /integrations/social/[provider]
+├ ƒ /launches
+├ ƒ /media
+├ ƒ /modal/[style]/[platform]
+├ ƒ /oauth/authorize
+├ ƒ /p/[id]
+├ ƒ /plugs
+├ ƒ /provider/[p]
+├ ƒ /provider/add
+├ ƒ /review-ask/[action]
+├ ƒ /settings
+├ ƒ /sso
+└ ƒ /third-party
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+
+> postiz-backend@1.0.0 build /app/apps/backend
+> cross-env NODE_ENV=production nest build
+
+
+> postiz-orchestrator@1.0.0 build /app/apps/orchestrator
+> cross-env NODE_ENV=production nest build
+
+ ---> Removed intermediate container f5bd6caa8499
+ ---> fcc39663db08
+Step 18/42 : FROM ${COMPILED_IMAGE} AS release-files
+ ---> fcc39663db08
+Step 19/42 : ARG COMPILED_IMAGE
+ ---> Running in 67a0da8a59ff
+ ---> Removed intermediate container 67a0da8a59ff
+ ---> 4d7959e10bf7
+Step 20/42 : RUN if [ "$COMPILED_IMAGE" != builder ] && [ ! -f /app/apps/frontend/.next/server/subresource-integrity-manifest.json ]; then       find /app/apps/frontend/.next/static -type f \( -name '*.js' -o -name '*.css' \)         -exec sed -i -e '$s|^//[#@] sourceMappingURL=.*$||' -e '$s|/\*[#@] sourceMappingURL=[^*]*\*/$||' {} +;     fi  && find /app/apps/frontend/.next -type f -name '*.map' -delete
+ ---> Running in d63f877bce42
+ ---> Removed intermediate container d63f877bce42
+ ---> 6ce506a8032b
+Step 21/42 : FROM ${RUNTIME_DEPS_IMAGE} AS runtime
+ ---> 3b0221d9dd2d
+Step 22/42 : WORKDIR /app
+ ---> Running in b8f98b1172b0
+ ---> Removed intermediate container b8f98b1172b0
+ ---> f2bf9a8f29e3
+Step 23/42 : COPY --from=release-files /app/apps/backend/dist ./apps/backend/dist
+ ---> b017aa1345e7
+Step 24/42 : COPY --from=release-files /app/apps/orchestrator/dist ./apps/orchestrator/dist
+ ---> f56e0e0b2643
+Step 25/42 : COPY --from=release-files /app/apps/frontend/.next ./apps/frontend/.next
+ ---> 06b3ed12c302
+Step 26/42 : COPY --from=release-files /app/apps/frontend/public ./apps/frontend/public
+ ---> cf96b59295a9
+Step 27/42 : COPY apps/frontend/scripts/fetch-gtm.mjs ./apps/frontend/scripts/fetch-gtm.mjs
+ ---> b9a0e2734745
+Step 28/42 : COPY apps/frontend/scripts/fetch-pixels.mjs ./apps/frontend/scripts/fetch-pixels.mjs
+ ---> de9213496416
+Step 29/42 : COPY --from=release-files /app/apps/frontend/package.json ./apps/frontend/package.json
+ ---> 302b672df541
+Step 30/42 : COPY --from=release-files /app/apps/frontend/next.config.js ./apps/frontend/next.config.js
+ ---> 65877fa8a0e4
+Step 31/42 : COPY --from=release-files /app/package.json ./
+ ---> d00a1cc65f9a
+Step 32/42 : COPY libraries/nestjs-libraries/src/database/prisma/schema.prisma      ./libraries/nestjs-libraries/src/database/prisma/schema.prisma
+ ---> bac062609d40
+Step 33/42 : COPY var/docker/entrypoint.sh ./var/docker/entrypoint.sh
+ ---> 516fc1052ca5
+Step 34/42 : RUN chmod +x ./var/docker/entrypoint.sh
+ ---> Running in 73fd738eced9
+ ---> Removed intermediate container 73fd738eced9
+ ---> 188c7574ec5c
+Step 35/42 : COPY var/docker/nginx.conf /etc/nginx/nginx.conf
+ ---> ac0a6985e653
+Step 36/42 : COPY --chown=www:www var/docker/ecosystem.config.cjs ./ecosystem.config.cjs
+ ---> bb761a55260b
+Step 37/42 : EXPOSE 5000
+ ---> Running in e08a654f87c2
+ ---> Removed intermediate container e08a654f87c2
+ ---> 12371df99d68
+Step 38/42 : HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=5   CMD curl -f http://localhost:5000/api/ || exit 1
+ ---> Running in c75232a91de0
+ ---> Removed intermediate container c75232a91de0
+ ---> 061f7bf2fec4
+Step 39/42 : ENTRYPOINT ["/app/var/docker/entrypoint.sh"]
+ ---> Running in d32ce9f1eafa
+ ---> Removed intermediate container d32ce9f1eafa
+ ---> 57d25d1fc10b
+Step 40/42 : CMD ["sh", "-c", "nginx && pm2-runtime ecosystem.config.cjs"]
+ ---> Running in 983657ffaa69
+ ---> Removed intermediate container 983657ffaa69
+ ---> 5e4f7b4dcf86
+Step 41/42 : LABEL io.postiz.worktree=clean
+ ---> Running in ff4f061e83e9
+ ---> Removed intermediate container ff4f061e83e9
+ ---> 7b0ab1a40cd8
+Step 42/42 : LABEL org.opencontainers.image.revision=7d6b6f94a48f36ca04b979eac3a5a138a2affb1a
+ ---> Running in 8c71761f2920
+ ---> Removed intermediate container 8c71761f2920
+ ---> 5e9d7839613d
+Successfully built 5e9d7839613d
+Successfully tagged postiz-candidate:7d6b6f94a48f
+
+Built postiz-candidate:7d6b6f94a48f
+Image ID  : sha256:5e9d7839613d6173d2caa7944ea0e96e4d28b214f02eb71b5a335ca6efc9eedf
+Provenance: /private/tmp/postiz-v2264-wt/12-docker-src/k8s/BUILD_PROVENANCE.json
+
+This script did not publish or deploy anything.
+Publish: ./k8s/build-postiz.sh --local postiz-candidate:7d6b6f94a48f
+Deploy : ./k8s/deploy-postiz.sh --image <registry>/app/postiz:<tag>

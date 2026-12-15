@@ -1,4 +1,5 @@
 'use client';
+import { canSelectForNewPost } from './channel-selection';
 import 'reflect-metadata';
 import {
   type Attachment,
@@ -105,13 +106,13 @@ export const AddEditModalInner: FC<AddEditModalProps> = (props) => {
   );
 
   useEffect(() => {
-    if (props?.set?.posts?.length) {
+    if (!existingData.integration && props?.set?.posts?.length) {
       for (const post of props?.set?.posts) {
         if (post.integration) {
           const integration = integrations.find(
             (i) => i.id === post.integration.id
           );
-          if (integration) {
+          if (integration && canSelectForNewPost(integration)) {
             addOrRemoveSelectedIntegration(
               integration,
               editorSettings(integration, post.settings)
@@ -155,10 +156,10 @@ export const AddEditModalInner: FC<AddEditModalProps> = (props) => {
       }
     }
 
-    if (props?.selectedChannels?.length) {
+    if (!existingData.integration && props?.selectedChannels?.length) {
       for (const channel of props.selectedChannels) {
         const integration = integrations.find((i) => i.id === channel);
-        if (integration) {
+        if (integration && canSelectForNewPost(integration)) {
           addOrRemoveSelectedIntegration(integration, {});
         }
       }
@@ -274,11 +275,21 @@ export const AddEditModalInnerInner: FC<AddEditModalProps> = (props) => {
 
   useEffect(() => {
     const channels = [existingData, ...(existingData.siblings || [])];
-    const savedPosts = props.set?.posts || [];
+    // Hidden Set entries cannot supply another channel's default text or media.
+    const savedPosts = (props.set?.posts ?? []).filter(
+      (post: { integration?: { id: string } }) =>
+        !post.integration ||
+        selectedIntegrations.some(({ integration }) => integration.id === post.integration?.id)
+    );
     const defaults =
       channels.find((channel) => channel.draftEditor)?.draftEditor?.shared ??
       savedPosts.find((post: any) => post.draftEditor?.shared)?.draftEditor
         .shared;
+    // A Set or draft can be saved while a channel is unavailable. On reconnect
+    // its last shared snapshot may differ from the first visible channel's.
+    const inheritsSnapshot = (draft: NonNullable<typeof existingData.draftEditor>) =>
+      !draft.overridesShared &&
+      JSON.stringify(draft.shared) === JSON.stringify(defaults);
     let shared = postValues(
       [defaults, props.onlyValues, savedPosts[0]?.value].find(
         (rows) => rows?.length
@@ -313,14 +324,12 @@ export const AddEditModalInnerInner: FC<AddEditModalProps> = (props) => {
           shared.slice(0, rows.length).map((row, i) => [row.id, rows[i].id])
         );
         const inheritsShared = channel.draftEditor
-          ? !channel.draftEditor.overridesShared &&
+          ? inheritsSnapshot(channel.draftEditor) &&
             // Older attachment edits may have changed the row without updating its draft snapshot.
             rows[0]?.media.length === shared[0]?.media.length &&
             rows[0]?.media.every(
               (media, index) => media.id === shared[0].media[index].id
-            ) &&
-            JSON.stringify(channel.draftEditor.shared) ===
-              JSON.stringify(defaults)
+            )
           : !!defaults?.length &&
             channel.posts[0]?.state === 'DRAFT' &&
             inheritsSharedRows(shared, rows);
@@ -352,7 +361,7 @@ export const AddEditModalInnerInner: FC<AddEditModalProps> = (props) => {
         );
         if (
           post.draftEditor
-            ? post.draftEditor.overridesShared
+            ? !inheritsSnapshot(post.draftEditor)
             : !inheritsSharedRows(shared, rows)
         ) {
           addInternalValue(0, channel.integration.id, rows);

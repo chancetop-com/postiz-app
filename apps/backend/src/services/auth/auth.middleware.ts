@@ -9,20 +9,61 @@ import { HttpForbiddenException } from '@gitroom/nestjs-libraries/services/excep
 import { MastraService } from '@gitroom/nestjs-libraries/chat/mastra.service';
 import { setSentryUserContext } from '@gitroom/nestjs-libraries/sentry/initialize.sentry';
 
+const authCookieClearOptions = () => ({
+  ...(process.env.FRONTEND_URL
+    ? { domain: getCookieUrlFromDomain(process.env.FRONTEND_URL) }
+    : {}),
+  path: '/',
+  ...(!process.env.NOT_SECURED
+    ? {
+        secure: true,
+        httpOnly: true,
+        sameSite: 'none' as const,
+      }
+    : {}),
+  expires: new Date(0),
+  maxAge: -1,
+});
+
 export const removeAuth = (res: Response) => {
-  res.cookie('auth', '', {
-    domain: getCookieUrlFromDomain(process.env.FRONTEND_URL!),
-    ...(!process.env.NOT_SECURED
-      ? {
-          secure: true,
-          httpOnly: true,
-          sameSite: 'none',
-        }
-      : {}),
-    expires: new Date(0),
-    maxAge: -1,
-  });
+  res.cookie('auth', '', authCookieClearOptions());
   res.header('logout', 'true');
+};
+
+export const resolveRequestSessionAuth = (
+  req: Request
+): { id: string; iat?: number; conflictId: string | null } => {
+  const headerAuth = req.headers.auth;
+  const cookieAuth = req.cookies?.auth;
+  const auth = headerAuth || cookieAuth;
+  if (!auth || typeof auth !== 'string') {
+    throw new Error('Missing session token');
+  }
+
+  const { id, iat } = AuthService.verifySessionJWT(auth);
+  let conflictId: string | null = null;
+
+  if (
+    headerAuth &&
+    typeof cookieAuth === 'string' &&
+    cookieAuth &&
+    headerAuth !== cookieAuth
+  ) {
+    try {
+      const cookiePayload = AuthService.verifySessionJWT(cookieAuth);
+      if (cookiePayload.id !== id) {
+        conflictId = cookiePayload.id;
+      }
+    } catch {
+      conflictId = null;
+    }
+  }
+
+  return {
+    id,
+    ...(typeof iat === 'number' ? { iat } : {}),
+    conflictId,
+  };
 };
 
 // the selected org or impersonated user is gone: refuse the request instead
@@ -61,19 +102,19 @@ export class AuthMiddleware implements NestMiddleware {
     private _userService: UsersService
   ) {}
   async use(req: Request, res: Response, next: NextFunction) {
-    const auth = req.headers.auth || req.cookies.auth;
-    if (!auth) {
+    const auth = req.headers.auth || req.cookies?.auth;
+    if (!auth || typeof auth !== 'string') {
       throw new HttpForbiddenException();
     }
     try {
       // Check the signature and session format before resolving current
       // activation and privileges from the database.
-      const payload = AuthService.verifySessionJWT(auth);
+      const payload = resolveRequestSessionAuth(req);
       // This fork keeps the selected organisation in the current tab and
       // sends it as a header. A legacy shared cookie is still read for old
       // sessions, but the tab header wins so accepting an invitation (or
       // switching organisation) never moves every tab.
-      const orgHeader = req.headers.showorg || req.cookies.showorg;
+      const orgHeader = req.headers.showorg || req.cookies?.showorg;
 
       let user = (await this._userService.getUserById(payload.id)) as User | null;
 
@@ -83,6 +124,25 @@ export class AuthMiddleware implements NestMiddleware {
 
       if (!user.activated) {
         throw new HttpForbiddenException();
+      }
+
+      // Signed before the password was reset or the account was activated:
+      // enforce on the authenticated token subject before conflict/impersonation.
+      if (AuthService.issuedBefore(payload, user.sessionsValidAfter)) {
+        throw new HttpForbiddenException();
+      }
+
+      // Reject when both header and legacy cookie resolve to different active
+      // users; clear only the legacy cookie so the tab's own session survives.
+      if (payload.conflictId) {
+        const cookieUser = (await this._userService.getUserById(
+          payload.conflictId
+        )) as User | null;
+        if (cookieUser && cookieUser.activated) {
+          res.cookie('auth', '', authCookieClearOptions());
+          res.status(403).send();
+          return;
+        }
       }
 
       const impersonate = req.headers.impersonate || req.cookies.impersonate;

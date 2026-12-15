@@ -224,7 +224,7 @@ export class InstagramProvider
       return {
         type: 'refresh-token' as const,
         value:
-          'You session has been invalidated, this can usually happen from frequent posting, please re-authenticate, and wait 1-2 days before posting again',
+          'Your Instagram session has been invalidated, this can happen after a password change or a security check by Instagram, please reconnect your channel',
       };
     }
 
@@ -913,6 +913,25 @@ export class InstagramProvider
     );
   }
 
+  // After a media_publish rejected with 2207032: whether Instagram reports
+  // the container as published anyway.
+  private async isPublishedAfterPublishError(
+    containerId: string,
+    checkToken: string,
+    type: string
+  ): Promise<boolean> {
+    let status = '';
+    try {
+      status = await this.igContainerStatus(containerId, checkToken, type);
+    } catch (e) {
+      status = 'probe failed';
+    }
+    console.log(
+      `Instagram answered media_publish with 2207032 for container ${containerId}: status ${status}`
+    );
+    return status === 'PUBLISHED';
+  }
+
   // The post is live, the permalink is only cosmetic: never fail (and risk
   // re-publishing) a live post over it.
   private async igPermalink(
@@ -930,6 +949,32 @@ export class InstagramProvider
       return permalink;
     } catch (err) {
       return `https://www.instagram.com/${integration.profile}`;
+    }
+  }
+
+  private isTransientMediaError(err: unknown): boolean {
+    if (!(err instanceof BadBody)) return false;
+    const details = err.details?.[0] as { json?: string } | undefined;
+    if (!details?.json) return false;
+    try {
+      const { error } = JSON.parse(details.json);
+      return Number(error?.error_subcode ?? error?.code) === 2207032;
+    } catch {
+      return false;
+    }
+  }
+
+  // Recreating an unpublished container is safe. A publish write must never
+  // inherit a retry from the transport, even on throttling or a 5xx response.
+  private async createContainer(url: string): Promise<string> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const response = await this.fetch(url, { method: 'POST', retry: false });
+        return (await response.json()).id;
+      } catch (err) {
+        if (attempt >= 3 || !this.isTransientMediaError(err)) throw err;
+        await timer(5000);
+      }
     }
   }
 
@@ -1052,16 +1097,9 @@ export class InstagramProvider
               )}`
             : ``;
 
-        const { id: photoId } = await (
-          await this.fetch(
-            `https://${type}/${META_GRAPH_API_VERSION}/${id}/media?${mediaType}${aiGeneratedParams}${locationParam}${altText}${isCarousel}${itemCollaborators}${trialParams}${audioConfiguration}&access_token=${accessToken}${caption}`,
-            {
-              method: 'POST',
-            }
-          )
-        ).json();
-
-        return photoId;
+        return this.createContainer(
+          `https://${type}/${META_GRAPH_API_VERSION}/${id}/media?${mediaType}${aiGeneratedParams}${locationParam}${altText}${isCarousel}${itemCollaborators}${trialParams}${audioConfiguration}&access_token=${accessToken}${caption}`
+        );
       }) || []
     );
 
@@ -1176,14 +1214,34 @@ export class InstagramProvider
           continue;
         }
 
-        const { id: mediaId } = await (
-          await this.fetch(
-            `https://${pendingData.type}/${META_GRAPH_API_VERSION}/${igId}/media_publish?creation_id=${mediaCreationId}&access_token=${accessToken}&field=id`,
-            {
-              method: 'POST',
-            }
-          )
-        ).json();
+        let mediaId = '';
+        try {
+          ({ id: mediaId } = await (
+            await this.fetch(
+              `https://${pendingData.type}/${META_GRAPH_API_VERSION}/${igId}/media_publish?creation_id=${mediaCreationId}&access_token=${accessToken}&field=id`,
+              {
+                method: 'POST',
+                retry: false,
+              }
+            )
+          ).json());
+        } catch (err) {
+          // 2207032 on media_publish: ask Instagram whether the story went
+          // live anyway before failing it; skip published items to match the
+          // fork's recovery path instead of synthesizing a receipt.
+          if (
+            !this.isTransientMediaError(err) ||
+            !(await this.isPublishedAfterPublishError(
+              mediaCreationId,
+              checkToken,
+              pendingData.type
+            ))
+          ) {
+            throw err;
+          }
+          lastMediaId = '';
+          continue;
+        }
         if (!mediaId) this.publishedWithoutMediaId(false);
         lastMediaId = mediaId;
       }
@@ -1205,36 +1263,31 @@ export class InstagramProvider
       // create the carousel container and hand back to the workflow to wait
       // for it (an orphan container from a crashed run is invisible, so
       // re-running this is safe)
-      const { id: containerId } = await (
-        await this.fetch(
-          `https://${pendingData.type}/${META_GRAPH_API_VERSION}/${igId}/media?caption=${encodeURIComponent(
-            pendingData.message || ''
-          )}&media_type=CAROUSEL&children=${encodeURIComponent(
-            pendingData.containers.join(',')
-          )}${
-            pendingData.collaborators?.length
-              ? `&collaborators=${encodeURIComponent(
-                  JSON.stringify(pendingData.collaborators)
-                )}`
-              : ``
-          }${
-            (
-              pendingData.madeWithAi !== undefined
-                ? pendingData.madeWithAi
-                : pendingData.isAiGenerated
-            )
-              ? `&is_ai_generated=true`
-              : ``
-          }${
-            pendingData.type === 'graph.facebook.com' && pendingData.locationId
-              ? `&location_id=${encodeURIComponent(pendingData.locationId)}`
-              : ``
-          }&access_token=${accessToken}`,
-          {
-            method: 'POST',
-          }
-        )
-      ).json();
+      const containerId = await this.createContainer(
+        `https://${pendingData.type}/${META_GRAPH_API_VERSION}/${igId}/media?caption=${encodeURIComponent(
+          pendingData.message || ''
+        )}&media_type=CAROUSEL&children=${encodeURIComponent(
+          pendingData.containers.join(',')
+        )}${
+          pendingData.collaborators?.length
+            ? `&collaborators=${encodeURIComponent(
+                JSON.stringify(pendingData.collaborators)
+              )}`
+            : ``
+        }${
+          (
+            pendingData.madeWithAi !== undefined
+              ? pendingData.madeWithAi
+              : pendingData.isAiGenerated
+          )
+            ? `&is_ai_generated=true`
+            : ``
+        }${
+          pendingData.type === 'graph.facebook.com' && pendingData.locationId
+            ? `&location_id=${encodeURIComponent(pendingData.locationId)}`
+            : ``
+        }&access_token=${accessToken}`
+      );
 
       return {
         status: 'pending',
@@ -1254,13 +1307,27 @@ export class InstagramProvider
           `https://${pendingData.type}/${META_GRAPH_API_VERSION}/${igId}/media_publish?creation_id=${creationId}&access_token=${accessToken}&field=id`,
           {
             method: 'POST',
+            retry: false,
           }
         )
       ).json());
     } catch (err) {
-      // Instagram sometimes answers media_publish with 2207051 ("action is
-      // blocked") and still publishes the container: ask Instagram before
-      // failing a post that may already be live.
+      // Instagram sometimes answers media_publish with 2207032 ("Failed to
+      // create media") or 2207051 ("action is blocked") and still publishes the
+      // container: ask Instagram before failing a post that may already be live.
+      if (this.isTransientMediaError(err)) {
+        if (
+          await this.isPublishedAfterPublishError(
+            creationId!,
+            checkToken,
+            pendingData.type
+          )
+        ) {
+          this.publishedWithoutMediaId();
+        }
+        throw err;
+      }
+
       if (!(err instanceof BadBody) || !err.message.includes('blocked')) {
         throw err;
       }

@@ -1,4 +1,5 @@
 'use client';
+import { canSelectForNewPost, mergeTemplatePosts } from './channel-selection';
 
 import React, {
   FC,
@@ -146,6 +147,7 @@ export const ManageModal: FC<AddEditModalProps & {
     setHide,
     channelDates,
     setChannelDate,
+    stripLinks,
   } = useLaunchStore(
     useShallow((state) => ({
       hide: state.hide,
@@ -164,6 +166,7 @@ export const ManageModal: FC<AddEditModalProps & {
       setSelectedIntegrations: state.setSelectedIntegrations,
       locked: state.locked,
       activateExitButton: state.activateExitButton,
+      stripLinks: state.stripLinks,
     }))
   );
   // the other channels of an existing post show and move only their own date
@@ -275,9 +278,15 @@ export const ManageModal: FC<AddEditModalProps & {
     );
   }, [current]);
 
+  const selectableChannels = useMemo(
+    () => integrations.filter(canSelectForNewPost),
+    [integrations]
+  );
+
   const changeCustomer = useCallback(
     (customer: string) => {
-      const neededIntegrations = integrations.filter(
+      if (existingData.integration || locked) return;
+      const neededIntegrations = selectableChannels.filter(
         (p) => p?.customer?.id === customer
       );
       setSelectedIntegrations(
@@ -287,7 +296,7 @@ export const ManageModal: FC<AddEditModalProps & {
         }))
       );
     },
-    [integrations]
+    [existingData.integration, locked, selectableChannels, setSelectedIntegrations]
   );
 
   const askClose = useCallback(async () => {
@@ -916,7 +925,11 @@ export const ManageModal: FC<AddEditModalProps & {
               messages: allValues
                 // platforms that remove links won't keep shortlinks either
                 .filter(
-                  (p: any) => !integrationById(p.id)?.integration?.stripLinks
+                  (p: any) =>
+                    !(
+                      stripLinks[p.id] ??
+                      integrationById(p.id)?.integration?.stripLinks
+                    )
                 )
                 .flatMap((p: any) => p.values.flatMap((a: any) => a.content)),
             }),
@@ -970,7 +983,10 @@ export const ManageModal: FC<AddEditModalProps & {
 
       if (!dummy) {
         if (addEditSets) {
-          addEditSets(data);
+          addEditSets({
+            ...data,
+            posts: mergeTemplatePosts(props.set?.posts ?? [], posts, selectableChannels),
+          });
         } else {
           // every type of save is its own request, the drafts last, since a
           // draft save skips the checks the others still run
@@ -1041,9 +1057,12 @@ export const ManageModal: FC<AddEditModalProps & {
       integrations,
       selectedIntegrations,
       addEditSets,
+      selectableChannels,
+      props.set,
       props.sharedPostIds,
       dummy,
       shortlinkPreferenceData,
+      stripLinks,
     ]
   );
 
@@ -1181,10 +1200,10 @@ export const ManageModal: FC<AddEditModalProps & {
                     </div>
                     <div className="mobile:hidden">
                       {/* an existing post keeps its channels */}
-                      {!dummy && !existingData.integration && (
+                      {!dummy && !locked && !existingData.integration && (
                         <SelectCustomer
                           onChange={changeCustomer}
-                          integrations={integrations}
+                          integrations={selectableChannels}
                         />
                       )}
                     </div>
@@ -1468,11 +1487,11 @@ export const ManageModal: FC<AddEditModalProps & {
             disabled: selectedIntegrations.length === 0,
           }}
         >
-          {!dummy && (
+          {!dummy && !locked && !existingData.integration && (
             <div className="flex pb-[8px] empty:hidden">
               <SelectCustomer
                 onChange={changeCustomer}
-                integrations={integrations}
+                integrations={selectableChannels}
               />
             </div>
           )}

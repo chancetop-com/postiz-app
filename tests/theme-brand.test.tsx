@@ -6,12 +6,7 @@ import ModeComponent, {
   modeEmitter,
 } from '@gitroom/frontend/components/layout/mode.component';
 
-/**
- * Brand and theme contract for the merged frontend (ticket 06).
- *
- * Covers: the new-layout PNG brand mark at 32x32, default light theme with a
- * working dark toggle, and the light-only SSO layout.
- */
+import { NoMediaIcon } from '@gitroom/frontend/components/ui/icons';
 
 const clearCookies = () => {
   for (const cookie of document.cookie.split(';')) {
@@ -33,6 +28,22 @@ afterEach(() => {
 });
 
 describe('default theme', () => {
+  it('uses the light empty-media illustration until the user selects dark mode', () => {
+    const illustration = () => {
+      const { container, unmount } = render(<NoMediaIcon />);
+      const image = container.querySelector('svg')!;
+      expect(image).not.toBeNull();
+      unmount();
+      return image;
+    };
+
+    const initial = illustration();
+    document.cookie = 'mode=light;path=/';
+    expect(initial.isEqualNode(illustration())).toBe(true);
+    document.cookie = 'mode=dark;path=/';
+    expect(initial.isEqualNode(illustration())).toBe(false);
+  });
+
   it('is light without a mode cookie and still allows switching to dark', () => {
     const { container } = render(<ModeComponent />);
     const toggle = container.firstElementChild as HTMLElement;

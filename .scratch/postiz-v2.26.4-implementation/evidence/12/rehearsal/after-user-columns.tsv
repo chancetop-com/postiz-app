@@ -1,0 +1,34 @@
+User	account	text	YES	NULL	text	NULL	NULL	NULL	NULL
+User	activated	boolean	NO	true	bool	NULL	NULL	NULL	NULL
+User	agent	text	YES	NULL	text	NULL	NULL	NULL	NULL
+User	audience	integer	NO	0	int4	NULL	32	0	NULL
+User	bio	text	YES	NULL	text	NULL	NULL	NULL	NULL
+User	connectedAccount	boolean	NO	false	bool	NULL	NULL	NULL	NULL
+User	createdAt	timestamp without time zone	NO	CURRENT_TIMESTAMP	timestamp	NULL	NULL	NULL	3
+User	deletedAt	timestamp without time zone	YES	NULL	timestamp	NULL	NULL	NULL	3
+User	email	text	NO	NULL	text	NULL	NULL	NULL	NULL
+User	id	text	NO	NULL	text	NULL	NULL	NULL	NULL
+User	inviteId	text	YES	NULL	text	NULL	NULL	NULL	NULL
+User	ip	text	YES	NULL	text	NULL	NULL	NULL	NULL
+User	isSuperAdmin	boolean	NO	false	bool	NULL	NULL	NULL	NULL
+User	lastName	text	YES	NULL	text	NULL	NULL	NULL	NULL
+User	lastOnline	timestamp without time zone	NO	CURRENT_TIMESTAMP	timestamp	NULL	NULL	NULL	3
+User	lastReadNotifications	timestamp without time zone	NO	CURRENT_TIMESTAMP	timestamp	NULL	NULL	NULL	3
+User	name	text	YES	NULL	text	NULL	NULL	NULL	NULL
+User	password	text	YES	NULL	text	NULL	NULL	NULL	NULL
+User	pictureId	text	YES	NULL	text	NULL	NULL	NULL	NULL
+User	providerId	text	YES	NULL	text	NULL	NULL	NULL	NULL
+User	providerName	USER-DEFINED	NO	NULL	Provider	NULL	NULL	NULL	NULL
+User	reviewAskCount	integer	NO	0	int4	NULL	32	0	NULL
+User	reviewAskedAt	timestamp without time zone	YES	NULL	timestamp	NULL	NULL	NULL	3
+User	reviewBannerClosedAt	timestamp without time zone	YES	NULL	timestamp	NULL	NULL	NULL	3
+User	reviewClickedAt	timestamp without time zone	YES	NULL	timestamp	NULL	NULL	NULL	3
+User	reviewOptOutAt	timestamp without time zone	YES	NULL	timestamp	NULL	NULL	NULL	3
+User	sendFailureEmails	boolean	NO	true	bool	NULL	NULL	NULL	NULL
+User	sendInfoEmails	boolean	NO	true	bool	NULL	NULL	NULL	NULL
+User	sendStreakEmails	boolean	NO	true	bool	NULL	NULL	NULL	NULL
+User	sendSuccessEmails	boolean	NO	true	bool	NULL	NULL	NULL	NULL
+User	sessionsValidAfter	timestamp without time zone	YES	NULL	timestamp	NULL	NULL	NULL	3
+User	timezone	integer	NO	NULL	int4	NULL	32	0	NULL
+User	timezoneName	text	YES	NULL	text	NULL	NULL	NULL	NULL
+User	updatedAt	timestamp without time zone	NO	NULL	timestamp	NULL	NULL	NULL	3

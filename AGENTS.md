@@ -59,6 +59,8 @@ const useCommunity = () => {
 
 - Linting of the project can run only from the root.
 - Use only pnpm.
+- GAdvisory (gadvisory.org) is where Postiz receives and tracks vulnerability reports, drafts and publishes security advisories, and manages associated CVE and GCVE identifiers. Use the linked report and advisory to keep the affected versions, severity, remediation, and fix release consistent.
+- Use the GAdvisory MCP (gadvisory.org) whenever available, and always use it when investigating or fixing a security vulnerability if it is connected and available. If authentication requires reconnection, instruct the operator to reconnect it. Before drafting or updating an advisory, review previously published advisories for the relevant project, organization, or group and follow their established structure, terminology, and level of detail. Never publish an advisory without an explicit instruction from the user to publish that specific advisory.
 
 ## Agent skills
 

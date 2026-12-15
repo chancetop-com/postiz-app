@@ -1,0 +1,12 @@
+=== S-H1 post-build next start verification ===
+routes-manifest headers count: 1
+  manifest header: {'source': '/:path*', 'headers': [{'key': 'Document-Policy', 'value': 'js-profiling'}], 'regex': '^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$'}
+[WITH_EXTRA] / -> status=200 csp="frame-ancestors 'self' https://merchant.connexup-dev.net" xfo=None
+[WITH_EXTRA] /oauth/authorize -> status=200 csp="frame-ancestors 'self' https://merchant.connexup-dev.net" xfo=None
+[WITH_EXTRA] /modal/dark/all -> status=200 csp="frame-ancestors 'self' https://merchant.connexup-dev.net" xfo=None
+[WITH_EXTRA] /provider/instagram?loggedAuth=smoke -> status=200 csp="frame-ancestors 'self' https://merchant.connexup-dev.net" xfo=None
+[UNSET] / -> status=200 csp="frame-ancestors 'self'" xfo=None
+[UNSET] /oauth/authorize -> status=200 csp="frame-ancestors 'self'" xfo=None
+[UNSET] /modal/dark/all -> status=200 csp="frame-ancestors 'self'" xfo=None
+[UNSET] /provider/instagram?loggedAuth=smoke -> status=200 csp="frame-ancestors 'self'" xfo=None
+S-H1 post-build next start check PASSED

@@ -229,6 +229,11 @@ export class NoAuthIntegrationsController {
     });
 
     if (error) {
+      console.log(
+        `Connect rejected for ${integration} in organization ${org.id}${
+          refresh ? `, reconnect of channel ${refresh}` : ''
+        }: ${error}`
+      );
       throw new NotEnoughScopes(error);
     }
 
@@ -308,21 +313,31 @@ export class NoAuthIntegrationsController {
     // Resolve the source here, then move it together with the credential and
     // quota writes. A rejected connect leaves its original channel intact.
     const account = { id: String(id), username };
-    const migration =
-      refresh && String(id) !== String(refresh)
-        ? await this._integrationService.findReconnectMigration(
-            org.id,
-            refresh,
-            integration,
-            account
-          )
-        : !refresh && !link
-        ? await this._integrationService.findMigrationOnConnect(
-            org.id,
-            integration,
-            account
-          )
-        : undefined;
+    let migration:
+      | Awaited<ReturnType<IntegrationService['findReconnectMigration']>>
+      | Awaited<ReturnType<IntegrationService['findMigrationOnConnect']>>;
+    if (refresh && String(id) !== String(refresh)) {
+      try {
+        migration = await this._integrationService.findReconnectMigration(
+          org.id,
+          refresh,
+          integration,
+          account
+        );
+      } catch (err) {
+        console.log(
+          `Reconnect rejected for ${integration} channel ${refresh} in organization ${org.id}, connected account ${id}:`,
+          err
+        );
+        throw err;
+      }
+    } else if (!refresh && !link) {
+      migration = await this._integrationService.findMigrationOnConnect(
+        org.id,
+        integration,
+        account
+      );
+    }
 
     const existing = await this._integrationService.getIntegrationByInternalId(
       org.id,

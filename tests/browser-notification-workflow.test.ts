@@ -67,7 +67,7 @@ it.skipIf(!process.env.BROWSER_TRACER_TEMPORAL)(
       });
       const client = new Client({ connection, namespace });
       const workflowBundle = await bundleWorkflowCode({
-        workflowsPath: resolve('tests/browser-recovery-workflows.ts'),
+        workflowsPath: resolve('apps/orchestrator/src/workflows/index.ts'),
       });
       const worker = await Worker.create({
         connection: native,

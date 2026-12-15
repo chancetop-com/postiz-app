@@ -1,0 +1,13 @@
+
+/private/tmp/postiz-v2264-wt/03-postiz-login-hardening/apps/backend/src/services/auth/auth.middleware.ts
+  149:11  warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/ban-ts-comment')
+  158:11  warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/ban-ts-comment')
+  203:7   warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/ban-ts-comment')
+  207:7   warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/ban-ts-comment')
+
+/private/tmp/postiz-v2264-wt/03-postiz-login-hardening/apps/backend/src/services/auth/permissions/permissions.guard.ts
+  45:5  warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/ban-ts-comment')
+
+✖ 5 problems (0 errors, 5 warnings)
+  0 errors and 5 warnings potentially fixable with the `--fix` option.
+

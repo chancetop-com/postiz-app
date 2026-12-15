@@ -57,11 +57,16 @@ export class PermissionsService {
       Ability<[AuthorizationActions, Sections]>
     >(Ability as AbilityClass<AppAbility>);
 
+    const isAdmin = ['ADMIN', 'SUPERADMIN'].includes(permission);
+
     if (
       requestedPermission.length === 0 ||
       !process.env.STRIPE_PUBLISHABLE_KEY
     ) {
       for (const [action, section] of requestedPermission) {
+        if (section === Sections.ADMIN && !isAdmin) {
+          continue;
+        }
         can(action, section);
       }
       return build({
@@ -133,10 +138,7 @@ export class PermissionsService {
         continue;
       }
 
-      if (
-        section === Sections.ADMIN &&
-        ['ADMIN', 'SUPERADMIN'].includes(permission)
-      ) {
+      if (section === Sections.ADMIN && isAdmin) {
         can(action, section);
         continue;
       }
@@ -153,6 +155,11 @@ export class PermissionsService {
         section === Sections.FEATURED_BY_GITROOM &&
         options.featured_by_gitroom
       ) {
+        can(action, section);
+        continue;
+      }
+
+      if (section === Sections.AUTO_POST && options.autoPost) {
         can(action, section);
         continue;
       }

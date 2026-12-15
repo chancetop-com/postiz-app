@@ -126,12 +126,20 @@ type FacebookReelPendingData = {
 
 type FacebookVideoPendingData = {
   postType: 'video';
-  // Persisted as soon as /videos returns it. Every later step (invitations,
-  // the associated Page post location) reuses this id and never uploads again.
+  // Persisted as soon as /videos returns it. Every later step (AI disclosure,
+  // invitations, the associated Page post location) reuses this id and never
+  // uploads again.
   videoId: string;
   releaseURL: string;
   // The post row the activity attaches a PublishedWithError result to.
   postDbId: string;
+  // AI disclosure wait/edit state. Absent on legacy in-flight records (which
+  // are treated as no-AI) and when made_with_ai was false.
+  madeWithAi?: boolean;
+  started?: number;
+  // Persisted name for backwards compatibility. True means this step is
+  // finished, including a timeout or edit failure. It cannot confirm display.
+  aiApplied?: boolean;
   place?: string;
   placeApplied?: boolean;
   // Collaborator Page IDs and the targets already invited, persisted with
@@ -149,12 +157,14 @@ export type FacebookPendingData =
 // place). These run after the post is live, so a stalled call must not hold
 // the activity open.
 const META_POST_UPDATE_TIMEOUT = 30_000;
+// Below the 8 minutes the blocking post() of the old workflows waits
+const AI_VIDEO_WAIT = 7 * 60 * 1000;
 
 @Rules(
   [
     "Facebook posts can be text only, or include photos or a video. If it's a story, it must have at least one attachment (photo or video), and each media is published as a separate story. A Reel is a video published through the Reel interface and the user must choose Reel explicitly - never infer it from the file. Video posts and Reels can carry an optional title (Stories cannot).",
     'If the content of the post (text or pictures) was made with AI, ask the user if they want to mark it as AI, and set made_with_ai to true only when they say yes.',
-    'made_with_ai applies to text, link and photo posts, to ordinary video posts (sent on the video creation request), to Reels (where Facebook takes the disclosure at Reel publish time), and to Stories: photo Stories are labeled on the published Story and video Stories take the disclosure on the video Story finish. Never tell the user that a post without an AI label will be marked as AI.',
+    'made_with_ai applies to text, link and photo posts, to ordinary video posts (applied to the associated Page post once the video finishes processing), to Reels (where Facebook takes the disclosure at Reel publish time), and to Stories: photo Stories are labeled on the published Story and video Stories take the disclosure on the video Story finish. Never tell the user that a post without an AI label will be marked as AI.',
     'Collaborators can be selected for a Reel, an ordinary video or a video Story; each selected Page is invited through the video collaborators edge. Location applies to Feed posts, ordinary videos, Reels, photo Stories and video Stories.',
   ].join(' ')
 )
@@ -1254,14 +1264,160 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     };
   }
 
-  // Ordinary videos create through /videos and are public at that point.
-  // Collaborator invitations and the associated Page post location run from
-  // the persisted id one at a time, and any follow-up failure preserves the
-  // created video instead of re-uploading it.
-  private async finalizeVideo(
+  private finishVideoAiStep(pendingData: FacebookVideoPendingData) {
+    return { ...pendingData, aiApplied: true };
+  }
+
+  private shouldApplyVideoAi(pendingData: FacebookVideoPendingData) {
+    return (
+      Boolean(pendingData.madeWithAi) &&
+      typeof pendingData.started === 'number' &&
+      !pendingData.aiApplied
+    );
+  }
+
+  private hasPendingVideoFollowUps(pendingData: FacebookVideoPendingData) {
+    const hasRemainingCollaborators = (pendingData.collaborators ?? []).some(
+      (target) => !(pendingData.invited ?? []).includes(target)
+    );
+    const hasRemainingPlace =
+      Boolean(pendingData.place) && !pendingData.placeApplied;
+    return hasRemainingCollaborators || hasRemainingPlace;
+  }
+
+  // The video is live (or about to be) at this point, so this never fails or
+  // leaves the post unconfirmed: without a verdict in time it completes
+  // without the label (or proceeds to any remaining follow-up steps).
+  private async checkAiVideoStatus(
     accessToken: string,
     pendingData: FacebookVideoPendingData
   ): Promise<PendingCheckResponse> {
+    const releaseURL =
+      pendingData.releaseURL ||
+      'https://www.facebook.com/reel/' + pendingData.videoId;
+    const finishWithoutAi = (message: string): PendingCheckResponse => {
+      console.warn('Facebook did not add the AI generated label to the post', {
+        postId: pendingData.videoId,
+        message,
+      });
+      if (this.hasPendingVideoFollowUps(pendingData)) {
+        return {
+          status: 'ready',
+          pendingData: this.finishVideoAiStep(pendingData),
+        };
+      }
+      return {
+        status: 'completed',
+        postId: pendingData.videoId,
+        releaseURL,
+      };
+    };
+
+    try {
+      const { status } = await (
+        await this.fetch(
+          `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${pendingData.videoId}?fields=status&access_token=${accessToken}`,
+          {
+            signal: AbortSignal.timeout(META_POST_UPDATE_TIMEOUT),
+          },
+          '',
+          0,
+          true
+        )
+      ).json();
+
+      if (status?.video_status === 'ready') {
+        return { status: 'ready', pendingData };
+      }
+
+      if (status?.video_status === 'error') {
+        return finishWithoutAi('Video processing failed');
+      }
+    } catch (err) {
+      // a failed check is tried again on the next one
+    }
+
+    if (Date.now() - (pendingData.started ?? 0) > AI_VIDEO_WAIT) {
+      return finishWithoutAi('The video was not ready in time');
+    }
+
+    return { status: 'pending', pendingData };
+  }
+
+  // Facebook only shows the label on a video when the edit goes to its Page
+  // post, an edit of the video id is accepted and does nothing. The edit is
+  // refused until the video finished processing.
+  private async markVideoAsAiGenerated(
+    id: string,
+    videoId: string,
+    accessToken: string
+  ) {
+    try {
+      const { post_id } = await (
+        await this.fetch(
+          `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${videoId}?fields=post_id&access_token=${accessToken}`,
+          {
+            signal: AbortSignal.timeout(META_POST_UPDATE_TIMEOUT),
+          },
+          'read video post id'
+        )
+      ).json();
+
+      const validId =
+        typeof post_id === 'string' || typeof post_id === 'number';
+      if (!validId || String(post_id).trim() === '') {
+        throw new Error('Facebook returned no post id for the video');
+      }
+
+      const postIdStr = String(post_id);
+      const pagePostId =
+        id && !postIdStr.startsWith(`${id}_`)
+          ? `${id}_${postIdStr}`
+          : postIdStr;
+      await this.setAiDisclosure(pagePostId, accessToken);
+    } catch (err) {
+      console.warn('Facebook did not add the AI generated label to the post', {
+        postId: videoId,
+        facebook: (err as any)?.details?.[0]?.json,
+        message: (err as any)?.message,
+      });
+    }
+  }
+
+  // Ordinary videos create through /videos and are public at that point.
+  // AI disclosure (once processing finishes), collaborator invitations and the
+  // associated Page post location run from the persisted id one at a time, and
+  // any follow-up failure preserves the created video instead of re-uploading it.
+  private async finalizeVideo(
+    accessToken: string,
+    pendingData: FacebookVideoPendingData,
+    integration?: Integration
+  ): Promise<PendingCheckResponse> {
+    const releaseURL =
+      pendingData.releaseURL ||
+      'https://www.facebook.com/reel/' + pendingData.videoId;
+
+    if (this.shouldApplyVideoAi(pendingData)) {
+      await this.markVideoAsAiGenerated(
+        integration?.internalId || '',
+        pendingData.videoId,
+        accessToken
+      );
+
+      if (this.hasPendingVideoFollowUps(pendingData)) {
+        return {
+          status: 'pending',
+          pendingData: this.finishVideoAiStep(pendingData),
+        };
+      }
+
+      return {
+        status: 'completed',
+        postId: pendingData.videoId,
+        releaseURL,
+      };
+    }
+
     try {
       const nextCollaborator = await this.inviteNextCollaborator(
         accessToken,
@@ -1299,7 +1455,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         this.identifier,
         pendingData.postDbId,
         pendingData.videoId,
-        pendingData.releaseURL,
+        releaseURL,
         `Facebook published the video but a follow-up step failed: ${
           (err as Error)?.message || 'unknown error'
         }`
@@ -1309,7 +1465,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     return {
       status: 'completed',
       postId: pendingData.videoId,
-      releaseURL: pendingData.releaseURL,
+      releaseURL,
     };
   }
 
@@ -1485,9 +1641,13 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       return this.checkReelStatus(accessToken, pendingData);
     }
 
-    // The ordinary video is published by the upload itself; the follow-up
-    // steps only mutate it, so there is nothing to poll first.
+    // Wait for video processing only when the AI edit still needs to run;
+    // legacy records without madeWithAi/started and posts without AI go
+    // directly to the remaining follow-up steps.
     if (pendingData.postType === 'video') {
+      if (this.shouldApplyVideoAi(pendingData)) {
+        return this.checkAiVideoStatus(accessToken, pendingData);
+      }
       return { status: 'ready', pendingData };
     }
 
@@ -1536,7 +1696,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       return this.finalizeReel(accessToken, pendingData, integration);
     }
     if (pendingData.postType === 'video') {
-      return this.finalizeVideo(accessToken, pendingData);
+      return this.finalizeVideo(accessToken, pendingData, integration);
     }
 
     // Publish exactly one story per call, with an arm -> confirm -> publish
@@ -1849,7 +2009,6 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
                 ? { title: firstPost.settings.title }
                 : {}),
               published: true,
-              ...(madeWithAi ? { is_ai_generated: true } : {}),
             }),
           },
           'upload mp4'
@@ -1857,10 +2016,10 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       ).json();
 
       const releaseURL = 'https://www.facebook.com/reel/' + videoId;
-      // The video is already public. Every later step (invitations, the
-      // associated Page post location) runs from pending data so a failure
-      // can never re-upload it.
-      if (videoCollaborators.length || videoPlace) {
+      // The video is already public. Every later step (AI disclosure edit,
+      // invitations, the associated Page post location) runs from pending data
+      // so a failure can never re-upload it.
+      if (videoCollaborators.length || videoPlace || madeWithAi) {
         return [
           {
             id: firstPost.id,
@@ -1872,6 +2031,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
               videoId,
               releaseURL,
               postDbId: firstPost.id,
+              ...(madeWithAi ? { madeWithAi: true, started: Date.now() } : {}),
               ...(videoPlace ? { place: videoPlace } : {}),
               ...(videoCollaborators.length
                 ? { collaborators: videoCollaborators }

@@ -1,0 +1,217 @@
+
+ RUN  v4.1.12 /private/tmp/postiz-v2264-wt/03-postiz-login-hardening
+
+ ✓ tests/session-recovery.test.tsx > stale organisation recovery (Ticket 12) > tab-only: clears stale showorg before reload, preserves auth/impersonate, does not resend rejected write, and enters valid org next 39ms
+ ✓ tests/session-recovery.test.tsx > stale organisation recovery (Ticket 12) > cookie-only: expires stale showorg cookie before reload without wiping auth 6ms
+ ✓ tests/session-recovery.test.tsx > stale organisation recovery (Ticket 12) > both tab and cookie: clears sessionStorage.showorg and expires showorg cookie before reload 5ms
+ ✓ tests/session-recovery.test.tsx > stale organisation recovery (Ticket 12) > returnUrl branch: clears stale showorg and expires cookie before redirecting to returnUrl 2ms
+ ✓ tests/session-recovery.test.tsx > stale organisation recovery (Ticket 12) > ordinary 403 without reload header preserves showorg and does not reload 2ms
+ ✓ tests/session-recovery.test.tsx > stale organisation recovery (Ticket 12) > late stale response: preserves newer valid showorg if tab already switched before 403+reload arrived 1ms
+ ✓ tests/session-recovery.test.tsx > stale impersonation recovery (Ticket 15) > tab-only: clears stale impersonate, preserves auth and showorg, reloads, and next request returns to admin identity 1ms
+ ✓ tests/session-recovery.test.tsx > stale impersonation recovery (Ticket 15) > cookie-only and both: expires legacy impersonate cookie and clears tab impersonate before reload 3ms
+ ✓ tests/session-recovery.test.tsx > stale impersonation recovery (Ticket 15) > late stale response: preserves newer valid impersonate if tab already switched before 403+reload arrived 3ms
+ ✓ tests/merchant-sso-session.test.tsx > sessionStorage contract > sends the stored session on every request 27ms
+ ✓ tests/merchant-sso-session.test.tsx > sessionStorage contract > a manual organisation switch changes the organisation of the next request 7ms
+ ✓ tests/merchant-sso-session.test.tsx > sessionStorage contract > sends no identity headers when the tab has no session 5ms
+ ✓ tests/merchant-sso-session.test.tsx > SSO with an existing session > leaves the old session untouched when the SSO exchange fails 34ms
+ ✓ tests/merchant-sso-session.test.tsx > SSO with an existing session > moves the tab from merchant A to merchant B on a successful exchange 59ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Organization rows compatible with their historical values 1ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps User rows compatible with their historical values 1ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Media rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Integration rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Subscription rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Post rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps OAuthApp rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Credits rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps BrowserPublishingMerchant rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps BrowserProfileBinding rows compatible with their historical values 1ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps AcceptedOrganizationInvite rows compatible with their historical values 1ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps FirstPaymentConversion rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps BrowserPublicationDelivery rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps BrowserPostOccurrence rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Automation rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps AutomationRun rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps AutomationOptOut rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > adds no indexes or unique constraints on sendInfoEmails or sessionsValidAfter while preserving User indexes 1ms
+stdout | tests/publish-options-preview.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/auth-standard-routes.test.ts > email and password login > starts a session with auth and reload headers 333ms
+ ✓ tests/login-session-hardening.test.tsx > S-C1: loggedAuth is honored only on /provider/ pages > omits loggedAuth on non-provider page https://postiz.example/launches?loggedAuth=attacker-jwt 5ms
+ ✓ tests/login-session-hardening.test.tsx > S-C1: loggedAuth is honored only on /provider/ pages > omits loggedAuth on non-provider page https://postiz.example/auth/login?loggedAuth=attacker-jwt 2ms
+ ✓ tests/login-session-hardening.test.tsx > S-C1: loggedAuth is honored only on /provider/ pages > omits loggedAuth on non-provider page https://postiz.example/provider?loggedAuth=attacker-jwt 1ms
+ ✓ tests/login-session-hardening.test.tsx > S-C1: loggedAuth is honored only on /provider/ pages > omits loggedAuth on non-provider page https://postiz.example/provider-evil/tiktok?loggedAuth=attacker-jwt 1ms
+ ✓ tests/login-session-hardening.test.tsx > S-C1: loggedAuth is honored only on /provider/ pages > uses own sessionStorage.auth instead of loggedAuth on non-provider pages 1ms
+ ✓ tests/login-session-hardening.test.tsx > S-C1: loggedAuth is honored only on /provider/ pages > attaches loggedAuth on /provider/ mobile bridge pages 1ms
+ ✓ tests/login-session-hardening.test.tsx > S-C1: loggedAuth is honored only on /provider/ pages > keeps fork priority on /provider/ pages (explicit auth and sessionStorage override loggedAuth) 0ms
+ ✓ tests/login-session-hardening.test.tsx > S-C1: loggedAuth is honored only on /provider/ pages > proxy.ts retains fork sessionStorage behavior with no loggedAuth->cookie logic 7ms
+ ✓ tests/login-session-hardening.test.tsx > S-C1: loggedAuth is honored only on /provider/ pages > handles location objects omitting pathname and keeps LayoutContext /provider/ bridge requests working 72ms
+ ✓ tests/auth-standard-routes.test.ts > email and password login > rejects a wrong password without a session 524ms
+stdout | tests/auth-standard-routes.test.ts > account activation > answers showorg when the activation tab presents the accepted invitation
+Could have registered to newsletter: merchant@example.test
+
+stdout | tests/auth-standard-routes.test.ts > account activation > restores only an active accepted membership in a fresh activation tab (active=true)
+Could have registered to newsletter: merchant@example.test
+
+stdout | tests/auth-standard-routes.test.ts > account activation > restores only an active accepted membership in a fresh activation tab (active=false)
+Could have registered to newsletter: merchant@example.test
+
+stdout | tests/auth-standard-routes.test.ts > account activation > lets an upgraded account choose among active legacy memberships when the invite has no stored target
+Could have registered to newsletter: merchant@example.test
+
+stdout | tests/auth-standard-routes.test.ts > account activation > does not emit showorg on activation for another recipient
+Could have registered to newsletter: other@example.test
+
+ ✓ tests/auth-standard-routes.test.ts > parent-managed registration > retains signup attribution and the accepted invite when email activation is pending 7ms
+ ✓ tests/auth-standard-routes.test.ts > parent-managed registration > refuses public LOCAL registration, including the first account 3ms
+ ✓ tests/auth-standard-routes.test.ts > parent-managed registration > refuses public GENERIC registration, including the first account 2ms
+ ✓ tests/auth-standard-routes.test.ts > parent-managed registration > refuses a new provider account at login and during the OAuth exchange 3ms
+ ✓ tests/auth-standard-routes.test.ts > parent-managed registration > rejects a provider login whose Redis handoff token is missing or expired 0ms
+ ✓ tests/auth-standard-routes.test.ts > account activation > answers showorg when the activation tab presents the accepted invitation 3ms
+ ✓ tests/auth-standard-routes.test.ts > account activation > restores only an active accepted membership in a fresh activation tab (active=true) 7ms
+ ✓ tests/auth-standard-routes.test.ts > account activation > restores only an active accepted membership in a fresh activation tab (active=false) 7ms
+ ✓ tests/auth-standard-routes.test.ts > account activation > lets an upgraded account choose among active legacy memberships when the invite has no stored target 5ms
+ ✓ tests/auth-standard-routes.test.ts > account activation > does not emit showorg on activation for another recipient 1ms
+ ✓ tests/auth-standard-routes.test.ts > standard OAuth login state round trip > returns session state headers without setting cookies and gives the nonce to the provider 2ms
+ ✓ tests/auth-standard-routes.test.ts > standard OAuth login state round trip > rejects a non-JSON callback post before exchanging the code 1ms
+ ✓ tests/auth-standard-routes.test.ts > organization invitation through password login > joins the invited organization once, in the invited role, and answers showorg 665ms
+ ✓ tests/auth-standard-routes.test.ts > organization invitation through password login > does not join an invitation addressed to another account 591ms
+ ✓ tests/auth-standard-routes.test.ts > organization invitation through password login > matches the invited email case-insensitively 256ms
+ ✓ tests/auth-standard-routes.test.ts > organization invitation through password login > keeps a repeated acceptance to one membership and emits no showorg 583ms
+ ✓ tests/auth-standard-routes.test.ts > organization invitation through password login > re-selects the invited organization when the accepted invitation is presented again after activation 430ms
+ ✓ tests/session-org-flow.test.ts > default organisation attribution > defaults to the first usable membership, not a later subscribed organisation 5ms
+ ✓ tests/session-org-flow.test.ts > default organisation attribution > skips a disabled first membership and runs in the next usable one 1ms
+ ✓ tests/session-org-flow.test.ts > default organisation attribution > keeps the requested organisation even when another one has a subscription 1ms
+ ✓ tests/session-org-flow.test.ts > default organisation attribution > rejects every membership being disabled 3ms
+ ✓ tests/session-org-flow.test.ts > default organisation attribution > rejects a user that has no organisation at all 1ms
+ ✓ tests/session-org-flow.test.ts > manual organisation switch endpoint > does not select a workspace after membership has been removed or disabled 1ms
+ ✓ tests/session-org-flow.test.ts > manual organisation switch endpoint > creates the api key of the organisation that was actually selected 2ms
+ ✓ tests/session-org-flow.test.ts > accepting an invitation from an existing tab session > adds one membership and returns showorg for the accepting tab 2ms
+ ✓ tests/session-org-flow.test.ts > accepting an invitation from an existing tab session > keeps a repeated acceptance at one membership and emits no showorg 3ms
+ ✓ tests/session-org-flow.test.ts > accepting an invitation from an existing tab session > re-selects the invited organization for the accepted invitation after activation 2ms
+ ✓ tests/session-org-flow.test.ts > accepting an invitation from an existing tab session > ignores an accepted invitation after its membership was removed or disabled 1ms
+ ✓ tests/session-org-flow.test.ts > accepting an invitation from an existing tab session > does not join an invitation addressed to another account 1ms
+ ✓ tests/session-org-flow.test.ts > accepting an invitation from an existing tab session > leaves membership untouched for an expired invitation 1ms
+ ✓ tests/session-org-flow.test.ts > accepting an invitation from an existing tab session > leaves membership untouched for an invalid invitation 1ms
+ ✓ tests/session-org-flow.test.ts > accepting an invitation from an existing tab session > leaves membership untouched for an unsigned org id invitation 1ms
+ ✓ tests/password-reset-token.test.ts > password reset tokens cannot become login sessions > rejects a newly issued reset token (cookie=false) 19ms
+ ✓ tests/password-reset-token.test.ts > password reset tokens cannot become login sessions > rejects a newly issued reset token (cookie=true) 9ms
+ ✓ tests/password-reset-token.test.ts > password reset tokens cannot become login sessions > rejects a new expired reset token (cookie=false) 8ms
+ ✓ tests/password-reset-token.test.ts > password reset tokens cannot become login sessions > rejects a new expired reset token (cookie=true) 2ms
+ ✓ tests/password-reset-token.test.ts > password reset tokens cannot become login sessions > rejects legacy reset tokens with expiry offset -60 minutes 3ms
+ ✓ tests/password-reset-token.test.ts > password reset tokens cannot become login sessions > rejects legacy reset tokens with expiry offset 0 minutes 1ms
+ ✓ tests/password-reset-token.test.ts > password reset tokens cannot become login sessions > rejects legacy reset tokens with expiry offset 20 minutes 3ms
+ ✓ tests/password-reset-token.test.ts > password reset tokens cannot become login sessions > rejects a reset token even if it includes user-shaped claims 1ms
+ ✓ tests/password-reset-token.test.ts > password reset tokens cannot become login sessions > rejects a signed token for a different purpose: {"id":"user-reset","email":"reset@example.test","orgId":"org-first","role":"ADMIN","timeLimit":"2099-01-01"} 3ms
+ ✓ tests/password-reset-token.test.ts > password reset tokens cannot become login sessions > rejects a signed token for a different purpose: {"id":"user-reset","apiKey":"provisioning-key","provider":"GENERIC"} 2ms
+ ✓ tests/password-reset-token.test.ts > password reset tokens cannot become login sessions > rejects a signed token for a different purpose: {"id":"user-reset","email":"reset@example.test","providerName":"LOCAL","activated":true,"isSuperAdmin":false,"purpose":"oauth-state"} 1ms
+ ✓ tests/password-reset-token.test.ts > reset endpoint validates purpose and expiry > signs the new link with HS256, the derived reset key and the full claim set 2ms
+ ✓ tests/auth-standard-routes.test.ts > organization invitation through password login > ignores an expired invitation while the ordinary login still succeeds 417ms
+ ✓ tests/password-reset-token.test.ts > reset endpoint validates purpose and expiry > handles a new reset link one second before expiry 225ms
+ ✓ tests/password-reset-token.test.ts > reset endpoint validates purpose and expiry > handles a new reset link exactly at expiry 10ms
+ ✓ tests/password-reset-token.test.ts > reset endpoint validates purpose and expiry > handles a new reset link one second after expiry 25ms
+ ✓ tests/merchant-sso-http.test.ts > merchant SSO over HTTP > creates the shared account once and reuses it on the next exchange 178ms
+ ✓ tests/password-reset-token.test.ts > reset endpoint validates purpose and expiry > handles a pre-upgrade reset link one second before expiry 236ms
+ ✓ tests/password-reset-token.test.ts > reset endpoint validates purpose and expiry > handles a pre-upgrade reset link exactly at expiry 2ms
+ ✓ tests/password-reset-token.test.ts > reset endpoint validates purpose and expiry > handles a pre-upgrade reset link one second after expiry 2ms
+ ✓ tests/password-reset-token.test.ts > reset endpoint validates purpose and expiry > rejects a non-reset or invalid legacy token: {"id":"user-reset","expires":"2020-01-01 00:00:00"} 2ms
+ ✓ tests/password-reset-token.test.ts > reset endpoint validates purpose and expiry > rejects a non-reset or invalid legacy token: {"id":"user-reset","expires":"2026-11-13 12:00:00"} 3ms
+ ✓ tests/password-reset-token.test.ts > reset endpoint validates purpose and expiry > rejects a non-reset or invalid legacy token: {"id":"user-reset","expires":"invalid"} 2ms
+ ✓ tests/password-reset-token.test.ts > reset endpoint validates purpose and expiry > rejects a non-reset or invalid legacy token: {"id":"user-reset","expires":"2099-02-31 00:00:00"} 1ms
+ ✓ tests/password-reset-token.test.ts > reset endpoint validates purpose and expiry > rejects a non-reset or invalid legacy token: {"id":"user-reset"} 1ms
+ ✓ tests/password-reset-token.test.ts > reset endpoint validates purpose and expiry > rejects a non-reset or invalid legacy token: {"id":"user-reset","email":"reset@example.test","providerName":"LOCAL","activated":true,"isSuperAdmin":false} 1ms
+ ✓ tests/password-reset-token.test.ts > reset endpoint validates purpose and expiry > rejects a non-reset or invalid legacy token: {"id":"user-reset","expires":"2099-01-01 00:00:00","purpose":"session"} 1ms
+ ✓ tests/password-reset-token.test.ts > reset endpoint validates purpose and expiry > rejects invalid signatures without changing the password 1ms
+ ✓ tests/password-reset-token.test.ts > reset endpoint validates purpose and expiry > rejects a new token with invalid purpose 1ms
+ ✓ tests/password-reset-token.test.ts > reset endpoint validates purpose and expiry > rejects a new token with invalid issuer 1ms
+ ✓ tests/password-reset-token.test.ts > reset endpoint validates purpose and expiry > rejects a new token with invalid audience 1ms
+ ✓ tests/password-reset-token.test.ts > reset endpoint validates purpose and expiry > rejects a new token with invalid expiry 1ms
+ ✓ tests/password-reset-token.test.ts > reset endpoint validates purpose and expiry > rejects a new token with invalid subject 1ms
+ ✓ tests/password-reset-token.test.ts > reset endpoint validates purpose and expiry > rejects a new token with invalid algorithm 1ms
+ ✓ tests/password-reset-token.test.ts > existing session compatibility > preserves the full-User session format used by the old commits for LOCAL 2ms
+ ✓ tests/password-reset-token.test.ts > existing session compatibility > preserves the full-User session format used by the old commits for GITHUB 2ms
+ ✓ tests/password-reset-token.test.ts > existing session compatibility > preserves the full-User session format used by the old commits for GOOGLE 2ms
+ ✓ tests/password-reset-token.test.ts > existing session compatibility > preserves the full-User session format used by the old commits for APPLE 1ms
+ ✓ tests/password-reset-token.test.ts > existing session compatibility > preserves the full-User session format used by the old commits for FARCASTER 2ms
+ ✓ tests/password-reset-token.test.ts > existing session compatibility > preserves the full-User session format used by the old commits for WALLET 1ms
+ ✓ tests/password-reset-token.test.ts > existing session compatibility > preserves the full-User session format used by the old commits for GENERIC 2ms
+ ✓ tests/password-reset-token.test.ts > existing session compatibility > accepts a current session from the same signJwt path used by SSO and OAuth 5ms
+ ✓ tests/password-reset-token.test.ts > existing session compatibility > uses current database activation and privileges rather than old JWT claims 12ms
+ ✓ tests/password-reset-token.test.ts > existing session compatibility > resolves a pre-upgrade session into the database user, organisation and role 9ms
+ ✓ tests/password-reset-token.test.ts > the original administrator lookup accepts only real sessions > resolves the administrator from a real session (cookie=false) 13ms
+ ✓ tests/password-reset-token.test.ts > the original administrator lookup accepts only real sessions > resolves the administrator from a real session (cookie=true) 6ms
+ ✓ tests/password-reset-token.test.ts > the original administrator lookup accepts only real sessions > rejects a newly issued reset token (cookie=false) 5ms
+ ✓ tests/password-reset-token.test.ts > the original administrator lookup accepts only real sessions > rejects a newly issued reset token (cookie=true) 3ms
+ ✓ tests/password-reset-token.test.ts > the original administrator lookup accepts only real sessions > rejects an expired new reset token (cookie=false) 6ms
+ ✓ tests/password-reset-token.test.ts > the original administrator lookup accepts only real sessions > rejects an expired new reset token (cookie=true) 2ms
+ ✓ tests/password-reset-token.test.ts > the original administrator lookup accepts only real sessions > rejects a legacy reset token with expiry offset -60 minutes (both transports) 2ms
+ ✓ tests/password-reset-token.test.ts > the original administrator lookup accepts only real sessions > rejects a legacy reset token with expiry offset 0 minutes (both transports) 4ms
+ ✓ tests/password-reset-token.test.ts > the original administrator lookup accepts only real sessions > rejects a legacy reset token with expiry offset 20 minutes (both transports) 12ms
+ ✓ tests/password-reset-token.test.ts > the original administrator lookup accepts only real sessions > rejects a reset-shaped token that also carries full user claims 6ms
+ ✓ tests/merchant-sso-http.test.ts > merchant SSO over HTTP > rejects an invalid code without a session 8ms
+ ✓ tests/merchant-sso-http.test.ts > merchant SSO over HTTP > rejects a missing or blank auth_code at the request boundary 52ms
+ ✓ tests/merchant-sso-http.test.ts > merchant SSO over HTTP > starts the session without showorg when an existing merchant has no organisations 8ms
+ ✓ tests/merchant-sso-http.test.ts > merchant SSO over HTTP > exposes the session headers to a cross-origin caller and allows them on requests 34ms
+ ✓ tests/merchant-sso-http.test.ts > tab session and request identity over HTTP > selects the organisation sent by the tab header, independently per tab 94ms
+ ✓ tests/auth-standard-routes.test.ts > organization invitation through password login > ignores an invalid invitation while the ordinary login still succeeds 444ms
+ ✓ tests/merchant-sso-http.test.ts > tab session and request identity over HTTP > falls back to the first usable membership for a missing selection 21ms
+ ✓ tests/merchant-sso-http.test.ts > tab session and request identity over HTTP > refuses a stale explicit organisation with 403, reload and expired showorg cookie across tab, cookie and both 18ms
+ ✓ tests/merchant-sso-http.test.ts > tab session and request identity over HTTP > keeps accepting the legacy cookie when no headers are present 6ms
+ ✓ tests/merchant-sso-http.test.ts > tab session and request identity over HTTP > lets the tab header win over a stale shared cookie 4ms
+ ✓ tests/merchant-sso-http.test.ts > tab session and request identity over HTTP > answers an invalid identity with 401, a logout header and an expired cookie 3ms
+ ✓ tests/merchant-sso-http.test.ts > tab session and request identity over HTTP > signals ordinary logout with the logout header 2ms
+ ✓ tests/merchant-sso-http.test.ts > tab session and request identity over HTTP > switches the next request through the change-org response header 2ms
+ ✓ tests/merchant-sso-http.test.ts > tab session and request identity over HTTP > resolves an administrator impersonation to the target account and organisation 9ms
+ ✓ tests/merchant-sso-http.test.ts > tab session and request identity over HTTP > refuses a stale impersonation target with 403, reload and expired impersonate cookie while another tab keeps its valid impersonation 11ms
+ ✓ tests/auth-standard-routes.test.ts > organization invitation through password login > records the membership before the activation gate, without starting a session 634ms
+ ✓ tests/auth-standard-routes.test.ts > organization invitation through password login > keeps the default organization when the login has no invitation 611ms
+ ✓ tests/auth-dual-credentials.test.ts > S-C2: dual header/cookie credential conflict rule > rejects conflicting header and cookie users with 403 and clears legacy auth cookie (without logout header) 142ms
+ ✓ tests/auth-dual-credentials.test.ts > S-C2: dual header/cookie credential conflict rule > allows header-only, cookie-only, and same-user dual credentials 135ms
+ ✓ tests/auth-dual-credentials.test.ts > S-C2: dual header/cookie credential conflict rule > rejects invalid auth header even when a valid auth cookie is present 2ms
+ ✓ tests/auth-dual-credentials.test.ts > S-C2: dual header/cookie credential conflict rule > allows a valid header when the legacy cookie does not resolve to an active user 14ms
+ ✓ tests/auth-dual-credentials.test.ts > S-C2: dual header/cookie credential conflict rule > keeps impersonation independent for valid sessions, while rejecting conflicting dual auth before impersonation 19ms
+ ✓ tests/auth-dual-credentials.test.ts > S-C2: dual header/cookie credential conflict rule > POST /user/switch rejects dual-credential conflict over HTTP and in UsersController.getRequestUserId 37ms
+ ✓ tests/session-upload-headers.test.ts > local XHR upload > sends no identity headers when the tab has no session 2ms
+ ✓ tests/session-upload-headers.test.ts > multipart upload through the shared fetch > carries auth/showorg/impersonate on the create-multipart-upload call 4ms
+ ✓ tests/session-upload-headers.test.ts > multipart upload through the shared fetch > turns a non-2xx upload step into an error instead of a silent success 1ms
+ ✓ tests/session-upload-headers.test.ts > lets the generator release its editor lock when a billing dialog handles the response 0ms
+ ✓ tests/auth-standard-routes.test.ts > organization invitation through password login > still reads the historical org cookie for existing deployments 596ms
+ ✓ tests/auth-standard-routes.test.ts > organization invitation through standard OAuth login > joins the invited organization once after the state proof verifies 1ms
+ ✓ tests/auth-standard-routes.test.ts > organization invitation through standard OAuth login > does not join an invitation addressed to another account 2ms
+ ✓ tests/auth-standard-routes.test.ts > organization invitation through standard OAuth login > re-selects the invited organization when the accepted OAuth invitation is presented again 0ms
+ ✓ tests/auth-standard-routes.test.ts > organization invitation through standard OAuth login > keeps a repeated OAuth acceptance to one membership and emits no showorg 0ms
+ ✓ tests/auth-standard-routes.test.ts > organization invitation through standard OAuth login > ignores an expired invitation after a valid sign-in 0ms
+ ✓ tests/auth-standard-routes.test.ts > organization invitation through standard OAuth login > ignores an invalid invitation after a valid sign-in 0ms
+ ✓ tests/auth-standard-routes.test.ts > organization invitation through standard OAuth login > rejects a callback without the tab state proof before joining anything 1ms
+ ✓ tests/auth-standard-routes.test.ts > organization invitation through standard OAuth login > rejects a state proof issued for another provider before joining anything 0ms
+ ✓ tests/oauth-session-roundtrip.test.ts > cookie-free OAuth browser and API round trip > stores the server proof in the tab, returns it as a header and consumes it after login 48ms
+ ✓ tests/oauth-session-roundtrip.test.ts > cookie-free OAuth browser and API round trip > rejects a callback copied into another tab without the initiating proof 22ms
+ ✓ tests/oauth-session-roundtrip.test.ts > cookie-free OAuth browser and API round trip > rejects a mismatched callback state without exchanging its code 5ms
+ ✓ tests/oauth-session-roundtrip.test.ts > cookie-free OAuth browser and API round trip > does not attach the login proof to other API requests 20ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-C4: PoliciesGuard skips only /auth/ prefix routes > does NOT skip policy enforcement when non-/auth/ path contains auth (/posts/auth-x/comments) 2ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-C4: PoliciesGuard skips only /auth/ prefix routes > does NOT skip policy enforcement when non-/auth/ path contains auth (/threads/auth/messages) 0ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-C4: PoliciesGuard skips only /auth/ prefix routes > does NOT skip policy enforcement when non-/auth/ path contains auth (/auth-bypass/admin) 0ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-C4: PoliciesGuard skips only /auth/ prefix routes > skips policy check for /auth/login 1ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-C4: PoliciesGuard skips only /auth/ prefix routes > skips policy check for /auth/sso 0ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-C4: PoliciesGuard skips only /auth/ prefix routes > skips policy check for /integrations/social-connect/x 0ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-C4: PoliciesGuard skips only /auth/ prefix routes > skips policy check for /integrations/provider/x 0ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-L6: CreateOrgUserDto validates LOCAL email/password regardless of providerToken while public registration stays closed > rejects LOCAL payload with 400 when 'missing email with providerToken plac…' 2ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-L6: CreateOrgUserDto validates LOCAL email/password regardless of providerToken while public registration stays closed > rejects LOCAL payload with 400 when 'invalid email with providerToken plac…' 2ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-L6: CreateOrgUserDto validates LOCAL email/password regardless of providerToken while public registration stays closed > rejects LOCAL payload with 400 when 'empty password with providerToken pla…' 1ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-L6: CreateOrgUserDto validates LOCAL email/password regardless of providerToken while public registration stays closed > rejects LOCAL payload with 400 when 'missing password with providerToken p…' 1ms
+ ✓ tests/login-hardening-guards-dto.test.ts > S-L6: CreateOrgUserDto validates LOCAL email/password regardless of providerToken while public registration stays closed > accepts valid LOCAL DTO payload and OAuth providerToken payload, while AuthController keeps public registration closed (403) 1ms
+ ✓ tests/publish-options-preview.test.tsx > uses seeded WebView video for tiktok 56ms
+ ✓ tests/publish-options-preview.test.tsx > uses seeded WebView video for tiktok-business 28ms
+ ✓ tests/publish-options-preview.test.tsx > updates disclosure when the attachments change from video to photo 19ms
+ ✓ tests/publish-options-preview.test.tsx > shows one set of Instagram controls for a two-photo carousel and clears the location on reset 59ms
+ ✓ tests/impersonation-precedence.test.ts > the tab header wins over the legacy cookie > impersonates the tab target, not the cookie target 10ms
+ ✓ tests/impersonation-precedence.test.ts > the tab header wins over the legacy cookie > falls back to the legacy cookie when the tab sends no header 1ms
+ ✓ tests/impersonation-precedence.test.ts > other impersonation readers > expires the legacy domain cookie when the administrator stops impersonating 2ms
+ ✓ tests/impersonation-precedence.test.ts > other impersonation readers > delete-account rejects a tab header even without the cookie 3ms
+ ✓ tests/impersonation-precedence.test.ts > other impersonation readers > delete-account still honours the legacy cookie fallback 0ms
+
+ Test Files  14 passed (14)
+      Tests  190 passed (190)
+   Start at  19:26:49
+   Duration  12.90s (transform 8.13s, setup 0ms, import 57.19s, tests 9.31s, environment 3.05s)
+

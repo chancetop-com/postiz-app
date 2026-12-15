@@ -1,0 +1,10 @@
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"10.6.1"})
+
+> gitroom@1.0.0 typecheck:orchestrator /private/tmp/postiz-v2264-wt/01-merge-candidate
+> tsc --noEmit --incremental false -p apps/orchestrator/tsconfig.build.json
+
+libraries/nestjs-libraries/src/database/prisma/notifications/notification.service.ts(109,41): error TS2339: Property 'sendInfoEmails' does not exist on type '{ id: string; email: string; sendSuccessEmails: boolean; sendFailureEmails: boolean; }'.
+libraries/nestjs-libraries/src/upload/azure.storage.ts(44,14): error TS2420: Class 'AzureBlobStorage' incorrectly implements interface 'IUploadProvider'.
+  Property 'isStoredUrl' is missing in type 'AzureBlobStorage' but required in type 'IUploadProvider'.
+libraries/nestjs-libraries/src/upload/upload.factory.ts(23,9): error TS2741: Property 'isStoredUrl' is missing in type 'AzureBlobStorage' but required in type 'IUploadProvider'.
+ ELIFECYCLE  Command failed with exit code 2.

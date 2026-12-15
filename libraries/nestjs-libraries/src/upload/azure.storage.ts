@@ -284,4 +284,9 @@ export class AzureBlobStorage implements IUploadProvider {
     if (!/^[\w-]+\/[\w-]+\.[a-z0-9]+$/i.test(suffix)) return;
     await this.blobClient(key).deleteIfExists();
   }
+
+  isStoredUrl(url: string): boolean {
+    const base = this.publicUrl('').replace(/\/+$/, '');
+    return Boolean(base) && url.startsWith(`${base}/`);
+  }
 }

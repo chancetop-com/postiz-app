@@ -1,0 +1,5 @@
+                                            version                                             
+------------------------------------------------------------------------------------------------
+ PostgreSQL 17.12 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+(1 row)
+

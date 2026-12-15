@@ -13,7 +13,11 @@ const baseNextConfig = {
   experimental: {
     proxyTimeout: 90_000,
   },
-  // Document-Policy header for browser profiling
+  // Document-Policy header for browser profiling.
+  // Content-Security-Policy: frame-ancestors is applied at runtime in src/proxy.ts
+  // so FRAME_ANCESTORS_EXTRA from the environment takes effect without rebuilding
+  // (next.config.js headers() is baked into .next/routes-manifest.json at build time).
+  // No X-Frame-Options or /modal/:style/all docs.postiz.com exception is emitted.
   async headers() {
     return [
       {

@@ -170,8 +170,8 @@ export class UsersService {
     return this._usersRepository.activateUser(id);
   }
 
-  updatePassword(id: string, password: string) {
-    return this._usersRepository.updatePassword(id, password);
+  updatePassword(id: string, password: string, validAfter: Date | null) {
+    return this._usersRepository.updatePassword(id, password, validAfter);
   }
 
   getPersonal(userId: string) {

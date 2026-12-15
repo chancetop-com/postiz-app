@@ -123,7 +123,7 @@ describe.runIf(databaseUrl)('selected organization credit usage', () => {
       activated: true,
     });
     const models = new PrismaRepository(db as PrismaService);
-    const orgRepo = new OrganizationRepository(models, models, models);
+    const orgRepo = new OrganizationRepository(models, models, models, models);
     const orgs = new OrganizationService(orgRepo, undefined!);
     const users = new UsersService(
       new UsersRepository(models, new PrismaTransaction(db as PrismaService)),

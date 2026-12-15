@@ -8,6 +8,7 @@ import { AuthController } from '@gitroom/backend/api/routes/auth.controller';
 import { UsersController } from '@gitroom/backend/api/routes/users.controller';
 import { AuthService as AuthChecker } from '@gitroom/helpers/auth/auth.service';
 import { Provider } from '@prisma/client';
+import { UsersRepository } from '@gitroom/nestjs-libraries/database/prisma/users/users.repository';
 
 const user = {
   id: 'user-reset',
@@ -17,21 +18,44 @@ const user = {
   isSuperAdmin: false,
 };
 const now = new Date('2026-11-13T04:00:00Z');
-// bcrypt hashing is deliberately slow; one pre-upgrade password hash is enough
-// for every login assertion in this file.
-const oldPasswordHash = AuthChecker.hashPassword('old-password');
 const emptyAttribution = { lead: vi.fn() };
+const legacyReset = () => sign(
+  { id: user.id, expires: dayjs(now).add(20, 'minutes').format('YYYY-MM-DD HH:mm:ss') },
+  process.env.JWT_SECRET!
+);
+
+const resetBody = (token: string, password = 'new-password') => ({
+  token,
+  password,
+  repeatPassword: password,
+});
 
 const build = () => {
-  const password = { hash: oldPasswordHash };
+  const row = { ...user, sessionsValidAfter: null as Date | null };
+  // Keep the repository's conditional write and return value. PostgreSQL
+  // concurrency is exercised separately in session-revocation-db.
+  const updateMany = vi.fn(async ({ where, data }) => {
+    if (
+      where.id !== row.id ||
+      where.sessionsValidAfter?.getTime() !== row.sessionsValidAfter?.getTime()
+    ) {
+      return { count: 0 };
+    }
+    Object.assign(row, data);
+    return { count: 1 };
+  });
+  const repository = new UsersRepository(
+    { model: { user: { updateMany } } } as never,
+    undefined!
+  );
   const users = {
-    getUserByEmail: vi.fn(async () => ({ ...user, password: password.hash })),
-    getUserById: vi.fn(async () => ({ ...user, password: password.hash })),
-    updatePassword: vi.fn(async (_id: string, value: string) => {
-      // Mirror UsersRepository.updatePassword, which hashes before writing.
-      password.hash = AuthChecker.hashPassword(value);
-      return { id: user.id };
-    }),
+    getUserByEmail: vi.fn(async (email: string) =>
+      email === row.email ? { ...row } : null
+    ),
+    getUserById: vi.fn(async (id: string) =>
+      id === row.id ? { ...row } : null
+    ),
+    updatePassword: vi.fn(repository.updatePassword.bind(repository)),
   };
   const organizations = {
     getOrgsByUserId: vi.fn().mockResolvedValue([
@@ -72,6 +96,7 @@ const build = () => {
   };
   return {
     users,
+    updateMany,
     organizations,
     service,
     controller,
@@ -116,22 +141,14 @@ describe('password reset tokens cannot become login sessions', () => {
     }
   );
 
-  it.each([-60, 0, 20])(
-    'rejects legacy reset tokens with expiry offset %s minutes',
-    async (minutes) => {
-      const { request, users } = build();
-      const token = AuthChecker.signJWT({
-        id: user.id,
-        expires: dayjs().add(minutes, 'minutes').format('YYYY-MM-DD HH:mm:ss'),
-      });
-      for (const cookie of [false, true]) {
-        await expect(request(token, cookie).run()).rejects.toMatchObject({
-          status: 403,
-        });
-      }
-      expect(users.getUserById).not.toHaveBeenCalled();
+  it('rejects an unexpired legacy reset as a session on both transports', async () => {
+    const { request, users } = build();
+    const token = legacyReset();
+    for (const cookie of [false, true]) {
+      await expect(request(token, cookie).run()).rejects.toMatchObject({ status: 403 });
     }
-  );
+    expect(users.getUserById).not.toHaveBeenCalled();
+  });
 
   it('rejects a reset token even if it includes user-shaped claims', async () => {
     const { request } = build();
@@ -201,59 +218,88 @@ describe('reset endpoint validates purpose and expiry', () => {
       const token = await issueReset();
       vi.setSystemTime(new Date(now.getTime() + offsetSeconds * 1000));
       await expect(
-        controller.forgotReturn({ token, password: 'new-password' })
+        controller.forgotReturn(resetBody(token))
       ).resolves.toEqual({ reset: accepted });
       expect(users.updatePassword).toHaveBeenCalledTimes(accepted ? 1 : 0);
     }
   );
 
-  it.each([
-    ['one second before expiry', -1, true],
-    ['exactly at expiry', 0, false],
-    ['one second after expiry', 1, false],
-  ])(
-    'handles a pre-upgrade reset link %s',
-    async (_label, offsetSeconds, accepted) => {
-      const { controller, users } = build();
-      const expires = dayjs(now).add(20, 'minutes').format('YYYY-MM-DD HH:mm:ss');
-      const token = AuthChecker.signJWT({ id: user.id, expires });
-      vi.setSystemTime(
-        new Date(dayjs(expires).valueOf() + offsetSeconds * 1000)
-      );
-      await expect(
-        controller.forgotReturn({ token, password: 'new-password' })
-      ).resolves.toEqual({ reset: accepted });
-      expect(users.updatePassword).toHaveBeenCalledTimes(accepted ? 1 : 0);
-    }
-  );
-
-  it.each([
-    { id: user.id, expires: '2020-01-01 00:00:00' },
-    { id: user.id, expires: dayjs(now).format('YYYY-MM-DD HH:mm:ss') },
-    { id: user.id, expires: 'invalid' },
-    { id: user.id, expires: '2099-02-31 00:00:00' },
-    { id: user.id },
-    { ...user },
-    { id: user.id, expires: '2099-01-01 00:00:00', purpose: 'session' },
-  ])('rejects a non-reset or invalid legacy token: %j', async (claims) => {
+  it('rejects a still-valid legacy reset without changing the password', async () => {
     const { controller, users } = build();
     await expect(
-      controller.forgotReturn({
-        token: AuthChecker.signJWT(claims),
-        password: 'new-password',
-      })
+      controller.forgotReturn(resetBody(legacyReset()))
     ).resolves.toEqual({ reset: false });
     expect(users.updatePassword).not.toHaveBeenCalled();
   });
 
-  it('rejects invalid signatures without changing the password', async () => {
-    const { controller, users } = build();
-    const token = sign(
-      { id: user.id, expires: '2099-01-01 00:00:00' },
-      'wrong-secret'
-    );
+  it('does not report success if the reset lost the conditional write', async () => {
+    const { issueReset, controller, updateMany } = build();
+    updateMany.mockResolvedValueOnce({ count: 0 });
+    const token = await issueReset();
     await expect(
-      controller.forgotReturn({ token, password: 'new-password' })
+      controller.forgotReturn(resetBody(token))
+    ).resolves.toEqual({ reset: false });
+    expect(updateMany).toHaveBeenCalledOnce();
+  });
+
+  it('accepts an in-flight domain-separated reset without a version only once', async () => {
+    const { controller } = build();
+    const resetKey = crypto
+      .createHmac('sha256', process.env.JWT_SECRET!)
+      .update('postiz:user-auth:v1:password-reset')
+      .digest();
+    const token = sign({ purpose: 'password-reset' }, resetKey, {
+      algorithm: 'HS256',
+      issuer: 'postiz',
+      audience: 'password-reset',
+      subject: user.id,
+      expiresIn: 1200,
+    });
+    const redeem = () => controller.forgotReturn(resetBody(token));
+    await expect(redeem()).resolves.toEqual({ reset: true });
+    await expect(redeem()).resolves.toEqual({ reset: false });
+  });
+
+  it('rejects reuse during the exact issuance second', async () => {
+    const { issueReset, controller } = build();
+    const token = await issueReset();
+    const redeem = () => controller.forgotReturn(resetBody(token));
+    await expect(redeem()).resolves.toEqual({ reset: true });
+    await expect(redeem()).resolves.toEqual({ reset: false });
+  });
+
+  it('allows a new reset link once within 20 minutes and rejects a second redemption', async () => {
+    const { issueReset, controller, users } = build();
+    const token = await issueReset();
+    vi.setSystemTime(new Date(now.getTime() + 5 * 1000));
+
+    await expect(
+      controller.forgotReturn(resetBody(token, 'new-password-1'))
+    ).resolves.toEqual({ reset: true });
+    await expect(
+      controller.forgotReturn(resetBody(token, 'new-password-2'))
+    ).resolves.toEqual({ reset: false });
+    expect(users.updatePassword).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    { id: user.id },
+    { ...user },
+    { id: user.id, expires: '2099-01-01 00:00:00', purpose: 'session' },
+  ])('rejects an ordinary signed token as a reset: %j', async (claims) => {
+    const { controller, users } = build();
+    await expect(
+      controller.forgotReturn(resetBody(AuthChecker.signJWT(claims)))
+    ).resolves.toEqual({ reset: false });
+    expect(users.updatePassword).not.toHaveBeenCalled();
+  });
+
+  it('rejects a correctly shaped reset from a different signing key', async () => {
+    const { controller, users, issueReset } = build();
+    const token = await issueReset();
+    vi.stubEnv('JWT_SECRET', 'rotated-test-secret');
+    await expect(
+      controller.forgotReturn(resetBody(token))
     ).resolves.toEqual({ reset: false });
     expect(users.updatePassword).not.toHaveBeenCalled();
   });
@@ -280,7 +326,7 @@ describe('reset endpoint validates purpose and expiry', () => {
         }
       );
       await expect(
-        controller.forgotReturn({ token, password: 'new-password' })
+        controller.forgotReturn(resetBody(token))
       ).resolves.toEqual({ reset: false });
       expect(users.updatePassword).not.toHaveBeenCalled();
     }
@@ -293,7 +339,7 @@ describe('existing session compatibility', () => {
     async (providerName) => {
       const { request } = build();
       // Both f042c177 and 6fdf7cb5 sign the User object, minus its password.
-      const token = AuthChecker.signJWT({ ...user, providerName });
+      const token = sign({ ...user, providerName }, process.env.JWT_SECRET!);
       const call = request(token, false, { showorg: 'org-chosen' });
       await call.run();
       expect(call.req.org.id).toBe('org-chosen');
@@ -302,13 +348,139 @@ describe('existing session compatibility', () => {
     }
   );
 
-  it('accepts a current session from the same signJwt path used by SSO and OAuth', async () => {
+  it('accepts a current session from the same signJwt path used by SSO and OAuth with a 365d expiry', async () => {
     const { service, request } = build();
-    const token = await service.signJwt({ ...user, password: 'hash' } as never);
+    const token = await service.signJwt({
+      ...user,
+      password: 'hash',
+      iat: 1000,
+      exp: 2000,
+    } as never);
     const call = request(token);
     await call.run();
     expect(call.req.user.id).toBe(user.id);
-    expect(decode(token)).not.toHaveProperty('password');
+    const decoded = decode(token) as Record<string, unknown>;
+    expect(decoded).not.toHaveProperty('password');
+    expect(decoded.iat).toBe(Math.floor(now.getTime() / 1000));
+    expect(decoded.exp).toBe(
+      Math.floor(now.getTime() / 1000) + 365 * 24 * 60 * 60
+    );
+  });
+
+  it('rejects session tokens issued before sessionsValidAfter while passing no-exp historical tokens when null', async () => {
+    const { service, controller, request, users } = build();
+    const noExpToken = AuthChecker.signJWT({ ...user });
+    const oldSessionToken = await service.signJwt({ ...user } as never);
+
+    // Pre-upgrade NULL sessionsValidAfter: historical no-exp token passes.
+    await expect(request(noExpToken).run()).resolves.toBeUndefined();
+    expect(
+      AuthChecker.verifySessionJWT(oldSessionToken)
+    ).toEqual({ id: user.id, iat: Math.floor(now.getTime() / 1000) });
+
+    // Advance 5 seconds, redeem a reset link -> sessionsValidAfter is written.
+    vi.setSystemTime(new Date(now.getTime() + 5 * 1000));
+    await expect(
+      controller.forgotReturn(
+        resetBody(AuthChecker.signPasswordResetToken(user.id), 'rotated-password')
+      )
+    ).resolves.toEqual({ reset: true });
+
+    // Prior no-exp and 365d tokens (header & cookie) are now rejected with 403.
+    await expect(request(noExpToken, false).run()).rejects.toMatchObject({
+      status: 403,
+    });
+    await expect(request(oldSessionToken, false).run()).rejects.toMatchObject({
+      status: 403,
+    });
+    await expect(request(oldSessionToken, true).run()).rejects.toMatchObject({
+      status: 403,
+    });
+
+    // A token without iat is also rejected once sessionsValidAfter is non-null.
+    const noIatToken = sign(
+      { ...user },
+      process.env.JWT_SECRET!,
+      { algorithm: 'HS256', noTimestamp: true }
+    );
+    await expect(request(noIatToken).run()).rejects.toMatchObject({
+      status: 403,
+    });
+
+    // Fresh token issued at/after sessionsValidAfter passes.
+    const freshToken = await service.signJwt({ ...user } as never);
+    const freshCall = request(freshToken);
+    await freshCall.run();
+    expect(freshCall.next).toHaveBeenCalledOnce();
+
+    // Activation token (activated: false) is rejected as a session even in the same second.
+    const activationToken = AuthChecker.signJWT({ ...user, activated: false });
+    const callsBefore = users.getUserById.mock.calls.length;
+    await expect(request(activationToken).run()).rejects.toMatchObject({
+      status: 403,
+    });
+    expect(users.getUserById.mock.calls.length).toBe(callsBefore);
+  });
+
+  it('keeps an admin impersonation session alive across target password change while checking admin revocation line', async () => {
+    const adminUser = {
+      id: 'admin-imp',
+      email: 'admin@example.test',
+      providerName: Provider.GENERIC,
+      activated: true,
+      isSuperAdmin: true,
+      sessionsValidAfter: null as Date | null,
+    };
+    const targetUser = {
+      id: 'target-local',
+      email: 'target@example.test',
+      providerName: Provider.LOCAL,
+      activated: true,
+      isSuperAdmin: false,
+      sessionsValidAfter: new Date(now.getTime() + 60 * 1000),
+    };
+    const users = {
+      getUserById: vi.fn(async (id: string) =>
+        id === adminUser.id ? adminUser : targetUser
+      ),
+    };
+    const organizations = {
+      getOrgsByUserId: vi.fn(),
+      getUserOrg: vi.fn(async () => ({
+        user: { ...targetUser },
+        organization: {
+          id: 'org-target',
+          apiKey: 'k-target',
+          paymentId: null,
+          users: [{ userId: targetUser.id, disabled: false, role: 'SUPERADMIN' }],
+        },
+      })),
+    };
+    const middleware = new AuthMiddleware(organizations as never, users as never);
+    const adminToken = AuthChecker.signJWT(adminUser);
+
+    const runImp = async () => {
+      const req: any = {
+        headers: { auth: adminToken, impersonate: 'uo-target' },
+        cookies: {},
+      };
+      const next = vi.fn();
+      await middleware.use(
+        req,
+        { header: vi.fn(), cookie: vi.fn() } as never,
+        next
+      );
+      return { req, next };
+    };
+
+    // Target user's sessionsValidAfter is in the future, yet admin impersonation survives.
+    const { req, next } = await runImp();
+    expect(next).toHaveBeenCalledOnce();
+    expect(req.user.id).toBe(targetUser.id);
+
+    // When admin's own sessionsValidAfter moves past adminToken's iat, admin is rejected before impersonation.
+    adminUser.sessionsValidAfter = new Date(now.getTime() + 5 * 1000);
+    await expect(runImp()).rejects.toMatchObject({ status: 403 });
   });
 
   it('uses current database activation and privileges rather than old JWT claims', async () => {
@@ -320,7 +492,7 @@ describe('existing session compatibility', () => {
     );
     await call.run();
     expect(organizations.getUserOrg).not.toHaveBeenCalled();
-    users.getUserById.mockResolvedValueOnce({ ...user, activated: false });
+    users.getUserById.mockResolvedValueOnce({ ...user, activated: false, sessionsValidAfter: null });
     await expect(
       request(AuthChecker.signJWT(user)).run()
     ).rejects.toMatchObject({ status: 403 });
@@ -433,23 +605,17 @@ describe('the original administrator lookup accepts only real sessions', () => {
     }
   );
 
-  it.each([-60, 0, 20])(
-    'rejects a legacy reset token with expiry offset %s minutes (both transports)',
-    async (minutes) => {
-      const { switchUser, switchTo } = buildSwitch();
-      const token = AuthChecker.signJWT({
-        id: user.id,
-        expires: dayjs().add(minutes, 'minutes').format('YYYY-MM-DD HH:mm:ss'),
+  it('rejects an unexpired legacy reset for account switches on both transports', async () => {
+    const { switchUser, switchTo } = buildSwitch();
+    const token = legacyReset();
+    for (const cookie of [false, true]) {
+      await expect(switchTo(token, cookie)).rejects.toMatchObject({
+        message: 'Invalid user to switch to',
+        status: 400,
       });
-      for (const cookie of [false, true]) {
-        await expect(switchTo(token, cookie)).rejects.toMatchObject({
-          message: 'Invalid user to switch to',
-          status: 400,
-        });
-      }
-      expect(switchUser).not.toHaveBeenCalled();
     }
-  );
+    expect(switchUser).not.toHaveBeenCalled();
+  });
 
   it('rejects a reset-shaped token that also carries full user claims', async () => {
     const { switchUser, switchTo } = buildSwitch();

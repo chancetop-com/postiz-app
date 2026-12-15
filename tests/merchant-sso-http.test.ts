@@ -10,6 +10,7 @@ import { Test } from '@nestjs/testing';
 import { ThrottlerModule } from '@nestjs/throttler';
 import cookieParser from 'cookie-parser';
 import { Provider, Role } from '@prisma/client';
+import { authOrganizations } from './fixtures/auth-organizations';
 import { AuthController } from '@gitroom/backend/api/routes/auth.controller';
 import { UsersController } from '@gitroom/backend/api/routes/users.controller';
 import { AuthService } from '@gitroom/backend/services/auth/auth.service';
@@ -39,28 +40,6 @@ const buildWorld = () => {
   const orgs = new Map<string, { id: string; name: string; apiKey?: string; paymentId?: string }>();
   const byProvider = new Map<string, User>();
 
-  const getUserOrg = vi.fn(async (id: string) => {
-    const membership = memberships.get(id);
-    if (!membership) return null;
-    const user = users.get(membership.userId);
-    const organization = orgs.get(membership.organizationId);
-    if (!user || !organization) return null;
-    return {
-      user: { ...user },
-      organization: {
-        ...organization,
-        users: [
-          {
-            id: membership.id,
-            userId: membership.userId,
-            disabled: membership.disabled,
-            role: membership.role,
-          },
-        ],
-      },
-    };
-  });
-
   const userService = {
     getUserByProvider: vi.fn(async (providerId: string, provider: Provider) => {
       return byProvider.get(`${provider}:${providerId}`) || null;
@@ -68,28 +47,7 @@ const buildWorld = () => {
     getUserById: vi.fn(async (id: string) => users.get(id) || null),
   };
 
-  const organizationService = {
-    getActiveMembership: async (userId: string, organizationId: string) => {
-      const active = [...memberships.values()].some((membership) =>
-        membership.userId === userId &&
-        membership.organizationId === organizationId &&
-        !membership.disabled
-      );
-      return active && { organizationId };
-    },
-    getOrgsByUserId: vi.fn(async (userId: string) => {
-      return [...memberships.values()]
-        .filter((membership) => membership.userId === userId)
-        .map((membership) => ({
-          ...orgs.get(membership.organizationId)!,
-          users: [{ disabled: membership.disabled, role: membership.role }],
-        }));
-    }),
-    updateApiKey: vi.fn(async (orgId: string) => {
-      const org = orgs.get(orgId);
-      if (org) org.apiKey = `key-${orgId}`;
-    }),
-    getUserOrg,
+  const organizationService = Object.assign(authOrganizations(users, orgs, memberships), {
     createOrgAndUser: vi.fn(
       async (
         body: {
@@ -122,7 +80,7 @@ const buildWorld = () => {
         return { id: org.id, users: [{ user }] };
       }
     ),
-  };
+  });
 
   return { users, orgs, memberships, byProvider, userService, organizationService };
 };
@@ -179,12 +137,12 @@ let baseUrl = '';
 beforeAll(async () => {
   exchange = await startExchange();
   vi.stubEnv('SSO_SERVER_URL', exchange.url);
-  const module = await Test.createTestingModule({
+  const moduleRef = await Test.createTestingModule({
     imports: [MerchantSessionModule],
   })
     .useMocker(() => ({}))
     .compile();
-  app = module.createNestApplication({ logger: false });
+  app = moduleRef.createNestApplication({ logger: false });
   app.enableCors(getCorsOptions());
   app.use(cookieParser());
   app.useGlobalPipes(new ValidationPipe({ transform: true }));
@@ -332,11 +290,22 @@ describe('tab session and request identity over HTTP', () => {
       (membership) => membership.userId === merchant().id && membership.organizationId !== 'org-b'
     )!;
 
+    // Both organizations have a key. Only this user's role differs.
+    world.orgs.get(home.organizationId)!.apiKey = 'home-key';
+    world.orgs.get('org-b')!.apiKey = 'private-b-key';
     const tabA = await self({ auth, showorg: home.organizationId });
     const tabB = await self({ auth, showorg: 'org-b' });
 
-    expect((await tabA.json()).orgId).toBe(home.organizationId);
-    expect((await tabB.json()).orgId).toBe('org-b');
+    expect(await tabA.json()).toMatchObject({
+      orgId: home.organizationId,
+      role: Role.SUPERADMIN,
+      publicApi: 'home-key',
+    });
+    expect(await tabB.json()).toMatchObject({
+      orgId: 'org-b',
+      role: Role.USER,
+      publicApi: '',
+    });
   });
 
   it('falls back to the first usable membership for a missing selection', async () => {

@@ -1,0 +1,47 @@
+[33mThe plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the [1mresolve.tsconfigPaths[22m option. You can remove the plugin and set [1mresolve.tsconfigPaths: true[22m in your Vite config instead.[39m
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/private/tmp/postiz-v2264-wt/12-acceptance-gates[39m
+
+[90mstdout[2m | .scratch/postiz-v2.26.2-implementation/rehearsals/13/media.spec.ts
+[22m[39mEncryption provider: no provider
+
+time=2026-12-15T00:59:19.129 level=WARN msg="Cluster Id in Cluster Metadata config is not a valid uuid. Generating a new Cluster Id" component=metadata-initializer
+time=2026-12-15T00:59:19.199 level=ERROR msg="Queue reader unable to retrieve tasks" shard-id=1 address=127.0.0.1:53233 component=outbound-queue-processor queue-reader-id=0 error="shard status unknown"
+time=2026-12-15T00:59:19.199 level=ERROR msg="Queue reader unable to retrieve tasks" shard-id=1 address=127.0.0.1:53233 component=timer-queue-processor queue-reader-id=0 error="shard status unknown"
+time=2026-12-15T00:59:19.199 level=ERROR msg="Queue reader unable to retrieve tasks" shard-id=1 address=127.0.0.1:53233 component=visibility-queue-processor queue-reader-id=0 error="shard status unknown"
+Temporal CLI 1.10.2 (Server 1.32.3, UI 2.56.4)
+
+Temporal Server:      localhost:53227
+Temporal Persistence: in-memory
+Temporal Metrics:     http://localhost:53231/metrics
+2026-12-14T16:59:20.081Z [INFO] asset workflow-bundle-122d9ffc46d9d06d64f8.js 3.59 MiB [emitted] [immutable] (name: main)
+runtime modules 1.25 KiB 6 modules
+modules by path ./node_modules/ 950 KiB 89 modules
+modules by path ./apps/orchestrator/src/ 289 KiB
+  modules by path ./apps/orchestrator/src/workflows/ 288 KiB 31 modules
+  modules by path ./apps/orchestrator/src/signals/*.ts 656 bytes
+    ./apps/orchestrator/src/signals/email.signal.ts 320 bytes [built] [code generated]
+    ./apps/orchestrator/src/signals/send.email.signal.ts 336 bytes [built] [code generated]
+modules by path ./libraries/ 1.45 KiB
+  modules by path ./libraries/nestjs-libraries/src/temporal/*.ts 988 bytes 2 modules
+  ./libraries/nestjs-libraries/src/services/make.is.ts 284 bytes [built] [code generated]
+  ./libraries/helpers/src/utils/collaboration.ts 215 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 590 ms { sdkComponent: 'worker', taskQueue: 'media-13' }
+2026-12-14T16:59:20.087Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'media-13', size: '3.59MB' }
+2026-12-14T16:59:20.233Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'media-13', state: 'RUNNING' }
+2026-12-14T16:59:20.234Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'media-13' }
+2026-12-14T16:59:29.008Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'media-13', state: 'STOPPING' }
+2026-12-14T16:59:29.008Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'media-13', state: 'DRAINING' }
+2026-12-14T16:59:29.010Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'media-13', state: 'DRAINED' }
+2026-12-14T16:59:29.010Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'media-13', state: 'STOPPED' }
+ [32m✓[39m .scratch/postiz-v2.26.2-implementation/rehearsals/13/media.spec.ts[2m > [22mreads both historical media assets and publishes the selected replacement with one persisted Mastodon receipt[33m 10336[2mms[22m[39m
+ [32m✓[39m .scratch/postiz-v2.26.2-implementation/rehearsals/13/media.spec.ts[2m > [22mloads a historical Instagram draft and sends the saved disclosure, collaborators and location to its feed container[32m 18[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m   Start at [22m 00:59:16
+[2m   Duration [22m 12.96s[2m (transform 611ms, setup 0ms, import 2.35s, tests 10.50s, environment 0ms)[22m
+

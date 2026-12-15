@@ -113,4 +113,30 @@ describe('frontend build configuration (apps/frontend/next.config.js)', () => {
       });
     }
   });
+
+  it('keeps only Document-Policy in next.config.js headers across all phase variants (anti-framing CSP is runtime in proxy.ts)', async () => {
+    vi.stubEnv('FRAME_ANCESTORS_EXTRA', 'https://merchant.connexup-dev.net');
+    for (const variant of [
+      { phase: 'phase-development-server', SENTRY_AUTH_TOKEN: undefined },
+      { phase: 'phase-production-build', SENTRY_AUTH_TOKEN: undefined },
+      { phase: 'phase-production-build', SENTRY_AUTH_TOKEN: 'sntrys_test_token' },
+    ]) {
+      const config = await loadFrontendConfig(variant);
+      const rules = await (
+        config.headers as () => Promise<
+          Array<{
+            source: string;
+            headers: Array<{ key: string; value: string }>;
+          }>
+        >
+      )();
+
+      expect(rules).toEqual([
+        {
+          source: '/:path*',
+          headers: [{ key: 'Document-Policy', value: 'js-profiling' }],
+        },
+      ]);
+    }
+  });
 });

@@ -1,0 +1,34 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2264-wt/02-schema-overlay
+
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Organization rows compatible with their historical values 1ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps User rows compatible with their historical values 1ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Media rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Integration rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Subscription rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Post rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps OAuthApp rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Credits rows compatible with their historical values 1ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps BrowserPublishingMerchant rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps BrowserProfileBinding rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps AcceptedOrganizationInvite rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps FirstPaymentConversion rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps BrowserPublicationDelivery rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps BrowserPostOccurrence rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Automation rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps AutomationRun rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps AutomationOptOut rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > adds no indexes or unique constraints on sendInfoEmails or sessionsValidAfter while preserving User indexes 1ms
+ ✓ tests/startup-sync.test.ts > container startup database sync > runs the official root sync before starting the application 1370ms
+ ✓ tests/startup-sync.test.ts > container startup database sync > stops the container without starting the application when the sync fails 649ms
+ ✓ tests/startup-sync.test.ts > container startup database sync > serves the deployed GTM script and clears stale assets on failure or disablement 1505ms
+ ✓ tests/startup-sync.test.ts > container startup database sync > prepares the configured pixel scripts before the frontend starts 1010ms
+ ✓ tests/startup-sync.test.ts > container startup database sync > passes the exit code of the application command through 980ms
+ ✓ tests/startup-sync.test.ts > container startup database sync > refuses to run without a command instead of exiting zero 284ms
+
+ Test Files  2 passed (2)
+      Tests  24 passed (24)
+   Start at  19:22:50
+   Duration  6.39s (transform 18ms, setup 0ms, import 31ms, tests 6.15s, environment 0ms)
+

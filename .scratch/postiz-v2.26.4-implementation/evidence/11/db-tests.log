@@ -1,0 +1,31 @@
+Prisma schema loaded from libraries/nestjs-libraries/src/database/prisma/schema.prisma
+Datasource "db": PostgreSQL database "postiz_t11", schema "public" at "127.0.0.1:55411"
+
+🚀  Your database is now in sync with your Prisma schema. Done in 363ms
+
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2264-wt/11-email-locale-mechanical
+
+ ✓ tests/digest-review-invitations.test.ts > delivers one occurrence per recipient and includes a signed review action only for the eligible account 4ms
+ ✓ tests/digest-review-invitations.test.ts > continues an unmarked v1 run with its historical messages and delivery IDs 0ms
+ ✓ tests/digest-review-invitations.test.ts > keeps an otherwise eligible recipient’s banner and invitation hidden when Stripe is disabled 0ms
+ ✓ tests/digest-review-invitations.test.ts > honors a recipient’s email opt-out independently of closing their calendar banner 0ms
+ ✓ tests/digest-review-invitations.test.ts > respects the email review schedule at 15 days after ask 1 0ms
+ ✓ tests/digest-review-invitations.test.ts > respects the email review schedule at 40 days after ask 2 0ms
+ ✓ tests/digest-review-invitations.test.ts > respects the email review schedule at 40 days after ask 3 0ms
+ ✓ tests/digest-review-invitations.test.ts > respects the email review schedule at 400 days after ask 3 0ms
+ ✓ tests/digest-review-invitations.test.ts > omits a digest invitation when the recipient opts out during a claim 67ms
+stdout | tests/channel-status-email-switch.test.ts > Ticket 11: channel-status email switch (HTTP DTO, NotificationService, SAU & digest invariants)
+Email service provider: no provider
+
+ ✓ tests/channel-status-email-switch.test.ts > Ticket 11: channel-status email switch (HTTP DTO, NotificationService, SAU & digest invariants) > GET /user/email-notifications defaults sendInfoEmails=true and DTO rejects missing or non-boolean sendInfoEmails 27ms
+ ✓ tests/channel-status-email-switch.test.ts > Ticket 11: channel-status email switch (HTTP DTO, NotificationService, SAU & digest invariants) > suppresses only info-class emails when sendInfoEmails=false while preserving in-app notifications, fail/success mail, and SAU fail-normalized mail 3ms
+ ✓ tests/channel-status-email-switch.test.ts > Ticket 11: channel-status email switch (HTTP DTO, NotificationService, SAU & digest invariants) > preserves digest deduplication and per-recipient delivery IDs when sendInfoEmails=false 1ms
+ ✓ tests/channel-status-email-switch.test.ts > Ticket 11: Postgres 17 sendInfoEmails default & persistence > defaults sendInfoEmails=true on new User rows, persists updates, and filters info mail in NotificationService 37ms
+
+ Test Files  2 passed (2)
+      Tests  13 passed (13)
+   Start at  23:57:55
+   Duration  4.18s (transform 789ms, setup 0ms, import 3.31s, tests 1.37s, environment 0ms)
+

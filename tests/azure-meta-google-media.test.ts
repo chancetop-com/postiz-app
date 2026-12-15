@@ -1656,6 +1656,9 @@ describe('Facebook ordinary Video options', () => {
         }
 
         if (url.pathname === '/v27.0/fb-video' && request.method === 'GET') {
+          if (url.searchParams.get('fields') === 'status') {
+            return Response.json({ status: { video_status: 'ready' } });
+          }
           return Response.json(
             options.postId === null
               ? {}
@@ -1777,14 +1780,21 @@ describe('Facebook ordinary Video options', () => {
       integration
     );
 
-  it('sends the AI disclosure on the video creation request', async () => {
+  it('omits AI disclosure at video creation and applies it on the associated Page post after processing', async () => {
     const fake = statefulVideo();
-    const [result] = await submit({
+    const [submission] = await submit({
       made_with_ai: true,
       title: 'Summer cut',
     });
 
-    expect(result).toMatchObject({ status: 'success', postId: 'fb-video' });
+    expect(submission).toMatchObject({
+      status: 'pending',
+      pendingData: {
+        postType: 'video',
+        videoId: 'fb-video',
+        madeWithAi: true,
+      },
+    });
     const creation = fake.videoPosts();
     expect(creation).toHaveLength(1);
     expect(new URL(creation[0].url).pathname).toBe('/v27.0/account/videos');
@@ -1793,8 +1803,17 @@ describe('Facebook ordinary Video options', () => {
       description: 'Our new collection',
       title: 'Summer cut',
       published: true,
-      is_ai_generated: true,
     });
+
+    const completed = await drive(submission.pendingData);
+    expect(completed).toEqual({
+      status: 'completed',
+      postId: 'fb-video',
+      releaseURL: 'https://www.facebook.com/reel/fb-video',
+    });
+    const aiUpdates = fake.placeUpdates();
+    expect(aiUpdates).toHaveLength(1);
+    expect(await aiUpdates[0].json()).toEqual({ is_ai_generated: true });
 
     // ordinary Video stays on /videos, never the Reel interface
     expect(fake.requests.some((r) => /video_reels/.test(r.url))).toBe(false);

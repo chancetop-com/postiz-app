@@ -1,0 +1,24 @@
+
+ RUN  v4.1.12 /private/tmp/postiz-v2264-wt/05-session-revocation-reset
+
+ ✓ tests/session-revocation-db.test.ts > Ticket 05: session revocation line and single-use reset lifecycle (Postgres 17) > Scenario 1: passes legacy no-exp tokens while sessionsValidAfter is NULL, issues 365d tokens, and never writes sessionsValidAfter on login/OAuth/SSO/resend 317ms
+ ✓ tests/session-revocation-db.test.ts > Ticket 05: session revocation line and single-use reset lifecycle (Postgres 17) > Scenario 2: password change writes sessionsValidAfter in Postgres and rejects all prior tabs/mobile/cookie/no-exp tokens while fresh login passes 1632ms
+ ✓ tests/session-revocation-db.test.ts > Ticket 05: session revocation line and single-use reset lifecycle (Postgres 17) > Scenario 3: reset link works once within 20m, rejects 2nd use, rejects session/activation/legacy tokens, and rejects expired reset tokens 1526ms
+stdout | tests/session-revocation-db.test.ts > Ticket 05: session revocation line and single-use reset lifecycle (Postgres 17) > Scenario 4: in-flight activation token activates, same-second self-issued 365d token passes, and activation token fails as session and re-activation
+Could have registered to newsletter: scenario4@example.test
+
+ ✓ tests/session-revocation-db.test.ts > Ticket 05: session revocation line and single-use reset lifecycle (Postgres 17) > Scenario 4: in-flight activation token activates, same-second self-issued 365d token passes, and activation token fails as session and re-activation 1258ms
+ ✓ tests/session-revocation-db.test.ts > Ticket 05: session revocation line and single-use reset lifecycle (Postgres 17) > Scenario 5: merchant GENERIC SSO account keeps sessionsValidAfter NULL across tabs and blocks updatePassword 1263ms
+ ✓ tests/session-revocation-db.test.ts > Ticket 05: session revocation line and single-use reset lifecycle (Postgres 17) > Scenario 6: admin impersonation survives target password change while admin own revocation line still applies 1611ms
+ ✓ tests/users-email-lookup.test.ts > S-L5: UsersRepository.getUserByEmail exact literal match against Postgres > rejects Postgres _ and % wildcards instead of matching axb@example.com or axyzb@example.com 10ms
+ ✓ tests/users-email-lookup.test.ts > S-L5: UsersRepository.getUserByEmail exact literal match against Postgres > preserves providerName=LOCAL and deletedAt=null filters 2ms
+ ✓ tests/users-email-lookup.test.ts > S-L5: UsersRepository.getUserByEmail exact literal match against Postgres > matches literal addresses case-insensitively with picture { id, path } intact 3ms
+ ✓ tests/users-email-lookup.test.ts > S-L5: UsersRepository.getUserByEmail exact literal match against Postgres > matches literal % address only when that exact literal row exists 2ms
+ ✓ tests/accepted-invitations.test.ts > accepted organization invitations > retains both acceptance receipts across changes to membership 30ms
+ ✓ tests/accepted-invitations.test.ts > accepted organization invitations > offers only active choices for a pre-upgrade account without a recorded target 6ms
+
+ Test Files  3 passed (3)
+      Tests  12 passed (12)
+   Start at  19:41:09
+   Duration  16.11s (transform 755ms, setup 0ms, import 4.23s, tests 11.50s, environment 0ms)
+

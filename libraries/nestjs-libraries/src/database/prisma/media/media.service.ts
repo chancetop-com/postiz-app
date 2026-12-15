@@ -130,6 +130,10 @@ export class MediaService {
     private _temporalService: TemporalService
   ) {}
 
+  isStoredUrl(url: string) {
+    return this.storage.isStoredUrl(url);
+  }
+
   private azureUploadExtension(request: AzureUploadRequest) {
     const extension = UPLOAD_EXTENSIONS.get(request?.contentType);
     if (

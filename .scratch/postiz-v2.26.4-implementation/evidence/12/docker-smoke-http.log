@@ -1,0 +1,8 @@
+=== Smoke HTTP assertions against postiz-candidate:7d6b6f94a48f (127.0.0.1:55024 nginx) ===
+GET / 200 App is running!
+GET /public/v1/me 200 {'organization': {'id': '11111111-1111-4111-8111-111111111111', 'name': 'Acme Retail'}, 'user': None}
+GET /public/v1/me 200 {'organization': {'id': '22222222-2222-4222-8222-222222222222', 'name': 'Beta Studio'}, 'user': None}
+GET / -> 200 (final=http://127.0.0.1:55024/launches) csp="frame-ancestors 'self' https://merchant.connexup-dev.net" xfo=None
+GET /auth/login -> 200 (final=http://127.0.0.1:55024/auth/login) csp="frame-ancestors 'self' https://merchant.connexup-dev.net" xfo=None
+GET /oauth/authorize -> 200 (final=http://127.0.0.1:55024/oauth/authorize) csp="frame-ancestors 'self' https://merchant.connexup-dev.net" xfo=None
+GET /api/ -> 200 (final=http://127.0.0.1:55024/api/) csp=None xfo=None

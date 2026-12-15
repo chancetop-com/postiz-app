@@ -84,7 +84,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Ticket 05 UI: Historical YouTube pending-selection rows in calendar and composer', () => {
+describe('Historical YouTube pending-selection rows in calendar and composer', () => {
   it('shows no continue-selection overlay on non-refreshNeeded historical YouTube row, retains reconnect on refreshNeeded, and allows composer selection', async () => {
     const legacyHealthy = {
       id: 'yt-legacy-1',
@@ -122,7 +122,7 @@ describe('Ticket 05 UI: Historical YouTube pending-selection rows in calendar an
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    const { container } = render(
+    render(
       <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
         <LaunchesComponent />
       </SWRConfig>
@@ -132,10 +132,7 @@ describe('Ticket 05 UI: Historical YouTube pending-selection rows in calendar an
     await screen.findByText('Legacy Expired YT');
 
     // Only the refreshNeeded row has the "!" reconnect badge, NOT legacyHealthy
-    const badges = Array.from(container.querySelectorAll('div')).filter(
-      (el) => el.textContent === '!' && el.className.includes('bg-red-500')
-    );
-    expect(badges).toHaveLength(1);
+    expect(screen.getAllByText('!')).toHaveLength(1);
 
     // Clicking the refreshNeeded row triggers reconnect OAuth URL fetch
     const location = stubLocation();

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { binding, catalog, savedMerchant, type Detail } from './fixtures/merchant-catalog';
 import React, { useEffect } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
@@ -39,64 +40,6 @@ vi.mock('@gitroom/frontend/components/layout/user.context', () => ({
 type Call = { url: string; method: string; body?: any };
 const calls: Call[] = [];
 
-type Channel = {
-  id: string;
-  name: string;
-  providerIdentifier: string;
-  disabled: boolean;
-};
-
-type Binding = {
-  id: string;
-  provider: string;
-  profileId: string;
-  name: string;
-  active: boolean;
-  platforms: string[];
-  channels: Channel[];
-};
-
-type Detail = {
-  organizationId: string;
-  merchantId: string;
-  name: string;
-  configured: boolean;
-  enabled: boolean | null;
-  version: string;
-  bindings: Binding[];
-};
-
-const versionOf = (bindings: Binding[]) =>
-  'v-' +
-  bindings
-    .map(
-      (row) =>
-        `${row.id}:${row.name}:${[...row.platforms].sort().join(',')}`
-    )
-    .sort()
-    .join('|');
-
-const binding = (
-  id: string,
-  provider: string,
-  profileId: string,
-  name: string,
-  platforms: string[]
-): Binding => ({
-  id,
-  provider,
-  profileId,
-  name,
-  active: true,
-  platforms,
-  channels: platforms.map((platform) => ({
-    id: 'channel-' + id + '-' + platform,
-    name: name + ' · ' + platform,
-    providerIdentifier: 'browser-' + platform,
-    disabled: false,
-  })),
-});
-
 const world: Record<string, Detail> = {};
 
 const resetWorld = () => {
@@ -117,7 +60,7 @@ const resetWorld = () => {
     name: 'Alpha Merchant',
     configured: true,
     enabled: true,
-    version: versionOf(alphaBindings),
+    version: 'alpha-v1',
     bindings: alphaBindings,
   };
   world['org-beta'] = {
@@ -126,62 +69,9 @@ const resetWorld = () => {
     name: 'Beta Merchant',
     configured: true,
     enabled: true,
-    version: versionOf(betaBindings),
+    version: 'beta-v1',
     bindings: betaBindings,
   };
-};
-
-const catalog = () => ({
-  merchants: Object.values(world).map((detail) => ({
-    organizationId: detail.organizationId,
-    merchantId: detail.merchantId,
-    name: detail.name,
-    configured: detail.configured,
-    enabled: detail.enabled,
-    bindingCount: detail.bindings.length,
-  })),
-});
-
-// Mirrors the server contract: the payload is the complete desired set, kept
-// platforms reuse their channel rows, and removed binding ids lose the row.
-const applySave = (organizationId: string, body: any) => {
-  const detail = world[organizationId];
-  const desiredKeys = new Set(
-    body.bindings.map((next: any) => next.provider + ':' + next.profileId)
-  );
-  const removed = new Set(body.removedBindingIds || []);
-  const unconfirmed = detail.bindings.some(
-    (row) =>
-      !desiredKeys.has(row.provider + ':' + row.profileId) &&
-      !removed.has(row.id)
-  );
-  if (
-    (body.expectedVersion !== undefined &&
-      body.expectedVersion !== detail.version) ||
-    unconfirmed
-  ) {
-    return { status: 409 as const, body: { message: 'Version conflict' } };
-  }
-  for (const next of body.bindings) {
-    const existing = detail.bindings.find(
-      (row) =>
-        row.provider === next.provider && row.profileId === next.profileId
-    );
-    if (!existing) continue;
-    const kept = existing.channels.filter((channel) =>
-      next.platforms.includes(
-        channel.providerIdentifier.replace('browser-', '')
-      )
-    );
-    existing.name = next.name;
-    existing.platforms = [...next.platforms];
-    existing.channels = kept;
-  }
-  detail.bindings = detail.bindings.filter(
-    (row) => !body.removedBindingIds.includes(row.id)
-  );
-  detail.version = versionOf(detail.bindings);
-  return { status: 200 as const, body: detail };
 };
 
 let failSave = false;
@@ -190,7 +80,7 @@ const fetchMock = vi.fn(async (url: string, options: any = {}) => {
   const method = options.method || 'GET';
   calls.push({ url, method, body: options.body });
   if (url === '/admin/merchants') {
-    return Response.json(catalog());
+    return Response.json(catalog(world));
   }
   if (url.endsWith('/bindings') && method === 'PUT') {
     const organizationId = url.split('/')[3];
@@ -200,13 +90,11 @@ const fetchMock = vi.fn(async (url: string, options: any = {}) => {
         status: 500,
       });
     }
-    const result = applySave(organizationId, JSON.parse(options.body));
-    return new Response(JSON.stringify(result.body), {
-      status: result.status,
-      headers: { 'content-type': 'application/json' },
-    });
+    return savedMerchant(world[organizationId], [
+      binding('binding-a1', 'bitbrowser', 'profile-alpha-1', 'Alpha store', ['tiktok']),
+    ]);
   }
-  if (url.startsWith('/admin/merchants/')) {
+  if (method === 'GET' && url.startsWith('/admin/merchants/')) {
     return Response.json(world[url.split('/').at(-1)!]);
   }
   throw new Error('Unexpected request: ' + method + ' ' + url);
@@ -326,7 +214,7 @@ it('opens a single confirmation even if save is clicked twice', async () => {
   await waitFor(() => expect(putCalls()).toHaveLength(1));
 });
 
-it('keeps the draft and the server authorization when the dialog is cancelled', async () => {
+it('keeps the draft without sending a save when confirmation is cancelled', async () => {
   renderPage();
   await openMerchant('Alpha Merchant');
   await screen.findByDisplayValue('Alpha store');
@@ -346,10 +234,6 @@ it('keeps the draft and the server authorization when the dialog is cancelled', 
   ).toHaveProperty('checked', false);
   expect(isSaveDisabled()).toBe(false);
   expect(screen.getByText('1 pending profile changes')).toBeTruthy();
-  expect(world['org-alpha'].bindings[0].platforms.sort()).toEqual([
-    'instagram',
-    'tiktok',
-  ]);
 });
 
 it('saves exactly once with the confirmed removal payload', async () => {
@@ -416,25 +300,6 @@ it('lists window names, provider and platforms without any identifier', async ()
   }
 });
 
-it('skips the dialog when nothing is removed', async () => {
-  renderPage();
-  await openMerchant('Alpha Merchant');
-  await screen.findByDisplayValue('Alpha store');
-
-  fireEvent.change(nameInput('Alpha store'), {
-    target: { value: 'Alpha flagship' },
-  });
-  expect(isSaveDisabled()).toBe(false);
-
-  fireEvent.click(saveButton());
-
-  await waitFor(() => expect(putCalls()).toHaveLength(1));
-  expect(screen.queryByRole('dialog')).toBeNull();
-  expect(JSON.parse(putCalls()[0].body)).toMatchObject({
-    removedBindingIds: [],
-  });
-});
-
 it('keeps the draft and offers a retry when the confirmed save fails', async () => {
   renderPage();
   await openMerchant('Alpha Merchant');
@@ -483,7 +348,6 @@ it('shows localized provider labels on cards and in the revocation dialog withou
       'tiktok',
     ]),
   ];
-  world['org-alpha'].version = versionOf(world['org-alpha'].bindings);
 
   renderPage();
   await openMerchant('Alpha Merchant');

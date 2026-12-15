@@ -1,0 +1,63 @@
+=== 1. git diff f937f05e7..HEAD -- schema.prisma ===
+diff --git a/libraries/nestjs-libraries/src/database/prisma/schema.prisma b/libraries/nestjs-libraries/src/database/prisma/schema.prisma
+index 7c094f43e..ec00e3f38 100644
+--- a/libraries/nestjs-libraries/src/database/prisma/schema.prisma
++++ b/libraries/nestjs-libraries/src/database/prisma/schema.prisma
+@@ -144,11 +144,14 @@ model User {
+   sendSuccessEmails     Boolean              @default(true)
+   sendFailureEmails     Boolean              @default(true)
+   sendStreakEmails      Boolean              @default(true)
++  sendInfoEmails        Boolean              @default(true)
+   reviewAskCount        Int                  @default(0)
+   reviewAskedAt         DateTime?
+   reviewClickedAt       DateTime?
+   reviewOptOutAt        DateTime?
+   reviewBannerClosedAt  DateTime?
++  // sign-in tokens issued before it are refused (password reset, activation)
++  sessionsValidAfter    DateTime?
+   oauthAuthorizations   OAuthAuthorization[]
+ 
+   @@unique([email, providerName])
+
+=== 2. git diff v2.26.2(4a398a461)..v2.26.4(2174aebd2) -- schema.prisma ===
+diff --git a/libraries/nestjs-libraries/src/database/prisma/schema.prisma b/libraries/nestjs-libraries/src/database/prisma/schema.prisma
+index 4ca6ff85b..51af48dd6 100644
+--- a/libraries/nestjs-libraries/src/database/prisma/schema.prisma
++++ b/libraries/nestjs-libraries/src/database/prisma/schema.prisma
+@@ -119,11 +119,14 @@ model User {
+   sendSuccessEmails     Boolean              @default(true)
+   sendFailureEmails     Boolean              @default(true)
+   sendStreakEmails      Boolean              @default(true)
++  sendInfoEmails        Boolean              @default(true)
+   reviewAskCount        Int                  @default(0)
+   reviewAskedAt         DateTime?
+   reviewClickedAt       DateTime?
+   reviewOptOutAt        DateTime?
+   reviewBannerClosedAt  DateTime?
++  // sign-in tokens issued before it are refused (password reset, activation)
++  sessionsValidAfter    DateTime?
+   oauthAuthorizations   OAuthAuthorization[]
+ 
+   @@unique([email, providerName])
+
+=== 3. git diff v2.26.2(4a398a461)..f937f05e7 vs v2.26.4(2174aebd2)..HEAD line counts ===
+     178
+     178
+
+=== 4. git grep for sessionsValidAfter / sendInfoEmails / backfill in product code ===
+apps/frontend/src/components/settings/email-notifications.component.tsx:14:  sendInfoEmails: boolean;
+apps/frontend/src/components/settings/email-notifications.component.tsx:44:    sendInfoEmails: true,
+apps/frontend/src/components/settings/email-notifications.component.tsx:103:      updateSetting('sendInfoEmails', value === 'on');
+apps/frontend/src/components/settings/email-notifications.component.tsx:190:          value={localSettings.sendInfoEmails ? 'on' : 'off'}
+libraries/helpers/src/auth/auth.service.ts:49:  // A token signed before the date (a user's sessionsValidAfter) is no
+libraries/nestjs-libraries/src/database/prisma/notifications/notification.service.ts:109:      if (type === 'info' && !user.user.sendInfoEmails) {
+libraries/nestjs-libraries/src/database/prisma/organizations/organization.repository.ts:718:                sendInfoEmails: true,
+libraries/nestjs-libraries/src/database/prisma/schema.prisma:147:  sendInfoEmails        Boolean              @default(true)
+libraries/nestjs-libraries/src/database/prisma/schema.prisma:154:  sessionsValidAfter    DateTime?
+libraries/nestjs-libraries/src/database/prisma/users/users.repository.ts:181:        sessionsValidAfter: new Date(),
+libraries/nestjs-libraries/src/database/prisma/users/users.repository.ts:245:        sessionsValidAfter: new Date(),
+libraries/nestjs-libraries/src/database/prisma/users/users.repository.ts:315:        sendInfoEmails: true,
+libraries/nestjs-libraries/src/database/prisma/users/users.repository.ts:329:        sendInfoEmails: body.sendInfoEmails,
+libraries/nestjs-libraries/src/dtos/users/email-notifications.dto.ts:14:  sendInfoEmails: boolean;
+
+=== 5. Confirm zero prisma migrations directory ===

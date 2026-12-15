@@ -1,0 +1,17 @@
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"10.6.1"})
+
+> gitroom@1.0.0 typecheck /private/tmp/postiz-v2264-wt/01-merge-candidate
+> pnpm run typecheck:frontend && pnpm run typecheck:backend && pnpm run typecheck:orchestrator
+
+ WARN  Unsupported engine: wanted: {"node":"22.23.4"} (current: {"node":"v22.22.3","pnpm":"10.6.1"})
+
+> gitroom@1.0.0 typecheck:frontend /private/tmp/postiz-v2264-wt/01-merge-candidate
+> pnpm --dir apps/frontend exec next typegen && tsc --noEmit --incremental false -p apps/frontend/tsconfig.json
+
+Generating route types...
+✓ Types generated successfully
+apps/frontend/src/components/launches/information.component.tsx(82,25): error TS2339: Property 'stripLinks' does not exist on type 'StoreState'.
+apps/frontend/src/components/new-launch/manage.modal.tsx(168,25): error TS2339: Property 'stripLinks' does not exist on type 'StoreState'.
+apps/frontend/src/components/new-launch/providers/high.order.provider.tsx(115,30): error TS2339: Property 'setStripLinks' does not exist on type 'StoreState'.
+ ELIFECYCLE  Command failed with exit code 2.
+ ELIFECYCLE  Command failed with exit code 2.

@@ -28,6 +28,7 @@ describe('first-time merchant provisioning', () => {
     const repository = new OrganizationRepository(
       { model: { organization: { create } } } as never,
       {} as never,
+      {} as never,
       {} as never
     );
 

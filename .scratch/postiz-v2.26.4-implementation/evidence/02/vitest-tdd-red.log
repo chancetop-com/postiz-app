@@ -1,0 +1,226 @@
+=== Slice 1 RED on f937f05e7 schema ===
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2264-wt/02-schema-overlay
+
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Organization rows compatible with their historical values 1ms
+ × tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps User rows compatible with their historical values 2ms
+   → expected [ '', '"id" TEXT NOT NULL', …(33) ] to include '"sendInfoEmails" BOOLEAN NOT NULL DEF…'
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Media rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Integration rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Subscription rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Post rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps OAuthApp rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Credits rows compatible with their historical values 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps User rows compatible with their historical values
+AssertionError: expected [ '', '"id" TEXT NOT NULL', …(33) ] to include '"sendInfoEmails" BOOLEAN NOT NULL DEF…'
+ ❯ tests/schema-upgrade-contract.test.ts:84:25
+     82|         .map((line) => line.trim().replace(/,$/, ''));
+     83|       for (const declaration of expected) {
+     84|         expect(columns).toContain(declaration);
+       |                         ^
+     85|       }
+     86|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  19:22:24
+   Duration  495ms (transform 11ms, setup 0ms, import 17ms, tests 363ms, environment 0ms)
+
+=== Slice 3 RED on upstream v2.26.4 schema ===
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /private/tmp/postiz-v2264-wt/02-schema-overlay
+
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Organization rows compatible with their historical values 1ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps User rows compatible with their historical values 1ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Media rows compatible with their historical values 0ms
+ × tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Integration rows compatible with their historical values 2ms
+   → expected [ '', '"id" TEXT NOT NULL', …(25) ] to include '"browserBindingId" TEXT'
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Subscription rows compatible with their historical values 0ms
+ × tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Post rows compatible with their historical values 0ms
+   → expected [ '', '"id" TEXT NOT NULL', …(29) ] to include '"browserDraftEditor" TEXT'
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps OAuthApp rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Credits rows compatible with their historical values 0ms
+ × tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps BrowserPublishingMerchant rows compatible with their historical values 1ms
+   → BrowserPublishingMerchant: expected null to be truthy
+ × tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps BrowserProfileBinding rows compatible with their historical values 0ms
+   → BrowserProfileBinding: expected null to be truthy
+ × tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps AcceptedOrganizationInvite rows compatible with their historical values 0ms
+   → AcceptedOrganizationInvite: expected null to be truthy
+ × tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps FirstPaymentConversion rows compatible with their historical values 0ms
+   → FirstPaymentConversion: expected null to be truthy
+ × tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps BrowserPublicationDelivery rows compatible with their historical values 0ms
+   → BrowserPublicationDelivery: expected null to be truthy
+ × tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps BrowserPostOccurrence rows compatible with their historical values 0ms
+   → BrowserPostOccurrence: expected null to be truthy
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Automation rows compatible with their historical values 0ms
+ × tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps AutomationRun rows compatible with their historical values 0ms
+   → expected [ '', '"id" TEXT NOT NULL', …(20) ] to include '"quotaReservedAt" TIMESTAMP(3)'
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps AutomationOptOut rows compatible with their historical values 0ms
+ ✓ tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > adds no indexes or unique constraints on sendInfoEmails or sessionsValidAfter while preserving User indexes 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Integration rows compatible with their historical values
+AssertionError: expected [ '', '"id" TEXT NOT NULL', …(25) ] to include '"browserBindingId" TEXT'
+ ❯ tests/schema-upgrade-contract.test.ts:140:25
+    138|         .map((line) => line.trim().replace(/,$/, ''));
+    139|       for (const declaration of expected) {
+    140|         expect(columns).toContain(declaration);
+       |                         ^
+    141|       }
+    142|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps Post rows compatible with their historical values
+AssertionError: expected [ '', '"id" TEXT NOT NULL', …(29) ] to include '"browserDraftEditor" TEXT'
+ ❯ tests/schema-upgrade-contract.test.ts:140:25
+    138|         .map((line) => line.trim().replace(/,$/, ''));
+    139|       for (const declaration of expected) {
+    140|         expect(columns).toContain(declaration);
+       |                         ^
+    141|       }
+    142|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps BrowserPublishingMerchant rows compatible with their historical values
+AssertionError: BrowserPublishingMerchant: expected null to be truthy
+
+- Expected:
+true
+
++ Received:
+null
+
+ ❯ tests/schema-upgrade-contract.test.ts:135:28
+    133|         new RegExp(`CREATE TABLE "${model}" \\(([\\s\\S]*?)\\n\\);`)
+    134|       );
+    135|       expect(table, model).toBeTruthy();
+       |                            ^
+    136|       const columns = table![1]
+    137|         .split('\n')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps BrowserProfileBinding rows compatible with their historical values
+AssertionError: BrowserProfileBinding: expected null to be truthy
+
+- Expected:
+true
+
++ Received:
+null
+
+ ❯ tests/schema-upgrade-contract.test.ts:135:28
+    133|         new RegExp(`CREATE TABLE "${model}" \\(([\\s\\S]*?)\\n\\);`)
+    134|       );
+    135|       expect(table, model).toBeTruthy();
+       |                            ^
+    136|       const columns = table![1]
+    137|         .split('\n')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps AcceptedOrganizationInvite rows compatible with their historical values
+AssertionError: AcceptedOrganizationInvite: expected null to be truthy
+
+- Expected:
+true
+
++ Received:
+null
+
+ ❯ tests/schema-upgrade-contract.test.ts:135:28
+    133|         new RegExp(`CREATE TABLE "${model}" \\(([\\s\\S]*?)\\n\\);`)
+    134|       );
+    135|       expect(table, model).toBeTruthy();
+       |                            ^
+    136|       const columns = table![1]
+    137|         .split('\n')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps FirstPaymentConversion rows compatible with their historical values
+AssertionError: FirstPaymentConversion: expected null to be truthy
+
+- Expected:
+true
+
++ Received:
+null
+
+ ❯ tests/schema-upgrade-contract.test.ts:135:28
+    133|         new RegExp(`CREATE TABLE "${model}" \\(([\\s\\S]*?)\\n\\);`)
+    134|       );
+    135|       expect(table, model).toBeTruthy();
+       |                            ^
+    136|       const columns = table![1]
+    137|         .split('\n')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps BrowserPublicationDelivery rows compatible with their historical values
+AssertionError: BrowserPublicationDelivery: expected null to be truthy
+
+- Expected:
+true
+
++ Received:
+null
+
+ ❯ tests/schema-upgrade-contract.test.ts:135:28
+    133|         new RegExp(`CREATE TABLE "${model}" \\(([\\s\\S]*?)\\n\\);`)
+    134|       );
+    135|       expect(table, model).toBeTruthy();
+       |                            ^
+    136|       const columns = table![1]
+    137|         .split('\n')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps BrowserPostOccurrence rows compatible with their historical values
+AssertionError: BrowserPostOccurrence: expected null to be truthy
+
+- Expected:
+true
+
++ Received:
+null
+
+ ❯ tests/schema-upgrade-contract.test.ts:135:28
+    133|         new RegExp(`CREATE TABLE "${model}" \\(([\\s\\S]*?)\\n\\);`)
+    134|       );
+    135|       expect(table, model).toBeTruthy();
+       |                            ^
+    136|       const columns = table![1]
+    137|         .split('\n')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+ FAIL  tests/schema-upgrade-contract.test.ts > PostgreSQL defaults for pre-upgrade rows > keeps AutomationRun rows compatible with their historical values
+AssertionError: expected [ '', '"id" TEXT NOT NULL', …(20) ] to include '"quotaReservedAt" TIMESTAMP(3)'
+ ❯ tests/schema-upgrade-contract.test.ts:140:25
+    138|         .map((line) => line.trim().replace(/,$/, ''));
+    139|       for (const declaration of expected) {
+    140|         expect(columns).toContain(declaration);
+       |                         ^
+    141|       }
+    142|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  9 failed | 9 passed (18)
+   Start at  19:22:49
+   Duration  568ms (transform 13ms, setup 0ms, import 20ms, tests 418ms, environment 0ms)
+

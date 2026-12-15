@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { binding, catalog, savedMerchant, type Detail } from './fixtures/merchant-catalog';
 import React from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
@@ -34,55 +35,7 @@ vi.mock('@gitroom/frontend/components/layout/user.context', () => ({
 type Call = { url: string; method: string; body?: any };
 const calls: Call[] = [];
 
-type Binding = {
-  id: string;
-  provider: string;
-  profileId: string;
-  name: string;
-  active: boolean;
-  platforms: string[];
-  channels: {
-    id: string;
-    name: string;
-    providerIdentifier: string;
-    disabled: boolean;
-  }[];
-};
-
-type Detail = {
-  organizationId: string;
-  merchantId: string;
-  name: string;
-  configured: boolean;
-  enabled: boolean | null;
-  version: string;
-  bindings: Binding[];
-};
-
 type CandidateWindow = { provider: string; profileId: string; name: string };
-
-const channel = (platform: string, name: string) => ({
-  id: 'channel-' + name.replace(/\s+/g, '-') + '-' + platform,
-  name: name + ' · ' + platform,
-  providerIdentifier: 'browser-' + platform,
-  disabled: false,
-});
-
-const binding = (
-  id: string,
-  provider: string,
-  profileId: string,
-  name: string,
-  platforms: string[]
-): Binding => ({
-  id,
-  provider,
-  profileId,
-  name,
-  active: true,
-  platforms,
-  channels: platforms.map((platform) => channel(platform, name)),
-});
 
 const world: Record<string, Detail> = {};
 
@@ -111,17 +64,6 @@ const resetWorld = () => {
   };
 };
 
-const catalog = () => ({
-  merchants: Object.values(world).map((detail) => ({
-    organizationId: detail.organizationId,
-    merchantId: detail.merchantId,
-    name: detail.name,
-    configured: detail.configured,
-    enabled: detail.enabled,
-    bindingCount: detail.bindings.length,
-  })),
-});
-
 let candidateScenario: 'ok' | 'empty' | 'unavailable' = 'ok';
 let candidates: CandidateWindow[] = [];
 
@@ -147,7 +89,7 @@ const fetchMock = vi.fn(async (url: string, options: any = {}) => {
   const method = options.method || 'GET';
   calls.push({ url, method, body: options.body });
   if (url === '/admin/merchants') {
-    return Response.json(catalog());
+    return Response.json(catalog(world));
   }
   if (url.endsWith('/candidates')) {
     if (candidateScenario === 'unavailable') {
@@ -162,37 +104,14 @@ const fetchMock = vi.fn(async (url: string, options: any = {}) => {
   }
   if (url.endsWith('/bindings') && method === 'PUT') {
     const organizationId = url.split('/')[3];
-    const body = JSON.parse(options.body);
-    const detail = world[organizationId];
-    for (const next of body.bindings) {
-      const existing = detail.bindings.find(
-        (row) =>
-          row.provider === next.provider && row.profileId === next.profileId
-      );
-      if (!existing) {
-        detail.bindings.push(
-          binding(
-            'binding-new-' + next.profileId,
-            next.provider,
-            next.profileId,
-            next.name,
-            next.platforms
-          )
-        );
-        continue;
-      }
-      existing.name = next.name;
-      existing.platforms = [...next.platforms];
-      existing.channels = next.platforms.map((platform: string) =>
-        channel(platform, next.name)
-      );
-    }
-    detail.bindings = detail.bindings.filter(
-      (row) => !body.removedBindingIds.includes(row.id)
-    );
-    return Response.json(detail);
+    return savedMerchant(world[organizationId], [
+      ...world[organizationId].bindings,
+      binding('binding-a2', 'bitbrowser', 'profile-alpha-2', 'Brand flagship', [
+        'tiktok', 'instagram',
+      ]),
+    ]);
   }
-  if (url.startsWith('/admin/merchants/')) {
+  if (method === 'GET' && url.startsWith('/admin/merchants/')) {
     return Response.json(world[url.split('/').at(-1)!]);
   }
   throw new Error('Unexpected request: ' + method + ' ' + url);
@@ -280,11 +199,15 @@ it('adds a picked window with two platforms to the draft without saving', async 
   await screen.findByDisplayValue('Brand flagship');
   expect(screen.getByText('1 pending profile changes')).toBeTruthy();
   expect(saveCalls()).toHaveLength(0);
-  expect(world['org-alpha'].bindings).toHaveLength(1);
 
   fireEvent.click(saveButton());
   await waitFor(() => expect(saveCalls()).toHaveLength(1));
   const payload = JSON.parse(saveCalls()[0].body);
+  expect(payload.expectedVersion).toBe('ver-picker-alpha');
+  expect(payload.bindings[1]).toMatchObject({
+    provider: 'bitbrowser',
+    profileId: 'profile-alpha-2',
+  });
   expect(
     payload.bindings.map((row: any) => [row.name, row.platforms.sort()])
   ).toEqual([
