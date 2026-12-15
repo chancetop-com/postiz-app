@@ -1,6 +1,6 @@
 'use client';
 
-import { FC, useCallback, useEffect, useMemo, useState } from 'react';
+import { FC, ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { HttpStatusCode } from 'axios';
 import { useRouter } from 'next/navigation';
 import { Redirect } from '@gitroom/frontend/components/layout/redirect';
@@ -37,6 +37,50 @@ interface SuccessState {
   message: string;
 }
 
+interface BatchReceiptState {
+  message: string;
+  status: 'success' | 'warning';
+}
+
+const ConnectionScreen = ({ children }: { children: ReactNode }) => (
+  <div className="flex flex-1 w-full items-center justify-center text-white relative overflow-hidden">
+    <div className="absolute inset-0 opacity-30" aria-hidden="true">
+      <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-[#612BD3] rounded-full blur-[120px]" />
+      <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#FC69FF] rounded-full blur-[120px]" />
+    </div>
+    {children}
+  </div>
+);
+
+const connectionIcons = {
+  success: {
+    className: 'bg-green-500/20 text-green-500',
+    path: 'M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z',
+  },
+  warning: {
+    className: 'bg-amber-500/20 text-amber-400',
+    path: 'M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z',
+  },
+  error: {
+    className: 'bg-red-500/20 text-red-500',
+    path: 'M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z',
+  },
+};
+
+const ConnectionIcon = ({ status }: { status: keyof typeof connectionIcons }) => {
+  const { className, path } = connectionIcons[status];
+  return (
+    <div
+      aria-hidden="true"
+      className={`w-[80px] h-[80px] mx-auto rounded-full flex items-center justify-center ${className}`}
+    >
+      <svg className="w-[40px] h-[40px]" fill="currentColor" viewBox="0 0 20 20">
+        <path fillRule="evenodd" d={path} clipRule="evenodd" />
+      </svg>
+    </div>
+  );
+};
+
 const useSelf = (logged: boolean) => {
   const fetch = useFetch();
   return useSWR(logged ? '/user/self' : null, async (path: string) =>
@@ -61,7 +105,7 @@ export const ContinueIntegration: FC<{
   const [isSaving, setIsSaving] = useState(false);
   const logged = typeof window !== 'undefined' && !!window.sessionStorage.getItem('auth');
   const showQuota = logged && !!twoStepState?.multiAdd && !twoStepState.publicSelection;
-  const [batchReceipt, setBatchReceipt] = useState('');
+  const [batchReceipt, setBatchReceipt] = useState<BatchReceiptState | null>(null);
   const { data: self } = useSelf(showQuota);
   // loaded once the login's row exists, to tell it is in this workspace
   const { data: channels } = usePickerChannels(showQuota);
@@ -354,7 +398,10 @@ export const ContinueIntegration: FC<{
           if (!result.saved.length) {
             setTwoStepError(message);
           } else {
-            setBatchReceipt(message);
+            setBatchReceipt({
+              message,
+              status: result.failed.length ? 'warning' : 'success',
+            });
           }
           return;
         }
@@ -426,113 +473,85 @@ export const ContinueIntegration: FC<{
     return names[provider] || provider;
   }, [provider]);
 
-  // Success state for non-logged users without returnURL
-  if (successState) {
+  if (successState || error) {
+    // Without a return URL an anonymous recipient stays here after Done.
+    const status = successState ? batchReceipt?.status ?? 'success' : 'error';
+    const title = {
+      success: t('channel_connected', 'Channel Connected!'),
+      warning: t('results', 'Results'),
+      error: t('could_not_add_provider', 'Could not add provider'),
+    }[status];
+    const message = successState
+      ? successState.message ||
+        t(
+          'channel_connected_description',
+          `Your ${providerDisplayName} channel has been successfully connected. You can close this window now.`
+        )
+      : errorMessage ||
+        t(
+          'you_are_being_redirected_back',
+          'An error occurred. Please try again.'
+        );
+
     return (
-      <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-        {/* Background gradient decoration */}
-        <div className="absolute inset-0 opacity-30">
-          <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-[#612BD3] rounded-full blur-[120px]" />
-          <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#FC69FF] rounded-full blur-[120px]" />
-        </div>
-
-        <div className="relative z-10 text-center">
-          <div className="w-[80px] h-[80px] mx-auto mb-[24px] rounded-full bg-green-500/20 flex items-center justify-center">
-            <svg
-              className="w-[40px] h-[40px] text-green-500"
-              fill="currentColor"
-              viewBox="0 0 20 20"
-            >
-              <path
-                fillRule="evenodd"
-                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                clipRule="evenodd"
-              />
-            </svg>
+      <ConnectionScreen>
+        <div className="relative z-10 text-center w-full max-w-[440px] px-[20px] break-words">
+          <ConnectionIcon status={status} />
+          <div className="text-[28px] font-semibold mt-[24px] mb-[12px]">
+            {title}
           </div>
-          <div className="text-[28px] font-semibold mb-[12px]">
-            {t('channel_connected', 'Channel Connected!')}
+          <div dir="auto" className="text-[16px] text-gray-400">
+            {message}
           </div>
-          <div className="text-[16px] text-gray-400 max-w-[400px]">
-            {successState.message ||
-              t(
-                'channel_connected_description',
-                `Your ${providerDisplayName} channel has been successfully connected. You can close this window now.`
-              )}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-        {/* Background gradient decoration */}
-        <div className="absolute inset-0 opacity-30">
-          <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-[#612BD3] rounded-full blur-[120px]" />
-          <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#FC69FF] rounded-full blur-[120px]" />
-        </div>
-
-        <div className="relative z-10 text-center">
-          <div className="w-[80px] h-[80px] mx-auto mb-[24px] rounded-full bg-red-500/20 flex items-center justify-center">
-            <svg
-              className="w-[40px] h-[40px] text-red-500"
-              fill="currentColor"
-              viewBox="0 0 20 20"
-            >
-              <path
-                fillRule="evenodd"
-                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                clipRule="evenodd"
-              />
-            </svg>
-          </div>
-          <div className="text-[28px] font-semibold mb-[12px]">
-            {t('could_not_add_provider', 'Could not add provider')}
-          </div>
-          <div className="text-[16px] text-gray-400 max-w-[400px]">
-            {errorMessage ||
-              t(
-                'you_are_being_redirected_back',
-                'An error occurred. Please try again.'
-              )}
-          </div>
-          {typeof window !== 'undefined' &&
+          {status === 'error' &&
+            typeof window !== 'undefined' &&
             window.sessionStorage.getItem('auth') &&
-            !isChannelPopup() && (
-              <Redirect url="/launches" delay={3000} />
-            )}
+            !isChannelPopup() && <Redirect url="/launches" delay={3000} />}
         </div>
-      </div>
+      </ConnectionScreen>
     );
   }
 
   if (batchReceipt && twoStepState) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4">
-        <p role="status">{batchReceipt}</p>
-        <Button onClick={() => navigateOrShow(
-          `/launches?added=${provider}&msg=${encodeURIComponent(batchReceipt)}${twoStepState.onboarding ? '&onboarding=true' : ''}`,
-          twoStepState.returnURL,
-          batchReceipt
-        )}>{t('done', 'Done')}</Button>
-      </div>
+      <ConnectionScreen>
+        <div
+          role="group"
+          aria-label={t('results', 'Results')}
+          className="relative z-10 flex flex-col items-center justify-center gap-[20px] text-center max-w-[440px] w-full px-[20px]"
+        >
+          <ConnectionIcon status={batchReceipt.status} />
+          <p
+            role="status"
+            dir="auto"
+            className="w-full break-words text-[18px] leading-[26px] font-medium"
+          >
+            {batchReceipt.message}
+          </p>
+          <Button
+            className="rounded-[8px]"
+            onClick={() =>
+              navigateOrShow(
+                `/launches?added=${provider}&msg=${encodeURIComponent(
+                  batchReceipt.message
+                )}${twoStepState.onboarding ? '&onboarding=true' : ''}`,
+                twoStepState.returnURL,
+                batchReceipt.message
+              )
+            }
+          >
+            {t('done', 'Done')}
+          </Button>
+        </div>
+      </ConnectionScreen>
     );
   }
 
   // Show the two-step selection UI
   if (twoStepState && Provider) {
     return (
-      <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
+      <ConnectionScreen>
         <ToolTip />
-        {/* Background gradient decoration */}
-        <div className="absolute inset-0 opacity-30">
-          <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-[#612BD3] rounded-full blur-[120px]" />
-          <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#FC69FF] rounded-full blur-[120px]" />
-        </div>
-
-        {/* Content */}
         <div className="relative z-10 w-full max-w-[550px] mx-auto px-[20px]">
           <div className="bg-[#1A1919] rounded-[16px] p-[32px] flex flex-col gap-[24px]">
             <div className="flex flex-col gap-[8px] text-center">
@@ -582,7 +601,8 @@ export const ContinueIntegration: FC<{
               {twoStepError && (
                 <div
                   role="alert"
-                  className="text-[14px] text-red-400 bg-red-500/10 border border-red-500/30 rounded-[8px] p-[12px]"
+                  dir="auto"
+                  className="break-words text-[14px] text-red-400 bg-red-500/10 border border-red-500/30 rounded-[8px] p-[12px]"
                 >
                   {twoStepError}
                 </div>
@@ -610,19 +630,13 @@ export const ContinueIntegration: FC<{
             </IntegrationContext.Provider>
           </div>
         </div>
-      </div>
+      </ConnectionScreen>
     );
   }
 
   // Loading state
   return (
-    <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-      {/* Background gradient decoration */}
-      <div className="absolute inset-0 opacity-30">
-        <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-[#612BD3] rounded-full blur-[120px]" />
-        <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#FC69FF] rounded-full blur-[120px]" />
-      </div>
-
+    <ConnectionScreen>
       <div className="relative z-10 text-center">
         <div className="text-[28px] font-semibold mb-[12px]">
           {t('adding_channel', 'Adding Channel')}
@@ -635,6 +649,6 @@ export const ContinueIntegration: FC<{
           <div className="w-[48px] h-[48px] border-[3px] border-[#612BD3] border-t-transparent rounded-full animate-spin" />
         </div>
       </div>
-    </div>
+    </ConnectionScreen>
   );
 };

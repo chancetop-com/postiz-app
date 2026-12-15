@@ -30,6 +30,7 @@ vi.mock('@gitroom/frontend/components/layout/redirect', () => ({
   ),
 }));
 
+import IntegrationLayout from '@gitroom/frontend/app/(app)/integrations/social/layout';
 import { ContinueIntegration } from '@gitroom/frontend/components/launches/continue.integration';
 
 const events: string[] = [];
@@ -717,35 +718,232 @@ describe('dashboard OAuth guidance and batch receipts', () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it('shows both page names and the failure reason before reporting partial completion', async () => {
+  const saveFacebookBatch = async (
+    pages: typeof facebookPages,
+    save: () => Response,
+    options: { publicSelection?: boolean } = {}
+  ) => {
     const { calls } = api({
       callback: () =>
         respond(200, {
           id: 'login',
           inBetweenSteps: true,
           multiAdd: true,
-          maxNew: 2,
-          pages: facebookPages,
+          maxNew: pages.length,
+          pages,
+          ...options,
         }),
-      save: () =>
-        respond(200, {
-          success: false,
-          saved: [{ index: 0, id: 'page-1', name: 'Shop page' }],
-          failed: [{ index: 1, error: 'The workspace is full' }],
-        }),
+      save,
     });
-    const view = renderContinue('facebook');
-    fireEvent.click(await view.findByText('Shop page'));
-    fireEvent.click(view.getByText('Brand page'));
-    fireEvent.click(view.getByText('Save'));
-    expect(
-      await view.findByText(/Shop page.*Brand page.*The workspace is full/)
-    ).toBeTruthy();
+    const view = render(
+      await IntegrationLayout({
+        children: (
+          <ContinueIntegration
+            provider="facebook"
+            searchParams={{ code: 'code-1', state: 'state-1' }}
+          />
+        ),
+      })
+    );
+    for (const { name } of pages) {
+      fireEvent.click(await view.findByText(name));
+    }
+    fireEvent.click(view.getByRole('button', { name: 'Save' }));
+    return { view, calls };
+  };
+
+  const partialSave = () =>
+    respond(200, {
+      success: false,
+      saved: [{ index: 0, id: 'page-1', name: 'Shop page' }],
+      failed: [{ index: 1, error: 'The workspace is full' }],
+    });
+
+  it('shows both page names and the failure reason before reporting partial completion', async () => {
+    const { view, calls } = await saveFacebookBatch(facebookPages, partialSave);
+    expect((await view.findByRole('status')).textContent).toBe(
+      'Connected: Shop page. Could not connect: Brand page (The workspace is full).'
+    );
+    expect(view.container.querySelector('.text-amber-400')).toBeTruthy();
     expect(savedSelection(saveCalls(calls)[0].body)).toEqual({
       pages: [{ page: 'page-1' }, { page: 'page-2' }],
     });
     expect(push).not.toHaveBeenCalled();
   });
+
+  it('keeps the partial warning after Done on an anonymous link without a redirect', async () => {
+    window.sessionStorage.clear();
+    const { view } = await saveFacebookBatch(facebookPages, partialSave, {
+      publicSelection: true,
+    });
+    const message = (await view.findByRole('status')).textContent!;
+    fireEvent.click(view.getByRole('button', { name: 'Done' }));
+
+    expect(view.queryByText('Channel Connected!')).toBeNull();
+    expect(view.getByText(message)).toBeTruthy();
+    expect(view.container.querySelector('.text-amber-400')).toBeTruthy();
+    expect(view.queryByRole('button', { name: 'Done' })).toBeNull();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('keeps the chooser open for retry when no page connects', async () => {
+    window.sessionStorage.setItem('channel_popup_mode', 'true');
+    opener();
+    closeSpy();
+    const { view } = await saveFacebookBatch([facebookPages[0]], () =>
+      respond(200, {
+        success: false,
+        saved: [],
+        failed: [{ index: 0, error: 'Permission denied' }],
+      })
+    );
+
+    expect((await view.findByRole('alert')).textContent).toBe(
+      'Could not connect: Shop page (Permission denied).'
+    );
+    expect(view.queryByRole('status')).toBeNull();
+    expect(
+      view.getByRole('button', { name: 'Save' }).hasAttribute('disabled')
+    ).toBe(false);
+    expect(events).toEqual([]);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('reports a successful batch to the opener once and closes only after Done', async () => {
+    window.sessionStorage.setItem('channel_popup_mode', 'true');
+    const windowOpener = opener();
+    const close = closeSpy();
+    const { view } = await saveFacebookBatch([facebookPages[0]], () =>
+      respond(200, {
+        success: true,
+        saved: [{ index: 0, id: 'page-1', name: 'Shop page' }],
+        failed: [],
+      })
+    );
+
+    expect((await view.findByRole('status')).textContent).toBe(
+      'Connected: Shop page.'
+    );
+    expect(view.container.querySelector('.text-green-500')).toBeTruthy();
+    expect(events).toEqual([]);
+
+    fireEvent.click(view.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
+    expect(windowOpener.postMessage).toHaveBeenCalledTimes(1);
+    expect(windowOpener.postMessage).toHaveBeenCalledWith(
+      { type: 'CHANNEL_UPDATED', provider: 'facebook' },
+      '*'
+    );
+    expect(windowOpener.postMessage).toHaveBeenCalledBefore(close);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  // jsdom doesn't lay out flex items. Measure the rendered route with Tailwind in Chromium.
+  it.runIf(process.env.CHROME_PATH)(
+    'centers the receipt without clipping unbroken page names or failure reasons',
+    async () => {
+      const { chromium } = await import('playwright');
+      const { default: postcss } = await import('postcss');
+      const { default: tailwindcss } = await import('tailwindcss');
+      const name = '上海店 MyBusinessSingaporeInternationalShoppingMall';
+      const error = 'PERMISSIONS_ERROR_INVALID_MANAGE_PAGES_SCOPE';
+      const pages = [
+        { ...facebookPages[0], name },
+        { ...facebookPages[1], name: 'דף' },
+      ];
+      const save = vi
+        .fn()
+        .mockReturnValueOnce(
+          respond(200, {
+            saved: [],
+            failed: [
+              { index: 0, error },
+              { index: 1, error },
+            ],
+          })
+        )
+        .mockReturnValueOnce(
+          respond(200, {
+            saved: [{ index: 0, id: 'page-1', name }],
+            failed: [{ index: 1, error }],
+          })
+        );
+      const { view } = await saveFacebookBatch(pages, save);
+      await view.findByRole('alert');
+      const chooser = view.container.innerHTML;
+      fireEvent.click(view.getByRole('button', { name: 'Save' }));
+      await view.findByRole('status');
+      const screens = [
+        { role: 'alert', html: chooser },
+        { role: 'status', html: view.container.innerHTML },
+      ] as const;
+      const { css } = await postcss([
+        tailwindcss({
+          content: screens.map(({ html }) => ({
+            raw: html,
+            extension: 'html',
+          })),
+        }),
+      ]).process('@tailwind base; @tailwind utilities;', { from: undefined });
+
+      const browser = await chromium.launch({
+        executablePath: process.env.CHROME_PATH,
+      });
+      try {
+        const page = await browser.newPage();
+        await page.route('**/*', (route) => route.abort());
+        for (const { role, html } of screens) {
+          await page.setContent('<!doctype html>' + html);
+          await page.addStyleTag({ content: css });
+          for (const width of [320, 375, 600]) {
+            await page.setViewportSize({ width, height: 700 });
+            await page.evaluate(
+              (dir) => {
+                document.documentElement.dir = dir;
+              },
+              width === 375 ? 'rtl' : 'ltr'
+            );
+            const textMetrics = await page
+              .getByRole(role)
+              .evaluate((element) => {
+                const range = document.createRange();
+                range.selectNodeContents(element);
+                const { left, right } = range.getBoundingClientRect();
+                const { direction, textAlign } = getComputedStyle(element);
+                return { left, right, direction, textAlign };
+              });
+            expect(textMetrics.left, role).toBeGreaterThanOrEqual(0);
+            expect(textMetrics.right, role).toBeLessThanOrEqual(width);
+            expect(textMetrics.direction).toBe('ltr');
+            if (role === 'alert') continue;
+
+            expect(textMetrics.textAlign).toBe('center');
+            const receiptBounds = await page
+              .getByRole('group', { name: 'Results' })
+              .boundingBox();
+            const doneBounds = await page
+              .getByRole('button', { name: 'Done' })
+              .boundingBox();
+            expect(receiptBounds!.x + receiptBounds!.width / 2).toBeCloseTo(
+              width / 2,
+              0
+            );
+            expect(doneBounds!.x + doneBounds!.width / 2).toBeCloseTo(
+              width / 2,
+              0
+            );
+            expect(receiptBounds!.y + receiptBounds!.height / 2).toBeCloseTo(
+              350,
+              0
+            );
+          }
+        }
+      } finally {
+        await browser.close();
+      }
+    },
+    15000
+  );
 });
 
 describe('a Connect Link batch in the recipient’s picker', () => {
