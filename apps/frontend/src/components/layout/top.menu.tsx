@@ -9,6 +9,7 @@ import { MenuItem } from '@gitroom/frontend/components/new-layout/menu-item';
 
 interface MenuItemInterface {
   name: string;
+  menuLabel?: string;
   icon: ReactNode;
   path: string;
   role?: string[];
@@ -64,6 +65,7 @@ export const useMenuItem = () => {
     },
     {
       name: t('collaboration_invitations', 'Collaboration invitations'),
+      menuLabel: t('collaboration_nav', 'Collabs'),
       icon: <FiUserPlus size={21} aria-hidden="true" />,
       path: '/collaborations',
     },
@@ -285,7 +287,8 @@ export const TopMenu: FC = () => {
               .map((item, index) => (
                 <MenuItem
                   path={item.path}
-                  label={item.name}
+                  label={item.menuLabel || item.name}
+                  title={item.name}
                   icon={item.icon}
                   key={item.name}
                   onClick={item.onClick}
@@ -313,7 +316,8 @@ export const TopMenu: FC = () => {
           .map((item, index) => (
             <MenuItem
               path={item.path}
-              label={item.name}
+              label={item.menuLabel || item.name}
+              title={item.name}
               icon={item.icon}
               key={item.name}
               onClick={item.onClick}

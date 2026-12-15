@@ -205,7 +205,7 @@ export const FacebookSettings = () => {
                   value={item.id}
                   style={
                     bg
-                      ? { background: bg.background, color: bg.text }
+                      ? { backgroundColor: bg.backgroundColor, color: bg.text }
                       : undefined
                   }
                 >

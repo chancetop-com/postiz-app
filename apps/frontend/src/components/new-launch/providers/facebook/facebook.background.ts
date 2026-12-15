@@ -67,8 +67,19 @@ function luminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+const DARK_TEXT = '#1c1e21';
+const WHITE_TEXT = '#ffffff';
+const DARK_LUMINANCE = luminance(DARK_TEXT);
+const WHITE_LUMINANCE = luminance(WHITE_TEXT);
+
+function contrastRatio(l1: number, l2: number): number {
+  const [hi, lo] = l1 >= l2 ? [l1, l2] : [l2, l1];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 export interface PresetBackground {
   background: string;
+  backgroundColor: string;
   text: string;
 }
 
@@ -98,6 +109,13 @@ export function getPresetBackground(
       ? `linear-gradient(135deg, ${colors.join(', ')})`
       : colors[0];
 
-  const text = luminance(colors[0]) > 0.5 ? '#1c1e21' : '#ffffff';
-  return { background, text };
+  const minDarkContrast = Math.min(
+    ...colors.map((c) => contrastRatio(luminance(c), DARK_LUMINANCE))
+  );
+  const minWhiteContrast = Math.min(
+    ...colors.map((c) => contrastRatio(luminance(c), WHITE_LUMINANCE))
+  );
+  const text =
+    minDarkContrast >= minWhiteContrast ? DARK_TEXT : WHITE_TEXT;
+  return { background, backgroundColor: colors[0], text };
 }

@@ -1,5 +1,6 @@
 {
   "collaboration_invitations": "协作邀请",
+  "collaboration_nav": "协作邀请",
   "collaboration_channels_error": "无法加载渠道。",
   "collaboration_no_channel": "请通过 Facebook 登录连接 Instagram 账号，或连接 Facebook 公共主页，以管理协作邀请。",
   "collaboration_image": "图片",

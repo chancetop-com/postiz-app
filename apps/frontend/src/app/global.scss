@@ -816,9 +816,10 @@ html[dir='rtl'] [dir='ltr'] {
   background: transparent !important;
 }
 
-/* native picker icons follow the theme */
+/* native picker controls follow the theme */
 .dark input[type='date'],
-.dark input[type='time'] {
+.dark input[type='time'],
+.dark select {
   color-scheme: dark;
 }
 

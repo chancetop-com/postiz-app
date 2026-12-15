@@ -92,7 +92,6 @@ export function SentInvitations({ channelId, instagram }: SentProps) {
           label=""
           aria-label={t('collaboration_publish_range', 'Publish date range')}
           value={range ?? 'all'}
-          className="focus-visible:ring-2 focus-visible:ring-btnPrimary"
           onChange={(event) => setRange(event.target.value as PublishRange)}
         >
           <option value="all">
