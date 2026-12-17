@@ -1,3 +1,6 @@
+import { retireChannel } from '../direct-messages/deletion.repository';
+import { directMessagesEnabled } from '@gitroom/helpers/utils/automations.enabled';
+import type { DirectMessageObservation } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import {
   availableBrowserChannel,
@@ -252,6 +255,7 @@ export class IntegrationRepository {
       const picked = await tx.integration.findFirst({
         where: stillPicked,
         select: {
+          directMessageCapability: { select: { archiveGeneration: true } },
           providerIdentifier: true,
           rootInternalId: true,
           refreshToken: true,
@@ -264,7 +268,7 @@ export class IntegrationRepository {
         return null;
       }
 
-      await tx.integration.updateMany({
+      const detached = await tx.integration.updateMany({
         where: {
           organizationId: params.organizationId,
           internalId: params.internalId,
@@ -290,6 +294,12 @@ export class IntegrationRepository {
         );
       }
 
+      if (
+        picked.directMessageCapability &&
+        (target || read.internalId !== params.internalId)
+      ) {
+        await retireChannel(tx, params.organizationId!, id);
+      }
       // The page was picked through a fresh login: the row that keeps living
       // must also take that login's identity and refresh token, otherwise the
       // next refresh runs as the old identity and cannot find the page.
@@ -312,6 +322,8 @@ export class IntegrationRepository {
           : stillPicked,
         data: {
           ...encrypted,
+          // Page selection can use a new local ID for an unlinked account.
+          ...(detached.count && { directMessageUnlinkedAt: new Date() }),
           rootInternalId: picked.rootInternalId || read.internalId,
           // copied the way it is stored, and with the root even when empty: the
           // previous login's refresh token must not stay under the new root
@@ -462,7 +474,7 @@ export class IntegrationRepository {
       ? ['linkedin', 'linkedin-page']
       : [provider];
 
-    const write = async (db: Pick<Prisma.TransactionClient, 'integration'>) => {
+    const write = async (db: Prisma.TransactionClient, detached = false) => {
       // A connect that lands on another provider's channel with the same id
       // replaces it: it starts from its own id as root, and keeps no refresh
       // token of the previous provider's login
@@ -470,7 +482,13 @@ export class IntegrationRepository {
         where: {
           organizationId_internalId: { organizationId: org, internalId },
         },
-        select: { providerIdentifier: true, rootInternalId: true },
+        select: {
+          id: true,
+          deletedAt: true,
+          providerIdentifier: true,
+          rootInternalId: true,
+          directMessageCapability: { select: { archiveGeneration: true } },
+        },
       });
       const providerChanges =
         !!previous && previous.providerIdentifier !== provider;
@@ -480,6 +498,8 @@ export class IntegrationRepository {
           409
         );
       }
+      if (providerChanges && previous.directMessageCapability)
+        await retireChannel(db, org, previous.id);
       const movesTo =
         rootInternalId || (providerChanges ? internalId : undefined);
       const rootChanges =
@@ -492,6 +512,7 @@ export class IntegrationRepository {
           : { scopes: JSON.stringify(binding.scopes) };
       const update: Prisma.IntegrationUncheckedUpdateInput = {
         ...scopes,
+        ...(previous?.deletedAt && { directMessageUnlinkedAt: new Date() }),
         credentialRevision,
         ...(additionalSettings
           ? { additionalSettings: JSON.stringify(additionalSettings) }
@@ -536,6 +557,7 @@ export class IntegrationRepository {
         },
         create: {
           ...scopes,
+          ...(detached && { directMessageUnlinkedAt: new Date() }),
           credentialRevision,
           type: type as any,
           name,
@@ -592,24 +614,35 @@ export class IntegrationRepository {
     };
 
     const limit = binding?.channelLimit;
-    const upsert = !binding
-      ? await write(this._integration.model)
-      : await this._integration.model.$transaction(async (tx) => {
+    const upsert =
+      await this._integration.model.$transaction(
+        async (tx) => {
           const organization = await tx.$queryRaw<
             { id: string }[]
           >`SELECT id FROM "Organization" WHERE id = ${org} AND "deletedAt" IS NULL FOR UPDATE`;
           if (!organization.length)
             throw new HttpException('Organization not found', 404);
+          if (!binding) return write(tx);
           const scope = { organizationId: org, deletedAt: null };
           if (binding.migration) {
             const source = await tx.integration.findFirst({
               where: { ...scope, ...binding.migration },
+              include: {
+                directMessageCapability: { select: { archiveGeneration: true } },
+              },
             });
             if (!source)
               throw new HttpException(
                 'The channel changed during authorization. Please reconnect it.',
                 409
               );
+            if (
+              source.directMessageCapability &&
+              (source.providerIdentifier !== provider ||
+                source.internalId !== internalId)
+            ) {
+              await retireChannel(tx, org, source.id);
+            }
             await tx.integration.updateMany({
               where: {
                 organizationId: org,
@@ -716,7 +749,7 @@ export class IntegrationRepository {
           // Preserve the history of removed pages and identically named native
           // IDs on other platforms. A same-platform, single-step reconnect can reuse its row.
           if (!binding.dashboard || rootInternalId) {
-            await tx.integration.updateMany({
+            const detached = await tx.integration.updateMany({
               where: {
                 organizationId: org,
                 internalId,
@@ -727,9 +760,11 @@ export class IntegrationRepository {
               },
               data: { internalId: makeId(10) },
             });
+            return write(tx, detached.count > 0);
           }
           return write(tx);
-        });
+        }
+      );
     return this.decryptTokens(upsert);
   }
 
@@ -1048,6 +1083,251 @@ export class IntegrationRepository {
     });
   }
 
+  // Claim before provider I/O. A second probe of the same credential also
+  // invalidates the first attempt, without changing the archive generation.
+  async claimDirectMessageProbe(channel: Integration) {
+    const {
+      id: integrationId,
+      organizationId,
+      providerIdentifier,
+      internalId,
+      credentialRevision,
+    } = channel;
+    return this._integration.model.$transaction(async (tx) => {
+      const org = await tx.$queryRaw<
+        { id: string }[]
+      >`SELECT id FROM "Organization" WHERE id = ${organizationId} AND "deletedAt" IS NULL FOR UPDATE`;
+      if (!org.length) return;
+      const binding = {
+        integrationId,
+        organizationId,
+        providerIdentifier,
+        internalId,
+      };
+      const probeId: string = randomUUID();
+      const active = await tx.integration.findFirst({
+        where: {
+          id: integrationId,
+          organizationId,
+          providerIdentifier,
+          internalId,
+          credentialRevision,
+          disabled: false,
+          deletedAt: null,
+          refreshNeeded: false,
+          inBetweenSteps: false,
+          browserBindingId: null,
+        },
+        select: { directMessageCapability: true },
+      });
+      if (!active) return;
+      const old = active.directMessageCapability;
+      if (old?.retired) {
+        // A new grant can finish while the old archive is draining.
+        // Start fresh and keep directMessageCleanup blocking every use.
+        await tx.directMessageCapability.delete({ where: { integrationId } });
+      } else if (
+        old &&
+        (old.organizationId !== organizationId ||
+          old.providerIdentifier !== providerIdentifier ||
+          old.internalId !== internalId)
+      )
+        return;
+      const { archiveGeneration } = await tx.directMessageCapability.upsert({
+        where: { integrationId },
+        create: { ...binding, probeId },
+        // Invalidate the previous grant before external I/O, even when
+        // another probe starts against the same credential revision.
+        update: {
+          probeId,
+          probedAt: null,
+          retryIntake: old?.status === 'ready' || !!old?.retryIntake,
+        },
+      });
+      return { ...binding, archiveGeneration, probeId };
+    });
+  }
+
+  async directMessageProbeCurrent(channel: Integration, probeId: string) {
+    return !!(await this._integration.model.integration.findFirst({
+      where: {
+        id: channel.id,
+        organizationId: channel.organizationId,
+        providerIdentifier: channel.providerIdentifier,
+        internalId: channel.internalId,
+        credentialRevision: channel.credentialRevision,
+        disabled: false,
+        deletedAt: null,
+        refreshNeeded: false,
+        inBetweenSteps: false,
+        browserBindingId: null,
+        directMessageCapability: { probeId, retired: false },
+      },
+      select: { id: true },
+    }));
+  }
+
+  // Serialize only the local claim, never hold a DB transaction across
+  // subscription I/O. A crashed installer leaves a bounded, retryable lease.
+  claimAppSubscription(appId: string, callbackUrl: string, install: boolean) {
+    return this._integration.model.$transaction(async (tx) => {
+      await tx.$executeRaw`INSERT INTO "DirectMessageAppSubscription" ("appId") VALUES (${appId}) ON CONFLICT DO NOTHING`;
+      await tx.$queryRaw`SELECT "appId" FROM "DirectMessageAppSubscription" WHERE "appId" = ${appId} FOR UPDATE`;
+      const row = await tx.directMessageAppSubscription.findUniqueOrThrow({
+        where: { appId },
+      });
+      if (row.leaseUntil && row.leaseUntil.getTime() > Date.now())
+        return 'pending' as const;
+      if (row.callbackUrl === callbackUrl) return 'ready' as const;
+      if (!install) return 'unavailable' as const;
+      const leaseId = randomUUID();
+      await tx.directMessageAppSubscription.update({
+        where: { appId },
+        data: { leaseId, leaseUntil: new Date(Date.now() + 15000) },
+      });
+      return { leaseId };
+    });
+  }
+
+  finishAppSubscription(appId: string, leaseId: string, callbackUrl?: string) {
+    return this._integration.model.$transaction((tx) =>
+      tx.directMessageAppSubscription.updateMany({
+        where: { appId, leaseId },
+        data: { leaseId: null, leaseUntil: null, callbackUrl },
+      })
+    );
+  }
+
+  async failDirectMessageDispatch(
+    claim: NonNullable<
+      Awaited<ReturnType<IntegrationRepository['claimDirectMessageProbe']>>
+    >,
+    syncRequestedAt: Date
+  ) {
+    const { organizationId, integrationId, archiveGeneration } = claim;
+    return this._integration.model.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Organization" WHERE id = ${organizationId} FOR SHARE`;
+      await tx.$queryRaw`SELECT id FROM "Integration" WHERE id = ${integrationId} FOR UPDATE`;
+      // A lost acknowledgement must not overwrite a later authorization
+      // or a worker which has already started or completed this request.
+      const current = await tx.directMessageCapability.findFirst({
+        where: {
+          ...claim,
+          retired: false,
+          syncRequestedAt,
+          OR: [
+            { syncLeaseUntil: null },
+            { syncLeaseUntil: { lte: new Date() } },
+          ],
+          integration: { deletedAt: null, directMessageCleanup: false },
+        },
+      });
+      if (
+        !current ||
+        (await tx.directMessageSync.findFirst({
+          where: {
+            integrationId,
+            archiveGeneration,
+            endedAt: { gte: syncRequestedAt },
+          },
+        }))
+      )
+        return;
+      // Keep the original dispatch timestamp. Entry and retry share the
+      // same five-minute cooldown even if Temporal rejected the request.
+      const { syncSeq } = await tx.directMessageCapability.update({
+        where: { integrationId },
+        data: { syncSeq: { increment: 1 } },
+      });
+      const previous = await tx.directMessageSync.findUnique({
+        where: { integrationId_folder: { integrationId, folder: 'inbox' } },
+        select: { status: true },
+      });
+      const failure = {
+        // A finished pass has no checkpoint to resume. Keep its successful
+        // watermark but do not charge its budget to the unstarted scan.
+        ...(previous?.status === 'completed' && {
+          scanned: 0,
+          startedAt: null,
+          cursor: null,
+        }),
+        status: 'failed' as const,
+        error: 'unavailable' as const,
+        endedAt: new Date(),
+        syncSeq,
+      };
+      await tx.directMessageSync.upsert({
+        where: { integrationId_folder: { integrationId, folder: 'inbox' } },
+        create: {
+          integrationId,
+          organizationId,
+          archiveGeneration,
+          folder: 'inbox',
+          ...failure,
+        },
+        update: failure,
+      });
+      return { integrationId, version: String(syncSeq) };
+    });
+  }
+
+  async finishDirectMessageProbe(
+    claim: NonNullable<
+      Awaited<ReturnType<IntegrationRepository['claimDirectMessageProbe']>>
+    >,
+    credentialRevision: string | null,
+    observation: DirectMessageObservation,
+    syncRequestedAt?: Date
+  ) {
+    const { integrationId, organizationId, providerIdentifier, internalId } =
+      claim;
+    return this._integration.model.$transaction(async (tx) => {
+      const org = await tx.$queryRaw<
+        { id: string }[]
+      >`SELECT id FROM "Organization" WHERE id = ${organizationId} AND "deletedAt" IS NULL FOR UPDATE`;
+      if (!org.length) return;
+      await tx.$queryRaw`SELECT id FROM "Integration" WHERE id = ${integrationId} FOR UPDATE`;
+      return tx.directMessageCapability.updateMany({
+        where: {
+          ...claim,
+          retired: false,
+          integration: {
+            organizationId,
+            providerIdentifier,
+            internalId,
+            credentialRevision,
+            disabled: false,
+            deletedAt: null,
+            refreshNeeded: false,
+            inBetweenSteps: false,
+            browserBindingId: null,
+          },
+        },
+        data: {
+          credentialRevision,
+          status: observation.status,
+          // A transient probe failure can outlast the webhook request.
+          // Never retry on behalf of a revoked or never-authorized login.
+          retryIntake:
+            observation.status === 'unavailable' ||
+            observation.status === 'unverified'
+              ? undefined
+              : false,
+          syncRequestedAt,
+          grants: observation.grants ?? Prisma.DbNull,
+          tiktokEligible: observation.tiktokEligible ?? null,
+          // Privacy callbacks must still match this generation after grant
+          // loss. An omitted ID leaves its verified identity intact. A rebind
+          // gets a fresh capability above, with no inherited app identity.
+          tiktokAppId: observation.tiktokAppId,
+          appFields: observation.appFields ?? Prisma.DbNull,
+          accountFields: observation.accountFields ?? Prisma.DbNull,
+          probedAt: new Date(),
+        },
+      });
+    });
+  }
+
   // Without the tokens: nothing that lists the channels uses them, and a list
   // that never decrypts can never fail on a token (it is also read while a
   // payment webhook changes a subscription)
@@ -1057,7 +1337,8 @@ export class IntegrationRepository {
   getIntegrationsList(
     org: string,
     discoverBrowser = false,
-    actor?: BrowserChannelActor
+    actor?: BrowserChannelActor,
+    includeMessaging = false
   ) {
     // One definition of "browser channels this actor may use":
     // postableChannelFor owns the official-channel floor and the per-actor
@@ -1085,6 +1366,7 @@ export class IntegrationRepository {
       },
       include: {
         customer: true,
+        directMessageCapability: includeMessaging && directMessagesEnabled(),
         browserBinding: { select: { name: true, provider: true } },
       },
     });
@@ -1272,25 +1554,32 @@ export class IntegrationRepository {
   }
 
   deleteChannel(org: string, id: string) {
-    return this._integration.model.integration.update({
-      select: {
-        id: true,
-      },
-      where: {
-        id,
-        organizationId: org,
-      },
-      data: {
-        deletedAt: new Date(),
-      },
+    if (!org || typeof id !== 'string' || !id)
+      throw new HttpException('Channel not found', 404);
+    return this._integration.model.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Organization" WHERE id = ${org} FOR UPDATE`;
+      const where = { id, organizationId: org };
+      const channel = await tx.integration.findFirst({
+        where,
+        select: { deletedAt: true },
+      });
+      if (!channel) throw new HttpException('Channel not found', 404);
+      if (channel.deletedAt) return;
+      const deletion = await retireChannel(tx, org, id);
+      await tx.integration.update({
+        where,
+        data: { deletedAt: new Date() },
+        select: { id: true },
+      });
+      return deletion;
     });
   }
 
-  async deleteIntegrationsForAccount(org: string) {
+  async deleteIntegrationsForAccount(tx: Prisma.TransactionClient, org: string) {
     const hash = (value: string) =>
       createHash('md5').update(value).digest('hex');
 
-    await this._posts.model.post.updateMany({
+    await tx.post.updateMany({
       where: {
         organizationId: org,
         deletedAt: null,
@@ -1300,7 +1589,7 @@ export class IntegrationRepository {
       },
     });
 
-    const integrations = await this._integration.model.integration.findMany({
+    const integrations = await tx.integration.findMany({
       where: {
         organizationId: org,
       },
@@ -1310,7 +1599,7 @@ export class IntegrationRepository {
     // by checkPreviousConnections when the same channel is connected again
     // from a new account.
     for (const integration of integrations) {
-      await this._integration.model.integration.update({
+      await tx.integration.update({
         where: {
           id: integration.id,
         },

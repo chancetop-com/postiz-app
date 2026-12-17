@@ -74,7 +74,7 @@ async function fetchAutomationList<T>(
 // the platforms that can run automations and their actions
 export const useAutomationTypes = () => {
   const fetch = useFetch();
-  const { automations } = useVariables();
+  const { commentAutomations } = useVariables();
   const load = useCallback(
     () =>
       fetchAutomationList<AutomationTypeInterface>(fetch, '/automations/types'),
@@ -82,7 +82,7 @@ export const useAutomationTypes = () => {
   );
   // nothing to load when automations are off on this instance
   return useSWR<AutomationTypeInterface[]>(
-    automations ? 'automation-types' : null,
+    commentAutomations ? 'automation-types' : null,
     load,
     {
       ...swrOptions,
@@ -93,24 +93,30 @@ export const useAutomationTypes = () => {
 
 export const useAutomations = () => {
   const fetch = useFetch();
+  const { commentAutomations } = useVariables();
   const load = useCallback(
     () => fetchAutomationList<AutomationInterface>(fetch, '/automations'),
     [fetch]
   );
-  return useSWR<AutomationInterface[]>('automations', load, {
-    ...swrOptions,
-    fallbackData: [],
-  });
+  return useSWR<AutomationInterface[]>(
+    commentAutomations ? 'automations' : null,
+    load,
+    {
+      ...swrOptions,
+      fallbackData: [],
+    }
+  );
 };
 
 // the people the automation of a published post reached
 export const useAutomationRuns = (postId?: string) => {
   const fetch = useFetch();
+  const { commentAutomations } = useVariables();
   const load = useCallback(async () => {
     return (await fetch(`/automations/post/${postId}`)).json();
-  }, [postId]);
+  }, [fetch, postId]);
   return useSWR<AutomationRunsInterface>(
-    postId ? `automation-runs-${postId}` : null,
+    commentAutomations && postId ? `automation-runs-${postId}` : null,
     load,
     swrOptions
   );

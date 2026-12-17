@@ -402,8 +402,6 @@ const createHarness = () => {
       automations.filter(
         (a) => orgIds.includes(a.organizationId) && a.activated && !a.deletedAt
       ).length,
-    senderIdsOfRecipient: async () => [],
-    recipientIds: async () => [],
     optOut: async (platform: string, accountId: string, senderId: string) => {
       if (
         !optOuts.some(
@@ -416,12 +414,12 @@ const createHarness = () => {
         optOuts.push({ platform, accountId, senderId });
       }
     },
-    isOptedOut: async (platforms: string[], accountId: string, senderIds: string[]) =>
+    isOptedOut: async (platforms: string[], accountId: string, senderId: string) =>
       optOuts.some(
         (o) =>
           platforms.includes(o.platform) &&
           o.accountId === accountId &&
-          senderIds.includes(o.senderId)
+          senderId === o.senderId
       ),
     getPostByReleaseIds: async () => null,
     getActiveAutomation: async (orgId: string, id: string) =>
@@ -624,7 +622,7 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
     app.useGlobalPipes(new ValidationPipe({ transform: true }));
     app.useGlobalFilters(new HttpExceptionFilter(), new SubscriptionExceptionFilter());
     await app.init();
-    await app.listen(0);
+    await app.listen(0, '127.0.0.1');
     baseUrl = await app.getUrl();
   });
 
@@ -661,9 +659,53 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
   });
 
   describe('1. Three server-configured modes', () => {
+    it('keeps comment execution independent of DM verification and defaults to full comments with a token', async () => {
+      process.env.AUTOMATIONS_VERIFY_TOKEN = 'verify-secret';
+      process.env.DIRECT_MESSAGES_ENABLED = '1';
+      process.env.DIRECT_MESSAGES_WEBHOOKS_ONLY = 'yes';
+      process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY = 'staging';
+      const types = async () => (await fetch(`${baseUrl}/automations/types`)).json();
+
+      expect(await types()).toEqual([]);
+      const handshake = await fetch(
+        `${baseUrl}/public/automations/facebook?hub.mode=subscribe&hub.verify_token=verify-secret&hub.challenge=dm`
+      );
+      expect(await handshake.text()).toBe('dm');
+      expect((await harness.fbProvider.generateAuthUrl()).url).not.toContain('pages_messaging');
+
+      for (const value of ['', '0', ' false ']) {
+        process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY = value;
+        expect(await types()).toHaveLength(3);
+      }
+      delete process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY;
+      expect(await types()).toHaveLength(3);
+    });
+
+    it('keeps publishing grants and requests messaging once for either full mode', async () => {
+      for (const comments of ['off', 'receive', 'full']) {
+        if (comments === 'off') delete process.env.AUTOMATIONS_VERIFY_TOKEN;
+        else process.env.AUTOMATIONS_VERIFY_TOKEN = 'verify-secret';
+        process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY = comments === 'receive' ? '1' : '0';
+
+        for (const inbox of ['off', 'receive', 'full']) {
+          process.env.DIRECT_MESSAGES_ENABLED = inbox === 'off' ? '0' : 'on';
+          process.env.DIRECT_MESSAGES_WEBHOOKS_ONLY = inbox === 'receive' ? 'STAGED' : 'false';
+          const types = await (await fetch(`${baseUrl}/automations/types`)).json();
+          expect(types).toHaveLength(comments === 'full' ? 3 : 0);
+          const { url } = await harness.fbProvider.generateAuthUrl();
+          const scopes = new URL(url).searchParams.get('scope')!.split(',');
+          expect(scopes).toContain('pages_manage_posts');
+          const optional = comments === 'full' || inbox === 'full' ? 1 : 0;
+          for (const name of ['pages_messaging', 'pages_manage_metadata']) {
+            expect(scopes.filter((scope) => scope === name)).toHaveLength(optional);
+          }
+        }
+      }
+    });
+
     it('(a) Default off: types=[], rule create/toggle 403, webhook GET 403 / POST 404, OAuth base scopes only', async () => {
       delete process.env.AUTOMATIONS_VERIFY_TOKEN;
-      delete process.env.AUTOMATIONS_WEBHOOKS_ONLY;
+      delete process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY;
 
       const typesRes = await fetch(`${baseUrl}/automations/types`);
       expect(typesRes.status).toBe(200);
@@ -706,7 +748,7 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
 
     it('(b) Webhook-only: types=[], rule create 403, GET challenge 200, signed STOP persists optOut, regular comment does not trigger', async () => {
       process.env.AUTOMATIONS_VERIFY_TOKEN = 'verify-secret';
-      process.env.AUTOMATIONS_WEBHOOKS_ONLY = 'true';
+      process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY = 'true';
 
       harness.integrations.push({
         id: 'int-fb-1',
@@ -811,7 +853,7 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
 
     it('(c) Full enabled: returns automation types and includes optional scopes + auth_type=rerequest on FB/IG-FB', async () => {
       process.env.AUTOMATIONS_VERIFY_TOKEN = 'verify-secret';
-      process.env.AUTOMATIONS_WEBHOOKS_ONLY = 'false';
+      process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY = 'false';
 
       const typesRes = await fetch(`${baseUrl}/automations/types`);
       expect(typesRes.status).toBe(200);
@@ -839,7 +881,7 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
   describe('2. Legacy 24h scopes probe, standalone IG DM scope, and stale probe protection', () => {
     beforeEach(() => {
       process.env.AUTOMATIONS_VERIFY_TOKEN = 'verify-secret';
-      process.env.AUTOMATIONS_WEBHOOKS_ONLY = 'false';
+      process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY = 'false';
     });
 
     it('probes only eligible legacy FB & IG-FB channels at most once per 24h and updates on reload', async () => {
@@ -1111,7 +1153,7 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
   describe('3. Comment triggering, plan/quota/permissions/STOP execution, and member vs admin 402 billing', () => {
     beforeEach(() => {
       process.env.AUTOMATIONS_VERIFY_TOKEN = 'verify-secret';
-      process.env.AUTOMATIONS_WEBHOOKS_ONLY = 'false';
+      process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY = 'false';
     });
 
     it('returns 402 with canManageBillingUi=false for USER and true for ADMIN on FREE plan', async () => {
@@ -1159,7 +1201,7 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
       expect(adminJson.canManageBillingUi).toBe(true);
     });
 
-    it('triggers matching rule for valid comment, respects permissions, quota, and STOP opt-out', async () => {
+    it.each(['comments', 'DM'])('runs comment rules and respects genuine STOP delivered via %s intake', async (intake) => {
       process.env.STRIPE_PUBLISHABLE_KEY = 'pk_test_123';
       harness.setSub({ subscriptionTier: 'STANDARD' });
 
@@ -1209,6 +1251,31 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
       ).json();
 
       expect(created.id).toBeTruthy();
+
+      const deliverMessages = async (messaging: unknown[]) => {
+        if (intake === 'DM') {
+          delete process.env.AUTOMATIONS_VERIFY_TOKEN;
+          process.env.DIRECT_MESSAGES_ENABLED = '1';
+          process.env.DIRECT_MESSAGES_WEBHOOKS_ONLY = '1';
+        }
+        const body = JSON.stringify({ entry: [{ id: '1001', messaging }] });
+        const result = await fetch(`${baseUrl}/public/automations/facebook`, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-hub-signature-256': signMeta(body, 'fb-app-secret'),
+          },
+          body,
+        });
+        expect(result.status).toBe(200);
+        process.env.AUTOMATIONS_VERIFY_TOKEN = 'verify-secret';
+      };
+      const sender = { id: '4001' };
+      await deliverMessages([
+        { sender, message: { text: 'STOP', is_echo: true } },
+        { sender, message: { text: 'stop please' } },
+        { sender, recipient: { id: '9999' }, message: { text: 'STOP' } },
+      ]);
 
       // 1. Normal commenter triggers both public reply and DM
       const comment1 = JSON.stringify({
@@ -1312,22 +1379,9 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
       harness.dmSpy.mockClear();
 
       // 2. Commenter 4002 sends STOP, then comments "guide": public reply runs, DM is skipped!
-      const stopBody = JSON.stringify({
-        entry: [
-          {
-            id: '1001',
-            messaging: [{ sender: { id: '4002' }, message: { text: 'STOP' } }],
-          },
-        ],
-      });
-      await fetch(`${baseUrl}/public/automations/facebook`, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-hub-signature-256': signMeta(stopBody, 'fb-app-secret'),
-        },
-        body: stopBody,
-      });
+      await deliverMessages([
+        { sender: { id: '4002' }, recipient: { id: '1001' }, message: { text: ' sTOp ' } },
+      ]);
 
       const comment2 = JSON.stringify({
         entry: [

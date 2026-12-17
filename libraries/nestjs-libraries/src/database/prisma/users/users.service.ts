@@ -1,3 +1,5 @@
+import { recheckInbox } from '../direct-messages/inbox.signals';
+import { DirectMessageDeletionService } from '../direct-messages/deletion.service';
 import { Injectable, Logger } from '@nestjs/common';
 import { UsersRepository } from '@gitroom/nestjs-libraries/database/prisma/users/users.repository';
 import { Provider, Role } from '@prisma/client';
@@ -28,7 +30,8 @@ export class UsersService {
     private _usersRepository: UsersRepository,
     private _organizationRepository: OrganizationRepository,
     private _integrationRepository: IntegrationRepository,
-    private _notificationService: NotificationService
+    private _notificationService: NotificationService,
+    private deletions?: DirectMessageDeletionService
   ) {}
 
   private readonly _logger = new Logger(UsersService.name);
@@ -138,30 +141,27 @@ export class UsersService {
 
     for (const org of orgs) {
       if (deletedOrgs.some((deletedOrg) => deletedOrg.id === org.id)) {
-        const team = await this._organizationRepository.getTeam(org.id);
-        for (const member of team?.users || []) {
-          if (member.user.id !== userId) {
-            await this._organizationRepository.deleteTeamMember(
-              org.id,
-              member.user.id
-            );
-          }
-        }
-
-        await this._integrationRepository.deleteIntegrationsForAccount(org.id);
-        await this._organizationRepository.deleteOrganization(org.id);
+        const deletion = await this._organizationRepository.deleteOrganization(
+          org.id,
+          userId,
+          (tx) =>
+            this._integrationRepository.deleteIntegrationsForAccount(tx, org.id)
+        );
+        recheckInbox({ organizationId: org.id });
+        if (deletion) await this.deletions?.dispatch(deletion);
       } else {
         await this._organizationRepository.deleteTeamMember(org.id, userId);
       }
     }
 
     await this._usersRepository.deleteAccount(userId);
+    recheckInbox({ userId });
 
-    this._logger.log(
-      `Account ${userId} deleted, organizations removed: ${deletedOrgs
-        .map((org) => org.id)
-        .join(', ')}`
-    );
+    this._logger.log({
+      operation: 'deleteAccount',
+      organizations: deletedOrgs.length,
+      outcome: 'complete',
+    });
 
     return { deletedOrgs };
   }
@@ -170,8 +170,14 @@ export class UsersService {
     return this._usersRepository.activateUser(id);
   }
 
-  updatePassword(id: string, password: string, validAfter: Date | null) {
-    return this._usersRepository.updatePassword(id, password, validAfter);
+  async updatePassword(id: string, password: string, validAfter: Date | null) {
+    const changed = await this._usersRepository.updatePassword(
+      id,
+      password,
+      validAfter
+    );
+    if (changed) recheckInbox({ userId: id });
+    return changed;
   }
 
   getPersonal(userId: string) {

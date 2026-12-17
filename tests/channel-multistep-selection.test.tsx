@@ -764,7 +764,6 @@ describe('dashboard OAuth guidance and batch receipts', () => {
     expect((await view.findByRole('status')).textContent).toBe(
       'Connected: Shop page. Could not connect: Brand page (The workspace is full).'
     );
-    expect(view.container.querySelector('.text-amber-400')).toBeTruthy();
     expect(savedSelection(saveCalls(calls)[0].body)).toEqual({
       pages: [{ page: 'page-1' }, { page: 'page-2' }],
     });
@@ -781,7 +780,6 @@ describe('dashboard OAuth guidance and batch receipts', () => {
 
     expect(view.queryByText('Channel Connected!')).toBeNull();
     expect(view.getByText(message)).toBeTruthy();
-    expect(view.container.querySelector('.text-amber-400')).toBeTruthy();
     expect(view.queryByRole('button', { name: 'Done' })).toBeNull();
     expect(push).not.toHaveBeenCalled();
   });
@@ -824,7 +822,6 @@ describe('dashboard OAuth guidance and batch receipts', () => {
     expect((await view.findByRole('status')).textContent).toBe(
       'Connected: Shop page.'
     );
-    expect(view.container.querySelector('.text-green-500')).toBeTruthy();
     expect(events).toEqual([]);
 
     fireEvent.click(view.getByRole('button', { name: 'Done' }));

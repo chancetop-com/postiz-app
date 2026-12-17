@@ -153,34 +153,31 @@ const row = (name: string) =>
   screen.getByText(name).closest('button') as HTMLButtonElement;
 
 it('narrows the merchant list with the search box and restores it when cleared', async () => {
-  const { container } = renderPage();
+  renderPage();
   await screen.findByText('Alpha Merchant');
-  const picker = () =>
-    Array.from(container.querySelectorAll('aside button[aria-pressed]')).map(
-      (button) => (button.querySelector('.truncate')?.textContent || '').trim()
+  const merchants = within(screen.getByRole('complementary'));
+  const names = ['Alpha Merchant', 'Beta Merchant', 'Gamma Merchant'];
+  const expectChoices = (visible: string[]) => {
+    const choices = merchants.queryAllByRole('button');
+    expect(choices).toHaveLength(visible.length);
+    visible.forEach((name, index) =>
+      expect(within(choices[index]).getByText(name)).toBeTruthy()
     );
-  expect(picker()).toEqual([
-    'Alpha Merchant',
-    'Beta Merchant',
-    'Gamma Merchant',
-  ]);
+  };
+  expectChoices(names);
   expect(screen.getByText('3 merchants')).toBeTruthy();
 
   const search = screen.getByLabelText('Filter merchants by name');
   fireEvent.change(search, { target: { value: 'bet' } });
-  expect(picker()).toEqual(['Beta Merchant']);
+  expectChoices(['Beta Merchant']);
   expect(screen.getByText('1 merchants')).toBeTruthy();
 
   fireEvent.change(search, { target: { value: 'nothing matches' } });
-  expect(picker()).toEqual([]);
+  expectChoices([]);
   expect(screen.getByText('No merchants match this search.')).toBeTruthy();
 
   fireEvent.change(search, { target: { value: '' } });
-  expect(picker()).toEqual([
-    'Alpha Merchant',
-    'Beta Merchant',
-    'Gamma Merchant',
-  ]);
+  expectChoices(names);
 });
 
 it('shows the selected merchant status and its bindings with name, provider and platforms', async () => {

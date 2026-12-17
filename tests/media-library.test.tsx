@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 /**
  * Ticket 10: the real media library reads old media and hands it back untouched.
@@ -202,14 +202,9 @@ describe('media library reads old media', () => {
 
     const { container } = renderLibrary();
 
-    const image = await waitFor(() => {
-      const found = container.querySelector(
-        `img[src="${OLD_IMAGE.path}"]`
-      ) as HTMLImageElement | null;
-      expect(found).not.toBeNull();
-      return found!;
-    });
-    expect(image.getAttribute('src')).toBe(OLD_IMAGE.path);
+    await waitFor(() =>
+      expect(container.querySelector(`img[src="${OLD_IMAGE.path}"]`)).not.toBeNull()
+    );
 
     const video = container.querySelector('video');
     expect(video?.getAttribute('src')).toBe(`${OLD_VIDEO.path}#t=0.1`);
@@ -296,7 +291,8 @@ describe('media library uploads and deletes', () => {
     expect(setMedia).toHaveBeenCalledWith([newRecord]);
   });
 
-  it('deletes a selected media through the API and reloads the page', async () => {    let serverMedia = [OLD_IMAGE, OLD_VIDEO];
+  it('deletes a selected media through the API and reloads the page', async () => {
+    let serverMedia = [OLD_IMAGE, OLD_VIDEO];
     route('GET', '/media?page=1', () => mediaPage(serverMedia));
     route('DELETE', '/media/media-old-1', () => {
       serverMedia = [OLD_VIDEO];
@@ -351,21 +347,22 @@ describe('media library uploads and deletes', () => {
     expect(container.querySelector('video')).not.toBeNull();
   });
 
-  it('shows the empty state with upload and import entry points', async () => {
+  it('opens the multi-file picker from the empty library', async () => {
     route('GET', '/media?page=1', () => mediaPage([]));
     route('GET', '/third-party', () => json([]));
-
     const { container } = renderLibrary();
 
-    expect(
-      await screen.findByText("You don't have any media yet")
-    ).toBeTruthy();
-    expect(screen.getAllByText('Upload').length).toBeGreaterThan(0);
-    expect(
-      container.querySelector('input[type="file"][multiple]')
-    ).not.toBeNull();
-    // phones keep their own upload row in the empty state
-    expect(container.querySelector('.forceChange')).not.toBeNull();
+    // The header has another Upload button hidden by CSS outside the empty state.
+    const message = await screen.findByText("You don't have any media yet");
+    const upload = within(message.parentElement!).getByRole('button', {
+      name: 'Upload',
+    });
+    const picker = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    expect(picker.multiple).toBe(true);
+    const opened = vi.fn();
+    picker.addEventListener('click', opened);
+    fireEvent.click(upload);
+    expect(opened).toHaveBeenCalledOnce();
   });
 });
 

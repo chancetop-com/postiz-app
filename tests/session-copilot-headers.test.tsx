@@ -83,10 +83,6 @@ vi.mock('@gitroom/nestjs-libraries/services/make.is', () => ({
   makeId: () => 'id',
 }));
 
-vi.mock('@gitroom/helpers/utils/has.extension', () => ({
-  hasExtension: () => false,
-}));
-
 vi.mock('@gitroom/frontend/components/layout/organization.selector', () => ({
   OrganizationSelector: () => null,
 }));

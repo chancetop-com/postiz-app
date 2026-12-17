@@ -1,5 +1,8 @@
 import 'reflect-metadata';
-import { automationsEnabled } from '@gitroom/helpers/utils/automations.enabled';
+import {
+  commentAutomationsEnabled,
+  directMessagesAutomationsEnabled,
+} from '@gitroom/helpers/utils/automations.enabled';
 
 export type AutomationActionType = 'reply' | 'dm';
 
@@ -15,15 +18,21 @@ export interface AutomationActionParams {
   linksClickable: boolean;
 }
 
-// The scopes to ask for at connect: the optional ones are only asked for when
-// automations are on, and a connect never fails because they were not granted
+// For the three Meta logins the inbox grants are exactly those required for
+// private comment replies. Both use the same optional set, never a base grant.
 export const requestedScopes = (provider: {
   scopes: string[];
   optionalScopes?: string[];
-}) => [
-  ...provider.scopes,
-  ...(automationsEnabled() ? provider.optionalScopes || [] : []),
-];
+}) => {
+  const optional =
+    commentAutomationsEnabled() || directMessagesAutomationsEnabled();
+  return [
+    ...new Set([
+      ...provider.scopes,
+      ...(optional ? provider.optionalScopes || [] : []),
+    ]),
+  ];
+};
 
 // Marks a provider method as an automation action. The automation engine
 // calls it as (integration, comment, message) and expects { id } back.

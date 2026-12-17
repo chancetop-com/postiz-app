@@ -1,3 +1,8 @@
+import { sendMetaReaction } from './direct.reactions';
+import { uploadMetaAttachment, sendMetaReply } from './meta.reply';
+import type { ManualDispatch, DirectUpload, ReactionDispatch } from './social.integrations.interface';
+import { metaRecovery } from './meta.recovery';
+import { probeInstagramPage } from './instagram.messaging';
 import { fetchCollaboration } from './meta.collaboration';
 import {
   newestAcceptedFirst,
@@ -14,6 +19,7 @@ import {
   PendingCheckResponse,
   PostDetails,
   PostResponse,
+  ReadMarkerTarget,
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
@@ -805,15 +811,11 @@ export class InstagramProvider
           mediaType: post.media_type,
           publishedAt: new Date(post.timestamp).toISOString(),
           permalink: post.permalink || null,
-          thumbnailUrl:
-            post.thumbnail_url ||
-            (post.media_type === 'IMAGE' ||
-            (post.media_type === 'CAROUSEL_ALBUM' &&
-              ['jpg', 'jpeg', 'png', 'webp', 'avif'].includes(
-                getMediaExtension(post.media_url)
-              ))
-              ? post.media_url || null
-              : null),
+          ...acceptedPreview(
+            post.media_type,
+            post.media_url,
+            post.thumbnail_url
+          ),
         }))
         .sort(newestAcceptedFirst),
     };
@@ -2007,15 +2009,63 @@ export class InstagramProvider
     return FacebookProvider.metaGrantedScopes(accessToken);
   }
 
+  reactToDirectMessage(item: ReactionDispatch) {
+    return sendMetaReaction('instagram', META_GRAPH_API_VERSION, item);
+  }
+
+  uploadDirectMessageAttachment(item:DirectUpload){
+    return uploadMetaAttachment('instagram',META_GRAPH_API_VERSION,item);
+  }
+
+  sendDirectMessage(item: ManualDispatch) {
+    return sendMetaReply('instagram', META_GRAPH_API_VERSION, item);
+  }
+
+  directMessageRecovery(channel: Integration, current: () => Promise<void>) {
+    return metaRecovery(
+      channel,
+      META_GRAPH_API_VERSION,
+      this.directMessageEvents.bind(this),
+      current
+    );
+  }
+
+  markDirectMessageRead(target: ReadMarkerTarget) {
+    const [token] = target.token.split('___');
+    return FacebookProvider.metaMarkSeen({ ...target, token });
+  }
+
+  directMessageEvents(payload: unknown) {
+    const events = FacebookProvider.metaDirectMessageEvents(
+      payload,
+      'instagram'
+    );
+    // Both login types share the callback. A matching signature must still
+    // identify exactly one login. Retry after configuration is corrected.
+    if (
+      events.length &&
+      process.env.INSTAGRAM_APP_SECRET &&
+      process.env.INSTAGRAM_APP_SECRET === process.env.FACEBOOK_APP_SECRET
+    )
+      throw Error('Ambiguous Instagram webhook signer');
+    return events;
+  }
+
+  probeDirectMessages(channel: Integration, current: () => Promise<boolean>) {
+    return probeInstagramPage(channel, this.optionalScopes, current);
+  }
+
   automationEvents(payload: any): AutomationEvent[] {
-    const comments = (payload?.entry || []).flatMap((entry: any) => {
+    const entries = Array.isArray(payload?.entry) ? payload.entry : [];
+    const comments = entries.flatMap((entry: any) => {
       // Facebook Login apps deliver a "changes" array, Instagram Login apps
       // can deliver the field and value directly on the entry
-      const changes = entry?.changes?.length
-        ? entry.changes
-        : entry?.field
-        ? [{ field: entry.field, value: entry.value }]
-        : [];
+      const changes =
+        Array.isArray(entry?.changes) && entry.changes.length
+          ? entry.changes
+          : entry?.field
+          ? [{ field: entry.field, value: entry.value }]
+          : [];
 
       return changes
         .filter((change: any) => {
@@ -2048,7 +2098,7 @@ export class InstagramProvider
         });
     });
 
-    return [...comments, ...FacebookProvider.metaMessageEvents(payload)];
+    return [...comments, ...FacebookProvider.metaMessageEvents(payload, 'instagram')];
   }
 
   async subscribeToAutomations(
@@ -2057,18 +2107,17 @@ export class InstagramProvider
     fields = ['feed'],
     appId = process.env.FACEBOOK_APP_ID
   ) {
-    const [accessToken] = integration.token.split('___');
+    const accessToken =
+      type === 'graph.facebook.com'
+        ? integration.token.split('___')[0]
+        : integration.token;
 
-    // installs the app on the account (the page for Facebook Login), the
-    // Instagram fields themselves are chosen in the app dashboard
     await FacebookProvider.metaSubscribe(
       this.fetch.bind(this),
       type,
       accessToken,
       appId,
-      fields,
-      // a page token (Facebook Login) shares the page with its Facebook channel
-      type === 'graph.facebook.com'
+      fields
     );
   }
 
@@ -2169,4 +2218,21 @@ export class InstagramProvider
     );
     return data;
   }
+}
+
+// Keep the signed playback URL distinct from its poster. This edge only
+// supplies the cover item of an album.
+function acceptedPreview(type: string, url?: string, poster?: string) {
+  const extension = getMediaExtension(url);
+  const video =
+    type === 'VIDEO' || (type === 'CAROUSEL_ALBUM' && extension === 'mp4');
+  const image =
+    type === 'IMAGE' ||
+    (type === 'CAROUSEL_ALBUM' &&
+      ['jpg', 'jpeg', 'png', 'webp', 'avif'].includes(extension));
+  return {
+    thumbnailUrl: poster || (image && url) || null,
+    ...(video && url && { videoUrl: url }),
+    ...(image && poster && url && { imageUrl: url }),
+  };
 }

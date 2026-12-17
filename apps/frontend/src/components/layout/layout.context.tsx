@@ -37,6 +37,7 @@ export function clearSessionAuth() {
   // An invitation is scoped to the identity that received it. Keeping it
   // across logout/401 would attach the next sign-in to the old invitee's org.
   clearOrgInvite();
+  window.dispatchEvent(new Event('postiz:sign-out'));
 }
 
 function LayoutContextInner(params: LayoutProps) {

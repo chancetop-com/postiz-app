@@ -5,10 +5,13 @@ import {
   act,
   cleanup,
   fireEvent,
+  isInaccessible,
   render,
   screen,
 } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import postcss from 'postcss';
+import tailwind from 'tailwindcss';
 import { FormProvider, useForm } from 'react-hook-form';
 import type { UseFormReturn } from 'react-hook-form';
 
@@ -79,9 +82,24 @@ const renderSettings = (options: RenderOptions = {}) => {
   return formRef.current!;
 };
 
+// JSDOM does not load the app stylesheet. Compile the provider's actual
+// utilities so visibility can be checked without assuming a wrapper or class.
+beforeAll(async () => {
+  const css = await postcss([
+    tailwind({
+      content: ['apps/frontend/src/components/new-launch/providers/tiktok/tiktok.provider.tsx'],
+      corePlugins: ['display', 'visibility'],
+    }),
+  ]).process('@tailwind utilities;', { from: undefined });
+  const style = document.createElement('style');
+  style.textContent = css.css;
+  document.head.appendChild(style);
+  return () => style.remove();
+});
+
 const aiLabel = () => screen.getByText('Made with AI');
 
-const aiControlHidden = () => !!aiLabel().closest('.invisible');
+const aiControlHidden = () => isInaccessible(aiLabel());
 
 const toggleAi = () => fireEvent.click(aiLabel());
 
@@ -91,8 +109,10 @@ afterEach(() => {
 });
 
 describe('TikTok settings — Made with AI', () => {
-  it('shows the control for a DIRECT_POST video and records the value', () => {
-    const form = renderSettings({ media: VIDEO_MEDIA });
+  it('offers AI disclosure without Business location for a legacy DIRECT_POST video', () => {
+    const form = renderSettings({ identifier: 'tiktok', media: VIDEO_MEDIA });
+    expect(screen.queryByText('Location')).toBeNull();
+    expect(screen.queryByText('Add location')).toBeNull();
 
     expect(aiControlHidden()).toBe(false);
 
@@ -117,25 +137,15 @@ describe('TikTok settings — Made with AI', () => {
     expect(form.getValues('made_with_ai')).toBe(true);
   });
 
-  it('shows and records the control for a photo UPLOAD', () => {
-    const form = renderSettings({ media: PHOTO_MEDIA, method: 'UPLOAD' });
-
+  it.each([
+    { method: 'UPLOAD', media: PHOTO_MEDIA, kind: 'photo' },
+    { method: 'DIRECT_POST', media: PHOTO_MEDIA, kind: 'photo' },
+    { method: 'DIRECT_POST', media: [], kind: 'empty composer' },
+  ] as const)('records AI disclosure for $kind in $method', ({ media, method }) => {
+    const form = renderSettings({ media: [...media], method });
     expect(aiControlHidden()).toBe(false);
-
     toggleAi();
     expect(form.getValues('made_with_ai')).toBe(true);
-  });
-
-  it('shows the control for a DIRECT_POST photo', () => {
-    renderSettings({ media: PHOTO_MEDIA, method: 'DIRECT_POST' });
-
-    expect(aiControlHidden()).toBe(false);
-  });
-
-  it('shows a control for an empty composer instead of hiding it', () => {
-    renderSettings({ media: [] });
-
-    expect(aiControlHidden()).toBe(false);
   });
 
   it('hydrates pre-upgrade is_ai_generated into made_with_ai and lets made_with_ai take precedence', () => {
@@ -167,8 +177,7 @@ describe('TikTok settings — Business location', () => {
     address: '1 Test St',
   };
 
-  const locationLabel = () => screen.getByText('Location');
-  const locationHidden = () => !!locationLabel().closest('.invisible');
+  const locationHidden = () => isInaccessible(screen.getByText('Location'));
 
   it('renders a location loaded after mount from the form value', () => {
     const form = renderSettings({ identifier: 'tiktok-business' });
@@ -180,15 +189,17 @@ describe('TikTok settings — Business location', () => {
     expect(screen.getByText('Test Place')).toBeTruthy();
   });
 
-  it('hides Location in video UPLOAD, keeps the value and restores it on DIRECT_POST', () => {
+  it.each([
+    { kind: 'video', media: VIDEO_MEDIA },
+    { kind: 'photo', media: PHOTO_MEDIA },
+  ])('restores the saved location after leaving $kind UPLOAD', ({ media }) => {
     const form = renderSettings({
       identifier: 'tiktok-business',
-      media: VIDEO_MEDIA,
+      media,
       method: 'UPLOAD',
       values: { location: LOCATION },
     });
 
-    expect(locationLabel()).toBeTruthy();
     expect(locationHidden()).toBe(true);
     expect(screen.getByText('Test Place')).toBeTruthy();
     expect(form.getValues('location')).toEqual(LOCATION);
@@ -197,29 +208,6 @@ describe('TikTok settings — Business location', () => {
 
     expect(locationHidden()).toBe(false);
     expect(form.getValues('location')).toEqual(LOCATION);
-  });
-
-  it('hides Location for a photo UPLOAD too', () => {
-    const form = renderSettings({
-      identifier: 'tiktok-business',
-      media: PHOTO_MEDIA,
-      method: 'UPLOAD',
-      values: { location: LOCATION },
-    });
-
-    expect(locationHidden()).toBe(true);
-    expect(form.getValues('location')).toEqual(LOCATION);
-
-    act(() => form.setValue('content_posting_method', 'DIRECT_POST'));
-
-    expect(locationHidden()).toBe(false);
-    expect(form.getValues('location')).toEqual(LOCATION);
-  });
-
-  it('never renders a Location control for legacy TikTok', () => {
-    renderSettings({ identifier: 'tiktok' });
-
-    expect(screen.queryByText('Location')).toBeNull();
   });
 
   it('keeps TikTok Business Location search-only without manual Location ID entry', () => {

@@ -1,6 +1,6 @@
 import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
 import { Prisma, Role, ShortLinkPreference, SubscriptionTier } from '@prisma/client';
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import { CreateOrgUserDto } from '@gitroom/nestjs-libraries/dtos/auth/create.org.user.dto';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
@@ -9,7 +9,7 @@ import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id'
 @Injectable()
 export class OrganizationRepository {
   constructor(
-    private _organization: PrismaRepository<'organization'>,
+    private _organization: PrismaRepository<'organization' | '$transaction'>,
     private _userOrg: PrismaRepository<'userOrganization'>,
     private _user: PrismaRepository<'user' | 'acceptedOrganizationInvite'>,
     private _oauthAuth: PrismaRepository<'oAuthAuthorization'>
@@ -729,15 +729,46 @@ export class OrganizationRepository {
     });
   }
 
-  deleteOrganization(orgId: string) {
-    return this._organization.model.organization.update({
-      where: {
-        id: orgId,
-      },
-      data: {
-        deletedAt: new Date(),
-      },
-    });
+  deleteOrganization(
+    organizationId: string,
+    ownerId: string,
+    retireIntegrations: (tx: Prisma.TransactionClient) => Promise<void>
+  ) {
+    return this._organization.model.$transaction(async (tx) => {
+      const active = await tx.$queryRaw<{ id: string }[]>
+        `SELECT id FROM "Organization" WHERE id = ${organizationId}
+          AND "deletedAt" IS NULL FOR UPDATE`;
+      if (!active.length) return;
+      // Recheck after billing I/O. Never convert a team departure into
+      // a workspace deletion after an ownership change.
+      const members = await tx.$queryRaw<{ userId: string; role: Role }[]>
+        `SELECT "userId", role FROM "UserOrganization"
+           WHERE "organizationId" = ${organizationId} FOR UPDATE`;
+      const owners = members.filter((member) => member.role === Role.SUPERADMIN);
+      if (owners.length !== 1 || owners[0].userId !== ownerId)
+        throw new ConflictException('Workspace ownership changed');
+
+      const request = await tx.directMessageDeletion.create({
+        data: { organizationId, scope: 'workspace' },
+        select: { id: true },
+      });
+      const channels = await tx.directMessageCapability.findMany({
+        where: { organizationId },
+        select: { integrationId: true, syncSeq: true },
+      });
+      const others = { organizationId, userId: { not: ownerId } };
+      await tx.oAuthAuthorization.updateMany({
+        where: { ...others, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      await tx.userOrganization.deleteMany({ where: others });
+      await retireIntegrations(tx);
+      await tx.organization.update({
+        where: { id: organizationId },
+        data: { deletedAt: new Date() },
+      });
+      return { id: request.id, channels };
+    }, { timeout: 60000 });
   }
 
   updateTeamMemberRole(orgId: string, userId: string, role: 'USER' | 'ADMIN') {

@@ -15,7 +15,10 @@ export const customFetch = (
   return async function newFetch(
     url: string,
     options: RequestInit = {},
-    behavior?: { returnHandledResponse?: boolean }
+    behavior?: {
+      returnHandledResponse?: boolean;
+      transport?: (url: string, init: RequestInit) => Promise<Response>;
+    }
   ) {
     // The token of the mobile app's WebViews, only on their /provider/ pages:
     // anywhere else a link could make the page act as another account
@@ -73,7 +76,7 @@ export const customFetch = (
         : {}),
     };
 
-    const fetchRequest = await fetch(params.baseUrl + url, requestInit);
+    const fetchRequest = await (behavior?.transport ?? fetch)(params.baseUrl + url, requestInit);
 
     if (oauthStateKey && typeof window !== 'undefined' && fetchRequest.ok) {
       if (oauthRoute?.[2]) {

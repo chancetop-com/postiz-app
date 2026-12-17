@@ -1,28 +1,24 @@
 'use client';
 
 import clsx from 'clsx';
+import {
+  Channels,
+  useInboxChannels,
+} from '@gitroom/frontend/components/ui/channels';
+import { ReconnectChannel } from '@gitroom/frontend/components/ui/reconnect.channel';
 import { useState } from 'react';
 import { SWRConfig } from 'swr';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
-import ImageWithFallback from '@gitroom/react/helpers/image.with.fallback';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
-import { useIntegrationList } from '@gitroom/frontend/components/launches/helpers/use.integration.list';
 import type { Integrations } from '@gitroom/frontend/components/launches/calendar.context';
-import { ChevronLeftIcon } from '@gitroom/frontend/components/ui/icons';
-import { PlatformIcon } from '@gitroom/frontend/components/ui/platform.icon.component';
-import { ListState } from './paginated.list';
+import { CollaborationChannel, ListState } from './paginated.list';
 import {
   ReceivedInvitations,
   useInvitationDecisions,
 } from './received.invitations';
-import { SentInvitations } from './sent.invitations';
+import { SentInvitations, type SentFilters } from './sent.invitations';
 
-type Channel = Integrations & { refreshNeeded?: boolean };
-
-const platformLabels = new Map([
-  ['instagram', 'Instagram'],
-  ['facebook', 'Facebook'],
-]);
+const supportedPlatforms = new Set(['instagram', 'facebook']);
 
 export function CollaborationPage() {
   const orgId = useUser()?.orgId;
@@ -43,26 +39,16 @@ export function CollaborationPage() {
 function Inbox({ orgId }: { orgId?: string }) {
   const t = useT();
   const session = useInvitationDecisions(orgId);
-  const [selected, select] = useState<string>();
-  const { data, isLoading, error, mutate } = useIntegrationList();
+  const { channels, current, select, isLoading, error, refresh } =
+    useInboxChannels((channel) => supportedPlatforms.has(channel.identifier));
   if (isLoading) return <ListState />;
   if (error)
     return (
       <ListState
         message={t('collaboration_channels_error', 'Could not load channels.')}
-        retry={() => void mutate()}
+        retry={refresh}
       />
     );
-  const channels: Channel[] = data.filter(
-    (channel: Channel) =>
-      platformLabels.has(channel.identifier) &&
-      !channel.browserPublishing &&
-      !channel.disabled &&
-      !channel.refreshNeeded &&
-      !channel.inBetweenSteps
-  );
-  const current =
-    channels.find((channel) => channel.id === selected) || channels[0];
   if (!current)
     return (
       <ListState
@@ -75,97 +61,20 @@ function Inbox({ orgId }: { orgId?: string }) {
   return (
     <>
       <Channels channels={channels} current={current} select={select} />
-      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto gap-4 p-5 mobile:gap-3 mobile:p-3 mobile:[@media(max-height:30rem)]:min-h-full mobile:[@media(max-height:30rem)]:overflow-visible">
-        <ChannelInvitations
-          key={current.id}
-          channel={current}
-          session={session}
-        />
+      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto border-s border-newBgLineColor mobile:border-s-0 mobile:border-t gap-4 p-5 mobile:gap-3 mobile:p-3 mobile:[@media(max-height:30rem)]:min-h-full mobile:[@media(max-height:30rem)]:overflow-visible">
+        {current.refreshNeeded ? (
+          <ReconnectChannel key={current.id} channel={current} />
+        ) : (
+          <CollaborationChannel.Provider value={{ channel: current, refresh }}>
+            <ChannelInvitations
+              key={current.id}
+              channel={current}
+              session={session}
+            />
+          </CollaborationChannel.Provider>
+        )}
       </div>
     </>
-  );
-}
-
-function Channels({
-  channels,
-  current,
-  select,
-}: {
-  channels: Channel[];
-  current: Channel;
-  select: (id: string) => void;
-}) {
-  const t = useT();
-  const title = t('channels', 'Channels');
-  const [collapsed, setCollapsed] = useState(false);
-  return (
-    <aside
-      aria-label={title}
-      className={clsx(
-        'flex shrink-0 flex-col gap-4 border-e border-newTableBorder p-5 mobile:max-h-[max(125px,25%)] mobile:w-full mobile:border-b mobile:border-e-0 mobile:p-3',
-        collapsed ? 'w-[100px]' : 'w-[260px]'
-      )}
-    >
-      <div className="flex items-center justify-center mobile:hidden">
-        {!collapsed && <h2 className="flex-1 text-xl font-medium">{title}</h2>}
-        <button
-          type="button"
-          aria-label={title}
-          aria-expanded={!collapsed}
-          onClick={() => setCollapsed(!collapsed)}
-          className="flex size-6 items-center justify-center rounded-md bg-btnSimple text-btnText focus-visible:ring-2 focus-visible:ring-btnPrimary"
-        >
-          <ChevronLeftIcon
-            size={18}
-            className={collapsed ? 'rotate-180 rtl:rotate-0' : 'rtl:rotate-180'}
-          />
-        </button>
-      </div>
-      <div className="flex flex-col gap-3 overflow-y-auto mobile:gap-1">
-        {channels.map((channel) => {
-          const active = channel.id === current.id;
-          const platform = platformLabels.get(channel.identifier);
-          const label = `${channel.name} (${platform})`;
-          return (
-            <button
-              key={channel.id}
-              type="button"
-              title={label}
-              aria-label={label}
-              aria-pressed={active}
-              onClick={() => select(channel.id)}
-              className={clsx(
-                'flex shrink-0 items-center gap-3 rounded-s-[3px] rounded-e-lg border-s-4 py-2 px-1.5 text-start hover:bg-boxHover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-btnPrimary',
-                active
-                  ? 'border-btnPrimary bg-boxHover'
-                  : 'border-transparent opacity-50 hover:opacity-100 focus-visible:opacity-100'
-              )}
-            >
-              <span aria-hidden="true" className="relative shrink-0">
-                <ImageWithFallback
-                  src={channel.picture || '/no-picture.jpg'}
-                  fallbackSrc="/no-picture.jpg"
-                  width={36}
-                  height={36}
-                  className="size-9 rounded-lg object-cover mobile:size-8"
-                />
-                <PlatformIcon
-                  identifier={channel.identifier}
-                  size={18}
-                  className="absolute -bottom-0.5 -end-1"
-                  iconClassName="rounded-md border border-fifth"
-                />
-              </span>
-              <span
-                className={clsx('truncate', collapsed && 'hidden mobile:block')}
-              >
-                {channel.name}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </aside>
   );
 }
 
@@ -173,15 +82,18 @@ function ChannelInvitations({
   channel,
   session,
 }: {
-  channel: Channel;
+  channel: Integrations;
   session: ReturnType<typeof useInvitationDecisions>;
 }) {
   const t = useT();
   const instagram = channel.identifier === 'instagram';
   const [sent, setSent] = useState(!instagram);
+  // Keep the controls for this channel while each tab reopens at page one.
+  const [sentFilters, setSentFilters] = useState<SentFilters>({});
+  const [showAccepted, setShowAccepted] = useState(false);
   const tip = t(
     'collaboration_sent_tip',
-    'Only posts successfully published through Postiz with collaborator invitations appear here. The list uses local records. Open a post to check invitation statuses.'
+    'Only posts successfully published through Postiz with collaborator invitations appear here. Invitation statuses load automatically for the selected post.'
   );
   return (
     <>
@@ -216,13 +128,26 @@ function ChannelInvitations({
           ⓘ
         </span>
       </div>
-      {sent ? (
-        <SentInvitations channelId={channel.id} instagram={instagram} />
-      ) : (
-        <SWRConfig value={{ provider: () => new Map() }}>
-          <ReceivedInvitations session={session} channelId={channel.id} />
-        </SWRConfig>
-      )}
+      <SWRConfig
+        key={sent ? 'sent' : 'received'}
+        value={{ provider: () => new Map() }}
+      >
+        {sent ? (
+          <SentInvitations
+            channelId={channel.id}
+            instagram={instagram}
+            filters={sentFilters}
+            onFiltersChange={setSentFilters}
+          />
+        ) : (
+          <ReceivedInvitations
+            session={session}
+            channelId={channel.id}
+            showAccepted={showAccepted}
+            onTabChange={setShowAccepted}
+          />
+        )}
+      </SWRConfig>
     </>
   );
 }

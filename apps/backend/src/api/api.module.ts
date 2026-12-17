@@ -1,3 +1,6 @@
+import { DirectMessagePrivacyController } from './routes/direct-message-privacy.controller';
+import { InboxEvents } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/inbox.events';
+import { DirectMessagesController } from '@gitroom/backend/api/routes/direct-messages.controller';
 import { CollaborationController } from './routes/collaboration.controller';
 import { CollaborationService } from '@gitroom/nestjs-libraries/database/prisma/collaboration/collaboration.service';
 import { BrowserReviewController } from './routes/browser-review.controller';
@@ -6,6 +9,7 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { AuthController } from '@gitroom/backend/api/routes/auth.controller';
 import { AuthService } from '@gitroom/backend/services/auth/auth.service';
 import { UsersController } from '@gitroom/backend/api/routes/users.controller';
+import { protectDirectMessages } from '@gitroom/backend/services/auth/direct-messages.access';
 import { AuthMiddleware } from '@gitroom/backend/services/auth/auth.middleware';
 import { StripeService } from '@gitroom/nestjs-libraries/services/stripe.service';
 import { PaymentController } from '@gitroom/backend/api/routes/payment.controller';
@@ -80,6 +84,7 @@ export const authenticatedController = [
   NotificationsController,
   CopilotController,
   WebhookController,
+  DirectMessagesController,
   AutomationsController,
   SignatureController,
   AutopostController,
@@ -111,6 +116,7 @@ export const authenticatedController = [
         StripeController,
         AuthController,
         PublicController,
+        DirectMessagePrivacyController,
         MonitorController,
         EnterpriseController,
         NoAuthIntegrationsController,
@@ -120,6 +126,7 @@ export const authenticatedController = [
         ...authenticatedController,
       ],
   providers: [
+    InboxEvents,
     AuthService,
     CollaborationService,
     StripeService,
@@ -152,6 +159,7 @@ export const authenticatedController = [
 export class ApiModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer.apply(AuthMiddleware).forRoutes(...authenticatedController);
+    protectDirectMessages(consumer);
     consumer.apply(UploadWidgetAuthMiddleware).forRoutes(MediaWidgetController);
     consumer
       .apply(ClippingWidgetAuthMiddleware)

@@ -1,3 +1,8 @@
+import { sendMetaReaction } from './direct.reactions';
+import { uploadMetaAttachment, sendMetaReply } from './meta.reply';
+import type { ManualDispatch, DirectUpload, ReactionDispatch } from './social.integrations.interface';
+import { metaRecovery } from './meta.recovery';
+import { probeInstagramLogin } from './instagram.messaging';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import {
   AuthTokenDetails,
@@ -6,6 +11,7 @@ import {
   AutomationWebhookRequest,
   PostDetails,
   PostResponse,
+  ReadMarkerTarget,
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
@@ -21,7 +27,10 @@ import {
   INSTAGRAM_STANDALONE_LOCATION_RULE,
   InstagramProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/instagram.provider';
-import { META_GRAPH_API_VERSION } from '@gitroom/nestjs-libraries/integrations/social/facebook.provider';
+import {
+  FacebookProvider,
+  META_GRAPH_API_VERSION,
+} from '@gitroom/nestjs-libraries/integrations/social/facebook.provider';
 import { Integration } from '@prisma/client';
 import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
 import {
@@ -201,8 +210,13 @@ export class InstagramStandaloneProvider
       )
     ).json();
 
+    const permissions = Array.isArray(getAccessToken.permissions)
+      ? getAccessToken.permissions
+      : decodeURIComponent(String(getAccessToken.permissions || ''))
+          .split(/[,\s]+/)
+          .filter(Boolean);
     try {
-      this.checkScopes(this.scopes, getAccessToken.permissions);
+      this.checkScopes(this.scopes, permissions);
     } catch (err) {
       const { access_token: shortLivedToken, ...exchange } = getAccessToken;
       let me: string | undefined;
@@ -239,11 +253,7 @@ export class InstagramStandaloneProvider
       expiresIn: dayjs().add(58, 'days').unix() - dayjs().unix(),
       picture: profile_picture_url,
       username,
-      scopes: Array.isArray(getAccessToken.permissions)
-        ? getAccessToken.permissions
-        : String(getAccessToken.permissions || '')
-            .split(',')
-            .filter(Boolean),
+      scopes: permissions,
     };
   }
 
@@ -353,10 +363,43 @@ export class InstagramStandaloneProvider
   }
 
   async automationVerification(request: AutomationWebhookRequest) {
-    return instagramProvider.automationVerification(
+    return FacebookProvider.metaWebhookVerification(
       request,
       process.env.INSTAGRAM_APP_SECRET
     );
+  }
+
+  reactToDirectMessage(item: ReactionDispatch) {
+    return sendMetaReaction('instagram-standalone', META_GRAPH_API_VERSION, item);
+  }
+
+  uploadDirectMessageAttachment(item:DirectUpload){
+    return uploadMetaAttachment('instagram-standalone',META_GRAPH_API_VERSION,item);
+  }
+
+  sendDirectMessage(item: ManualDispatch) {
+    return sendMetaReply('instagram-standalone', META_GRAPH_API_VERSION, item);
+  }
+
+  directMessageRecovery(channel: Integration, current: () => Promise<void>) {
+    return metaRecovery(
+      channel,
+      META_GRAPH_API_VERSION,
+      this.directMessageEvents.bind(this),
+      current
+    );
+  }
+
+  markDirectMessageRead(target: ReadMarkerTarget) {
+    return FacebookProvider.metaMarkSeen(target, true);
+  }
+
+  directMessageEvents(payload: unknown) {
+    return instagramProvider.directMessageEvents(payload);
+  }
+
+  probeDirectMessages(channel: Integration, current: () => Promise<boolean>) {
+    return probeInstagramLogin(channel, this.optionalScopes, current);
   }
 
   automationEvents(payload: any): AutomationEvent[] {

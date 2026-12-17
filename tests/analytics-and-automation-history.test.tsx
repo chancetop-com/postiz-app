@@ -15,7 +15,7 @@ vi.mock('@gitroom/react/translation/get.transation.service.client', () => ({
   useT: () => (_key: string, fallback: string) => fallback,
 }));
 vi.mock('@gitroom/react/helpers/variable.context', () => ({
-  useVariables: () => ({ automations: true }),
+  useVariables: () => ({ commentAutomations: true }),
 }));
 vi.mock('@gitroom/react/helpers/use.media.directory', () => ({
   useMediaDirectory: () => ({ set: (p: string) => p }),

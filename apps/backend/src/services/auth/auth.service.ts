@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { Provider, User } from '@prisma/client';
 import { CreateOrgUserDto } from '@gitroom/nestjs-libraries/dtos/auth/create.org.user.dto';
 import { LoginUserDto } from '@gitroom/nestjs-libraries/dtos/auth/login.user.dto';
@@ -572,7 +573,8 @@ export class AuthService {
     };
 
     // As long as the auth cookie lives
-    return AuthChecker.signJWT(payload, { expiresIn: '365d' });
+    // Separate simultaneous logins even when the account and iat match.
+    return AuthChecker.signJWT({ ...payload, jti: randomUUID() }, { expiresIn: '365d' });
   }
 
   async ssoLogin(ssoToken: string) {

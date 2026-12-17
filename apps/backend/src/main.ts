@@ -64,7 +64,7 @@ async function start() {
   // kept as they came, the signature is checked over them and only then they
   // are parsed. Keep parsers wrapped like the one above: a json or urlencoded
   // parser registered directly makes Nest skip its global one.
-  app.use('/public/automations', (req: any, res: any, next: any) => {
+  app.use(['/public/automations', '/public/direct-messages/tiktok-business'], (req: any, res: any, next: any) => {
     raw({ type: '*/*', limit: '5mb' })(req, res, (err?: any) => {
       if (!err && Buffer.isBuffer(req.body)) {
         req.rawBody = req.body;

@@ -1,4 +1,139 @@
-import { Integration } from '@prisma/client';
+import {
+  DirectReactionActor,
+  DirectReactionOperation,
+  DirectMessageFolder,
+  DirectMessageAccess,
+  DirectMessageDirection,
+  Integration,
+} from '@prisma/client';
+
+import type { SavedTemplate } from '@gitroom/helpers/utils/message.template';
+import type { MessageContent } from './direct-message-content';
+
+export interface ReadMarkerTarget {
+  platformConversationId: string | null;
+  accountId: string;
+  token: string;
+  correspondentId: string;
+}
+
+export type DirectTyping = Omit<ManualDispatch, 'text'> & { active: boolean };
+export interface ImageTarget {
+  token: string;
+  accountId: string;
+  recipientId: string;
+  conversationType: 'STRANGER' | 'SINGLE';
+}
+export interface DirectUpload {
+  accountId: string;
+  token: string;
+  kind: 'image' | 'audio' | 'video' | 'file';
+  file: Blob;
+}
+export interface ManualDispatch {
+  replyToId?: string;
+  dispatchKey?: string;
+  tag?: 'HUMAN_AGENT';
+  accountId: string;
+  token: string;
+  recipientId: string;
+  text?: string;
+  template?: SavedTemplate;
+  ownPostId?: string;
+  stickerId?: string;
+  attachment?: {
+    type: DirectUpload['kind'];
+    payload: { attachment_id: string };
+  };
+}
+export type ManualOutcome =
+  | { state: 'failed'; reason: 'throttled'; until: Date }
+  | { state: 'accepted'; platformMessageId: string }
+  | { state: 'sending'; reason: 'confirmation_pending' }
+  | {
+      state: 'failed';
+      reason:
+        | 'human_agent_rejected'
+        | 'window_rejected'
+        | 'missing_consent'
+        | 'platform_rejected';
+    };
+
+export interface DirectMessageEvent extends MessageContent {
+  accountId: string;
+  correspondentId: string;
+  occurredAt: Date;
+  platformMessageId?: string;
+  eventKey?: string;
+  dispatchKey?: string;
+  receipt?: { read: boolean; through?: Date };
+  postbackPayload?: string;
+  adId?: string;
+  postbackAction?: 'getStarted';
+  direction: DirectMessageDirection;
+  platformConversationId?: string;
+  name?: string;
+  username?: string;
+  observedAt?: Date;
+  tiktokSingle?: boolean;
+  mutualFollow?: boolean;
+}
+
+export interface DirectReactionEvent {
+  accountId: string;
+  correspondentId: string;
+  platformConversationId?: string;
+  targetId: string;
+  occurredAt: Date;
+  actor: DirectReactionActor;
+  operation: DirectReactionOperation;
+  reference: string;
+  emoji?: string;
+  aiEmojiUrl?: string;
+}
+
+export interface ReactionDispatch {
+  accountId: string;
+  token: string;
+  recipientId: string;
+  targetId: string;
+  operation: DirectReactionOperation;
+  emoji: string;
+}
+
+export type InboxEvent = DirectMessageEvent | DirectReactionEvent;
+
+export class RecoveryError extends Error {
+  constructor(readonly reason: 'cursor' | 'throttled') {
+    super('Recovery interrupted');
+  }
+}
+
+export interface RecoveryProvider {
+  folders: DirectMessageFolder[];
+  list(
+    folder: DirectMessageFolder,
+    cursor: string | null,
+    scanned: number
+  ): Promise<{ next?: string; summaries: { id: string; updatedAt: Date }[] }>;
+  resolve?(correspondentId: string): Promise<string | undefined>;
+  messages(thread: string): Promise<InboxEvent[]>;
+}
+
+export type EnsureAppSubscription = (
+  appId: string,
+  callbackUrl: string,
+  install: () => Promise<boolean>
+) => Promise<boolean>;
+
+export interface DirectMessageObservation {
+  status: DirectMessageAccess;
+  grants?: string[];
+  tiktokEligible?: boolean;
+  tiktokAppId?: string;
+  appFields?: string[];
+  accountFields?: string[];
+}
 
 export interface ClientInformation {
   client_id: string;
@@ -88,7 +223,6 @@ export interface AnalyticsData {
   total?: string; // The period value, set by the analytics service from data and aggregation
   previous?: { total: string; from: string; to: string }; // The same metric over the previous period of the same length, when the provider loads it
 }
-
 
 export type GenerateAuthUrlResponse = {
   url: string;
@@ -261,9 +395,43 @@ export interface SocialProvider
   pageRequiredToPost?: boolean;
   isPageId?: (internalId: string) => boolean;
   scopes: string[];
-  // Asked for at connect only when automations are on (see requestedScopes),
+  // Meta grants for comment rules or full inbox access (see requestedScopes),
   // never required: a connect without them still works
   optionalScopes?: string[];
+  markDirectMessageRead?(target: ReadMarkerTarget): Promise<void>;
+  directMessagePermissions?(grants: unknown): {
+    read: boolean;
+    send: boolean;
+    manage: boolean;
+  };
+  reactToDirectMessage?(item: ReactionDispatch): Promise<boolean>;
+  setDirectMessageTyping?(item: DirectTyping): Promise<boolean>;
+  listDirectMessagePosts?(
+    accountId: string,
+    token: string,
+    cursor?: string
+  ): Promise<{
+    posts: { id: string; title: string; publishedAt?: string }[];
+    cursor?: string;
+  }>;
+  checkImageSend?(target: ImageTarget): Promise<boolean | null>;
+  ownsTemplateProducts?(
+    accountId: string,
+    token: string,
+    ids: string[]
+  ): Promise<boolean>;
+  uploadDirectMessageAttachment?(item: DirectUpload): Promise<string>;
+  sendDirectMessage?(item: ManualDispatch): Promise<ManualOutcome>;
+  directMessageEvents?(payload: unknown): InboxEvent[];
+  directMessageRecovery?(
+    channel: Integration,
+    current: () => Promise<void>
+  ): RecoveryProvider;
+  probeDirectMessages?(
+    channel: Integration,
+    current: () => Promise<boolean>,
+    subscribe: EnsureAppSubscription
+  ): Promise<DirectMessageObservation>;
   externalUrl?: (
     url: string
   ) => Promise<{ client_id: string; client_secret: string }>;
@@ -292,7 +460,7 @@ export interface SocialProvider
   automationCommentExists?(
     integration: Integration,
     comment: AutomationComment
-  ): Promise<boolean>; // Asked before answering: the comment is still there, from that person, on that post and recent. A forged or replayed webhook is never answered
+  ): Promise<boolean | { privateReplyUntil: number | null }>;
 }
 
 export interface AutomationWebhookRequest {
@@ -315,6 +483,8 @@ export type AutomationEvent =
     }
   | {
       type: 'message';
+      occurredAt?: Date;
+      platformMessageId?: string;
       accountId: string;
       senderId: string;
       text: string;

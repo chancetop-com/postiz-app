@@ -5,7 +5,7 @@ import {
   type SubmittedPost,
 } from '../collaboration/invitation-history';
 import { normalizeAiDisclosure, normalizeStoredAiDisclosure, usesCanonicalAiDisclosure } from '@gitroom/helpers/utils/ai-disclosure';
-import { automationsEnabled } from '@gitroom/helpers/utils/automations.enabled';
+import { commentAutomationsEnabled } from '@gitroom/helpers/utils/automations.enabled';
 import {
   BrowserChannelActor,
   browserTargetAllowed,
@@ -1439,7 +1439,7 @@ export class PostsService {
       // an automation of another organization or platform is never attached,
       // and one that was deleted since the editor loaded the post is removed
       if (
-        !automationsEnabled() &&
+        !commentAutomationsEnabled() &&
         (creationMethod === 'WEB' || post.automationId)
       ) {
         delete post.automationId;

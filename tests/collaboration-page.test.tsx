@@ -17,6 +17,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from '@testing-library/react';
 import CollaborationPage from '@gitroom/frontend/app/(app)/(site)/collaborations/page';
@@ -86,6 +87,15 @@ function requestedPaths() {
   return collaborationRequests().map(([path]) => path);
 }
 
+function expectProfileLink(name: string, href: string) {
+  const link = screen.getByRole('link', { name });
+  expect(link.getAttribute('href')).toBe(href);
+  expect(link.getAttribute('target')).toBe('_blank');
+  expect(link.getAttribute('rel')?.split(' ')).toEqual(
+    expect.arrayContaining(['noopener', 'noreferrer'])
+  );
+}
+
 function decisions() {
   return collaborationRequests().filter(([path]) => path.endsWith('/respond'));
 }
@@ -129,6 +139,7 @@ it('shows the accepted post and minute in the selected language and time zone, w
   expect(
     screen.getByRole('img', { name: '帖子预览' }).getAttribute('src')
   ).toBe('https://media.test/2.jpg');
+  expectProfileLink('@iris', 'https://www.instagram.com/iris/');
   const link = screen.getByRole('link', { name: '打开帖子' });
   expect(link.getAttribute('href')).toBe('https://www.instagram.com/reel/2/');
   expect(link.getAttribute('target')).toBe('_blank');
@@ -136,7 +147,7 @@ it('shows the accepted post and minute in the selected language and time zone, w
   expect(requestedPaths()).toEqual([pendingPath, acceptedPath]);
 });
 
-it('only offers connected Instagram (Facebook Login) accounts and resets the inbox on each switch', async () => {
+it('filters unsupported and inactive Instagram accounts and resets the inbox on each switch', async () => {
   request.mockImplementation(async (path: string) => {
     if (path === pendingPath) return page([invite('3', 'mira')]);
     if (path === '/collaborations/second/pending')
@@ -150,7 +161,6 @@ it('only offers connected Instagram (Facebook Login) accounts and resets the inb
     { ...instagram, id: 'browser', browserPublishing: true },
     { ...instagram, id: 'disabled', disabled: true },
     { ...instagram, id: 'incomplete', inBetweenSteps: true },
-    { ...instagram, id: 'reauth', refreshNeeded: true },
   ]);
   const { channels, account } = await findChannels();
   const first = account(firstInstagram, true);
@@ -167,6 +177,88 @@ it('only offers connected Instagram (Facebook Login) accounts and resets the inb
     '/collaborations/second/pending',
     pendingPath,
   ]);
+});
+
+it('keeps disconnected Facebook and Instagram channels selectable and reconnects only the current account', async () => {
+  const lost = { ...instagram, internalId: 'ig/42', refreshNeeded: true };
+  const other = { ...facebook, internalId: 'fb-3', refreshNeeded: true };
+  const popup = vi.fn().mockReturnValue({});
+  vi.stubGlobal('self', new Proxy(window, {}));
+  vi.stubGlobal('open', popup);
+  openInbox([
+    other,
+    lost,
+    {
+      ...instagram,
+      id: 'standalone',
+      identifier: 'instagram-standalone',
+      refreshNeeded: true,
+    },
+  ]);
+  const { channels, account } = await findChannels();
+  expect(channels.getAllByRole('button', { pressed: false })).toHaveLength(1);
+  expect(
+    channels.getByRole('button', {
+      name: 'Facebook Page (Facebook)',
+      pressed: true,
+      description: 'Channel needs attention',
+    })
+  ).toBeTruthy();
+  expect(
+    screen.getByRole('button', { name: /Reconnect channel.*Facebook Page/ })
+  ).toBeTruthy();
+  fireEvent.click(account(firstInstagram, false));
+  expect(screen.getByRole('heading', { name: 'First' })).toBeTruthy();
+  expect(screen.queryByText('Received invitations')).toBeNull();
+  expect(request).toHaveBeenCalledTimes(1);
+  request.mockResolvedValueOnce(
+    Response.json({ url: 'https://example.test/consent' })
+  );
+  fireEvent.click(
+    screen.getByRole('button', { name: /Reconnect channel.*First/ })
+  );
+  await vi.waitFor(() => expect(popup).toHaveBeenCalledOnce());
+  expect(request.mock.calls[1][0]).toBe(
+    '/integrations/social/instagram?refresh=ig%2F42'
+  );
+  expect(requestedPaths()).toEqual([]);
+  request
+    .mockResolvedValueOnce(
+      Response.json({
+        integrations: [other, { ...lost, refreshNeeded: false }],
+      })
+    )
+    .mockResolvedValueOnce(page([invite('3', 'mira')]));
+  fireEvent(
+    window,
+    new MessageEvent('message', {
+      data: { type: 'CHANNEL_UPDATED', provider: 'instagram' },
+    })
+  );
+  await screen.findByRole('button', { name: /mira/ });
+  expect(requestedPaths()).toEqual([pendingPath]);
+  expect(account(firstInstagram, true).hasAttribute('aria-describedby')).toBe(
+    false
+  );
+  expect(screen.queryByText('This channel is disconnected.')).toBeNull();
+});
+
+it('refreshes the channel on a live 409 and offers authorization without repeating the invitation request', async () => {
+  const profile = { ...instagram, internalId: 'ig-1' };
+  openInbox([profile]);
+  request
+    .mockResolvedValueOnce(new Response(null, { status: 409 }))
+    .mockResolvedValueOnce(
+      Response.json({ integrations: [{ ...profile, refreshNeeded: true }] })
+    );
+  await screen.findByText('This channel is disconnected.');
+  expect(requestedPaths()).toEqual([pendingPath]);
+  request.mockResolvedValueOnce(new Response(null, { status: 500 }));
+  fireEvent.click(
+    screen.getByRole('button', { name: /Reconnect channel.*First/ })
+  );
+  await screen.findByText('Could not start authorization. Try again.');
+  expect(requestedPaths()).toEqual([pendingPath]);
 });
 
 it('collapses and expands Channels without losing the selected invitation or reloading it', async () => {
@@ -275,6 +367,20 @@ function observeBottom(visible = () => false) {
   };
 }
 
+it('links only the selected inviter in the details and leaves malformed handles as text', async () => {
+  openInbox();
+  request.mockResolvedValueOnce(
+    page([invite('1', 'juno.films'), invite('2', '../other')])
+  );
+  const first = await screen.findByRole('button', { name: /juno.films/ });
+  expect(within(first).queryByRole('link')).toBeNull();
+  expectProfileLink('@juno.films', 'https://www.instagram.com/juno.films/');
+  fireEvent.click(screen.getByRole('button', { name: /other/ }));
+  expect(screen.queryByRole('link')).toBeNull();
+  expect(screen.getAllByText('@../other')).toHaveLength(2);
+  expect(requestedPaths()).toEqual([pendingPath]);
+});
+
 it('keeps a new acceptance first and visible through a history error, retry and overlapping results', async () => {
   openInbox();
   request
@@ -293,7 +399,8 @@ it('keeps a new acceptance first and visible through a history error, retry and 
   expect(
     screen.getByRole('button', { name: /mira/, pressed: true })
   ).toBeTruthy();
-  expect(screen.queryByRole('link')).toBeNull();
+  expectProfileLink('@mira', 'https://www.instagram.com/mira/');
+  expect(screen.queryByRole('link', { name: 'Open Post' })).toBeNull();
   fireEvent.click(retry);
   await screen.findByRole('button', { name: /iris/ });
   expect(
@@ -325,7 +432,8 @@ it('refetches accepted posts on reopen and sorts the entire loaded history by pu
   await screen.findByText('No invitations are awaiting your decision.');
   fireEvent.click(screen.getByRole('button', { name: 'Accepted' }));
   expect(screen.getByRole('button', { name: /mira/ })).toBeTruthy();
-  expect(screen.queryByRole('link')).toBeNull();
+  expectProfileLink('@mira', 'https://www.instagram.com/mira/');
+  expect(screen.queryByRole('link', { name: 'Open Post' })).toBeNull();
   first.unmount();
 
   openInbox();
@@ -482,19 +590,44 @@ it('previews the selected photo or playable video in platform order without look
   expect(
     first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING
   ).toBeTruthy();
-  expect(
-    screen.getByRole('img', { name: 'Invitation preview' }).getAttribute('src')
-  ).toBe(photo);
+  const image = screen.getByRole('img', { name: 'Invitation preview' });
+  expect(image.getAttribute('src')).toBe(photo);
+  const open = screen.getByRole('button', { name: 'Open media' });
+  expect(open.getAttribute('aria-busy')).toBe('true');
+  fireEvent.load(image);
+  expect(open.getAttribute('aria-busy')).toBe('false');
   expect(
     screen.getByRole('button', { name: 'Pending', pressed: true })
   ).toBeTruthy();
   expect(screen.queryByText('Published at')).toBeNull();
+  fireEvent.click(open);
+  const gallery = screen.getByRole('dialog', { name: 'Invitation preview' });
+  const view = within(gallery);
+  expect(view.getByRole('img').getAttribute('src')).toBe(photo);
+  expect(view.queryByRole('button', { name: 'Download' })).toBeNull();
+  fireEvent.doubleClick(view.getByRole('img'), { clientX: 20, clientY: 20 });
+  expect(view.getByText('200%')).toBeTruthy();
+  fireEvent.click(view.getByText('200%'));
+  expect(view.getByText('100%')).toBeTruthy();
+  fireEvent.keyDown(gallery, { key: 'Escape' });
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(first.getAttribute('aria-pressed')).toBe('true');
   fireEvent.click(second);
   const preview = screen.getByLabelText(
     'Invitation preview'
   ) as HTMLVideoElement;
-  expect(preview.controls).toBe(true);
-  expect(preview.src).toBe(video);
+  expect(preview.autoplay).toBe(false);
+  const play = screen.getByRole('button', { name: 'Play' });
+  expect(play.getAttribute('aria-busy')).toBe('true');
+  fireEvent.loadedData(preview);
+  expect(play.getAttribute('aria-busy')).toBe('false');
+  fireEvent.click(play);
+  const player = screen.getByRole('dialog').querySelector('video')!;
+  expect(player.src).toBe(video);
+  expect(player.controls && player.autoplay && player.playsInline).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(second.getAttribute('aria-pressed')).toBe('true');
   expect(request).toHaveBeenCalledTimes(2);
 });
 
@@ -511,10 +644,37 @@ it('shows a localized unavailable state for missing or expired media and tries v
   fireEvent.click(screen.getByRole('button', { name: /juno/ }));
   fireEvent.error(screen.getByRole('img', { name: 'Invitation preview' }));
   const video = screen.getByLabelText('Invitation preview') as HTMLVideoElement;
-  expect(video.controls).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+  const player = screen.getByRole('dialog').querySelector('video')!;
+  expect(player.getAttribute('src')).toBe('https://media.test/opaque');
+  fireEvent.error(player);
+  expect(
+    within(screen.getByRole('dialog')).getByRole('status').textContent
+  ).toContain('Media preview unavailable');
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
   fireEvent.error(video);
   expect(screen.getByText('Media preview unavailable.')).toBeTruthy();
   expect(screen.queryByLabelText('Invitation preview')).toBeNull();
+});
+
+it('opens an accepted video from its poster using the original URL and keeps the post selected', async () => {
+  const videoUrl = 'https://media.test/watch?sig=1';
+  openInbox();
+  request
+    .mockResolvedValueOnce(page([]))
+    .mockResolvedValueOnce(page([{ ...collaboration('7', 'iris'), videoUrl }]));
+  fireEvent.click(await screen.findByRole('button', { name: 'Accepted' }));
+  const cover = await screen.findByRole('img', { name: 'Post Preview' });
+  expect(cover.getAttribute('src')).toBe('https://media.test/7.jpg');
+  expect(document.querySelector('video')).toBeNull();
+  fireEvent.click(cover);
+  const dialog = screen.getByRole('dialog', { name: 'Post Preview' });
+  expect(dialog.querySelector('video[controls]')?.getAttribute('src')).toBe(
+    videoUrl
+  );
+  fireEvent.keyDown(dialog, { key: 'Escape' });
+  expect(screen.getByRole('link', { name: 'Open Post' })).toBeTruthy();
+  expect(requestedPaths()).toEqual([pendingPath, acceptedPath]);
 });
 
 it('keeps a decision locked across account switches and applies its result to that account only', async () => {
@@ -788,25 +948,299 @@ function sentPost(
 const sentPage = (postId = '32', cursor: string | null = null) =>
   page([sentPost(postId)], cursor);
 
-it('shows the post, thumbnail and minute on each loaded row and waits for a selection before looking up collaborators', async () => {
+const sentDetail = (name = 'Iris') =>
+  Response.json({
+    queryable: true,
+    collaborators: [{ counterpartyName: name, status: 'Accepted' }],
+  });
+
+it('remembers Accepted and the sent search and preset when switching tabs, resetting them on channel change', async () => {
+  openInbox([instagram, facebook]);
+  request.mockImplementation(async (path: string) => {
+    if (path === pendingPath) return page([invite('1', 'mira')]);
+    if (path === acceptedPath) return page([collaboration('2', 'juno')]);
+    if (path.endsWith('/sent/32')) return sentDetail();
+    return sentPage();
+  });
+  await screen.findByRole('button', { name: /mira/ });
+  fireEvent.click(screen.getByRole('button', { name: 'Accepted' }));
+  await screen.findByRole('button', { name: /juno/ });
+  const sent = screen.getByRole('button', { name: 'Sent invitations' });
+  fireEvent.click(sent);
+  await screen.findByRole('button', { name: /Film 32/, pressed: true });
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: '30' } });
+  await screen.findByText('@Iris');
+  // Leave before the input debounce fires. The raw value should survive.
+  fireEvent.change(screen.getByRole('searchbox'), {
+    target: { value: ' Film ' },
+  });
+  const before = requestedPaths().length;
+  fireEvent.click(screen.getByRole('button', { name: 'Received invitations' }));
+  expect(
+    screen.getByRole('button', { name: 'Accepted', pressed: true })
+  ).toBeTruthy();
+  await screen.findByRole('button', { name: /juno/ });
+  fireEvent.click(sent);
+  await screen.findByText('@Iris');
+  expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe(
+    ' Film '
+  );
+  expect((screen.getByRole('combobox') as HTMLSelectElement).value).toBe('30');
+  const returned = requestedPaths().slice(before);
+  expect(returned).toHaveLength(3);
+  expect(returned[2]).toBe('/collaborations/first/sent/32');
+  expect(returned[0]).toBe(acceptedPath);
+  const query = new URL(returned[1], 'https://test.local');
+  expect(query.pathname).toBe('/collaborations/first/sent');
+  expect(Object.fromEntries(query.searchParams)).toEqual({
+    keywords: 'Film',
+    startDate: expect.any(String),
+    endDate: expect.any(String),
+  });
+
+  const { account } = await findChannels();
+  fireEvent.click(account('Facebook Page (Facebook)', false));
+  await screen.findByRole('button', { name: /Film 32/, pressed: true });
+  await screen.findByText('Iris');
+  expect(requestedPaths().slice(-2)).toEqual([sentPath, sentPath + '/32']);
+  fireEvent.click(account(firstInstagram, false));
+  await screen.findByRole('button', { name: /mira/ });
+  fireEvent.click(screen.getByRole('button', { name: 'Sent invitations' }));
+  await screen.findByRole('button', { name: /Film 32/, pressed: true });
+  await screen.findByText('@Iris');
+  expect(requestedPaths().slice(-2)).toEqual([
+    '/collaborations/first/sent',
+    '/collaborations/first/sent/32',
+  ]);
+  expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('');
+  expect((screen.getByRole('combobox') as HTMLSelectElement).value).toBe('all');
+});
+
+it('restores custom dates and loads the first matching post and its status without reusing old cursors', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-15T12:00:00Z'));
+  setUserTimezone('Asia/Shanghai');
+  stubReducedMotion();
+  const scroll = observeBottom();
+  openInbox();
+  request.mockImplementation(async (path: string) => {
+    if (path === pendingPath) return page([invite('1', 'mira')]);
+    if (path.endsWith('/sent/32')) return sentDetail();
+    if (path.includes('cursor=')) return sentPage('31');
+    return sentPage('32', 'more');
+  });
+  await screen.findByRole('button', { name: /mira/ });
+  const sent = screen.getByRole('button', { name: 'Sent invitations' });
+  fireEvent.click(sent);
+  await screen.findByRole('button', { name: /Film 32/, pressed: true });
+  fireEvent.change(screen.getByRole('combobox'), {
+    target: { value: 'custom' },
+  });
+  for (const [button, day] of [
+    ['Start date', 'December 1, 2026'],
+    ['End date', 'December 10, 2026'],
+  ]) {
+    fireEvent.click(screen.getByRole('button', { name: button }));
+    fireEvent.click(await screen.findByRole('button', { name: day }));
+    await screen.findByText('@Iris');
+  }
+  const first = requestedPaths().at(-1);
+  await scroll();
+  await screen.findByRole('button', { name: /Film 31/ });
+  fireEvent.click(screen.getByRole('button', { name: 'Received invitations' }));
+  await screen.findByRole('button', { name: /mira/ });
+  fireEvent.click(sent);
+  await screen.findByText('@Iris');
+  expect((screen.getByRole('combobox') as HTMLSelectElement).value).toBe(
+    'custom'
+  );
+  expect(
+    screen.getByRole('button', { name: /Start date/ }).textContent
+  ).toContain('12/1/2026');
+  expect(
+    screen.getByRole('button', { name: /End date/ }).textContent
+  ).toContain('12/10/2026');
+  expect(screen.queryByRole('button', { name: /Film 31/ })).toBeNull();
+  expect(requestedPaths().slice(-4)).toEqual([
+    first + '&cursor=more',
+    pendingPath,
+    first,
+    '/collaborations/first/sent/32',
+  ]);
+});
+
+it('automatically loads only the selected post’s collaborators and keeps them during pagination', async () => {
   setUserTimezone('Asia/Shanghai');
   const scroll = observeBottom();
   openInbox([facebook]);
   request
     .mockResolvedValueOnce(sentPage('32', 'next'))
+    .mockResolvedValueOnce(sentDetail())
     .mockResolvedValueOnce(sentPage('31'));
   const first = await screen.findByRole('button', { name: /Film 32/ });
-  expect(first.getAttribute('aria-pressed')).toBe('false');
+  expect(first.getAttribute('aria-pressed')).toBe('true');
   expect(first.textContent).toContain('Reel');
   expect(first.querySelector('img')?.getAttribute('src')).toBe('/clip.jpg');
   expect(first.textContent).toContain('10:37 PM');
-  expect(
-    screen.getByText('Select a post to see its collaborators.')
-  ).toBeTruthy();
+  expect(screen.getByRole('link').getAttribute('href')).toBe(
+    'https://example.test/reel/32'
+  );
+  await screen.findByText('Iris');
+  expect(screen.queryByRole('button', { name: 'Show details' })).toBeNull();
+  fireEvent.click(first);
   await scroll();
-  await screen.findByRole('button', { name: /Film 31/ });
-  expect(requestedPaths()).toEqual([sentPath, sentPath + '?cursor=next']);
-  expect(screen.queryByText(/Pending|Accepted|Declined/)).toBeNull();
+  await screen.findByRole('button', { name: /Film 31/, pressed: false });
+  expect(first.getAttribute('aria-pressed')).toBe('true');
+  expect(requestedPaths()).toEqual([
+    sentPath,
+    sentPath + '/32',
+    sentPath + '?cursor=next',
+  ]);
+  expect(screen.getByText('Accepted')).toBeTruthy();
+});
+
+it('browses a mixed album inline and keeps the selection when opening and closing the viewer', async () => {
+  openInbox();
+  request
+    .mockResolvedValueOnce(page([]))
+    .mockResolvedValueOnce(
+      page([
+        sentPost('32', {
+          mediaType: 'CAROUSEL_ALBUM',
+          videoUrl: '/first.mp4',
+          additionalMediaUrls: ['/clip.mp4?sig=2', '/last.png'],
+        }),
+        sentPost('31'),
+      ])
+    )
+    .mockResolvedValueOnce(sentDetail('iris'))
+    .mockResolvedValueOnce(sentDetail('mira'));
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Sent invitations' })
+  );
+  await screen.findByText('@iris');
+  const next = screen.getByRole('button', { name: 'Next' });
+  const previous = screen.getByRole('button', { name: 'Previous' });
+  expect(screen.getByText('1 / 3')).toBeTruthy();
+  expect(
+    screen.getByRole('img', { name: 'Post Preview' }).getAttribute('src')
+  ).toBe('/clip.jpg');
+  fireEvent.click(previous);
+  fireEvent.click(next);
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByText('2 / 3')).toBeTruthy();
+  expect(screen.getByLabelText('Post Preview').getAttribute('src')).toBe(
+    '/clip.mp4?sig=2#t=0.1'
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+  const dialog = screen.getByRole('dialog');
+  expect(dialog.querySelector('video[controls]')?.getAttribute('src')).toBe(
+    '/clip.mp4?sig=2'
+  );
+  fireEvent.keyDown(dialog, { key: 'ArrowRight' });
+  fireEvent.keyDown(dialog, { key: 'Escape' });
+  fireEvent.click(next);
+  expect(screen.getByText('3 / 3')).toBeTruthy();
+  const image = screen.getByRole('img', { name: 'Post Preview' });
+  expect(image.getAttribute('src')).toBe('/last.png');
+  fireEvent.error(image);
+  expect(screen.getByText('Media preview unavailable.')).toBeTruthy();
+  fireEvent.keyDown(previous, { key: 'ArrowLeft' });
+  expect(screen.getByText('2 / 3')).toBeTruthy();
+  fireEvent.click(previous);
+  expect(screen.getByText('1 / 3')).toBeTruthy();
+  fireEvent.keyDown(next, { key: 'ArrowRight' });
+  expect(screen.getByText('2 / 3')).toBeTruthy();
+  expect(requestedPaths()).toEqual([
+    pendingPath,
+    '/collaborations/first/sent',
+    '/collaborations/first/sent/32',
+  ]);
+  fireEvent.click(screen.getByRole('button', { name: /Film 31/ }));
+  await screen.findByText('@mira');
+  expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Previous' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: /Film 32/ }));
+  expect(screen.getByText('1 / 3')).toBeTruthy();
+});
+
+it('opens the original sent photo and navigates its carousel without reloading collaborators', async () => {
+  openInbox([instagram]);
+  request
+    .mockResolvedValueOnce(page([]))
+    .mockResolvedValueOnce(
+      page([
+        sentPost('32', {
+          mediaType: 'CAROUSEL_ALBUM',
+          imageUrl: '/full.jpg',
+          additionalMediaUrls: ['/clip.mp4?sig=2', '/last.png'],
+        }),
+      ])
+    )
+    .mockResolvedValueOnce(
+      Response.json({
+        queryable: true,
+        collaborators: [{ counterpartyName: 'iris', status: 'Accepted' }],
+      })
+    );
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Sent invitations' })
+  );
+  fireEvent.click(await screen.findByRole('button', { name: /Film 32/ }));
+  await screen.findByText('@iris');
+  fireEvent.click(screen.getByRole('img', { name: 'Post Preview' }));
+  const dialog = screen.getByRole('dialog');
+  const view = within(dialog);
+  expect(view.getByRole('img').getAttribute('src')).toBe('/full.jpg');
+  fireEvent.click(view.getByRole('button', { name: 'Zoom in' }));
+  expect(view.getByText('150%')).toBeTruthy();
+  fireEvent.keyDown(dialog, { key: 'ArrowRight' });
+  expect(dialog.querySelector('video[controls]')?.getAttribute('src')).toBe(
+    '/clip.mp4?sig=2'
+  );
+  fireEvent.click(view.getByRole('button', { name: 'Next' }));
+  expect(view.getByText('100%')).toBeTruthy();
+  expect(view.getByRole('img').getAttribute('src')).toBe('/last.png');
+
+  // While the modal fades out, the preview underneath must already match.
+  const exit = { onfinish: null as (() => void) | null, cancel: vi.fn() };
+  const animate = vi.fn(() => exit);
+  Object.defineProperty(dialog, 'animate', { value: animate });
+  fireEvent.click(view.getByRole('button', { name: 'Close' }));
+  fireEvent.keyDown(dialog, { key: 'Escape' });
+  expect(animate).toHaveBeenCalledTimes(1);
+  expect(dialog.isConnected).toBe(true);
+  expect(
+    screen.getByRole('img', { name: 'Post Preview' }).getAttribute('src')
+  ).toBe('/last.png');
+  act(() => exit.onfinish?.());
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByText('@iris')).toBeTruthy();
+  expect(requestedPaths()).toEqual([
+    pendingPath,
+    '/collaborations/first/sent',
+    '/collaborations/first/sent/32',
+  ]);
+});
+
+it('plays a sent reel even if its separate cover fails', async () => {
+  openInbox([facebook]);
+  request
+    .mockResolvedValueOnce(page([sentPost('32', { videoUrl: '/reel.mp4' })]))
+    .mockResolvedValueOnce(
+      Response.json({ queryable: true, collaborators: [] })
+    );
+  fireEvent.click(await screen.findByRole('button', { name: /Film 32/ }));
+  expect(document.querySelector('video')).toBeNull();
+  fireEvent.error(screen.getByRole('img', { name: 'Post Preview' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+  expect(
+    screen
+      .getByRole('dialog')
+      .querySelector('video[controls]')
+      ?.getAttribute('src')
+  ).toBe('/reel.mp4');
+  expect(requestedPaths()).toEqual([sentPath, sentPath + '/32']);
 });
 
 it('loads sent thumbnails lazily and preserves the post link and statuses when the image fails', async () => {
@@ -875,45 +1309,42 @@ function sentQueries() {
     );
 }
 
-it('offers an explicit action to fetch statuses for the first filtered preview', async () => {
+it('loads the first filtered post’s status automatically', async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-03T12:00:00Z'));
   locale.language = 'zh';
   openInbox([facebook]);
   request
     .mockResolvedValueOnce(sentPage())
+    .mockResolvedValueOnce(sentDetail('Lily'))
     .mockResolvedValueOnce(sentPage('13'))
-    .mockResolvedValueOnce(
-      Response.json({
-        queryable: true,
-        collaborators: [{ counterpartyName: 'Iris', status: 'Accepted' }],
-      })
-    );
-  await screen.findByRole('button', { name: /Film 32/ });
+    .mockResolvedValueOnce(sentDetail());
+  await screen.findByText('Lily');
   fireEvent.change(screen.getByRole('combobox', { name: '发布时间范围' }), {
     target: { value: '7' },
   });
   await screen.findByRole('button', { name: /Film 13/, pressed: true });
-  expect(requestedPaths().some((path) => path.startsWith(sentPath + '/'))).toBe(
-    false
-  );
-  fireEvent.click(screen.getByRole('button', { name: '显示详情' }));
-  await screen.findByText('同意');
+  await screen.findByText('Iris');
+  expect(screen.getByText('同意')).toBeTruthy();
+  expect(screen.queryByText('Lily')).toBeNull();
+  expect(screen.queryByRole('button', { name: '显示详情' })).toBeNull();
   expect(
     requestedPaths().filter((path) => path.startsWith(sentPath + '/'))
-  ).toEqual([sentPath + '/13']);
+  ).toEqual([sentPath + '/32', sentPath + '/13']);
 });
 
-it('restarts at the first local result on search and clear, checking status only on click', async () => {
+it('automatically shows collaborators on search and reuses the first post’s status on clear', async () => {
   const scroll = observeBottom();
   openInbox([facebook]);
   request
     .mockResolvedValueOnce(sentPage('32', 'next'))
+    .mockResolvedValueOnce(sentDetail())
     .mockResolvedValueOnce(sentPage('31'))
     .mockResolvedValueOnce(
       Response.json({ queryable: true, collaborators: [] })
     )
     .mockResolvedValueOnce(sentPage('13', 'more'))
+    .mockResolvedValueOnce(sentDetail('Lily'))
     .mockResolvedValueOnce(sentPage('12'))
     .mockResolvedValueOnce(sentPage('32', 'next'));
   await screen.findByRole('button', { name: /Film 32/ });
@@ -926,6 +1357,7 @@ it('restarts at the first local result on search and clear, checking status only
   await act(() => vi.advanceTimersByTimeAsync(1000));
   expect(screen.queryByText('No collaborators returned.')).toBeNull();
   expect(screen.queryByRole('button', { name: /Film 31/ })).toBeNull();
+  expect(screen.getByText('Lily')).toBeTruthy();
   expect(
     screen.getByRole('button', { name: /Film 13/ }).getAttribute('aria-pressed')
   ).toBe('true');
@@ -949,7 +1381,8 @@ it('restarts at the first local result on search and clear, checking status only
   ]);
   expect(
     requestedPaths().filter((path) => path.startsWith(sentPath + '/'))
-  ).toEqual([sentPath + '/31']);
+  ).toEqual([sentPath + '/32', sentPath + '/31', sentPath + '/13']);
+  expect(screen.getByText('Iris')).toBeTruthy();
 });
 
 it('combines caption and preset filters using whole days in the user timezone across daylight saving', async () => {
@@ -957,8 +1390,10 @@ it('combines caption and preset filters using whole days in the user timezone ac
   vi.setSystemTime(new Date('2026-03-10T03:00:00.000Z'));
   setUserTimezone('America/New_York');
   openInbox([facebook]);
-  request.mockImplementation(async () =>
-    page([sentPost('32', { publishedAt: '2026-03-09T12:00:00.000Z' })])
+  request.mockImplementation(async (path: string) =>
+    path === sentPath + '/32'
+      ? sentDetail()
+      : page([sentPost('32', { publishedAt: '2026-03-09T12:00:00.000Z' })])
   );
   await screen.findByRole('button', { name: /Film 32/ });
   const range = screen.getByRole('combobox', { name: 'Publish date range' });
@@ -966,7 +1401,9 @@ it('combines caption and preset filters using whole days in the user timezone ac
     target: { value: 'film' },
   });
   vi.setSystemTime(new Date('2026-03-10T03:00:01.000Z'));
-  await screen.findByRole('link');
+  await waitFor(() =>
+    expect(requestedPaths().at(-1)).toBe(sentPath + '?keywords=film')
+  );
   for (const [days, expected] of [
     ['7', '2026-03-03T05:00:00.000Z'],
     ['30', '2026-02-08T05:00:00.000Z'],
@@ -986,7 +1423,10 @@ it('combines caption and preset filters using whole days in the user timezone ac
   fireEvent.change(range, { target: { value: 'all' } });
   await screen.findByRole('link');
   expect(request.mock.calls.at(-1)![0]).toBe(sentPath + '?keywords=film');
-  expect(request).toHaveBeenCalledTimes(7);
+  expect(sentQueries()).toHaveLength(6);
+  expect(
+    requestedPaths().filter((path) => path === sentPath + '/32')
+  ).toHaveLength(1);
 });
 
 function stubReducedMotion() {
@@ -1003,9 +1443,11 @@ it('resets the list even for an initially open-ended custom range and retries it
   openInbox([facebook]);
   request
     .mockResolvedValueOnce(sentPage('32', 'next'))
+    .mockResolvedValueOnce(sentDetail())
     .mockResolvedValueOnce(sentPage('31'))
     .mockResolvedValueOnce(Response.json({}, { status: 503 }))
-    .mockResolvedValueOnce(sentPage('33'));
+    .mockResolvedValueOnce(sentPage('33'))
+    .mockResolvedValueOnce(sentDetail('Lily'));
   await screen.findByRole('button', { name: /Film 32/ });
   await scroll();
   await screen.findByRole('button', { name: /Film 31/ });
@@ -1022,11 +1464,14 @@ it('resets the list even for an initially open-ended custom range and retries it
       'aria-pressed'
     )
   ).toBe('true');
+  await screen.findByText('Lily');
   expect(requestedPaths()).toEqual([
     sentPath,
+    sentPath + '/32',
     sentPath + '?cursor=next',
     sentPath,
     sentPath,
+    sentPath + '/33',
   ]);
 });
 
@@ -1104,8 +1549,16 @@ it('opens a Facebook post with a thumbnail, original link and localized Page sta
     Response.json({
       queryable: true,
       collaborators: [
-        { counterpartyName: 'Iris', status: 'Accepted' },
-        { counterpartyName: 'Orchid', status: 'Pending' },
+        {
+          counterpartyName: 'Iris',
+          facebookPageId: '82909614622910508',
+          status: 'Accepted',
+        },
+        {
+          counterpartyName: 'Orchid',
+          facebookPageId: '2/other',
+          status: 'Pending',
+        },
         { counterpartyName: 'Lily', status: 'Declined' },
       ],
     })
@@ -1122,7 +1575,10 @@ it('opens a Facebook post with a thumbnail, original link and localized Page sta
   expect(
     screen.getByRole('img', { name: '帖子预览' }).getAttribute('src')
   ).toBe('/clip.jpg');
-  expect(screen.getAllByRole('link')).toHaveLength(1);
+  expectProfileLink('Iris', 'https://www.facebook.com/82909614622910508/');
+  expect(screen.queryByRole('link', { name: 'Orchid' })).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Lily' })).toBeNull();
+  expect(screen.getAllByRole('link')).toHaveLength(2);
   expect(
     screen.getByRole('link', { name: '打开帖子' }).getAttribute('href')
   ).toBe('https://example.test/reel/32');
@@ -1138,13 +1594,14 @@ it('marks a Facebook video as not queryable without inventing a pending status',
       Response.json({
         queryable: false,
         collaborators: [
-          { counterpartyName: 'Orchid', status: null },
+          { counterpartyName: 'Orchid', facebookPageId: '42', status: null },
           { counterpartyName: '', status: null },
         ],
       })
     );
   fireEvent.click(await screen.findByRole('button', { name: /Film 8/ }));
   await screen.findByText('Orchid');
+  expectProfileLink('Orchid', 'https://www.facebook.com/42/');
   expect(screen.getByText('名称不可用')).toBeTruthy();
   expect(screen.getAllByText('状态不可查')).toHaveLength(2);
   expect(screen.queryByText('待定')).toBeNull();
@@ -1194,6 +1651,7 @@ it('retries only a failed Instagram detail and shows reported usernames without 
   expect(screen.queryByText('platform diagnostics')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   await screen.findByText('@mira');
+  expectProfileLink('@mira', 'https://www.instagram.com/mira/');
   expect(screen.getByText('Pending')).toBeTruthy();
   expect(screen.queryByText('Declined')).toBeNull();
   const sent = '/collaborations/first/sent';
@@ -1225,8 +1683,7 @@ it('distinguishes no reported collaborators from a missing Page name and keeps d
   fireEvent.click(account('Second Page (Facebook)', false));
   const next = await screen.findByRole('button', { name: /Film 32/ });
   expect(screen.queryByText('No collaborators returned.')).toBeNull();
-  expect(next.getAttribute('aria-pressed')).toBe('false');
-  fireEvent.click(next);
+  expect(next.getAttribute('aria-pressed')).toBe('true');
   await screen.findByText('Name unavailable');
   expect(screen.getByText('Accepted')).toBeTruthy();
   expect(requestedPaths()).toEqual([
@@ -1241,13 +1698,14 @@ it('retries a rate-limited local sent list without blaming the Instagram quota',
   openInbox([facebook]);
   request
     .mockResolvedValueOnce(Response.json({}, { status: 429 }))
-    .mockResolvedValueOnce(sentPage());
+    .mockResolvedValueOnce(sentPage())
+    .mockResolvedValueOnce(sentDetail());
   expect((await screen.findByRole('alert')).textContent).toBe(
     'Could not load invitations.'
   );
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-  await screen.findByRole('button', { name: /Film 32/ });
-  expect(requestedPaths()).toEqual([sentPath, sentPath]);
+  await screen.findByText('Iris');
+  expect(requestedPaths()).toEqual([sentPath, sentPath, sentPath + '/32']);
 });
 
 it('limits a missing sent post to the selected detail without prompting reconnection', async () => {

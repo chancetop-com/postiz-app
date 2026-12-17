@@ -37,6 +37,14 @@ const persistPost = vi.fn<PostsService['createPost']>(async (_org, body) =>
     integration: integration.id,
   }))
 );
+
+function createdPost() {
+  expect(persistPost).toHaveBeenCalledOnce();
+  const [, { posts }] = persistPost.mock.calls[0];
+  expect(posts).toHaveLength(1);
+  return posts[0];
+}
+
 const getPost = vi.fn();
 const updateUnpublishedPost = vi.fn<PostsRepository['updateUnpublishedPost']>(
   async () => true
@@ -159,9 +167,7 @@ it.each(['avif', 'bmp', 'tif', 'tiff'])(
       extension;
     const response = await create('instagram', {}, undefined, path);
     expect(response.status).toBe(201);
-    expect(persistPost.mock.calls[0][1].posts[0].value[0].image[0].path).toBe(
-      path
-    );
+    expect(createdPost().value[0].image[0].path).toBe(path);
   }
 );
 
@@ -174,10 +180,7 @@ describe.each([
   it.each([true, false])('preserves the JSON boolean %s', async (flag) => {
     const response = await create(provider, { made_with_ai: flag });
     expect(response.status).toBe(201);
-    expect(persistPost.mock.calls[0][1].posts[0].settings).toHaveProperty(
-      'made_with_ai',
-      flag
-    );
+    expect(createdPost().settings).toHaveProperty('made_with_ai', flag);
   });
   it.each(['false', 'true', 1, null])(
     'rejects the non-boolean %j',
@@ -196,12 +199,9 @@ describe.each([
       is_ai_generated: true,
     });
     expect(response.status).toBe(201);
-    expect(persistPost.mock.calls[0][1].posts[0].settings).not.toHaveProperty(
-      'video_made_with_ai'
-    );
-    expect(persistPost.mock.calls[0][1].posts[0].settings).not.toHaveProperty(
-      'made_with_ai'
-    );
+    const { settings } = createdPost();
+    expect(settings).not.toHaveProperty('video_made_with_ai');
+    expect(settings).not.toHaveProperty('made_with_ai');
   });
 });
 
@@ -227,10 +227,7 @@ describe.each(['instagram', 'instagram-standalone'])(
       });
 
       expect(response.status).toBe(201);
-      expect(persistPost.mock.calls[0][1].posts[0].settings).toHaveProperty(
-        'location.id',
-        id
-      );
+      expect(createdPost().settings).toHaveProperty('location.id', id);
     });
   }
 );
@@ -257,10 +254,7 @@ describe('facebook location ID', () => {
     const response = await create('facebook', { location });
 
     expect(response.status).toBe(201);
-    expect(persistPost.mock.calls[0][1].posts[0].settings).toHaveProperty(
-      'location',
-      location
-    );
+    expect(createdPost().settings).toHaveProperty('location', location);
   });
 
   it('rejects a non-numeric Page ID like the collaborator contract', async () => {
@@ -274,24 +268,21 @@ describe('facebook location ID', () => {
     );
     expect(persistPost).not.toHaveBeenCalled();
   });
+});
 
-  it('accepts a post without a location', async () => {
-    const response = await create('facebook', {});
-    expect(response.status).toBe(201);
-    expect(persistPost.mock.calls[0][1].posts[0].settings).not.toHaveProperty(
-      'location'
-    );
-  });
+it('creates a Facebook post without adding optional location or collaborators', async () => {
+  const response = await create('facebook', {});
+  expect(response.status).toBe(201);
+  const settings = createdPost().settings;
+  expect(settings).not.toHaveProperty('location');
+  expect(settings).not.toHaveProperty('collaborators');
 });
 
 describe('facebook made_with_ai', () => {
   it.each([true, false])('preserves the JSON boolean %s', async (flag) => {
     const response = await create('facebook', { made_with_ai: flag });
     expect(response.status).toBe(201);
-    expect(persistPost.mock.calls[0][1].posts[0].settings).toHaveProperty(
-      'made_with_ai',
-      flag
-    );
+    expect(createdPost().settings).toHaveProperty('made_with_ai', flag);
   });
 
   it.each(['false', 'true', 1, null])(
@@ -313,10 +304,7 @@ describe('facebook publication type', () => {
     async (postType) => {
       const response = await create('facebook', { post_type: postType });
       expect(response.status).toBe(201);
-      expect(persistPost.mock.calls[0][1].posts[0].settings).toHaveProperty(
-        'post_type',
-        postType
-      );
+      expect(createdPost().settings).toHaveProperty('post_type', postType);
     }
   );
 
@@ -371,25 +359,16 @@ describe('updating Facebook draft settings', () => {
 describe('facebook collaborators', () => {
   const collaborators = [
     { id: '820882001277849', name: 'Coca-Cola (United States)' },
-    { id: '11081890741' },
+    { id: '9007199254740993' },
   ];
 
-  it('preserves the string Page IDs and display-only names on create', async () => {
+  it('preserves Page IDs beyond safe integer precision and optional display names on create', async () => {
     const response = await create('facebook', { collaborators });
 
     expect(response.status).toBe(201);
-    expect(persistPost.mock.calls[0][1].posts[0].settings).toHaveProperty(
+    expect(createdPost().settings).toHaveProperty(
       'collaborators',
       collaborators
-    );
-  });
-
-  it('accepts a post without collaborators', async () => {
-    const response = await create('facebook', {});
-
-    expect(response.status).toBe(201);
-    expect(persistPost.mock.calls[0][1].posts[0].settings).not.toHaveProperty(
-      'collaborators'
     );
   });
 
@@ -427,17 +406,6 @@ describe('facebook collaborators', () => {
       expect.stringContaining('unique Page IDs')
     );
     expect(persistPost).not.toHaveBeenCalled();
-  });
-
-  it('keeps every digit of an ID beyond the safe integer range', async () => {
-    const large = [{ id: '9007199254740993', name: 'Large Page' }];
-    const response = await create('facebook', { collaborators: large });
-
-    expect(response.status).toBe(201);
-    expect(persistPost.mock.calls[0][1].posts[0].settings).toHaveProperty(
-      'collaborators',
-      large
-    );
   });
 });
 

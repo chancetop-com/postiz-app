@@ -16,6 +16,7 @@ const SafeImage: FC<SafeImageProps> = ({
   style,
   onError,
   loading,
+  referrerPolicy,
 }) => {
   return (
     <img
@@ -27,6 +28,7 @@ const SafeImage: FC<SafeImageProps> = ({
       style={style}
       onError={onError}
       loading={loading}
+      referrerPolicy={referrerPolicy}
     />
   );
 };

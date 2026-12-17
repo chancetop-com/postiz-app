@@ -1,6 +1,6 @@
 'use client';
 
-import { FiUserPlus } from '@meronex/icons/fi';
+import { FiMail, FiUserPlus } from '@meronex/icons/fi';
 import { FC, ReactNode } from 'react';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
@@ -10,6 +10,7 @@ import { MenuItem } from '@gitroom/frontend/components/new-layout/menu-item';
 interface MenuItemInterface {
   name: string;
   menuLabel?: string;
+  hideTooltip?: boolean;
   icon: ReactNode;
   path: string;
   role?: string[];
@@ -19,7 +20,7 @@ interface MenuItemInterface {
 }
 
 export const useMenuItem = () => {
-  const { isGeneral, automations } = useVariables();
+  const { isGeneral, commentAutomations, directMessages } = useVariables();
   const t = useT();
 
   const firstMenu = [
@@ -70,6 +71,14 @@ export const useMenuItem = () => {
       path: '/collaborations',
     },
     {
+      name: t('direct_messages', 'Direct Messages'),
+      menuLabel: t('direct_messages_nav', 'DMs'),
+      hideTooltip: true,
+      icon: <FiMail size={21} aria-hidden="true" />,
+      hide: !directMessages,
+      path: '/direct-messages',
+    },
+    {
       name: t('analytics', 'Analytics'),
       icon: (
         <svg
@@ -92,7 +101,7 @@ export const useMenuItem = () => {
     },
     {
       name: t('automations', 'Automations'),
-      hide: !automations,
+      hide: !commentAutomations,
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -288,7 +297,7 @@ export const TopMenu: FC = () => {
                 <MenuItem
                   path={item.path}
                   label={item.menuLabel || item.name}
-                  title={item.name}
+                  title={item.hideTooltip ? null : item.name}
                   icon={item.icon}
                   key={item.name}
                   onClick={item.onClick}
@@ -317,7 +326,7 @@ export const TopMenu: FC = () => {
             <MenuItem
               path={item.path}
               label={item.menuLabel || item.name}
-              title={item.name}
+              title={item.hideTooltip ? null : item.name}
               icon={item.icon}
               key={item.name}
               onClick={item.onClick}

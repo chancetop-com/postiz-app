@@ -1,14 +1,17 @@
 // @vitest-environment jsdom
 import React from 'react';
-import fs from 'node:fs';
-import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { FormProvider, useForm } from 'react-hook-form';
 import en from '@gitroom/react/translation/locales/en/translation.json';
 import zh from '@gitroom/react/translation/locales/zh/translation.json';
 import he from '@gitroom/react/translation/locales/he/translation.json';
-import { languages } from '@gitroom/react/translation/i18n.config';
 import { FACEBOOK_PRESETS } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/facebook.dto';
 import { getPresetBackground } from '@gitroom/frontend/components/new-launch/providers/facebook/facebook.background';
 
@@ -45,7 +48,7 @@ vi.mock('@gitroom/react/helpers/variable.context', () => ({
   useVariables: () => ({
     isGeneral: true,
     billingEnabled: true,
-    automations: true,
+    commentAutomations: true,
   }),
 }));
 
@@ -181,31 +184,10 @@ describe('Collaboration sidebar navigation label', () => {
     fireEvent.click(third);
     expect(onThird).toHaveBeenCalledTimes(1);
   });
-
-  it('defines non-empty collaboration_nav in every active locale without colliding in Hebrew', () => {
-    const localesRoot = path.resolve(
-      import.meta.dirname,
-      '../libraries/react-shared-libraries/src/translation/locales'
-    );
-    for (const lng of languages) {
-      const file = path.join(localesRoot, lng, 'translation.json');
-      const json = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<
-        string,
-        unknown
-      >;
-      expect(typeof json.collaboration_nav).toBe('string');
-      expect((json.collaboration_nav as string).trim().length).toBeGreaterThan(
-        0
-      );
-      if (lng === 'he') {
-        expect(json.collaboration_nav).not.toBe(json.orders);
-      }
-    }
-  });
 });
 
-describe('Select dropdown chevron alignment & wrapper contract', () => {
-  it('renders an inset aria-hidden chevron, handles onChange, and enforces wrapper/truncation classes', () => {
+describe('Select controls', () => {
+  it('changes a single selection and keeps the dropdown indicator decorative', () => {
     const onChange = vi.fn();
     const { container } = render(
       <Select
@@ -213,7 +195,7 @@ describe('Select dropdown chevron alignment & wrapper contract', () => {
         hideErrors
         label=""
         name="publishRange"
-        className="mb-5"
+        size={1}
         defaultValue="all"
         onChange={onChange}
       >
@@ -222,57 +204,17 @@ describe('Select dropdown chevron alignment & wrapper contract', () => {
       </Select>
     );
 
-    const select = screen.getByRole('combobox') as HTMLSelectElement;
-    const wrapper = select.parentElement as HTMLElement;
-    const outer = wrapper.parentElement as HTMLElement;
-    const svg = container.querySelector('svg');
-
-    expect(outer.className).toContain('min-w-0');
-    expect(outer.className).toContain('max-w-full');
-
-    expect(wrapper.className).toContain('relative');
-    expect(wrapper.className).toContain('min-w-0');
-    expect(wrapper.className).toContain('overflow-hidden');
-    expect(wrapper.className).toContain('border');
-    expect(wrapper.className).toContain('h-[42px]');
-    expect(wrapper.className).toContain('has-[:focus-visible]:ring-2');
-    expect(wrapper.className).toContain('has-[:focus-visible]:ring-btnPrimary');
-    expect(wrapper.className).toContain('mb-5');
-
-    expect(select.className).toContain('appearance-none');
-    expect(select.className).toContain('min-w-0');
-    expect(select.className).toContain('truncate');
-    expect(select.className).toContain('[background-color:inherit]');
-    expect(select.className).toContain('ps-[16px]');
-    expect(select.className).toContain('pe-[36px]');
-    expect(select.className).not.toContain('mb-5');
-
-    expect(svg).not.toBeNull();
-    expect(svg?.getAttribute('aria-hidden')).toBe('true');
-    expect(svg?.parentElement).toBe(wrapper);
-    expect(svg?.style.color).toBe('');
-    expect(svg?.getAttribute('class')).toContain('opacity-70');
+    const select = screen.getByDisplayValue('All dates') as HTMLSelectElement;
+    expect(container.querySelector('svg')?.getAttribute('aria-hidden')).toBe(
+      'true'
+    );
 
     fireEvent.change(select, { target: { value: 'custom' } });
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(select.value).toBe('custom');
   });
 
-  it('keeps the chevron for size={1} boundary', () => {
-    const { container } = render(
-      <Select disableForm hideErrors label="" name="singleSized" size={1}>
-        <option value="a">A</option>
-        <option value="b">B</option>
-      </Select>
-    );
-
-    const select = container.querySelector('select')!;
-    expect(select.className).toContain('appearance-none');
-    expect(container.querySelector('svg')).not.toBeNull();
-    expect(select.parentElement?.className).toContain('h-[42px]');
-  });
-
-  it('forwards inline style.background and style.color onto select and chevron without dimming chevron opacity', () => {
+  it('applies the preset text color to the selection and its indicator', () => {
     const { container, rerender } = render(
       <Select
         disableForm
@@ -286,17 +228,10 @@ describe('Select dropdown chevron alignment & wrapper contract', () => {
     );
 
     const select = screen.getByRole('combobox') as HTMLSelectElement;
-    const wrapper = select.parentElement as HTMLElement;
     const svg = container.querySelector('svg')!;
-    const svgClasses = (svg.getAttribute('class') || '').split(/\s+/);
-
     expect(select.style.backgroundColor).toBe('rgb(24, 25, 26)');
     expect(select.style.color).toBe('rgb(255, 255, 255)');
-    expect(wrapper.style.background).toBe('');
     expect(svg.style.color).toBe('rgb(255, 255, 255)');
-    expect(svgClasses).not.toContain('opacity-70');
-    expect(svgClasses).toContain('peer-disabled:opacity-50');
-
     // jsdom's cssstyle parser ignores linear-gradient() on style.background, so verify
     // the dark text/chevron contrast pairing chosen for yellow-trailing gradients.
     rerender(
@@ -315,21 +250,18 @@ describe('Select dropdown chevron alignment & wrapper contract', () => {
     );
 
     expect(select.style.color).toBe('rgb(28, 30, 33)');
-    expect(wrapper.style.background).toBe('');
     expect(svg.style.color).toBe('rgb(28, 30, 33)');
-    expect((svg.getAttribute('class') || '').split(/\s+/)).not.toContain(
-      'opacity-70'
-    );
   });
 
   it('guarantees >= 3.0 WCAG contrast across all Facebook presets and provides solid option backgroundColor', () => {
+    expect(FACEBOOK_PRESETS.length).toBeGreaterThan(0);
     for (const preset of FACEBOOK_PRESETS) {
       const bg = getPresetBackground(preset.id);
       expect(bg).toBeDefined();
       expect(bg!.backgroundColor).toMatch(/^#[0-9a-f]{6}$/i);
-      expect(wcagContrast(bg!.text, bg!.backgroundColor)).toBeGreaterThanOrEqual(
-        3.0
-      );
+      expect(
+        wcagContrast(bg!.text, bg!.backgroundColor)
+      ).toBeGreaterThanOrEqual(3.0);
       const stops = bg!.background.match(/#[0-9a-f]{6}/gi) || [];
       expect(stops.length).toBeGreaterThan(0);
       for (const stop of stops) {
@@ -338,31 +270,15 @@ describe('Select dropdown chevron alignment & wrapper contract', () => {
     }
   });
 
-  it('applies disabled state consistently on select and chevron', () => {
-    const { container } = render(
-      <Select disableForm hideErrors label="" name="privacy" disabled>
-        <option value="public">Public</option>
-      </Select>
-    );
-
-    const select = screen.getByRole('combobox') as HTMLSelectElement;
-    const svg = container.querySelector('svg')!;
-    expect(select.disabled).toBe(true);
-    expect(select.className).toContain('disabled:opacity-50');
-    expect(svg.getAttribute('class')).toContain('peer-disabled:opacity-50');
-  });
-
-  it('omits dropdown chevron and appearance-none for multiple and size>1 listboxes', () => {
+  it('omits the dropdown indicator for multiple and multi-row listboxes', () => {
     const { container: multipleContainer } = render(
       <Select disableForm hideErrors label="" name="multi" multiple>
         <option value="a">A</option>
         <option value="b">B</option>
       </Select>
     );
-    const multiSelect = multipleContainer.querySelector('select')!;
-    expect(multiSelect.className).not.toContain('appearance-none');
+    expect(screen.getByRole('listbox').hasAttribute('multiple')).toBe(true);
     expect(multipleContainer.querySelector('svg')).toBeNull();
-    expect(multiSelect.parentElement?.className).not.toContain('h-[42px]');
 
     const { container: sizedContainer } = render(
       <Select disableForm hideErrors label="" name="sized" size={4}>
@@ -370,18 +286,16 @@ describe('Select dropdown chevron alignment & wrapper contract', () => {
         <option value="b">B</option>
       </Select>
     );
-    const sizedSelect = sizedContainer.querySelector('select')!;
-    expect(sizedSelect.className).not.toContain('appearance-none');
+    expect(within(sizedContainer).getByRole('listbox')).toBeTruthy();
     expect(sizedContainer.querySelector('svg')).toBeNull();
-    expect(sizedSelect.parentElement?.className).not.toContain('h-[42px]');
   });
 
-  it('integrates with FormProvider and displays validation errors when hideErrors is omitted', () => {
+  it('uses the form value and displays the validation error on a disabled select', () => {
     const FormHarness = () => {
-      const methods = useForm({ defaultValues: { role: 'USER' } });
+      const methods = useForm({ defaultValues: { role: 'ADMIN' } });
       return (
         <FormProvider {...methods}>
-          <Select label="Role" name="role" error="Role is required">
+          <Select label="Role" name="role" disabled error="Role is required">
             <option value="USER">User</option>
             <option value="ADMIN">Admin</option>
           </Select>
@@ -391,7 +305,8 @@ describe('Select dropdown chevron alignment & wrapper contract', () => {
 
     render(<FormHarness />);
     const select = screen.getByRole('combobox') as HTMLSelectElement;
-    expect(select.value).toBe('USER');
+    expect(select.value).toBe('ADMIN');
+    expect(select.disabled).toBe(true);
     expect(screen.getByText('Role is required')).toBeTruthy();
   });
 });

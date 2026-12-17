@@ -1,3 +1,4 @@
+import { DirectMessageService } from '../direct-messages/direct-message.service';
 import { HttpException, Injectable } from '@nestjs/common';
 import { Integration, Prisma } from '@prisma/client';
 import { TemporalService } from 'nestjs-temporal-core';
@@ -24,8 +25,9 @@ import {
   AutomationActionType,
 } from '@gitroom/nestjs-libraries/integrations/automation.decorator';
 import {
-  automationsEnabled,
-  automationWebhooksEnabled,
+  commentAutomationsEnabled,
+  directMessagesEnabled,
+  metaWebhookIntakeEnabled,
 } from '@gitroom/helpers/utils/automations.enabled';
 import {
   AutomationEvent,
@@ -89,12 +91,13 @@ export class AutomationService {
     private _notificationService: NotificationService,
     private _organizationService: OrganizationService,
     private _subscriptionService: SubscriptionService,
-    private _temporalService: TemporalService
+    private _temporalService: TemporalService,
+    private directMessages?: DirectMessageService
   ) {}
 
   // the platforms that can run automations on this instance
   getAutomationTypes() {
-    return automationsEnabled()
+    return commentAutomationsEnabled()
       ? this._integrationManager.getAllAutomations()
       : [];
   }
@@ -197,7 +200,7 @@ export class AutomationService {
     id?: string
   ) {
     // only the webhooks are answered on this instance for now
-    if (!automationsEnabled()) {
+    if (!commentAutomationsEnabled()) {
       throw new HttpException('Automations are not available yet', 403);
     }
 
@@ -325,7 +328,7 @@ export class AutomationService {
   }
 
   async changeActivation(orgId: string, id: string, status: boolean) {
-    if (status && !automationsEnabled()) {
+    if (status && !commentAutomationsEnabled()) {
       throw new HttpException('Automations are not available yet', 403);
     }
 
@@ -365,7 +368,7 @@ export class AutomationService {
   // the automation a post is saved with must be of the same organization and
   // of the post's platform
   async canAttach(orgId: string, automationId: string, platform: string) {
-    if (!automationsEnabled()) {
+    if (!commentAutomationsEnabled()) {
       return false;
     }
 
@@ -487,7 +490,7 @@ export class AutomationService {
   // daily for every channel with an automation (a reconnected channel, or
   // one the platform unsubscribed, gets it again)
   async subscribeIntegration(orgId: string, integrationId: string) {
-    if (!automationsEnabled()) {
+    if (!commentAutomationsEnabled()) {
       return false;
     }
 
@@ -576,6 +579,7 @@ export class AutomationService {
   // deliveries to a single callback. Hidden providers stay in, so both routes
   // of a group always take the same deliveries.
   private webhookProviders(platform: string) {
+    if (platform === 'tiktok-business' && !directMessagesEnabled()) return [];
     const provider = this._integrationManager.getSocialIntegration(platform);
     if (!provider?.automationVerification) {
       return [];
@@ -599,10 +603,10 @@ export class AutomationService {
     ];
   }
 
-  // the platform has an automations webhook at all, and automations are on
+  // the platform supports the shared signed callback
   receivesWebhooks(platform: string) {
     return (
-      automationWebhooksEnabled() && this.webhookProviders(platform).length > 0
+      metaWebhookIntakeEnabled() && this.webhookProviders(platform).length > 0
     );
   }
 
@@ -623,7 +627,9 @@ export class AutomationService {
     for (const provider of this.webhookProviders(platform)) {
       const verification = await provider.automationVerification!(request);
       if (verification !== false) {
-        return verification;
+        return verification === true
+          ? { provider: provider.identifier }
+          : verification;
       }
     }
 
@@ -694,8 +700,12 @@ export class AutomationService {
   // The webhook intake: answers fast, only finds the comments that trigger an
   // automation and queues them on their channel. Throws when a run could not
   // be queued, the platform then delivers the events again.
-  async processWebhook(platform: string, payload: any) {
-    if (!automationWebhooksEnabled()) {
+  async processWebhook(
+    platform: string,
+    payload: any,
+    verifiedProvider: string
+  ) {
+    if (!metaWebhookIntakeEnabled()) {
       return { received: true };
     }
 
@@ -707,6 +717,22 @@ export class AutomationService {
     const channelPlatforms = platforms.filter(
       (p) => !this._integrationManager.isHiddenProvider(p)
     );
+    let failed: unknown;
+    if (directMessagesEnabled() && this.directMessages) {
+      const sender = providers.find(
+        (provider) => provider.identifier === verifiedProvider
+      );
+      try {
+        if (sender?.directMessageEvents)
+          await this.directMessages.receive(
+            sender.identifier,
+            sender.directMessageEvents(payload)
+          );
+      } catch (err) {
+        // A storage interruption must not suppress STOP or comment handling.
+        failed = err;
+      }
+    }
     const events = providers[0]?.automationEvents?.(payload) || [];
 
     const cache = new Map<string, Promise<unknown>>();
@@ -720,18 +746,19 @@ export class AutomationService {
     // one event that fails never stops the others of the delivery (other
     // organizations' comments), the request fails at the end so the platform
     // delivers it again, and the ones already queued are skipped then
-    let failed: unknown;
     for (const event of events) {
       try {
-        await this.processEvent(platforms, channelPlatforms, event, once);
+        await this.processEvent(
+          verifiedProvider,
+          channelPlatforms,
+          event,
+          once
+        );
       } catch (err) {
         // an event the database refuses would fail every delivery again,
         // only a failure of the infrastructure is worth one more delivery
         if (this.isPermanentFailure(err)) {
-          console.error(
-            '[automations] dropped an event the database refused:',
-            (err as Error)?.message
-          );
+          console.error('[automations] dropped an event the database refused');
           continue;
         }
         failed = err;
@@ -768,7 +795,7 @@ export class AutomationService {
   }
 
   private async processEvent(
-    platforms: string[],
+    verifiedProvider: string,
     channelPlatforms: string[],
     event: AutomationEvent,
     once: DeliveryCache
@@ -779,32 +806,21 @@ export class AutomationService {
 
     if (event.type === 'message') {
       if (event.text.trim().toLowerCase() === 'stop') {
-        // Facebook gives a person another id in messages than in comments:
-        // the comment ids that got a message under this one are opted out
-        // too, the run log they come from is deleted after 90 days. The
-        // account can be connected with every provider of the route.
-        for (const platform of platforms) {
-          const senderIds =
-            await this._automationRepository.senderIdsOfRecipient(
-              platform,
-              event.accountId,
-              event.senderId
-            );
-          for (const senderId of [event.senderId, ...senderIds]) {
-            await this._automationRepository.optOut(
-              platform,
-              event.accountId,
-              senderId
-            );
-          }
-        }
+        // The two Instagram logins share the suppression lookup, not proof
+        // of identity. Store STOP only under the login that verified it.
+        await this._automationRepository.optOut(
+          verifiedProvider,
+          event.accountId,
+          event.senderId,
+          event
+        );
       }
       return;
     }
 
     // only the webhooks are answered: a STOP is still kept, a comment starts
     // nothing and counts for nobody's limits
-    if (!automationsEnabled()) {
+    if (!commentAutomationsEnabled()) {
       return;
     }
 
@@ -1030,7 +1046,7 @@ export class AutomationService {
         reason,
       });
 
-    if (!automationsEnabled()) {
+    if (!commentAutomationsEnabled()) {
       return skip('Automations are turned off');
     }
 
@@ -1082,14 +1098,7 @@ export class AutomationService {
       !!(await this._automationRepository.isOptedOut(
         optOutPlatforms,
         run.accountId,
-        [
-          run.senderId,
-          ...(await this._automationRepository.recipientIds(
-            optOutPlatforms,
-            run.accountId,
-            run.senderId
-          )),
-        ]
+        run.senderId
       ));
     const optedOut = wantsDm && (await isOptedOut());
     const dm =
@@ -1139,13 +1148,18 @@ export class AutomationService {
 
     // a forged or replayed webhook, or a comment deleted since, is never
     // answered: the platform confirms it with the channel's own token
-    if (
-      !run.replyId &&
-      !run.messageId &&
-      provider.automationCommentExists &&
-      !(await provider.automationCommentExists(integration, comment))
-    ) {
-      return skip('The comment was deleted or could not be confirmed');
+    const check =
+      !run.messageId && provider.automationCommentExists
+        ? await provider.automationCommentExists(integration, comment)
+        : true;
+    if (!check) {
+      const reason = 'The comment was deleted or could not be confirmed';
+      return run.replyId
+        ? this._automationRepository.updateRun(runId, {
+            status: 'SENT',
+            reason,
+          })
+        : skip(reason);
     }
 
     // only the first action of a run uses the quota
@@ -1188,6 +1202,12 @@ export class AutomationService {
       }
 
       if (dm && !run.messageId) {
+        const scope = directMessagesEnabled()
+          ? await this.directMessages?.commentScope(
+              run.organizationId,
+              run.integrationId
+            )
+          : undefined;
         if (await isOptedOut()) {
           return this._automationRepository.updateRun(
             runId,
@@ -1201,22 +1221,51 @@ export class AutomationService {
         }
         if (!(await this._automationRepository.claimAction(runId, 'dm')))
           return;
+        // Sending the public reply may have crossed the private deadline.
+        if (check !== true && !(Date.now() < check.privateReplyUntil)) {
+          return this.storeSent(
+            runId,
+            {
+              status: reply || run.replyId ? 'SENT' : 'SKIPPED',
+              dispatchingAction: null,
+              reason:
+                'The private reply window expired or could not be confirmed',
+            },
+            'dm'
+          );
+        }
         dispatching = 'dm';
+        const text = this.pick(data.dm);
+        const attemptedAt = new Date();
         const { id, recipientId } = await provider[dm.methodName](
           integration,
           comment,
-          this.pick(data.dm)
+          text
         );
-        await this.storeSent(
+        const retained = await this.storeSent(
           runId,
           {
             messageId: String(id || 'sent'),
+            messageRuleName: run.automation.name,
             dispatchingAction: null,
             ...(recipientId ? { recipientId: String(recipientId) } : {}),
           },
           'dm'
         );
         dispatching = null;
+        if (!retained) return;
+        // The receipt is durable before touching the inbox. Never resend
+        // because archiving failed. A missing PSID must wait for the echo.
+        if (scope && id && recipientId)
+          await this.directMessages.archive(scope, {
+            accountId: run.accountId,
+            correspondentId: String(recipientId),
+            platformMessageId: String(id),
+            direction: 'outbound',
+            occurredAt: attemptedAt,
+            type: 'text',
+            text,
+          });
       }
 
       await this.storeSent(runId, {
@@ -1266,9 +1315,10 @@ export class AutomationService {
           data,
           expectedAction
         );
+        if ('erased' in saved && saved.erased) return false;
         if (!saved.count)
           throw new Error('Automation run is no longer queued for this action');
-        return;
+        return true;
       } catch (err) {
         if (attempt === 2) throw err;
         await timer(1000);
@@ -1317,7 +1367,7 @@ export class AutomationService {
   // automation are subscribed again (Meta drops the subscription of an
   // account after an hour of failed deliveries). Returns the next page.
   async resubscribePage(cursor?: string) {
-    if (!automationsEnabled()) {
+    if (!commentAutomationsEnabled()) {
       return null;
     }
 

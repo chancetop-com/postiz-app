@@ -4,11 +4,8 @@ import useSWR from 'swr';
 import { useCallback, useMemo, useState } from 'react';
 import { orderBy, uniqBy } from 'lodash';
 import clsx from 'clsx';
-import ImageWithFallback from '@gitroom/react/helpers/image.with.fallback';
-import {
-  isBrandMark,
-  PlatformIcon,
-} from '@gitroom/frontend/components/ui/platform.icon.component';
+import { useIntegrationList } from '@gitroom/frontend/components/launches/helpers/use.integration.list';
+import { Channels } from '@gitroom/frontend/components/ui/channels';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { RenderAnalytics } from '@gitroom/frontend/components/platform-analytics/render.analytics';
 import dayjs from 'dayjs';
@@ -16,8 +13,6 @@ import { Button } from '@gitroom/react/form/button';
 import { useRouter } from 'next/navigation';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
-import useCookie from 'react-use-cookie';
-import { SVGLine } from '@gitroom/frontend/components/launches/launches.component';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
 
 // Every provider with channel analytics, for the empty state
@@ -37,37 +32,20 @@ const useAnalyticsProviders = (enabled: boolean) => {
   });
 };
 
-const useAnalyticsIntegrations = () => {
-  const fetch = useFetch();
-  const load = useCallback(async () => {
-    return (
-      await (await fetch('/integrations/list')).json()
-    ).integrations.filter((f: any) => f.analyticsDays?.length);
-  }, [fetch]);
-  return useSWR('analytics-list', load, {
-    revalidateOnFocus: false,
-    revalidateOnReconnect: false,
-    revalidateIfStale: false,
-    revalidateOnMount: true,
-    refreshWhenHidden: false,
-    refreshWhenOffline: false,
-    fallbackData: [],
-  });
-};
-
 export const PlatformAnalytics = () => {
   const t = useT();
   const router = useRouter();
 
-  const [current, setCurrent] = useState(0);
+  const [current, setCurrent] = useState<string>();
   const [key, setKey] = useState(7);
   const [refresh, setRefresh] = useState(false);
-  const [collapseMenu, setCollapseMenu] = useCookie('collapseMenu', '0');
   const toaster = useToaster();
-  const { data, isLoading } = useAnalyticsIntegrations();
+  const { data, isLoading } = useIntegrationList();
   const sortedIntegrations = useMemo(() => {
     return orderBy(
-      data,
+      data.filter(
+        (channel: { analyticsDays?: number[] }) => channel.analyticsDays?.length
+      ),
       ['type', 'disabled', 'identifier'],
       ['desc', 'asc', 'asc']
     );
@@ -76,7 +54,10 @@ export const PlatformAnalytics = () => {
     !isLoading && !sortedIntegrations.length
   );
   const currentIntegration = useMemo(() => {
-    return sortedIntegrations[current];
+    return (
+      sortedIntegrations.find((channel) => channel.id === current) ??
+      sortedIntegrations[0]
+    );
   }, [current, sortedIntegrations]);
   const options = useMemo(() => {
     if (!currentIntegration) {
@@ -147,133 +128,22 @@ export const PlatformAnalytics = () => {
   }
   return (
     <>
-      <div
-        className={clsx(
-          'bg-newBgColorInner p-[20px] mobile:p-[12px] flex flex-col gap-[15px] transition-all mobile:w-full',
-          collapseMenu === '1' ? 'group sidebar w-[100px]' : 'w-[260px]'
-        )}
-      >
-        <div className="flex gap-[12px] flex-col">
-          <div className="flex items-center mobile:hidden">
-            <h2 className="group-[.sidebar]:hidden flex-1 text-[20px] font-[500]">
-              {t('channels')}
-            </h2>
-            <div
-              onClick={() => setCollapseMenu(collapseMenu === '1' ? '0' : '1')}
-              className="group-[.sidebar]:rotate-[180deg] group-[.sidebar]:mx-auto text-btnText bg-btnSimple rounded-[6px] w-[24px] h-[24px] flex items-center justify-center cursor-pointer select-none"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="7"
-                height="13"
-                viewBox="0 0 7 13"
-                fill="none"
-              >
-                <path
-                  d="M6 11.5L1 6.5L6 1.5"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </div>
-          </div>
-          <div className="flex gap-[15px] mobile:gap-[12px] flex-col mobile:flex-row mobile:overflow-x-auto mobile:ps-[12px] mobile:pt-[6px] mobile:pb-[6px] scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
-            {sortedIntegrations.map((integration, index) => (
-              <div
-                key={integration.id}
-                onClick={() => {
-                  if (integration.refreshNeeded) {
-                    toaster.show(
-                      'Please reconnect the channel from the calendar',
-                      'warning'
-                    );
-                    return;
-                  }
-                  setRefresh(true);
-                  setTimeout(() => {
-                    setRefresh(false);
-                  }, 10);
-                  setCurrent(index);
-                }}
-                className={clsx(
-                  'flex gap-[12px] items-center group/profile justify-center hover:bg-boxHover rounded-e-[8px] mobile:shrink-0',
-                  currentIntegration.id !== integration.id && 'cursor-pointer',
-                  currentIntegration.id !== integration.id &&
-                    !isBrandMark(integration.identifier) &&
-                    'opacity-20 hover:opacity-100'
-                )}
-              >
-                {/* a brand mark can't be dimmed with its row: the avatar and
-                    the name are instead (see isBrandMark) */}
-                <div
-                  className={clsx(
-                    'relative rounded-full flex justify-center items-center gap-[6px]',
-                    isBrandMark(integration.identifier)
-                      ? 'isolate'
-                      : integration.disabled && 'opacity-50'
-                  )}
-                >
-                  {(integration.inBetweenSteps ||
-                    integration.refreshNeeded) && (
-                    <div className="absolute start-0 top-0 w-[39px] h-[46px] cursor-pointer">
-                      <div className="bg-red-500 w-[15px] h-[15px] rounded-full -start-[7px] top-[5px] absolute z-[200] text-[10px] flex justify-center items-center">
-                        !
-                      </div>
-                      <div className="bg-primary/60 w-[39px] h-[46px] start-0 top-0 absolute rounded-full z-[199]" />
-                    </div>
-                  )}
-                  <div className="h-full w-[4px] -ms-[12px] rounded-s-[3px] opacity-0 group-hover/profile:opacity-100 transition-opacity">
-                    <SVGLine />
-                  </div>
-                  <ImageWithFallback
-                    fallbackSrc={`/icons/platforms/${integration.identifier}.png`}
-                    src={integration.picture}
-                    className={clsx(
-                      'rounded-[8px]',
-                      isBrandMark(integration.identifier) &&
-                        (currentIntegration.id !== integration.id
-                          ? 'opacity-20 group-hover/profile:opacity-100'
-                          : integration.disabled && 'opacity-50')
-                    )}
-                    alt={integration.identifier}
-                    width={36}
-                    height={36}
-                  />
-                  {/* a brand mark stays above the reconnect overlay (z-[199]),
-                      the wrapper is isolated so it stays under the tooltips,
-                      it hangs a little off the corner to hide less of the
-                      picture, and in a faded row it only shows with the hover */}
-                  <PlatformIcon
-                    identifier={integration.identifier}
-                    size={18.41}
-                    inactive={integration.disabled}
-                    className="absolute bottom-[5px] -end-[5px]"
-                    iconClassName="z-10 rounded-[8px] border border-fifth"
-                    markClassName={clsx(
-                      'z-[201] -mb-[5px] -me-[3px] bg-newBgColorInner group-hover/profile:bg-boxHover',
-                      currentIntegration.id !== integration.id &&
-                        'hidden group-hover/profile:flex'
-                    )}
-                  />
-                </div>
-                <div
-                  className={clsx(
-                    'flex-1 whitespace-nowrap text-ellipsis overflow-hidden group-[.sidebar]:hidden mobile:hidden',
-                    currentIntegration.id !== integration.id &&
-                      isBrandMark(integration.identifier)
-                      ? 'opacity-20 group-hover/profile:opacity-100'
-                      : integration.disabled && 'opacity-50'
-                  )}
-                >
-                  {integration.name}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      <Channels
+        channels={sortedIntegrations}
+        current={currentIntegration}
+        select={(channel) => {
+          if (channel.refreshNeeded) {
+            toaster.show(
+              'Please reconnect the channel from the calendar',
+              'warning'
+            );
+            return;
+          }
+          setRefresh(true);
+          setTimeout(() => setRefresh(false), 10);
+          setCurrent(channel.id);
+        }}
+      />
       <div className="bg-newBgColorInner flex-1 min-w-0 flex-col flex p-[20px] mobile:p-[12px] gap-[12px]">
         {!!options.length && (
           <div className="flex-1 flex flex-col gap-[14px]">

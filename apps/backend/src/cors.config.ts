@@ -13,6 +13,7 @@ export const getCorsOptions = (): CorsOptions => ({
   allowedHeaders: [
     'Content-Type',
     'Idempotency-Key',
+    'Last-Event-ID',
     'Authorization',
     'auth',
     'showorg',

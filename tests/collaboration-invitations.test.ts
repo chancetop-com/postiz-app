@@ -400,11 +400,16 @@ it('recognizes Instagram Reels and carousels and handles missing or malformed pr
     { ...published, releaseId: ' ' },
   ]);
   const { rows } = await service.sent('workspace', 'channel');
-  expect(rows[0]).not.toHaveProperty('videoUrl');
+  expect(rows[0].videoUrl).toBe(video.path);
   expect(rows).toMatchObject([
     { mediaType: 'REEL', thumbnailUrl: '/poster.jpg' },
     { mediaType: 'REEL', thumbnailUrl: null, videoUrl: video.path },
-    { mediaType: 'CAROUSEL_ALBUM', thumbnailUrl: null, videoUrl: video.path },
+    {
+      mediaType: 'CAROUSEL_ALBUM',
+      thumbnailUrl: null,
+      videoUrl: video.path,
+      additionalMediaUrls: ['/image.png'],
+    },
     { mediaType: 'MEDIA', thumbnailUrl: null, permalink: null },
   ]);
 });
@@ -481,7 +486,13 @@ it('previews the invited Facebook Story video and links only when the last publi
       service.sentDetail('workspace', 'channel', post.releaseId)
     ).resolves.toEqual({
       queryable: false,
-      collaborators: [{ counterpartyName: 'Orchid', status: null }],
+      collaborators: [
+        {
+          counterpartyName: 'Orchid',
+          facebookPageId: '82909614622910508',
+          status: null,
+        },
+      ],
     });
   }
   expect(graph).not.toHaveBeenCalled();
@@ -769,9 +780,9 @@ it('reads all three Facebook Reel statuses once, using a live Page name, a saved
   ).resolves.toEqual({
     queryable: true,
     collaborators: [
-      { counterpartyName: 'Zinnia', status: 'Declined' },
-      { counterpartyName: '', status: 'Accepted' },
-      { counterpartyName: 'Orchid', status: 'Pending' },
+      { counterpartyName: 'Zinnia', facebookPageId: '1', status: 'Declined' },
+      { counterpartyName: '', facebookPageId: '2', status: 'Accepted' },
+      { counterpartyName: 'Orchid', facebookPageId: '3', status: 'Pending' },
     ],
   });
   expectCollaboratorRead(graph, 'page', 'name');
@@ -796,7 +807,33 @@ it('does not attach a status to the wrong saved Page if an extra target ID confl
     published.releaseId
   );
   expect(detail.collaborators).toEqual([
-    { counterpartyName: 'Iris', status: 'Pending' },
+    { counterpartyName: 'Iris', facebookPageId: '20', status: 'Pending' },
+  ]);
+});
+
+it('keeps Facebook names without producing a Page link from an invalid or rounded ID', async () => {
+  const { service, graph, query } = setup(facebook);
+  query.mockResolvedValueOnce([facebookPost('reel')]);
+  graph.mockResolvedValueOnce(
+    Response.json({
+      data: [
+        { name: 'A', id: '123/other', invite_status: 'Accepted' },
+        {
+          name: 'B',
+          id: Number.MAX_SAFE_INTEGER + 1,
+          invite_status: 'Pending',
+        },
+      ],
+    })
+  );
+  const detail = await service.sentDetail(
+    'workspace',
+    'channel',
+    published.releaseId
+  );
+  expect(detail.collaborators).toEqual([
+    { counterpartyName: 'A', status: 'Accepted' },
+    { counterpartyName: 'B', status: 'Pending' },
   ]);
 });
 
@@ -815,9 +852,9 @@ it('keeps distinct manually entered Facebook Pages without using IDs as their na
   ).resolves.toEqual({
     queryable: false,
     collaborators: [
-      { counterpartyName: '', status: null },
-      { counterpartyName: '', status: null },
-      { counterpartyName: 'Orchid', status: null },
+      { counterpartyName: '', facebookPageId: '10', status: null },
+      { counterpartyName: '', facebookPageId: '20', status: null },
+      { counterpartyName: 'Orchid', facebookPageId: '30', status: null },
     ],
   });
   expect(graph).not.toHaveBeenCalled();
@@ -928,6 +965,13 @@ it('previews accepted stills and image carousel covers without using video URLs 
     })
   );
   const { rows } = await service.accepted('workspace', 'channel');
+  expect(rows.map((row) => row.videoUrl)).toEqual([
+    undefined,
+    undefined,
+    video,
+    video,
+    video,
+  ]);
   expect(rows.map((row) => row.thumbnailUrl)).toEqual([
     image,
     image,
@@ -1067,7 +1111,13 @@ it('keeps the invited Facebook Page and published video type across repeated loc
     await service.sentDetail('workspace', 'channel', old.releaseId)
   ).toEqual({
     queryable: false,
-    collaborators: [{ counterpartyName: 'Orchid', status: null }],
+    collaborators: [
+      {
+        counterpartyName: 'Orchid',
+        facebookPageId: '82909614622910508',
+        status: null,
+      },
+    ],
   });
   expect(graph).not.toHaveBeenCalled();
 });
@@ -1298,7 +1348,13 @@ it('reads a single Facebook Reel response only if it identifies a reported invit
     );
   await expect(detail()).resolves.toEqual({
     queryable: true,
-    collaborators: [{ counterpartyName: 'Orchid', status: 'Accepted' }],
+    collaborators: [
+      {
+        counterpartyName: 'Orchid',
+        facebookPageId: '82909614622910508',
+        status: 'Accepted',
+      },
+    ],
   });
   await expect(detail()).resolves.toEqual({
     queryable: true,

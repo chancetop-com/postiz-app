@@ -1,3 +1,5 @@
+import { DirectMessageMediaRecovery } from './direct-message-media.recovery';
+import { DirectMessageDeletionRecovery } from './direct-message-deletion.recovery';
 import { Global, Module } from '@nestjs/common';
 import { DatabaseModule } from '@gitroom/nestjs-libraries/database/prisma/database.module';
 import { ApiModule } from '@gitroom/backend/api/api.module';
@@ -44,6 +46,8 @@ import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
   ],
   controllers: [],
   providers: [
+    DirectMessageDeletionRecovery,
+    DirectMessageMediaRecovery,
     FILTER,
     {
       provide: APP_GUARD,

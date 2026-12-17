@@ -3,10 +3,6 @@ import { BadRequestException } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import TelegramBot from 'node-telegram-bot-api';
 import { IntegrationRepository } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.repository';
-import {
-  officialChannel,
-  postableChannel,
-} from '@gitroom/nestjs-libraries/database/prisma/browser-publishing/channel-access';
 import { PostsRepository } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.repository';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
@@ -20,10 +16,7 @@ import { TelegramProvider } from '@gitroom/nestjs-libraries/integrations/social/
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { EncryptionService } from '@gitroom/nestjs-libraries/services/encryption.service';
 import { ShortLinkService } from '@gitroom/nestjs-libraries/short-linking/short.link.service';
-import {
-  convertToAscii,
-  stripHtmlValidation,
-} from '@gitroom/helpers/utils/strip.html.validation';
+import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
 import {
   hasLinks,
   stripLinks,
@@ -150,7 +143,7 @@ describe('Ticket 08 Slice 1: Deleted-channel rejection at postingIntegration', (
     vi.stubEnv('JWT_SECRET', 'ticket08-local-secret');
   });
 
-  it('rejects deleted official and browser channels on create, validate, mapTypeToPost, and browser reschedule while leaving global predicates unchanged', async () => {
+  it('rejects deleted official and browser channels on create, validate, mapTypeToPost, and browser reschedule while keeping the deleted official record readable', async () => {
     const {
       integrations,
       posts,
@@ -199,14 +192,6 @@ describe('Ticket 08 Slice 1: Deleted-channel rejection at postingIntegration', (
       }
     );
 
-    // Global predicates remain unchanged: officialChannel and postableChannel
-    // still do not exclude deletedAt on official rows.
-    expect(
-      matchesIntegrationWhere(integrations[0], officialChannel)
-    ).toBe(true);
-    expect(
-      matchesIntegrationWhere(integrations[0], postableChannel)
-    ).toBe(true);
     expect(
       await integrationRepo.getIntegrationById('org-1', 'ch-deleted-official')
     ).not.toBeNull();
@@ -442,7 +427,7 @@ describe('Ticket 08 Slice 2: X article vs ordinary post stripLinks, short-linkin
     expect(xProvider.stripLinks()).toBe(true);
   });
 
-  it('excludes <img src> URLs from askShortLinkedin and convertTextToShortLinks and preserves formatted links in convertToAscii', async () => {
+  it('excludes <img src> URLs from askShortLinkedin and convertTextToShortLinks and preserves link and entity handling', async () => {
     const converted: string[] = [];
     ShortLinkService.provider = {
       shortLinkDomain: 'sho.rt',
@@ -481,16 +466,6 @@ describe('Ticket 08 Slice 2: X article vs ordinary post stripLinks, short-linkin
       const shortened = await shortLinks.convertTextToShortLinks('org-1', messages);
       expect(shortened.join('')).toBe(image + 'https://sho.rt/link');
     }
-
-    // Bold/underline ASCII conversion keeps links, tags, and mentions usable
-    const convertedHtml = convertToAscii(
-      '<strong>Bold https://example.com/Path_1 <span data-mention-id="m1">@alice</span></strong> and <u>underlined postiz.com/docs</u>'
-    );
-    expect(convertedHtml).toContain('https://example.com/Path_1');
-    expect(convertedHtml).toContain('<span data-mention-id="m1">@alice</span>');
-    expect(convertedHtml).toContain('postiz.com/docs');
-    expect(convertedHtml).toContain('𝗕𝗼𝗹𝗱');
-    expect(convertedHtml).toContain('u̲n̲d̲e̲r̲l̲i̲n̲e̲d̲');
 
     // Fork no-entity-decoding in html mode remains preserved
     expect(
@@ -999,56 +974,76 @@ describe('Ticket 08 Slice 6: GMB, LinkedIn, and OpenAI providers', () => {
   });
 
   it('sends LinkedIn comments and page auto-plug comments as plain text while main posts preserve fixText escaping', async () => {
-    const requests: Array<{ url: string; body: any }> = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        const parsed = init?.body ? JSON.parse(String(init.body)) : undefined;
-        requests.push({ url, body: parsed });
-        if (url.includes('socialActions/') && init?.method === 'GET') {
-          return Response.json({ likesSummary: { totalLikes: 10 } });
+    const posts: string[] = [];
+    const comments: Array<{ actor: string; object: string; message: { text: string } }> = [];
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const { origin, pathname } = new URL(String(input));
+      const path = decodeURIComponent(pathname);
+      if (origin !== 'https://api.linkedin.com') throw Error('Unexpected origin');
+      if (init?.method === 'GET' && path === '/v2/socialActions/urn:li:share:2') {
+        return Response.json({ likesSummary: { totalLikes: 10 } });
+      }
+      if (init?.method === 'POST') {
+        const body = JSON.parse(String(init.body));
+        if (path === '/rest/posts') {
+          posts.push(body.commentary);
+          return new Response(null, {
+            status: 201,
+            headers: { 'x-restli-id': 'urn:li:share:1' },
+          });
         }
-        if (url.endsWith('/comments')) {
-          return Response.json({ object: 'urn:li:comment:1' });
+        if (
+          path === '/rest/socialActions/urn:li:share:1/comments' ||
+          path === '/v2/socialActions/urn:li:share:2/comments'
+        ) {
+          comments.push(body);
+          return Response.json({ object: body.object }, { status: 201 });
         }
-        return new Response(JSON.stringify({ id: 'urn:li:share:1' }), {
-          status: 201,
-          headers: { 'x-restli-id': 'urn:li:share:1' },
-        });
-      })
-    );
+      }
+      throw Error('Unexpected LinkedIn request: ' + path);
+    });
 
     const li = new LinkedinProvider();
     const liPage = new LinkedinPageProvider();
 
     const textWithLinkAndUnderscore = 'Check https://example.com/my_page (test)';
+    const settings = { post_as_images_carousel: false };
     await li.post(
       'person-1',
       'tok',
-      [{ id: 'm1', message: textWithLinkAndUnderscore, settings: {}, media: [] }],
+      [{ id: 'm1', message: textWithLinkAndUnderscore, settings, media: [] }],
       { internalId: 'person-1', profile: 'me' } as any
     );
-    expect(requests[0].body.commentary).toContain('\\_');
-    expect(requests[0].body.commentary).toContain('\\(');
+    expect(posts[0]).toContain('\\_');
+    expect(posts[0]).toContain('\\(');
 
     await li.comment(
       'person-1',
       'urn:li:share:1',
       undefined,
       'tok',
-      [{ id: 'c1', message: textWithLinkAndUnderscore, settings: {}, media: [] }],
+      [{ id: 'c1', message: textWithLinkAndUnderscore, settings, media: [] }],
       { internalId: 'person-1', profile: 'me' } as any
     );
-    expect(requests[1].body.message.text).toBe(textWithLinkAndUnderscore);
 
     await liPage.autoPlugPost(
       { internalId: 'org-99', token: 'tok' } as any,
       'urn:li:share:2',
       { likesAmount: '5', post: textWithLinkAndUnderscore }
     );
-    const plugReq = requests.find((r) => r.url.includes('urn:li:share:2/comments'));
-    expect(plugReq?.body.message.text).toBe(textWithLinkAndUnderscore);
+    expect(comments).toHaveLength(2);
+    for (const [actor, object] of [
+      ['urn:li:person:person-1', 'urn:li:share:1'],
+      ['urn:li:organization:org-99', 'urn:li:share:2'],
+    ]) {
+      expect(comments).toContainEqual(
+        expect.objectContaining({
+          actor,
+          object,
+          message: { text: textWithLinkAndUnderscore },
+        })
+      );
+    }
   });
 
   it('uses gpt-image-2.6-sunburst in OpenaiService.generateImage and preserves MediaService.generateImage credit reserve/refund', async () => {

@@ -1,3 +1,13 @@
+import { TemplateService } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/template.service';
+import { ManualReplyService } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/manual.reply.service';
+import { DirectMessageMediaDispatch } from './direct-messages/media.dispatch';
+import { DirectMessageMediaRepository } from './direct-messages/media.repository';
+import { DirectMessageDeletionService } from './direct-messages/deletion.service';
+import { DirectMessageMediaService } from './direct-messages/media.service';
+import { DirectMessageDeletionRepository } from './direct-messages/deletion.repository';
+import { DirectMessageSyncService } from './direct-messages/sync.service';
+import { DirectMessageService } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/direct-message.service';
+import { DirectMessageRepository } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/direct-message.repository';
 import { BrowserOccurrenceRepository } from './browser-publishing/browser-occurrence.repository';
 import { BrowserPublishingService } from './browser-publishing/browser-publishing.service';
 import { BrowserPublishingRepository } from './browser-publishing/browser-publishing.repository';
@@ -115,6 +125,16 @@ import { MerchantCatalogService } from './merchant-catalog/merchant-catalog.serv
     DeepgramService,
     ClippingService,
     ClippingRepository,
+    DirectMessageSyncService,
+    DirectMessageService,
+    TemplateService,
+    ManualReplyService,
+    DirectMessageRepository,
+    DirectMessageMediaDispatch,
+    DirectMessageMediaRepository,
+    DirectMessageDeletionService,
+    DirectMessageMediaService,
+    DirectMessageDeletionRepository,
     AutomationService,
     AutomationRepository,
     FalService,

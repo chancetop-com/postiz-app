@@ -1,11 +1,30 @@
 import {
   AnalyticsData,
+  AutomationWebhookRequest,
   AuthTokenDetails,
+  DirectMessageObservation,
+  DirectTyping,
+  ManualDispatch,
+  DirectUpload,
+  ImageTarget,
+  EnsureAppSubscription,
   PendingCheckResponse,
   PostDetails,
   PostResponse,
+  ReadMarkerTarget,
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
+import { directMessagesAutomationsEnabled } from '@gitroom/helpers/utils/automations.enabled';
+import {
+  TIKTOK_MESSAGING_SCOPES,
+  scopeNames,
+  tiktokPermissions,
+  verifyTikTokDelivery,
+  tiktokMessageEvents,
+} from './tiktok.messaging';
+import { checkTikTokImage, uploadTikTokImage, tikTokPosts } from './tiktok.outgoing';
+import { sendTikTokReply } from './tiktok.reply';
+import { tiktokRecovery } from './tiktok.recovery';
 import dayjs from 'dayjs';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
 import {
@@ -342,8 +361,189 @@ export class TiktokBusinessProvider
     };
   }
 
+  async automationVerification(request: AutomationWebhookRequest) {
+    if (
+      !process.env.TIKTOK_BUSINESS_CLIENT_ID ||
+      !process.env.TIKTOK_BUSINESS_CLIENT_SECRET
+    )
+      return false;
+    if (request.method === 'GET') {
+      const challenge = request.query.challenge;
+      return typeof challenge === 'string' &&
+        /^[a-zA-Z0-9_.-]{1,256}$/.test(challenge)
+        ? challenge
+        : false;
+    }
+    return verifyTikTokDelivery(request);
+  }
+
+  directMessageEvents = tiktokMessageEvents;
+  directMessagePermissions = tiktokPermissions;
+
+  uploadDirectMessageAttachment(item: DirectUpload) {
+    return uploadTikTokImage(this.baseUrl, item);
+  }
+
+  listDirectMessagePosts(accountId: string, token: string, cursor?: string) {
+    return tikTokPosts(this.baseUrl, accountId, token, cursor);
+  }
+
+  checkImageSend(target: ImageTarget) {
+    return checkTikTokImage(this.baseUrl, target);
+  }
+
+  sendDirectMessage(item: ManualDispatch) {
+    return sendTikTokReply(this.baseUrl, item);
+  }
+
+  directMessageRecovery(channel: Integration, current: () => Promise<void>) {
+    return tiktokRecovery(channel, this.baseUrl, current);
+  }
+
+  async markDirectMessageRead({
+    token,
+    accountId,
+    platformConversationId,
+  }: ReadMarkerTarget) {
+    if (!platformConversationId) return;
+    const response = await this.senderAction(
+      token,
+      accountId,
+      platformConversationId,
+      'MARK_READ'
+    );
+    await response.body?.cancel();
+  }
+
+  async setDirectMessageTyping({
+    active,
+    token,
+    accountId,
+    recipientId,
+  }: DirectTyping) {
+    // TikTok clears the indicator after five seconds. There is no typing-off action.
+    if (!active) return false;
+    const response = await this.senderAction(
+      token,
+      accountId,
+      recipientId,
+      'TYPING'
+    );
+    const body = await response.json();
+    return response.ok && body?.code === 0;
+  }
+
+  private senderAction(
+    token: string,
+    accountId: string,
+    platformConversationId: string,
+    action: 'MARK_READ' | 'TYPING'
+  ) {
+    return fetch(this.baseUrl + '/business/message/send/', {
+      method: 'POST',
+      headers: {
+        'Access-Token': token,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        business_id: accountId,
+        recipient_type: 'CONVERSATION',
+        recipient: platformConversationId,
+        message_type: 'SENDER_ACTION',
+        sender_action: action,
+      }),
+      signal: AbortSignal.timeout(5000),
+      redirect: 'error',
+    });
+  }
+
+  async probeDirectMessages(
+    channel: Integration,
+    current: () => Promise<boolean>,
+    subscribe: EnsureAppSubscription
+  ): Promise<DirectMessageObservation> {
+    const app_id = process.env.TIKTOK_BUSINESS_CLIENT_ID;
+    if (!app_id) return { status: 'unverified' };
+    const response = await fetch(this.baseUrl + '/tt_user/token_info/get/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ app_id, access_token: channel.token }),
+      signal: AbortSignal.timeout(5000),
+      redirect: 'error',
+    });
+    const result = response.ok && (await response.json());
+    const data = result?.code === 0 ? result.data : undefined;
+    if (
+      !data ||
+      (data.open_id !== undefined && data.open_id !== channel.internalId) ||
+      (data.app_id !== undefined && data.app_id !== app_id)
+    )
+      return { status: 'unavailable' };
+    const verified = scopeNames(data.scope);
+    if (!verified) return { status: 'unavailable' };
+    // Rotation cannot expand the grants obtained at the last consent.
+    const consent = scopeNames(JSON.parse(channel.scopes || 'null'));
+    const grants = verified.filter((name: string) => consent?.includes(name));
+    if (!tiktokPermissions(grants).read)
+      return { status: 'missing_consent', grants };
+    // Probe eligibility separately. Rejection or missing fields here must not
+    // prevent loading the publishing profile above.
+    const query = new URLSearchParams({
+      business_id: channel.internalId,
+      fields: JSON.stringify(['has_advanced_access', 'is_business_account']),
+    });
+    const profile = await fetch(this.baseUrl + '/business/get/?' + query, {
+      headers: { 'Access-Token': channel.token },
+      signal: AbortSignal.timeout(5000),
+      redirect: 'error',
+    })
+      .then((res) => res.ok && res.json())
+      .catch(() => undefined);
+    const flags = profile?.code === 0 ? profile.data : undefined;
+    const advanced = flags?.has_advanced_access;
+    const verifiedBusiness = flags?.is_business_account;
+    if (advanced === false && verifiedBusiness === false)
+      return { status: 'ineligible', grants, tiktokEligible: false };
+    if (advanced !== true && verifiedBusiness !== true)
+      return { status: 'unverified', grants };
+    const secret = process.env.TIKTOK_BUSINESS_CLIENT_SECRET;
+    const backend = process.env.NEXT_PUBLIC_BACKEND_URL;
+    const observation = { grants, tiktokEligible: true, tiktokAppId: app_id };
+    if (!secret || !backend || !backend.startsWith('https://'))
+      return { ...observation, status: 'unavailable' };
+    const callback_url =
+      backend.replace(/\/+$/, '') + '/public/automations/tiktok-business';
+    const installed = await subscribe(app_id, callback_url, async () => {
+      if (!directMessagesAutomationsEnabled() || !(await current()))
+        return false;
+      const result = await fetch(this.baseUrl + '/business/webhook/update/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          app_id,
+          secret,
+          event_type: 'DIRECT_MESSAGE',
+          callback_url,
+        }),
+        signal: AbortSignal.timeout(5000),
+        redirect: 'error',
+      });
+      return result.ok && (await result.json())?.code === 0;
+    });
+    return {
+      ...observation,
+      status: installed ? 'ready' : 'unavailable',
+      appFields: installed ? ['DIRECT_MESSAGE'] : [],
+    };
+  }
+
   async generateAuthUrl() {
     const state = makeSecureId(16);
+    const requested = new Set(this.scopes);
+    if (directMessagesAutomationsEnabled()) {
+      for (const scope of Object.values(TIKTOK_MESSAGING_SCOPES))
+        requested.add(scope);
+    }
 
     return {
       url:
@@ -353,7 +553,7 @@ export class TiktokBusinessProvider
         `&state=${state}` +
         `&response_type=code` +
         `&disable_auto_auth=1` +
-        `&scope=${encodeURIComponent(this.scopes.join(','))}`,
+        `&scope=${encodeURIComponent([...requested].join(','))}`,
       codeVerifier: state,
       state,
     };
@@ -410,13 +610,15 @@ export class TiktokBusinessProvider
 
     const { access_token, refresh_token, scope, open_id } = response.data;
 
-    this.checkScopes(this.scopes, scope);
+    const scopes = scopeNames(scope) || [];
+    this.checkScopes(this.scopes, scopes);
 
     const { display_name, profile_image, username } =
       await this.fetchUserInformation(access_token, open_id);
 
     return {
       id: open_id,
+      scopes,
       name: display_name,
       accessToken: access_token,
       refreshToken: refresh_token,

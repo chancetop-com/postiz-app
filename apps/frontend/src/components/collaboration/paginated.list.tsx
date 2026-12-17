@@ -4,7 +4,17 @@ import Spinner from '@gitroom/frontend/components/layout/loading';
 import { Button } from '@gitroom/react/form/button';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import clsx from 'clsx';
-import { ReactNode, RefObject, useEffect, useRef, useState } from 'react';
+import type { Integrations } from '@gitroom/frontend/components/launches/calendar.context';
+import { ReconnectChannel as ReconnectAction } from '@gitroom/frontend/components/ui/reconnect.channel';
+import {
+  createContext,
+  useContext,
+  ReactNode,
+  RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import useSWRInfinite from 'swr/infinite';
 import {
   useCollaborationRequest,
@@ -38,8 +48,22 @@ function useCollaborationPages<Row>(path: string) {
   );
 }
 
+export const CollaborationChannel = createContext<{
+  channel: Integrations;
+  refresh: () => void;
+} | null>(null);
+
 export function ReconnectChannel() {
   const t = useT();
+  const current = useContext(CollaborationChannel);
+  // A 409 can arrive after the initial channel list, including during a decision.
+  // Refresh connection state without replaying the failed request.
+  const refresh = current?.channel.internalId ? current.refresh : undefined;
+  useEffect(() => {
+    refresh?.();
+  }, [refresh]);
+  if (current?.channel.internalId)
+    return <ReconnectAction channel={current.channel} inline />;
   return (
     <p role="alert" className="m-auto p-4 text-center">
       <a
@@ -58,7 +82,7 @@ export function ListState({
   error,
   source = 'local',
 }: {
-  message?: string;
+  message?: ReactNode;
   retry?: () => void;
   error?: Response;
   source?: CollaborationSource;
@@ -90,7 +114,7 @@ export function ListState({
   );
 }
 
-function Sentinel({
+export function Sentinel({
   root,
   next,
   setSize,
@@ -130,7 +154,6 @@ export function PaginatedList<
   path,
   renderRow,
   renderDetail,
-  selectionPrompt,
   source,
   empty,
   transformRows,
@@ -139,11 +162,10 @@ export function PaginatedList<
   path: string;
   active?: boolean;
   transformRows?: (rows: Remote[]) => Row[];
-  selectionPrompt?: string;
   source?: CollaborationSource;
   empty: string;
   renderRow: (row: Row) => ReactNode;
-  renderDetail: (row: Row, openPreview?: () => void) => ReactNode;
+  renderDetail: (row: Row) => ReactNode;
 }) {
   const t = useT();
   const [selectedId, select] = useState<string>();
@@ -172,9 +194,7 @@ export function PaginatedList<
       <ListState />
     ));
   if (!rows.length && firstPageState) return firstPageState;
-  const selected =
-    rows.find((row) => row.postId === selectedId) ||
-    (selectionPrompt ? undefined : rows[0]);
+  const selected = rows.find((row) => row.postId === selectedId) ?? rows[0];
   const last = data?.[data.length - 1];
   const hasMore = last?.hasMore;
   // A non-advancing cursor would append a cached SWR page indefinitely.
@@ -240,22 +260,12 @@ export function PaginatedList<
             ))}
         </div>
       </div>
-      {active && !selected && selectionPrompt && (
-        <div className="flex flex-1 items-center justify-center p-5 text-center text-sm text-newTextColor/70">
-          {selectionPrompt}
-        </div>
-      )}
       {active && selected && (
         <div
           key={selected.postId}
           className="flex-1 min-w-0 overflow-y-auto [contain:size] sm:[contain:none] p-5 mobile:p-3"
         >
-          {renderDetail(
-            selected,
-            selected.postId === selectedId
-              ? undefined
-              : () => select(selected.postId)
-          )}
+          {renderDetail(selected)}
         </div>
       )}
     </div>

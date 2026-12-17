@@ -5,7 +5,6 @@ import SafeImage from '@gitroom/react/helpers/safe.image';
 import { useMediaDirectory } from '@gitroom/react/helpers/use.media.directory';
 import { useEffect, useRef, useState } from 'react';
 import { useDebounce } from 'use-debounce';
-import { Button } from '@gitroom/react/form/button';
 import { Select } from '@gitroom/react/form/select';
 import { newDayjs } from '@gitroom/frontend/components/layout/set.timezone';
 import {
@@ -14,20 +13,21 @@ import {
 } from '@gitroom/frontend/components/launches/helpers/date.range';
 import { Input } from '@gitroom/react/form/input';
 import { SearchIcon } from '@gitroom/frontend/components/ui/icons';
-import useSWR, { SWRConfig } from 'swr';
+import useSWR, { SWRConfig, useSWRConfig } from 'swr';
 import { useCollaborationRequest } from './use.collaboration.request';
 import {
+  CollaboratorName,
   StatusBadge,
   MediaType,
   PostTime,
   PostLink,
-  PostThumbnail,
 } from './post.info';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import type {
   SentInvitation,
   SentInvitationDetail,
 } from '@gitroom/helpers/utils/collaboration';
+import { PostPreview } from './post.preview';
 import { SentDate } from './sent.date';
 import { ListState, PaginatedList } from './paginated.list';
 
@@ -35,15 +35,28 @@ type SentProps = { channelId: string; instagram: boolean };
 
 type PublishRange = 'all' | 'custom' | RecentDays;
 
-export function SentInvitations({ channelId, instagram }: SentProps) {
+export type SentFilters = {
+  search?: string;
+  range?: PublishRange;
+  from?: string;
+  to?: string;
+};
+
+export function SentInvitations({
+  channelId,
+  instagram,
+  filters,
+  onFiltersChange,
+}: SentProps & {
+  filters: SentFilters;
+  onFiltersChange: (filters: SentFilters) => void;
+}) {
   const t = useT();
   const media = useMediaDirectory();
-  // Only the untouched list waits for a selection. Clearing filters still previews row one.
-  const [search, setSearch] = useState<string>();
+  // Filters reset pagination, but the same post can reuse its status within this tab.
+  const { cache: detailCache } = useSWRConfig();
+  const { search, range, from = '', to = '' } = filters;
   const [keywords] = useDebounce(search?.trim(), 300);
-  const [range, setRange] = useState<PublishRange>();
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
   const params = new URLSearchParams();
   if (keywords) params.set('keywords', keywords);
   if (range && range !== 'all') {
@@ -63,10 +76,6 @@ export function SentInvitations({ channelId, instagram }: SentProps) {
     params.size ? '?' + params : ''
   }`;
   const label = t('collaboration_search_caption', 'Search post captions');
-  const prompt = t(
-    'collaboration_select_post',
-    'Select a post to see its collaborators.'
-  );
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
@@ -82,7 +91,9 @@ export function SentInvitations({ channelId, instagram }: SentProps) {
             value={search ?? ''}
             icon={<SearchIcon aria-hidden="true" />}
             className="focus-within:ring-2 focus-within:ring-btnPrimary [&_input]:min-w-0"
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) =>
+              onFiltersChange({ ...filters, search: event.target.value })
+            }
           />
         </div>
         <Select
@@ -92,7 +103,12 @@ export function SentInvitations({ channelId, instagram }: SentProps) {
           label=""
           aria-label={t('collaboration_publish_range', 'Publish date range')}
           value={range ?? 'all'}
-          onChange={(event) => setRange(event.target.value as PublishRange)}
+          onChange={(event) =>
+            onFiltersChange({
+              ...filters,
+              range: event.target.value as PublishRange,
+            })
+          }
         >
           <option value="all">
             {t('collaboration_all_dates', 'All dates')}
@@ -116,13 +132,13 @@ export function SentInvitations({ channelId, instagram }: SentProps) {
               label={t('collaboration_start_date', 'Start date')}
               value={from}
               max={to}
-              onChange={setFrom}
+              onChange={(from) => onFiltersChange({ ...filters, from })}
             />
             <SentDate
               label={t('collaboration_end_date', 'End date')}
               value={to}
               min={from}
-              onChange={setTo}
+              onChange={(to) => onFiltersChange({ ...filters, to })}
             />
           </>
         )}
@@ -137,9 +153,6 @@ export function SentInvitations({ channelId, instagram }: SentProps) {
             params.size
               ? t('collaboration_no_matches', 'No posts match your search.')
               : t('collaboration_empty_sent', 'No posts with invitations yet.')
-          }
-          selectionPrompt={
-            keywords === undefined && !range ? prompt : undefined
           }
           renderRow={(row) => (
             <span className="flex items-center gap-3">
@@ -172,15 +185,17 @@ export function SentInvitations({ channelId, instagram }: SentProps) {
               </span>
             </span>
           )}
-          renderDetail={(row, openPreview) => (
+          renderDetail={(row) => (
             <>
-              <PostThumbnail
+              <PostPreview
+                caption={
+                  row.caption || t('collaboration_untitled', 'Untitled post')
+                }
                 src={row.thumbnailUrl ? media.set(row.thumbnailUrl) : null}
                 videoSrc={row.videoUrl && media.set(row.videoUrl)}
+                imageSrc={row.imageUrl && media.set(row.imageUrl)}
+                additionalMediaUrls={row.additionalMediaUrls?.map(media.set)}
               />
-              <p className="my-4 whitespace-pre-wrap break-words">
-                {row.caption || t('collaboration_untitled', 'Untitled post')}
-              </p>
               <div className="flex flex-wrap items-center gap-3 text-sm">
                 <MediaType type={row.mediaType} />
                 <PostTime publishedAt={row.publishedAt} />
@@ -189,20 +204,13 @@ export function SentInvitations({ channelId, instagram }: SentProps) {
               <h3 className="mt-5 font-semibold">
                 {t('collaboration_collaborators', 'Collaborators')}
               </h3>
-              {openPreview ? (
-                <Button
-                  className="mt-2 rounded-lg !bg-btnPrimary"
-                  onClick={openPreview}
-                >
-                  {t('show_details', 'Show details')}
-                </Button>
-              ) : (
+              <SWRConfig value={{ provider: () => detailCache }}>
                 <Collaborators
                   channelId={channelId}
                   instagram={instagram}
                   postId={row.postId}
                 />
-              )}
+              </SWRConfig>
             </>
           )}
         />
@@ -282,23 +290,23 @@ function Collaborators({
     );
   return (
     <ul className="divide-y divide-newTableBorder">
-      {data.collaborators.map(({ counterpartyName, status }, index) => (
-        <li
-          key={index}
-          className="flex items-center justify-between gap-3 py-3 text-sm"
-        >
-          <span className="min-w-0 break-words">
-            {!counterpartyName ? (
-              t('collaboration_missing_name', 'Name unavailable')
-            ) : instagram ? (
-              <bdi className="lbox">@{counterpartyName}</bdi>
-            ) : (
-              counterpartyName
-            )}
-          </span>
-          <StatusBadge status={data.queryable ? status : null} />
-        </li>
-      ))}
+      {data.collaborators.map(
+        ({ counterpartyName, facebookPageId, status }, index) => (
+          <li
+            key={index}
+            className="flex items-center justify-between gap-3 py-3 text-sm"
+          >
+            <span className="min-w-0 break-words">
+              <CollaboratorName
+                name={counterpartyName}
+                instagram={instagram}
+                facebookPageId={facebookPageId}
+              />
+            </span>
+            <StatusBadge status={data.queryable ? status : null} />
+          </li>
+        )
+      )}
     </ul>
   );
 }

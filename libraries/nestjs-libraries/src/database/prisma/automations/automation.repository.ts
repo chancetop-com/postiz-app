@@ -1,3 +1,11 @@
+import { previouslyErased } from '../direct-messages/deletion.tombstones';
+import {
+  anonymizedComment,
+  erasedCommentKey,
+  facebookAlias,
+  lockOptOutAccount,
+  stopFingerprint,
+} from '../direct-messages/deletion.comments';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
 import { Injectable } from '@nestjs/common';
@@ -22,12 +30,73 @@ export const storableText = (value: any, max: number) =>
 export const unconfirmedAutomationDelivery =
   'Delivery could not be confirmed. Check the reply or private message on the platform before sending it again.';
 
+// Caller holds the Page locks shared by receipt processing, STOP and erasure.
+async function saveFacebookReceipts(
+  tx: Prisma.TransactionClient,
+  receipts: { accountId: string; senderId: string; recipientId: string }[]
+) {
+  if (!receipts.length) return;
+  const aliases = receipts.map(({ accountId, senderId, recipientId }) =>
+    facebookAlias(accountId, senderId, recipientId)
+  );
+  await tx.automationRecipientAlias.createMany({
+    data: aliases,
+    skipDuplicates: true,
+  });
+  // Before provenance tracking STOP wrote the PSID first, then any known
+  // comment IDs. Recover only those existing keys on the receipt's Page.
+  const rows = await tx.automationOptOut.findMany({
+    where: {
+      platform: 'facebook',
+      OR: receipts.map(({ accountId, senderId, recipientId }) => ({
+        accountId,
+        senderId: { in: [senderId, recipientId] },
+      })),
+    },
+    select: {
+      id: true,
+      accountId: true,
+      senderId: true,
+      sources: { select: { recipient: true } },
+    },
+  });
+  const keys = new Map(
+    rows.map((row) => [
+      stopFingerprint('facebook', row.accountId, row.senderId),
+      row,
+    ])
+  );
+  const sources: Prisma.AutomationOptOutSourceCreateManyInput[] = [];
+  for (const { recipient, sender } of aliases) {
+    const psid = keys.get(recipient);
+    // A sourced key that is only another person's comment alias is not a STOP
+    // from this PSID. Never follow it into an unrelated receipt.
+    if (
+      !psid ||
+      (psid.sources.length &&
+        !psid.sources.some((source) => source.recipient === recipient))
+    )
+      continue;
+    if (!psid.sources.length) sources.push({ recipient, optOutId: psid.id });
+    const comment = keys.get(sender);
+    if (comment && sender !== recipient)
+      sources.push({ recipient, optOutId: comment.id });
+  }
+  if (sources.length)
+    await tx.automationOptOutSource.createMany({
+      data: sources,
+      skipDuplicates: true,
+    });
+}
+
 @Injectable()
 export class AutomationRepository {
   constructor(
     private _automation: PrismaRepository<'automation'>,
     private _automationRun: PrismaRepository<'automationRun' | '$transaction'>,
-    private _automationOptOut: PrismaRepository<'automationOptOut'>,
+    private _automationOptOut: PrismaRepository<
+      'automationOptOut' | 'automationRecipientAlias'
+    >,
     private _posts: PrismaRepository<'post'>,
     private _integrations: PrismaRepository<'integration'>
   ) {}
@@ -459,7 +528,15 @@ export class AutomationRepository {
 
   runForEvent(integrationIds: string[], eventId: string) {
     return this._automationRun.model.automationRun.findFirst({
-      where: { integrationId: { in: integrationIds }, eventId },
+      where: {
+        integrationId: { in: integrationIds },
+        eventId: {
+          in: [
+            eventId,
+            ...integrationIds.map((id) => erasedCommentKey(id, eventId)),
+          ],
+        },
+      },
       select: {
         status: true,
         platform: true,
@@ -520,21 +597,57 @@ export class AutomationRepository {
       reason?: string | null;
       replyId?: string;
       messageId?: string;
+      messageRuleName?: string;
       recipientId?: string;
       dispatchingAction?: null;
     },
     expectedAction: string | null = null
   ) {
-    return this._automationRun.model.automationRun.updateMany({
+    const update = {
       where: {
         id,
-        status: 'QUEUED',
+        status: 'QUEUED' as const,
         dispatchingAction: expectedAction,
       },
       data: {
         ...data,
         ...(data.reason ? { reason: storableText(data.reason, 500) } : {}),
       },
+    };
+    if (expectedAction !== 'dm' || !data.recipientId)
+      return this._automationRun.model.automationRun.updateMany(update);
+    const recipientId = data.recipientId;
+    return this._automationRun.model.$transaction(async (tx) => {
+      const run = await tx.automationRun.findFirst({
+        where: { id, platform: 'facebook' },
+        select: {
+          id: true,
+          accountId: true,
+          senderId: true,
+          eventId: true,
+          integrationId: true,
+          createdAt: true,
+        },
+      });
+      if (!run) return tx.automationRun.updateMany(update);
+      await lockOptOutAccount(tx, 'facebook', run.accountId);
+      const alias = facebookAlias(run.accountId, run.senderId, recipientId);
+      // A first receipt may be the only evidence linking an in-flight
+      // comment to a person whose deletion already completed.
+      const erased = await tx.automationStopFingerprint.findUnique({
+        where: { fingerprint: alias.recipient },
+      });
+      if (erased && run.createdAt <= erased.recordedAt) {
+        const saved = await tx.automationRun.updateMany({
+          where: update.where,
+          data: { ...anonymizedComment(run), status: 'SKIPPED' },
+        });
+        return { ...saved, erased: true };
+      }
+      const saved = await tx.automationRun.updateMany(update);
+      if (saved.count)
+        await saveFacebookReceipts(tx, [{ ...run, recipientId }]);
+      return saved;
     });
   }
 
@@ -594,6 +707,9 @@ export class AutomationRepository {
       },
       select: {
         id: true,
+        accountId: true,
+        platform: true,
+        recipientId: true,
       },
       take: 1000,
     });
@@ -602,14 +718,34 @@ export class AutomationRepository {
       return 0;
     }
 
-    const { count } = await this._automationRun.model.automationRun.deleteMany({
-      where: {
-        id: {
-          in: runs.map((p) => p.id),
-        },
+    const where = { id: { in: runs.map((run) => run.id) } };
+    // Include receipts from before durable aliases. Acquire account locks
+    // in a stable order, then reread so erasure always wins over stale logs.
+    const receipts = runs.filter(
+      (run) => run.platform === 'facebook' && run.recipientId
+    );
+    return this._automationRun.model.$transaction(
+      async (tx) => {
+        if (receipts.length) {
+          const accounts = new Set(receipts.map((run) => run.accountId));
+          for (const accountId of [...accounts].sort())
+            await lockOptOutAccount(tx, 'facebook', accountId);
+          const current = await tx.automationRun.findMany({
+            where: {
+              id: { in: receipts.map((run) => run.id) },
+              recipientId: { not: null },
+            },
+            select: { accountId: true, senderId: true, recipientId: true },
+          });
+          await saveFacebookReceipts(
+            tx,
+            current.map((run) => ({ ...run, recipientId: run.recipientId! }))
+          );
+        }
+        return (await tx.automationRun.deleteMany({ where })).count;
       },
-    });
-    return count;
+      { timeout: 60000 }
+    );
   }
 
   // runs a workflow that failed or was terminated left behind
@@ -639,52 +775,124 @@ export class AutomationRepository {
     ]);
   }
 
-  optOut(platform: string, accountId: string, senderId: string) {
-    return this._automationOptOut.model.automationOptOut.createMany({
-      data: [{ platform, accountId, senderId }],
-      skipDuplicates: true,
+  optOut(
+    platform: string,
+    accountId: string,
+    senderId: string,
+    event: { senderId: string; occurredAt?: Date; platformMessageId?: string }
+  ) {
+    return this._automationRun.model.$transaction(async (tx) => {
+      await lockOptOutAccount(tx, platform, accountId);
+      const recipient = stopFingerprint(platform, accountId, senderId);
+      const cutoff = await tx.automationStopFingerprint.findUnique({
+        where: { fingerprint: recipient },
+      });
+      if (
+        cutoff &&
+        (!event.occurredAt || event.occurredAt <= cutoff.recordedAt)
+      )
+        return;
+      // Keep only a one-way scoped key. A replay with a changed timestamp
+      // cannot restore an erased opt-out, including after channel removal.
+      if (event.platformMessageId) {
+        const fingerprint = stopFingerprint(
+          platform,
+          accountId,
+          senderId,
+          event.platformMessageId
+        );
+        const { count } = await tx.automationStopFingerprint.createMany({
+          data: [{ fingerprint }],
+          skipDuplicates: true,
+        });
+        if (!count) return;
+      }
+      // Include existing archive tombstones from before STOP provenance.
+      const bindings = await tx.directMessageCapability.findMany({
+        where: { providerIdentifier: platform, internalId: accountId },
+        select: {
+          organizationId: true,
+          integrationId: true,
+          archiveGeneration: true,
+        },
+      });
+      for (const binding of bindings) {
+        if (
+          await previouslyErased(tx, binding, {
+            correspondentId: senderId,
+            platformMessageId: event.platformMessageId,
+            occurredAt: event.occurredAt ?? new Date(0),
+          })
+        )
+          return;
+      }
+      const account = { platform, accountId };
+      const aliases = await tx.automationRun.findMany({
+        where: { ...account, recipientId: senderId },
+        select: { senderId: true },
+        distinct: ['senderId'],
+      });
+      const ids = [senderId, ...aliases.map((row) => row.senderId)];
+      await tx.automationOptOut.createMany({
+        data: ids.map((id) => ({ ...account, senderId: id })),
+        skipDuplicates: true,
+      });
+      const rows = await tx.automationOptOut.findMany({
+        where: { ...account, senderId: { in: ids } },
+        select: { id: true },
+      });
+      await tx.automationOptOutSource.createMany({
+        data: rows.map(({ id }) => ({ recipient, optOutId: id })),
+        skipDuplicates: true,
+      });
     });
   }
 
-  isOptedOut(platforms: string[], accountId: string, senderIds: string[]) {
+  async isOptedOut(
+    platforms: string[],
+    accountId: string,
+    commentSenderId: string
+  ) {
+    const recipientIds = await this.recipientIds(
+      platforms,
+      accountId,
+      commentSenderId
+    );
+    // Never follow a private ID as another person's comment sender.
+    const aliases = platforms.includes('facebook')
+      ? await this._automationOptOut.model.automationRecipientAlias.findMany({
+          where: {
+            sender: stopFingerprint('facebook', accountId, commentSenderId),
+          },
+          select: { recipient: true },
+        })
+      : [];
     return this._automationOptOut.model.automationOptOut.count({
       where: {
         platform: {
           in: platforms,
         },
         accountId,
-        senderId: {
-          in: senderIds,
-        },
+        OR: [
+          { senderId: { in: [commentSenderId, ...recipientIds] } },
+          {
+            sources: {
+              some: {
+                recipient: { in: aliases.map(({ recipient }) => recipient) },
+              },
+            },
+          },
+        ],
       },
     });
   }
 
-  // the people (their comment ids) that got a private message of the
-  // account under this id
-  async senderIdsOfRecipient(
-    platform: string,
-    accountId: string,
-    recipientId: string
-  ) {
-    return (
-      await this._automationRun.model.automationRun.findMany({
-        where: {
-          platform,
-          accountId,
-          recipientId,
-        },
-        select: {
-          senderId: true,
-        },
-        distinct: ['senderId'],
-        take: 10,
-      })
-    ).map((p) => p.senderId);
-  }
-
   // the ids a person had in the private messages of an account
-  async recipientIds(platforms: string[], accountId: string, senderId: string) {
+  private async recipientIds(
+    platforms: string[],
+    accountId: string,
+    senderId: string
+  ) {
     return (
       await this._automationRun.model.automationRun.findMany({
         where: {

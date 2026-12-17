@@ -6,11 +6,12 @@ import Link from 'next/link';
 
 export const MenuItem: FC<{
   label: string;
-  title?: string;
+  title?: string | null;
   icon: ReactNode;
   path: string;
   onClick?: () => void;
 }> = ({ label, title, icon, path, onClick }) => {
+  const tooltip = title === null ? undefined : title || label;
   const currentPath = usePathname();
   const isActive = currentPath.indexOf(path) === 0;
 
@@ -33,7 +34,7 @@ export const MenuItem: FC<{
 
   if (onClick) {
     return (
-      <button onClick={onClick} title={title || label} className={className}>
+      <button onClick={onClick} title={tooltip} className={className}>
         {inner}
       </button>
     );
@@ -43,8 +44,8 @@ export const MenuItem: FC<{
     <Link
       prefetch={true}
       href={path}
-      title={title || label}
-      {...path.indexOf('http') === 0 && { target: '_blank' }}
+      title={tooltip}
+      {...(path.indexOf('http') === 0 && { target: '_blank' })}
       className={className}
     >
       {inner}

@@ -1,7 +1,20 @@
+import { pageOwnsProducts } from './meta.template';
+import { uploadMetaAttachment, sendMetaReply } from './meta.reply';
+import type {
+  DirectTyping,
+  ManualDispatch,
+  DirectUpload,
+  ReactionDispatch,
+} from './social.integrations.interface';
+import { metaImageUrl, metaMessageContent } from './direct-message-content';
+import { metaReceipts } from './meta.receipts';
 import {
   AnalyticsBreakdown,
   AnalyticsData,
   AuthTokenDetails,
+  DirectMessageObservation,
+  ReadMarkerTarget,
+  InboxEvent,
   AutomationComment,
   AutomationEvent,
   AutomationWebhookRequest,
@@ -10,7 +23,15 @@ import {
   PostResponse,
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
+import { metaReaction, sendMetaReaction } from './direct.reactions';
+import { metaRecovery } from './meta.recovery';
 import { fetchCollaboration } from './meta.collaboration';
+import {
+  adReference,
+  messagingItems,
+  metaPostback,
+  quickReplyPayload,
+} from './meta.postback';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
 import dayjs from 'dayjs';
 import {
@@ -27,14 +48,21 @@ import {
 } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/facebook.dto';
 import { DribbbleDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/dribbble.dto';
 import { Integration } from '@prisma/client';
+import {
+  isFacebookUsername,
+  isInstagramUsername,
+} from '@gitroom/helpers/utils/profile.username';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import { timer } from '@gitroom/helpers/utils/timer';
-import { createHmac, timingSafeEqual } from 'crypto';
+import { createHash, createHmac, timingSafeEqual } from 'crypto';
 import {
   AutomationAction,
   requestedScopes,
 } from '@gitroom/nestjs-libraries/integrations/automation.decorator';
-import { automationWebhooksEnabled } from '@gitroom/helpers/utils/automations.enabled';
+import {
+  automationWebhooksEnabled,
+  directMessagesAutomationsEnabled,
+} from '@gitroom/helpers/utils/automations.enabled';
 import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
 import { DashboardFunction } from '@gitroom/nestjs-libraries/integrations/dashboard.function.decorator';
 import { Tool } from '@gitroom/nestjs-libraries/integrations/tool.decorator';
@@ -51,6 +79,9 @@ import {
 // v27 adds the PagePost AI-disclosure edit, and the v26 protocol changes
 // already apply to v25, so there is no second contract to keep.
 export const META_GRAPH_API_VERSION = 'v27.0';
+
+const validSubscriptionField = (value: unknown): value is string =>
+  typeof value === 'string' && /^[a-zA-Z0-9_]{1,100}$/.test(value);
 
 // Graph's reaction keys, in the order and with the names Facebook shows them
 const reactionNames = {
@@ -2494,7 +2525,11 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
   // The permissions a Meta token (a page's or a user's) has now, read with the
   // app's own token. Undefined when Meta can't tell (an expired token) or the
   // token is another app's.
-  static async metaGrantedScopes(token: string): Promise<string[] | undefined> {
+  static async metaGrantedScopes(
+    token: string,
+    pageId?: string,
+    instagramId?: string
+  ): Promise<string[] | undefined> {
     if (
       !token ||
       !process.env.FACEBOOK_APP_ID ||
@@ -2503,24 +2538,43 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       return undefined;
     }
 
-    const { data } = await (
-      await fetch(
-        `https://graph.facebook.com/${META_GRAPH_API_VERSION}/debug_token` +
-          `?input_token=${encodeURIComponent(token)}` +
-          `&access_token=${encodeURIComponent(
-            `${process.env.FACEBOOK_APP_ID}|${process.env.FACEBOOK_APP_SECRET}`
-          )}`,
-        { signal: AbortSignal.timeout(30000) }
-      )
-    )
-      .json()
-      .catch(() => ({}));
+    const response = await fetch(
+      `https://graph.facebook.com/${META_GRAPH_API_VERSION}/debug_token` +
+        `?input_token=${encodeURIComponent(token)}` +
+        `&access_token=${encodeURIComponent(
+          `${process.env.FACEBOOK_APP_ID}|${process.env.FACEBOOK_APP_SECRET}`
+        )}`,
+      { signal: AbortSignal.timeout(5000) }
+    );
+    if (!response.ok) return;
+    const { data } = await response.json().catch(() => ({}));
 
-    return data?.is_valid &&
-      String(data?.app_id) === process.env.FACEBOOK_APP_ID &&
-      Array.isArray(data?.scopes)
-      ? data.scopes.map((scope: any) => String(scope))
-      : undefined;
+    if (
+      data?.is_valid !== true ||
+      String(data?.app_id) !== process.env.FACEBOOK_APP_ID ||
+      !Array.isArray(data?.scopes) ||
+      !data.scopes.every(validSubscriptionField)
+    )
+      return;
+    if (!pageId) return data.scopes;
+    if (data.profile_id && String(data.profile_id) !== pageId) return;
+    const granular = data.granular_scopes ?? [];
+    if (!Array.isArray(granular)) return;
+    return data.scopes.filter((scope: string) => {
+      const target =
+        instagramId && scope.startsWith('instagram_') ? instagramId : pageId;
+      const restricted = granular.filter(
+        (entry) => entry?.scope === scope && entry.target_ids !== undefined
+      );
+      return (
+        !restricted.length ||
+        restricted.some(
+          (entry) =>
+            Array.isArray(entry.target_ids) &&
+            entry.target_ids.map(String).includes(target)
+        )
+      );
+    });
   }
 
   // Meta webhooks (Facebook Pages and both Instagram flavors): GET is the
@@ -2556,37 +2610,60 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
   // Meta ids are numbers, page posts and comments join two with "_". Anything
   // else in a webhook is never put in a Graph API url.
   static isMetaId(value: any) {
-    return /^\d{1,40}(_\d{1,40}){0,2}$/.test(String(value ?? ''));
+    return (
+      (typeof value === 'string' || Number.isSafeInteger(value)) &&
+      /^\d{1,40}(_\d{1,40}){0,2}$/.test(String(value ?? ''))
+    );
   }
 
   // The direct messages of a Meta webhook delivery, the same shape on
   // Messenger and Instagram. Echoes are the messages the account sent itself.
-  static metaMessageEvents(payload: any): AutomationEvent[] {
-    return (payload?.entry || []).flatMap((entry: any) =>
-      (entry?.messaging || [])
-        .filter(
-          (messaging: any) =>
-            !!messaging?.message?.text &&
-            !messaging?.message?.is_echo &&
-            FacebookProvider.isMetaId(entry?.id) &&
-            FacebookProvider.isMetaId(messaging?.sender?.id) &&
-            String(messaging.sender.id) !== String(entry.id)
-        )
-        .map(
-          (messaging: any): AutomationEvent => ({
-            type: 'message',
-            accountId: String(entry.id),
-            senderId: String(messaging.sender.id),
-            text: String(messaging.message.text),
-          })
-        )
+  static metaMessageEvents(
+    payload: any,
+    object?: 'page' | 'instagram'
+  ): AutomationEvent[] {
+    if (object && payload?.object !== undefined && payload.object !== object)
+      return [];
+    return (Array.isArray(payload?.entry) ? payload.entry : []).flatMap(
+      (entry: any) =>
+        (Array.isArray(entry?.messaging) ? entry.messaging : [])
+          .filter(
+            (messaging: any) =>
+              typeof messaging?.message?.text === 'string' &&
+              FacebookProvider.isMetaId(entry?.id) &&
+              // Preserve legacy comment deliveries without an object or
+              // recipient. A named object must identify its receiving account.
+              ((payload.object === undefined &&
+                messaging.recipient === undefined) ||
+                (FacebookProvider.isMetaId(messaging.recipient?.id) &&
+                  String(messaging.recipient.id) === String(entry?.id))) &&
+              !messaging.postback &&
+              (messaging.message.is_echo === undefined ||
+                messaging.message.is_echo === false) &&
+              FacebookProvider.isMetaId(messaging?.sender?.id) &&
+              String(messaging.sender.id) !== String(entry.id)
+          )
+          .map(
+            (messaging: any): AutomationEvent => ({
+              type: 'message',
+              accountId: String(entry.id),
+              senderId: String(messaging.sender.id),
+              ...(Number.isSafeInteger(messaging.timestamp) &&
+                messaging.timestamp > 0 &&
+                messaging.timestamp <= 253402300799999 && {
+                  occurredAt: new Date(messaging.timestamp),
+                }),
+              ...(typeof messaging.message.mid === 'string' && {
+                platformMessageId: messaging.message.mid,
+              }),
+              text: String(messaging.message.text),
+            })
+          )
     );
   }
 
-  // Subscribes an account to the app's webhooks. On a Facebook Page the
-  // Facebook and the Instagram channel of it can need other fields, the list
-  // Meta has is read first and only extended. Instagram Login has no such read
-  // and its fields are the app's, they are set as they are.
+  // Both messaging and comment subscriptions replace this app's entire
+  // field set. Extend verified fields for Pages and Instagram Login alike.
   static async metaSubscribe(
     fetcher: (
       url: string,
@@ -2597,13 +2674,13 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     token: string,
     appId: string | undefined,
     fields: string[],
-    merge = true
+    install = true
   ) {
     const post = (all: string[]) =>
       fetcher(
         `https://${host}/${META_GRAPH_API_VERSION}/me/subscribed_apps?subscribed_fields=${all.join(
           ','
-        )}&access_token=${token}`,
+        )}&access_token=${encodeURIComponent(token)}`,
         {
           method: 'POST',
           signal: AbortSignal.timeout(60000),
@@ -2611,32 +2688,40 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         'subscribe automations'
       );
 
-    if (!merge) {
-      await post(fields);
-      return;
-    }
-
     // The Facebook and the Instagram channel of a page can subscribe at the
     // same moment and each post what it read: the fields are read again after
     // the post and the missing ones added, both end with all of them. A failed
     // read throws, posting only the new fields would remove the other ones.
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const { data } = await (
+    const desired = new Set(fields);
+    for (let attempt = 0; ; attempt++) {
+      const { data, paging } = await (
         await fetcher(
-          `https://${host}/${META_GRAPH_API_VERSION}/me/subscribed_apps?access_token=${token}`,
+          `https://${host}/${META_GRAPH_API_VERSION}/me/subscribed_apps?fields=id,subscribed_fields&access_token=${encodeURIComponent(
+            token
+          )}`,
           { signal: AbortSignal.timeout(60000) },
           'subscribed automations'
         )
       ).json();
-      const app =
-        (data || []).find((p: any) => !!appId && String(p?.id) === appId) ||
-        ((data || []).length === 1 && !data[0]?.id ? data[0] : undefined);
-      const current: string[] = app?.subscribed_fields || [];
-      if (fields.every((field) => current.includes(field))) {
-        return;
+      if (!appId || !Array.isArray(data))
+        throw Error('Invalid subscription list');
+      const app = data.find((item) => String(item?.id) === appId);
+      if (!app && (paging?.next || data.some((item) => !item?.id))) {
+        throw Error('Incomplete subscription list');
       }
-
-      await post([...new Set([...current, ...fields])]);
+      const current: string[] = app ? app.subscribed_fields : [];
+      if (!Array.isArray(current) || !current.every(validSubscriptionField)) {
+        throw Error('Invalid subscribed fields');
+      }
+      if (
+        !install ||
+        [...desired].every((field) => current.includes(field)) ||
+        attempt === 3
+      ) {
+        return current;
+      }
+      current.forEach((field) => desired.add(field));
+      await post([...desired]);
       await timer(500 + Math.floor(Math.random() * 1000));
     }
   }
@@ -2651,6 +2736,9 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     comment: { senderId: string; postId: string },
     fields: { from: string; post?: string; time: string }
   ) {
+    // Preserve the existing public reply fallback. An unconfirmed comment
+    // time cannot authorize a seven-day private reply.
+    const unconfirmed = { privateReplyUntil: null };
     try {
       const response = await fetch(url, {
         signal: AbortSignal.timeout(30000),
@@ -2658,7 +2746,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       const json = await response.json().catch(() => ({}));
       if (!response.ok) {
         // (#100) the object does not exist, was deleted or can't be read
-        return json?.error?.code !== 100;
+        return json?.error?.code === 100 ? false : unconfirmed;
       }
 
       const from = json?.[fields.from]?.id;
@@ -2672,13 +2760,12 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       }
 
       const time = json?.[fields.time];
-      if (time && Date.now() - new Date(time).getTime() > 7 * 24 * 3600000) {
-        return false;
-      }
-
-      return true;
+      const created = typeof time === 'string' ? Date.parse(time) : NaN;
+      if (!Number.isFinite(created) || created > Date.now()) return unconfirmed;
+      const privateReplyUntil = created + 7 * 24 * 3600000;
+      return Date.now() > privateReplyUntil ? false : { privateReplyUntil };
     } catch (err) {
-      return true;
+      return unconfirmed;
     }
   }
 
@@ -2689,13 +2776,368 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     );
   }
 
+  // App subscriptions belong to the dashboard. Only inspect active fields.
+  static async appSubscriptionFields(object: 'page' | 'instagram') {
+    const id = process.env.FACEBOOK_APP_ID;
+    const secret = process.env.FACEBOOK_APP_SECRET;
+    if (!id || !secret) return;
+    const response = await fetch(
+      `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${id}/subscriptions?access_token=${encodeURIComponent(
+        `${id}|${secret}`
+      )}`,
+      { signal: AbortSignal.timeout(5000) }
+    );
+    if (!response.ok) return;
+    const { data } = await response.json();
+    if (!Array.isArray(data)) return;
+    const subscription = data.find(
+      (item) => item?.object === object && item?.active === true
+    );
+    if (!subscription) return [];
+    if (!Array.isArray(subscription.fields)) return;
+    return subscription.fields
+      .map((field: any) => (typeof field === 'string' ? field : field?.name))
+      .filter(validSubscriptionField) as string[];
+  }
+
+  async probeDirectMessages(
+    channel: Integration,
+    current: () => Promise<boolean>
+  ): Promise<DirectMessageObservation> {
+    const observed = await FacebookProvider.metaGrantedScopes(
+      channel.token,
+      channel.internalId
+    );
+    if (!observed) return { status: 'unavailable' };
+    // A refresh may revoke a grant but cannot substitute for a new login.
+    const consent = JSON.parse(channel.scopes || 'null');
+    if (!Array.isArray(consent)) return { status: 'unverified' };
+    const grants = observed.filter((scope) => consent.includes(scope));
+    if (!this.optionalScopes.every((scope) => grants.includes(scope))) {
+      return { status: 'missing_consent', grants };
+    }
+    const observation: DirectMessageObservation = {
+      status: 'unavailable',
+      grants,
+    };
+    const required = ['messages', 'messaging_postbacks'];
+    try {
+      const app = await FacebookProvider.appSubscriptionFields('page');
+      observation.appFields = app;
+      if (!app || !required.every((field) => app.includes(field)))
+        return observation;
+      const supported = [
+        ...required,
+        'messaging_referrals',
+        'message_echoes',
+        'message_reactions',
+        'message_reads',
+        'message_deliveries',
+      ].filter((field) => app.includes(field));
+      const account = await FacebookProvider.metaSubscribe(
+        async (url, options) => {
+          if (!(await current())) throw Error('Page authorization changed');
+          const response = await fetch(url, {
+            ...options,
+            signal: AbortSignal.timeout(5000),
+          });
+          if (!response.ok) throw Error('Page subscription unavailable');
+          return response;
+        },
+        'graph.facebook.com',
+        channel.token,
+        process.env.FACEBOOK_APP_ID,
+        supported,
+        directMessagesAutomationsEnabled()
+      );
+      observation.accountFields = account;
+      if (account && required.every((field) => account.includes(field)))
+        observation.status = 'ready';
+    } catch {
+      // No provider error details (which may contain credentials) leave this boundary.
+    }
+    return observation;
+  }
+
+  markDirectMessageRead = FacebookProvider.metaMarkSeen;
+
+  static async metaMarkSeen(
+    { token, correspondentId, accountId }: ReadMarkerTarget,
+    standalone = false
+  ) {
+    if (!token) return;
+    const host = standalone ? 'graph.instagram.com' : 'graph.facebook.com';
+    // A Page token addresses its Page via /me, even for a linked IG account.
+    const owner = standalone ? encodeURIComponent(accountId) : 'me';
+    const response = await fetch(
+      `https://${host}/${META_GRAPH_API_VERSION}/${owner}/messages`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          recipient: { id: correspondentId },
+          sender_action: 'mark_seen',
+        }),
+        signal: AbortSignal.timeout(5000),
+        redirect: 'error',
+      }
+    );
+    await response.body?.cancel();
+  }
+
   async grantedScopes(integration: Integration) {
     return FacebookProvider.metaGrantedScopes(integration.token);
   }
 
+  async setDirectMessageTyping({
+    accountId,
+    token,
+    recipientId,
+    active,
+  }: DirectTyping) {
+    const response = await fetch(
+      `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${encodeURIComponent(
+        accountId
+      )}/messages`,
+      {
+        method: 'POST',
+        redirect: 'error',
+        headers: {
+          Authorization: 'Bearer ' + token,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          recipient: { id: recipientId },
+          sender_action: active ? 'typing_on' : 'typing_off',
+        }),
+        signal: AbortSignal.timeout(2500),
+      }
+    );
+    return response.ok;
+  }
+
+  ownsTemplateProducts(accountId: string, token: string, ids: string[]) {
+    return pageOwnsProducts(META_GRAPH_API_VERSION, accountId, token, ids);
+  }
+
+  reactToDirectMessage(item: ReactionDispatch) {
+    return sendMetaReaction('facebook', META_GRAPH_API_VERSION, item);
+  }
+
+  uploadDirectMessageAttachment(item: DirectUpload) {
+    return uploadMetaAttachment('facebook', META_GRAPH_API_VERSION, item);
+  }
+
+  sendDirectMessage(item: ManualDispatch) {
+    return sendMetaReply('facebook', META_GRAPH_API_VERSION, item);
+  }
+
+  directMessageRecovery(channel: Integration, current: () => Promise<void>) {
+    return metaRecovery(
+      channel,
+      META_GRAPH_API_VERSION,
+      this.directMessageEvents.bind(this),
+      current
+    );
+  }
+
+  directMessageEvents(payload: unknown) {
+    return FacebookProvider.metaDirectMessageEvents(payload, 'page');
+  }
+
+  static async messagingProfile(psid: string, pageToken: string) {
+    if (!/^\d{1,40}$/.test(psid) || !pageToken) return;
+    const response = await fetch(
+      `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${psid}?fields=name,profile_pic`,
+      {
+        headers: { Authorization: 'Bearer ' + pageToken },
+        redirect: 'error',
+        signal: AbortSignal.timeout(1500),
+      }
+    );
+    if (!response.ok) return;
+    const profile = await response.json();
+    if (!profile || String(profile.id) !== psid) return;
+    const picture = metaImageUrl(profile.profile_pic);
+    const name =
+      typeof profile.name === 'string'
+        ? profile.name
+            .replace(/\u0000/g, '')
+            .trim()
+            .slice(0, 255)
+            .toWellFormed()
+        : undefined;
+    if (picture || name) return { picture, name };
+  }
+
+  static metaDirectMessageEvents(
+    payload: any,
+    object: 'page' | 'instagram'
+  ): InboxEvent[] {
+    if (payload?.object !== object || !Array.isArray(payload.entry)) return [];
+    const events: InboxEvent[] = [];
+    const stickers = new Set<string>();
+    const previews = new Map<number, string>();
+    for (const entry of payload.entry) {
+      if (!FacebookProvider.isMetaId(entry?.id)) continue;
+      const accountId = String(entry.id);
+      for (const item of messagingItems(entry)) {
+        const message = item?.message;
+        if (
+          !FacebookProvider.isMetaId(item?.sender?.id) ||
+          !FacebookProvider.isMetaId(item?.recipient?.id) ||
+          (message?.is_echo !== undefined &&
+            typeof message.is_echo !== 'boolean') ||
+          !Number.isSafeInteger(item.timestamp) ||
+          item.timestamp <= 0 ||
+          item.timestamp > 253402300799999
+        )
+          continue;
+        if (item.reaction) {
+          const reaction = metaReaction(item, accountId);
+          if (reaction) events.push(reaction);
+          continue;
+        }
+        if (item.postback) {
+          const click = metaPostback(item, accountId, object);
+          if (click) events.push(click);
+          continue;
+        }
+        if (!message && (item.read || item.delivery)) {
+          if (
+            String(item.sender.id) !== accountId &&
+            String(item.recipient.id) === accountId
+          )
+            events.push(...metaReceipts(item, accountId));
+          continue;
+        }
+        if (!message && item.referral) {
+          const adId = adReference(item.referral);
+          const correspondentId = String(item.sender.id);
+          if (
+            adId &&
+            item.referral.type === 'OPEN_THREAD' &&
+            correspondentId !== accountId &&
+            String(item.recipient.id) === accountId
+          )
+            events.push({
+              accountId,
+              correspondentId,
+              adId,
+              direction: 'inbound',
+              type: 'unsupported',
+              occurredAt: new Date(item.timestamp),
+            });
+          continue;
+        }
+        const content = metaMessageContent(message, object);
+        if (!content) continue;
+        const direction = message.is_echo ? 'outbound' : 'inbound';
+        const correspondentId = String(
+          message.is_echo ? item.recipient.id : item.sender.id
+        );
+        if (
+          correspondentId === accountId ||
+          String(message.is_echo ? item.sender.id : item.recipient.id) !==
+            accountId
+        )
+          continue;
+        const mid = message.mid;
+        if (
+          mid != null &&
+          (typeof mid !== 'string' ||
+            !mid ||
+            mid.length > 512 ||
+            mid.includes('\0'))
+        )
+          continue;
+        const postbackPayload = quickReplyPayload(message);
+        const eventKey = mid
+          ? undefined
+          : createHash('sha256')
+              .update(
+                JSON.stringify([
+                  accountId,
+                  correspondentId,
+                  direction,
+                  item.timestamp,
+                  content.type,
+                  content.text,
+                  ...[
+                    content.storyId,
+                    content.replyToId,
+                    content.stickerId,
+                    content.display,
+                    content.attachments,
+                  ].filter(Boolean),
+                  ...(postbackPayload ? [postbackPayload] : []),
+                ])
+              )
+              .digest('hex');
+        const person = message.is_echo ? item.recipient : item.sender;
+        const username = person.username;
+        const name =
+          typeof person.name === 'string'
+            ? person.name
+                .replace(/\u0000/g, '')
+                .trim()
+                .slice(0, 255)
+                .toWellFormed()
+            : undefined;
+        // The legacy preview can precede its sticker with a different mid.
+        // Match only validated, media-only siblings in this delivery.
+        if (!content.text && message.attachments?.length === 1) {
+          const media = message.attachments[0];
+          const url = metaImageUrl(media?.payload?.url);
+          if (url) {
+            const key = JSON.stringify([
+              accountId,
+              correspondentId,
+              direction,
+              item.timestamp,
+              url,
+            ]);
+            if (media.type === 'sticker') stickers.add(key);
+            else if (media.type === 'image') previews.set(events.length, key);
+          }
+        }
+        events.push({
+          accountId,
+          correspondentId,
+          ...(name && { name }),
+          ...((object === 'instagram'
+            ? isInstagramUsername(username)
+            : isFacebookUsername(username)) && { username }),
+          direction,
+          ...content,
+          adId:
+            direction === 'inbound' && content.type !== 'unsupported'
+              ? adReference(message.referral)
+              : undefined,
+          occurredAt: new Date(item.timestamp),
+          platformMessageId: mid ?? undefined,
+          ...(object === 'page' &&
+            message.is_echo &&
+            typeof message.metadata === 'string' &&
+            /^dm:[a-f0-9-]{36}$/.test(message.metadata) && {
+              dispatchKey: message.metadata,
+            }),
+          eventKey,
+          postbackPayload,
+        });
+      }
+    }
+    return events.filter((_, index) => !stickers.has(previews.get(index)));
+  }
+
   automationEvents(payload: any): AutomationEvent[] {
-    const comments = (payload?.entry || []).flatMap((entry: any) =>
-      (entry?.changes || [])
+    const comments = (
+      Array.isArray(payload?.entry) ? payload.entry : []
+    ).flatMap((entry: any) =>
+      (Array.isArray(entry?.changes) ? entry.changes : [])
         .filter((change: any) => {
           const value = change?.value;
           return (
@@ -2725,13 +3167,19 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
             postIds: [postId, postId.split('_').pop()!],
             commentId: String(value.comment_id),
             senderId: String(value.from.id),
-            senderName: value.from?.name,
-            text: String(value.message || ''),
+            senderName:
+              typeof value.from?.name === 'string'
+                ? value.from.name
+                : undefined,
+            text: typeof value.message === 'string' ? value.message : '',
           };
         })
     );
 
-    return [...comments, ...FacebookProvider.metaMessageEvents(payload)];
+    return [
+      ...comments,
+      ...FacebookProvider.metaMessageEvents(payload, 'page'),
+    ];
   }
 
   async subscribeToAutomations(integration: Integration) {

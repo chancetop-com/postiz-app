@@ -14,6 +14,7 @@ import {
 import { AnalyticsChart } from '@gitroom/frontend/components/platform-analytics/analytics.chart';
 import { BreakdownPanels } from '@gitroom/frontend/components/platform-analytics/analytics.breakdowns';
 import { TopPosts } from '@gitroom/frontend/components/platform-analytics/analytics.top.posts';
+import { ChannelEmptyState } from '@gitroom/frontend/components/ui/channel.empty.state';
 
 // Headline numbers on top (fewer on phones), the rest in the "More metrics" list
 const MAX_TILES = 5;
@@ -33,52 +34,6 @@ const Skeleton: FC = () => (
     </div>
   </div>
 );
-
-const EmptyState: FC<{ onRefresh: () => void }> = ({ onRefresh }) => {
-  const t = useT();
-
-  return (
-    <div className="flex flex-col items-center justify-center py-[48px] px-[24px] bg-newTableHeader border border-newTableBorder rounded-[12px]">
-      <div className="w-[48px] h-[48px] mb-[16px] rounded-full bg-[#612bd3]/10 flex items-center justify-center">
-        <svg
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          className="text-[#612bd3]"
-        >
-          <path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          <path d="M12 8v4l2 2" />
-        </svg>
-      </div>
-      <p className="text-[15px] text-newTableText text-center mb-[12px]">
-        {t(
-          'no_analytics_to_show_for_this_channel',
-          'No analytics to show for this channel. If you expected to see data, try reconnecting the channel.'
-        )}
-      </p>
-      <button
-        onClick={onRefresh}
-        className="inline-flex items-center gap-[6px] px-[16px] py-[8px] text-[14px] font-medium text-white bg-[#612bd3] hover:bg-[#5023b8] rounded-[8px] transition-colors"
-      >
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-        >
-          <path d="M23 4v6h-6M1 20v-6h6" />
-          <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15" />
-        </svg>
-        {t('reconnect_channel', 'Reconnect channel')}
-      </button>
-    </div>
-  );
-};
 
 const useChannelAnalytics = (id: string, date: number) => {
   const fetch = useFetch();
@@ -124,7 +79,7 @@ export const RenderAnalytics: FC<{
         ).json();
         window.location.href = url;
       },
-    []
+    [fetch]
   );
 
   const metrics: AnalyticsMetric[] = useMemo(
@@ -156,7 +111,13 @@ export const RenderAnalytics: FC<{
   if (!metrics.length) {
     return (
       <div className="flex flex-col gap-[16px] min-w-0">
-        <EmptyState onRefresh={refreshChannel(integration as any)} />
+        <ChannelEmptyState
+          message={t(
+            'no_analytics_to_show_for_this_channel',
+            'No analytics to show for this channel. If you expected to see data, try reconnecting the channel.'
+          )}
+          onRefresh={refreshChannel(integration as any)}
+        />
         <TopPosts integrationId={integration.id} date={date} />
       </div>
     );

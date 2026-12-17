@@ -1,3 +1,6 @@
+import { DirectMessageDeletionActivity } from './activities/direct-message-deletion.activity';
+import { DirectMessageMediaActivity } from './activities/direct-message-media.activity';
+import { DirectMessageSyncActivity } from './activities/direct-message-sync.activity';
 import { Module } from '@nestjs/common';
 import { PostActivity } from '@gitroom/orchestrator/activities/post.activity';
 import { getTemporalModule } from '@gitroom/nestjs-libraries/temporal/temporal.module';
@@ -15,6 +18,7 @@ import { HealthController } from '@gitroom/orchestrator/health.controller';
 import { PaymentActivity } from './activities/payment.activity';
 
 const activities = [
+  DirectMessageSyncActivity,
   PaymentActivity,
   PostActivity,
   AutopostActivity,
@@ -24,6 +28,8 @@ const activities = [
   MediaActivity,
   ClippingActivity,
   AutomationActivity,
+  DirectMessageDeletionActivity,
+  DirectMessageMediaActivity,
 ];
 @Module({
   imports: [

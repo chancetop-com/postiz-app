@@ -37,7 +37,10 @@ interface VariableContextInterface {
   language: string;
   dub: boolean;
   mediaProcessing: boolean;
-  automations?: boolean;
+  commentAutomations?: boolean;
+  directMessages?: boolean;
+  directMessagesAutomations?: boolean;
+  directMessagesTemplates?: boolean;
   sentryDsn: string;
   extensionId: string;
   googleAdsId?: string;
@@ -80,7 +83,10 @@ const VariableContext = createContext({
   language: '',
   dub: false,
   mediaProcessing: false,
-  automations: false,
+  commentAutomations: false,
+  directMessages: false,
+  directMessagesAutomations: false,
+  directMessagesTemplates: false,
   sentryDsn: '',
   extensionId: '',
   recaptchaSiteKey: '',

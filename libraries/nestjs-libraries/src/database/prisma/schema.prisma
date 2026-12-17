@@ -31,6 +31,7 @@ model Organization {
   errors              Errors[]
   github              GitHub[]
   Integration         Integration[]
+  directMessageLabels DirectMessageLabel[]
   media               Media[]
   buyerOrganization   MessagesGroup[]
   notifications       Notifications[]
@@ -457,6 +458,12 @@ model Integration {
   // JSON array of the permissions granted at the last connect, null when the
   // provider does not report them or the channel was connected before
   scopes                String?
+  directMessageCapability DirectMessageCapability?
+  directMessageCleanup    Boolean                @default(false)
+  directMessageUnlinkedAt DateTime?
+  directConversations   DirectConversation[]
+  directMessageSync     DirectMessageSync[]
+  directMessageTemplates DirectMessageTemplate[]
   exisingPlugData       ExisingPlugData[]
   customer              Customer?              @relation(fields: [customerId], references: [id])
   organization          Organization           @relation(fields: [organizationId], references: [id])
@@ -477,6 +484,59 @@ model Integration {
   @@index([inBetweenSteps])
   @@index([refreshNeeded])
   @@index([disabled])
+}
+
+enum DirectMessageAccess {
+  unverified
+  missing_consent
+  ineligible
+  unavailable
+  ready
+}
+
+// No backfill. The absence of a probe is not evidence of access or refusal.
+model DirectMessageCapability {
+  integrationId        String              @id
+  integration          Integration         @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  organizationId       String
+  providerIdentifier   String
+  internalId           String
+  archiveGeneration    String              @default(uuid())
+  retired              Boolean             @default(false)
+  syncSeq              BigInt              @default(0)
+  syncRequestedAt      DateTime?
+  syncLeaseId          String?
+  syncLeaseUntil       DateTime?
+  syncBackoffUntil     DateTime?
+  minimumChangeCursor  BigInt              @default(0)
+  credentialRevision   String?
+  mediaBackoffUntil    DateTime?
+  // Retry signed deliveries while a previously authorized binding is
+  // temporarily unverifiable. This flag never authorizes archive access.
+  retryIntake          Boolean             @default(false)
+  sendDeniedProbeId    String?
+  humanAgentApproved   Boolean             @default(false)
+  humanAgentEnabled    Boolean             @default(false)
+  humanAgentRejectedAt DateTime?
+  probeId              String
+  probedAt             DateTime?
+  grants               Json?
+  tiktokEligible       Boolean?
+  tiktokAppId          String?
+  appFields            Json?
+  accountFields        Json?
+  status               DirectMessageAccess @default(unverified)
+
+  @@index([providerIdentifier, internalId])
+  @@index([organizationId])
+}
+
+// Shared by all authorized accounts, independent of channel unlink.
+model DirectMessageAppSubscription {
+  appId       String    @id
+  callbackUrl String?
+  leaseId     String?
+  leaseUntil  DateTime?
 }
 
 model Signatures {
@@ -792,6 +852,7 @@ model AutomationRun {
   dispatchingAction String?
   replyId        String?
   messageId      String?
+  messageRuleName String?
   // the id the person has in private messages, Facebook gives a different
   // one than in comments, a STOP arrives with this one
   recipientId    String?
@@ -802,6 +863,7 @@ model AutomationRun {
 
   @@unique([integrationId, eventId])
   @@unique([automationId, releaseId, senderId])
+  @@index([integrationId, messageId])
   @@index([organizationId, status, createdAt])
   @@index([organizationId, quotaReservedAt])
   @@index([organizationId, senderId, createdAt])
@@ -822,7 +884,37 @@ model AutomationOptOut {
   senderId  String
   createdAt DateTime @default(now())
 
+  sources AutomationOptOutSource[]
+
   @@unique([platform, accountId, senderId])
+}
+
+// Provenance outlives the 90-day run log. Multiple verified recipients
+// can contribute to one suppression key without owning each other's data.
+model AutomationOptOutSource {
+  recipient String
+  optOutId  String
+  optOut    AutomationOptOut @relation(fields: [optOutId], references: [id], onDelete: Cascade)
+
+  @@id([recipient, optOutId])
+  @@index([optOutId])
+}
+
+// A verified Facebook private reply links two different Page-scoped
+// identities. Keep only one-way fingerprints when the run log expires.
+model AutomationRecipientAlias {
+  recipient String
+  sender    String
+
+  @@id([recipient, sender])
+  @@index([sender])
+}
+
+// Account-scoped digests only. An event dedup key or a recipient's
+// erasure cutoff must survive removal of the channel and its archive.
+model AutomationStopFingerprint {
+  fingerprint String   @id
+  recordedAt  DateTime @default(now())
 }
 
 model ExisingPlugData {
@@ -2044,4 +2136,443 @@ model Announcement {
   description String
   color       AnnouncementColor @default(INFO)
   createdAt   DateTime          @default(now())
+}
+
+enum DirectMessageFolder {
+  inbox
+  requests
+  spam
+}
+
+enum DirectMessageSyncError {
+  unavailable
+  throttled
+}
+
+enum DirectMessageSyncStatus {
+  running
+  completed
+  failed
+}
+
+model DirectMessageSync {
+  integrationId     String
+  integration       Integration             @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  organizationId    String
+  archiveGeneration String
+  folder            DirectMessageFolder
+  cursor            String?
+  error             DirectMessageSyncError?
+  scanned           Int                     @default(0)
+  startedAt         DateTime?
+  endedAt           DateTime?
+  completedThrough  DateTime?
+  status            DirectMessageSyncStatus
+  syncSeq           BigInt
+
+  @@id([integrationId, folder])
+}
+
+enum DirectTemplateType {
+  button
+  generic
+  product
+}
+
+// Keep the object key until storage confirms removal. A detached image
+// is immediately inaccessible and picked up by DM media recovery.
+model DirectMessageTemplateImage {
+  id          String                 @id
+  storageKey  String                 @unique
+  byteSize    Int
+  templateId  String?                @unique
+  template    DirectMessageTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  cleanupAt   DateTime
+
+  @@index([templateId, cleanupAt])
+}
+
+model DirectMessageTemplate {
+  image             DirectMessageTemplateImage?
+  id                String             @id @default(uuid())
+  organizationId    String
+  integrationId     String
+  integration       Integration        @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  archiveGeneration String
+  name              String
+  type              DirectTemplateType
+  content           Json
+  revision          String             @default(uuid())
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([organizationId, integrationId, archiveGeneration])
+}
+
+enum DirectMessageDirection {
+  inbound
+  outbound
+}
+
+enum DirectMessageType {
+  text
+  image
+  video
+  audio
+  file
+  sticker
+  template
+  sharedPost
+  sharedContent
+  postback
+  unsupported
+}
+
+enum DirectMessageOrigin {
+  manual
+  commentAutomation
+  platformAutomation
+}
+
+enum DirectMessageSendState {
+  pending
+  sending
+  accepted
+  failed
+}
+
+enum DirectReplyPhase {
+  active
+  inactive
+}
+
+enum DirectMessageAction {
+  message
+  getStarted
+  inThread
+}
+
+model DirectConversation {
+  id                     String                @id @default(uuid())
+  organizationId         String
+  integrationId          String
+  integration            Integration           @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  archiveGeneration      String
+  platform               String
+  accountId              String
+  correspondentId        String
+  // Set only while the platform thread is unresolved.
+  placeholderKey         String?
+  platformConversationId String?
+  name                   String?
+  nameObservedAt         DateTime?
+  username               String?
+  usernameObservedAt     DateTime?
+  picture                String?
+  pictureObservedAt      DateTime?
+  folder                 DirectMessageFolder?
+  folderObservedAt       DateTime?
+  recoveredThrough       DateTime?
+  recoveryRequestedAt    DateTime?
+  firstInboundAt         DateTime?
+  latestAction           DirectMessageAction?
+  latestActionAt         DateTime?
+  windowRejectedThrough  DateTime?
+  referralType           String?
+  referralReference      String?
+  referralAt             DateTime?
+  firstAdMessageAt       DateTime?
+  cycleAnchor            DateTime?
+  activeSends            Int                   @default(0)
+  inactiveSends          Int                   @default(0)
+  mutualFollow           Boolean?
+  mutualFollowObservedAt DateTime?
+  tiktokSingle           Boolean               @default(false)
+  imageScope             String?
+  imageCheckId           String?
+  imageAllowed           Boolean?
+  imageObservedAt        DateTime?
+  readThroughAt          DateTime?
+  readThroughId          String?
+  unreadCount            Int                   @default(0)
+  preview                String?
+  lastActivityAt         DateTime
+  lastMessageId          String
+  syncSeq                BigInt
+  drafts                 DirectMessageDraft[]
+  messages               DirectMessage[]
+  memberships            DirectConversationLabel[]
+
+  @@unique([integrationId, platformConversationId])
+  @@unique([integrationId, placeholderKey])
+  @@unique([id, integrationId, organizationId])
+  @@unique([id, organizationId])
+  @@index([integrationId, correspondentId])
+  @@index([platform, accountId, correspondentId])
+  @@index([integrationId, lastActivityAt(sort: Desc), id(sort: Desc)])
+  @@index([integrationId, syncSeq])
+}
+
+// A click can arrive before any message exists. Coalesce the two webhook
+// forms by ad and binding, retaining no raw referral or ad creative.
+model DirectAdReferral {
+  integrationId     String
+  organizationId    String
+  archiveGeneration String
+  correspondentId   String
+  adId              String
+  occurredAt        DateTime
+  firstMessageId    String?
+  firstMessage      DirectMessage? @relation(fields: [firstMessageId], references: [id], onDelete: Cascade)
+
+  @@id([integrationId, archiveGeneration, correspondentId, adId])
+  @@index([firstMessageId])
+  @@index([organizationId])
+}
+
+// Exact receipts can precede a message. A blank message ID denotes a
+// cumulative watermark. Neither kind creates a conversation or activity.
+model DirectMessageReceipt {
+  organizationId    String
+  integrationId     String
+  archiveGeneration String
+  correspondentId   String
+  threadId          String
+  platformMessageId String
+  read              Boolean
+  through           DateTime?
+  occurredAt        DateTime
+
+  @@id([integrationId, archiveGeneration, correspondentId, threadId, platformMessageId, read])
+  @@index([organizationId])
+}
+
+model DirectMessage {
+  id                   String                 @id @default(uuid())
+  conversationId       String
+  integrationId        String
+  organizationId       String
+  conversation         DirectConversation     @relation(fields: [conversationId, integrationId, organizationId], references: [id, integrationId, organizationId], onDelete: Cascade)
+  platformMessageId    String?
+  eventKey             String?
+  clientIdempotencyKey String?
+  direction            DirectMessageDirection
+  type                 DirectMessageType
+  text                 String?
+  senderId             String
+  occurredAt           DateTime
+  archivedAt           DateTime               @default(now())
+  replyToId            String?
+  display              Json?
+  templateSnapshot     Json?
+  ownPostId            String?
+  adReferrals          DirectAdReferral[]
+  postbackPayload      String?
+  stickerId            String?
+  storyId              String?
+  storyUrl             String?
+  origin               DirectMessageOrigin?
+  ruleName             String?
+  tag                  String?
+  sendState            DirectMessageSendState?
+  attempt              Int                    @default(0)
+  attemptedAt          DateTime?
+  dispatchKey          String?
+  // Explicit review of an uncertain Instagram or TikTok attempt. Record
+  // both effective and authenticating users, including impersonation.
+  reviewedAt           DateTime?
+  reviewedBy           String?
+  reviewedSubjectId    String?
+  reviewedEchoId       String?
+  replyCycleAnchor     DateTime?
+  replyPhase           DirectReplyPhase?
+  acceptedAt           DateTime?
+  deliveredAt          DateTime?
+  readAt               DateTime?
+  failureReason        String?
+  attachments          DirectMessageAttachment[]
+  reactions            DirectMessageReaction[]
+  syncSeq              BigInt
+
+  @@unique([integrationId, platformMessageId])
+  @@unique([integrationId, eventKey])
+  @@unique([organizationId, clientIdempotencyKey])
+  @@index([conversationId, occurredAt, id])
+  @@index([conversationId, replyToId])
+  @@index([conversationId, sendState, replyCycleAnchor])
+  @@index([integrationId, syncSeq])
+}
+
+enum DirectReactionActor {
+  merchant
+  correspondent
+}
+
+enum DirectReactionOperation {
+  add
+  remove
+}
+
+// A target ID can arrive after a signed reaction or its removal.
+// Keep the latest of each operation so Meta replacements replay in order.
+model DirectPendingReaction {
+  organizationId    String
+  integrationId     String
+  archiveGeneration String
+  correspondentId   String
+  threadId          String
+  targetId          String
+  actor             DirectReactionActor
+  reference         String
+  emoji             String?
+  aiEmojiUrl        String?
+  operation         DirectReactionOperation
+  occurredAt        DateTime
+
+  @@id([integrationId, archiveGeneration, correspondentId, targetId, threadId, actor, reference, operation])
+  @@index([organizationId])
+}
+
+model DirectMessageReaction {
+  messageId  String
+  message    DirectMessage            @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  actor      DirectReactionActor
+  reference  String
+  emoji      String?
+  aiEmojiUrl String?
+  operation  DirectReactionOperation
+  occurredAt DateTime
+
+  @@id([messageId, actor, reference])
+}
+
+enum DirectAttachmentState {
+  pending
+  retryable
+  stored
+  sourceExpired
+  retentionExpired
+  storyRemoval
+}
+
+enum DirectAttachmentKind {
+  image
+  video
+  audio
+  file
+}
+
+// A private draft does not advance the timeline or consume a reply.
+model DirectMessageDraft {
+  id             String               @id @default(uuid())
+  conversationId String
+  conversation   DirectConversation   @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  kind           DirectAttachmentKind
+  mimeType       String
+  byteSize       Int
+  storageKey     String               @unique
+  receivedAt     DateTime
+  expiresAt      DateTime
+  transferUntil  DateTime?
+  dispatchUntil  DateTime?
+
+  @@index([conversationId])
+  @@index([expiresAt, id])
+}
+
+model DirectMessageAttachment {
+  id          String                @id @default(uuid())
+  messageId   String
+  message     DirectMessage         @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  ordinal     Int
+  kind        DirectAttachmentKind
+  sourceUrl   String?
+  mediaId     String?
+  receivedAt  DateTime              @default(now())
+  state       DirectAttachmentState @default(pending)
+  mimeType    String?
+  byteSize    Int?
+  storageKey  String?               @unique
+  acquiredAt  DateTime?
+  // Use the same PostgreSQL clock and absolute instant as the recovery lease.
+  retryAt     DateTime?             @default(dbgenerated("transaction_timestamp()")) @db.Timestamptz(6)
+  transferUntil DateTime?
+  dispatchUntil DateTime?
+
+  @@unique([messageId, ordinal])
+  @@index([state, retryAt, id])
+  @@index([state, receivedAt, id])
+}
+
+model DirectMessageLabel {
+  id             String                    @id @default(uuid())
+  organizationId String
+  organization   Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  memberships    DirectConversationLabel[]
+
+  @@unique([organizationId, name])
+  @@unique([id, organizationId])
+}
+
+model DirectConversationLabel {
+  organizationId String
+  conversationId String
+  conversation   DirectConversation @relation(fields: [conversationId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  labelId        String
+  label          DirectMessageLabel @relation(fields: [labelId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  @@id([conversationId, labelId])
+  @@index([labelId])
+}
+
+enum DirectMessageDeletionScope {
+  person
+  workspace
+  channel
+}
+
+// Durable request. Only opaque local IDs travel to Temporal. No foreign key
+// to mutable ownership records that could destroy the cleanup scope.
+model DirectMessageDeletion {
+  id                String   @id @default(uuid())
+  organizationId    String
+  integrationId     String?
+  archiveGeneration String?
+  scope             DirectMessageDeletionScope
+  platform          String?
+  accountId         String?
+  correspondentId   String?
+  receiptId         String?
+  receipt           DirectMessagePrivacyReceipt? @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+  // Use the same PostgreSQL clock and absolute instant as the recovery lease.
+  retryAt           DateTime? @default(dbgenerated("transaction_timestamp()")) @db.Timestamptz(6)
+
+  @@index([receiptId])
+  @@index([retryAt])
+  @@index([organizationId, integrationId])
+}
+
+// Keep the opaque receipt after the worker consumes the deletion requests.
+// No provider IDs or signed payloads are needed to identify a retry.
+model DirectMessagePrivacyReceipt {
+  id          String   @id @default(uuid())
+  fingerprint String   @unique
+  platform    String
+  action      String
+  createdAt   DateTime @default(now())
+  resolved    Boolean  @default(false)
+  pending     DirectMessageDeletion[]
+}
+
+// Generation-bound one-way fingerprints prevent re-import without retaining
+// any removed content, remote account, recipient or message identifiers.
+model DirectMessageTombstone {
+  fingerprint       String   @id
+  organizationId    String
+  integrationId     String
+  archiveGeneration String
+  erasedAt          DateTime @default(now())
+
+  @@index([organizationId, integrationId, archiveGeneration])
 }

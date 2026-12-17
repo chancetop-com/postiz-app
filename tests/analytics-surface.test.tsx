@@ -35,10 +35,6 @@ vi.mock('@gitroom/react/helpers/use.media.directory', () => ({
   useMediaDirectory: () => ({ set: (p: string) => p }),
 }));
 
-vi.mock('@gitroom/frontend/components/launches/launches.component', () => ({
-  SVGLine: () => null,
-}));
-
 let currentLocale: 'en' | 'zh' = 'en';
 vi.mock('@gitroom/react/translation/get.transation.service.client', () => ({
   useT: () => (key: string, fallback?: string) => {
@@ -55,6 +51,7 @@ const fetchMock = vi.fn(async (url: string) => {
   if (url === '/integrations/list') {
     if (activeOrg === 'org-a') {
       return {
+        ok: true,
         json: async () => ({
           integrations: [
             {
@@ -92,6 +89,7 @@ const fetchMock = vi.fn(async (url: string) => {
       };
     }
     return {
+      ok: true,
       json: async () => ({
         integrations: [
           {
@@ -220,6 +218,18 @@ const renderAnalytics = () =>
   );
 
 describe('PlatformAnalytics two-org and state coverage', () => {
+  it('remembers the Channels collapse setting and keeps the current account accessible', async () => {
+    const view = renderAnalytics();
+    const account = { name: 'Acme IG (Instagram)', pressed: true };
+    await screen.findByRole('button', account);
+    fireEvent.click(screen.getByRole('button', { name: 'Channels', expanded: true }));
+    expect(screen.getByRole('button', account)).toBeTruthy();
+    view.unmount();
+    renderAnalytics();
+    await screen.findByRole('button', { name: 'Channels', expanded: false });
+    expect(screen.getByRole('button', account)).toBeTruthy();
+  });
+
   it('renders org-a analytics channels, date ranges, chart, breakdowns, more metrics, top posts, and channel empty state', async () => {
     renderAnalytics();
 

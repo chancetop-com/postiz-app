@@ -10,14 +10,19 @@ export type CollaborationPage<Row> = {
 
 export type CollaborationDecision = { postId: string; accept: boolean };
 
-export type AcceptedInvitation = {
+type InvitationPreview = {
+  thumbnailUrl: string | null;
+  imageUrl?: string;
+  videoUrl?: string;
+};
+
+export type AcceptedInvitation = InvitationPreview & {
   postId: string;
   counterpartyName: string;
   caption: string;
   mediaType: string;
   publishedAt: string;
   permalink: string | null;
-  thumbnailUrl: string | null;
 };
 
 export function newestAcceptedFirst(
@@ -34,13 +39,12 @@ export type PendingInvitation = {
   mediaUrl: string | null;
 };
 
-export type SentInvitation = {
+export type SentInvitation = InvitationPreview & {
   postId: string;
   caption: string;
   publishedAt: string;
   mediaType: 'IMAGE' | 'REEL' | 'CAROUSEL_ALBUM' | 'MEDIA' | 'VIDEO' | 'STORY';
-  videoUrl?: string;
-  thumbnailUrl: string | null;
+  additionalMediaUrls?: string[];
   permalink: string | null;
 };
 
@@ -50,6 +54,7 @@ export type SentInvitationDetail = {
   queryable: boolean;
   collaborators: {
     counterpartyName: string;
+    facebookPageId?: string;
     status: InvitationStatus;
   }[];
 };

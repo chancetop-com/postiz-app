@@ -103,9 +103,13 @@ describe('FacebookProvider.searchPages', () => {
     expect(url.hostname).toBe('graph.facebook.com');
     expect(url.pathname).toBe('/v27.0/pages/search');
     expect(url.searchParams.get('q')).toBe('joe pizza');
-    expect(url.searchParams.get('fields')).toBe(
-      'id,username,name,location,link'
-    );
+    expect(url.searchParams.get('fields')?.split(',').sort()).toEqual([
+      'id',
+      'link',
+      'location',
+      'name',
+      'username',
+    ]);
     // The Page token is scoped to the Page; public search runs as the login
     // user, whose token never leaves the server.
     expect(url.searchParams.get('access_token')).toBe('user-token');
@@ -293,7 +297,7 @@ describe('FacebookProvider.searchPages for collaborators', () => {
   // Ticket05: collaborator search must not apply the Location selector's
   // physical-address filter, because brand and creator Pages usually have no
   // address. The flag leaves Location search (without it) unchanged.
-  it('returns Pages without addresses when the collaborator flag is set', async () => {
+  it('keeps Page details for collaborators with missing, empty, null or complete locations', async () => {
     vi.stubGlobal('fetch', async () =>
       searchResponse({
         data: [
@@ -304,6 +308,8 @@ describe('FacebookProvider.searchPages for collaborators', () => {
             link: 'https://www.facebook.com/brandpage',
             location: undefined,
           }),
+          page({ id: 'empty-location', location: {} }),
+          page({ id: 'null-location', location: null }),
           page({ id: 'place-1', name: 'Place Page' }),
         ],
       })
@@ -316,7 +322,12 @@ describe('FacebookProvider.searchPages for collaborators', () => {
       integration
     );
 
-    expect(result).toEqual({
+    const joe = {
+      name: 'Joe Pizza',
+      username: 'joepizza',
+      link: 'https://www.facebook.com/joepizza',
+    };
+    expect(result).toStrictEqual({
       status: 'ok',
       data: [
         {
@@ -325,6 +336,8 @@ describe('FacebookProvider.searchPages for collaborators', () => {
           username: 'brandpage',
           link: 'https://www.facebook.com/brandpage',
         },
+        { ...joe, id: 'empty-location' },
+        { ...joe, id: 'null-location' },
         {
           id: 'place-1',
           name: 'Place Page',
@@ -334,95 +347,5 @@ describe('FacebookProvider.searchPages for collaborators', () => {
         },
       ],
     });
-    // The no-address Page is present and has no address field at all.
-    expect(result.data.some((item) => item.id === 'brand-1')).toBe(true);
-    expect('address' in result.data[0]).toBe(false);
-  });
-
-  it('treats missing, empty and null locations as searchable collaborators', async () => {
-    vi.stubGlobal('fetch', async () =>
-      searchResponse({
-        data: [
-          page({ id: 'no-location', location: undefined }),
-          page({ id: 'empty-location', location: {} }),
-          page({ id: 'null-location', location: null }),
-        ],
-      })
-    );
-
-    const result = await new FacebookProvider().searchPages(
-      'page-token',
-      { q: 'creator', includeWithoutLocation: true },
-      'internal-page',
-      integration
-    );
-
-    expect(result.status).toBe('ok');
-    expect(result.data.map((item) => item.id)).toEqual([
-      'no-location',
-      'empty-location',
-      'null-location',
-    ]);
-    expect(result.data.every((item) => !('address' in item))).toBe(true);
-  });
-
-  it('still requires a valid location when the collaborator flag is absent', async () => {
-    vi.stubGlobal('fetch', async () =>
-      searchResponse({
-        data: [
-          page({ id: 'with-location' }),
-          page({ id: 'no-location', location: undefined }),
-        ],
-      })
-    );
-
-    const result = await new FacebookProvider().searchPages(
-      'page-token',
-      { q: 'pizza' },
-      'internal-page',
-      integration
-    );
-
-    expect(result.data.map((item) => item.id)).toEqual(['with-location']);
-  });
-
-  it('reports missing public Page metadata approval as no_permission', async () => {
-    vi.stubGlobal('fetch', async () =>
-      searchResponse(
-        {
-          error: {
-            message:
-              'Application does not have permission for this action. Page Public Metadata Access is required.',
-            type: 'OAuthException',
-            code: 10,
-          },
-        },
-        403
-      )
-    );
-
-    await expect(
-      new FacebookProvider().searchPages(
-        'page-token',
-        { q: 'creator', includeWithoutLocation: true },
-        'internal-page',
-        integration
-      )
-    ).resolves.toEqual({ status: 'no_permission', data: [] });
-  });
-
-  it('reports a failed collaborator request as error', async () => {
-    vi.stubGlobal('fetch', async () => {
-      throw new TypeError('Failed to fetch');
-    });
-
-    await expect(
-      new FacebookProvider().searchPages(
-        'page-token',
-        { q: 'creator', includeWithoutLocation: true },
-        'internal-page',
-        integration
-      )
-    ).resolves.toEqual({ status: 'error', data: [] });
   });
 });

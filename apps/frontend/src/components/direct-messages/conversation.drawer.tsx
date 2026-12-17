@@ -1,0 +1,383 @@
+'use client';
+import { DrawerHint } from './drawer.hint';
+import { useDrawer } from './use.drawer';
+
+import {
+  SendStatus,
+  ReplyComposer,
+  ReplyDeadline,
+  useReplyWindow,
+} from './reply.composer';
+import {
+  MessageAttachments,
+  AttachmentViewer,
+  messageFiles,
+} from './message.attachments';
+import { MessageReactions } from './message.reactions';
+import { MessageText, RichContent } from './rich.content';
+import { canQuoteMessage } from '@gitroom/helpers/utils/direct-message.files';
+import { useReadProgress } from './use.read.progress';
+import { useHistoryScroll } from './use.history.scroll';
+import { type ReactNode, useRef, useState } from 'react';
+import { ConversationLabels } from './conversation.labels';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { CloseIcon } from '@gitroom/frontend/components/ui/icons';
+import { ListState } from '@gitroom/frontend/components/collaboration/paginated.list';
+import { Conversation, Label, Message, useHistory } from './use.inbox';
+import { Avatar, Correspondent, identity, MessageTime } from './correspondent';
+
+export function ConversationDrawer({
+  channelName,
+  row,
+  catalog,
+  refresh,
+  integrationId,
+  version,
+  invalidate,
+  opener,
+  close: dismiss,
+}: {
+  channelName?: string;
+  row: Conversation;
+  catalog: Label[];
+  refresh: () => void;
+  version: string;
+  invalidate: (denied?: boolean) => void;
+  integrationId: string;
+  opener: HTMLButtonElement;
+  close: () => void;
+}) {
+  const t = useT();
+  const [reviewUnknown, setReviewUnknown] = useState(false);
+  const quoteAction = useRef<((message: Message) => void) | null>(null);
+  const history = useHistory(integrationId, row.id, version, invalidate);
+  // The open conversation can outlive its membership in the filtered list.
+  const detail = history.conversation;
+  const reply = useReplyWindow(history.policy);
+  const current =
+    detail && BigInt(detail.version) > BigInt(row.version) ? detail : row;
+  const { dialog, close, events } = useDrawer(
+    reviewUnknown ? () => invalidate() : dismiss,
+    opener
+  );
+  useReadProgress(dialog, integrationId, row.id, history.messages, invalidate);
+  return (
+    <dialog
+      ref={dialog}
+      aria-label={identity(row)}
+      aria-modal="true"
+      className="fixed inset-0 m-0 ml-auto h-full max-h-full w-[880px] max-w-full bg-newBgColorInner p-0 text-newTextColor shadow-xl backdrop:bg-popup backdrop:backdrop-blur-[8px]"
+      {...events}
+    >
+      <div className="flex h-full min-w-0 flex-col">
+        <header className="flex min-h-[60px] shrink-0 items-center gap-2 border-b border-newTableBorder px-4">
+          <Avatar row={current} />
+          <div className="min-w-0 flex-1 py-3">
+            <h2 className="truncate text-xl font-semibold">
+              <Correspondent
+                row={current}
+                channelName={channelName}
+                send={reply.policy?.capabilities?.send}
+              />
+            </h2>
+            <ReplyDeadline key={reply.end} reply={reply} />
+            <ConversationLabels
+              assigned={current.labels ?? []}
+              catalog={catalog}
+              conversationId={current.id}
+              integrationId={integrationId}
+              refresh={refresh}
+            />
+          </div>
+          <button
+            type="button"
+            aria-label={t('close', 'Close')}
+            onClick={close}
+            className="flex size-8 items-center justify-end text-[#A3A3A3] focus-visible:ring-2 focus-visible:ring-btnPrimary"
+          >
+            <CloseIcon />
+          </button>
+        </header>
+        <History
+          key={'history:' + integrationId + ':' + row.id}
+          result={history}
+          reply={reply}
+          refresh={refresh}
+          integrationId={integrationId}
+          id={row.id}
+          platform={row.platform}
+          onQuote={
+            !reply.reason && reply.policy?.capabilities?.send
+              ? (message) => quoteAction.current?.(message)
+              : undefined
+          }
+          canReact={
+            current.platform !== 'tiktok-business' &&
+            reply.source !== 'human_agent' &&
+            !reply.reason &&
+            !!reply.policy?.capabilities?.reactions
+          }
+        />
+        {reviewUnknown && (
+          <p role="alert" className="px-3 py-2 text-sm">
+            {t(
+              'dm_review_unknown',
+              'We could not confirm the review. Close the conversation to refresh your inbox.'
+            )}
+          </p>
+        )}
+        {history.policy?.eligibility && (
+          <ReplyComposer
+            key={'reply:' + integrationId + ':' + row.id}
+            platform={row.platform}
+            quoteAction={quoteAction}
+            reply={reply}
+            integrationId={integrationId}
+            conversationId={row.id}
+            onReviewUnknown={() => {
+              setReviewUnknown(true);
+              refresh();
+            }}
+            onResult={(policy, message) => {
+              history.applyReply(policy, message);
+              if (message) refresh();
+            }}
+          />
+        )}
+      </div>
+      <DrawerHint />
+    </dialog>
+  );
+}
+
+function InteractionLabel({ message }: { message: Message }) {
+  const t = useT();
+  let label: string;
+  if (message.adReferral) {
+    label = t('dm_ad_referral', 'Ad referral');
+  } else if (message.tag === 'HUMAN_AGENT') {
+    label = t('dm_human_agent', 'Human Agent');
+  } else if (message.origin === 'commentAutomation') {
+    label = t('direct_message_comment_rule', 'Comment automation');
+    if (message.ruleName) label += ' · ' + message.ruleName;
+  } else if (message.type === 'postback') {
+    label = t('direct_message_button_selected', 'Button selected');
+  } else if (message.direction === 'inbound' && message.postbackPayload) {
+    label = t('direct_message_quick_reply', 'Quick reply');
+  } else return null;
+  return (
+    <span className="max-w-[80%] text-xs text-newTextColor/70 [overflow-wrap:anywhere]">
+      {label}
+    </span>
+  );
+}
+
+function MessageBody({
+  message,
+  locate,
+  indicator,
+  children,
+}: {
+  message: Message;
+  locate: (id: string) => void;
+  indicator?: ReactNode;
+  children: ReactNode;
+}) {
+  const t = useT();
+  const content = (
+    <div
+      className={
+        'relative flex min-w-0 flex-col gap-1 ' +
+        (message.type === 'text' && message.text
+          ? 'max-w-[min(80%,calc(100%_-_6rem))] '
+          : 'max-w-[min(80%,calc(100%_-_4rem))] ') +
+        (message.direction === 'outbound' ? 'items-end' : 'items-start')
+      }
+    >
+      <RichContent message={message} locate={locate} />
+      {((message.text &&
+        !(
+          message.origin === 'manual' &&
+          message.type === 'template' &&
+          message.display?.cards?.length
+        )) ||
+        (!message.attachments?.length &&
+          !message.story &&
+          !message.display?.cards?.length &&
+          message.type !== 'sticker')) && (
+        <p
+          className={
+            'max-w-full whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm [overflow-wrap:anywhere] ' +
+            (message.direction === 'outbound'
+              ? 'bg-btnPrimary text-white'
+              : 'bg-btnSimple text-btnText')
+          }
+        >
+          {message.text ? (
+            <MessageText text={message.text} />
+          ) : (
+            t('direct_message_unavailable', 'Message unavailable')
+          )}
+        </p>
+      )}
+      {children}
+    </div>
+  );
+  if (!indicator) return content;
+  return (
+    <div className="flex w-full items-start justify-end gap-2">
+      {indicator}
+      {content}
+    </div>
+  );
+}
+
+function History({
+  reply,
+  refresh,
+  canReact,
+  onQuote,
+  platform,
+  result,
+  integrationId,
+  id,
+}: {
+  integrationId: string;
+  id: string;
+  reply: ReturnType<typeof useReplyWindow>;
+  refresh: () => void;
+  result: ReturnType<typeof useHistory>;
+  canReact: boolean;
+  platform: string;
+  onQuote?: (message: Message) => void;
+}) {
+  const t = useT();
+  const { history, readTo, highlight, locate, latest, events } =
+    useHistoryScroll(result);
+  const [selected, select] = useState<string>();
+  const { data, messages, error, isLoading, isValidating, mutate } = result;
+  const older = data?.at(-1)?.hasOlder;
+
+  if (isLoading) return <ListState />;
+  const failure = (
+    <ListState
+      message={t('direct_messages_load_failed', 'Could not load messages.')}
+      retry={() => void mutate()}
+    />
+  );
+  if (!data) return failure;
+  const count = readTo
+    ? messages.length -
+      1 -
+      messages.findIndex((message) => message.id === readTo)
+    : 0;
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 [overflow-anchor:none] mobile:p-3"
+        ref={history}
+        role="log"
+        {...events}
+      >
+        {error
+          ? failure
+          : older && (
+              // Reserve the spinner's height so scroll anchoring can't push it
+              // out of view as the request starts.
+              <div data-scroll-control className="h-14">
+                {isValidating && <ListState />}
+              </div>
+            )}
+        {!messages.length && (
+          <ListState
+            message={t(
+              'there_are_no_messages_yet',
+              'There are no messages yet.'
+            )}
+          />
+        )}
+        {messages.map((message) => (
+          <div
+            key={message.id}
+            data-message-id={message.id}
+            tabIndex={-1}
+            data-highlighted={highlight === message.id || undefined}
+            data-inbound-id={
+              message.direction === 'inbound' ? message.id : undefined
+            }
+            className={
+              'group/message mb-3 flex flex-col gap-1 rounded-xl outline-none transition-colors duration-300 motion-reduce:transition-none data-[highlighted=true]:bg-boxFocused ' +
+              (message.direction === 'outbound' ? 'items-end' : 'items-start')
+            }
+          >
+            <InteractionLabel message={message} />
+            <SendStatus
+              message={message}
+              conversationId={id}
+              integrationId={integrationId}
+              reply={reply}
+              onResult={(policy, item) => {
+                result.applyReply(policy, item);
+                refresh();
+              }}
+            >
+              {(status, indicator) => (
+                <>
+                  <MessageBody
+                    message={message}
+                    indicator={indicator}
+                    locate={locate}
+                  >
+                    <MessageAttachments
+                      items={messageFiles(integrationId, id, message)}
+                      open={select}
+                    />
+                    <MessageReactions
+                      message={message}
+                      enabled={canReact}
+                      onQuote={
+                        onQuote &&
+                        message.quoteTarget &&
+                        canQuoteMessage(platform, message.type)
+                          ? () => onQuote(message)
+                          : undefined
+                      }
+                      integrationId={integrationId}
+                      conversationId={id}
+                      onResult={result.applyReply}
+                    />
+                  </MessageBody>
+                  <div className="flex max-w-full flex-wrap items-center gap-1 text-xs">
+                    <MessageTime value={message.occurredAt} />
+                    {status}
+                  </div>
+                </>
+              )}
+            </SendStatus>
+          </div>
+        ))}
+      </div>
+      {selected && (
+        <AttachmentViewer
+          items={messages.flatMap((message) =>
+            messageFiles(integrationId, id, message)
+          )}
+          id={selected}
+          select={select}
+        />
+      )}
+      {count > 0 && (
+        <button
+          type="button"
+          className="absolute bottom-3 self-center rounded-full bg-btnPrimary px-4 py-2 text-sm font-semibold text-white shadow-lg"
+          onClick={latest}
+        >
+          {count}{' '}
+          {count === 1
+            ? t('direct_messages_one_new', 'new message')
+            : t('direct_messages_new', 'new messages')}
+        </button>
+      )}
+    </div>
+  );
+}

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -6,7 +6,10 @@ import { parse } from 'yaml';
 import { languages } from '@gitroom/react/translation/i18n.config';
 
 const root = fileURLToPath(
-  new URL('../libraries/react-shared-libraries/src/translation/locales/', import.meta.url)
+  new URL(
+    '../libraries/react-shared-libraries/src/translation/locales/',
+    import.meta.url
+  )
 );
 
 const pickerKeys = [
@@ -28,8 +31,11 @@ const pickerKeys = [
 ] as const;
 
 describe('localized merchant controls', () => {
-  // Bengali and Georgian also ship catalogs but are not in the language menu.
-  it.each([...new Set([...languages, 'bn', 'ka_ge'])])(
+  const shipped = readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+  // Keep checking the active languages even if a catalog goes missing.
+  it.each([...new Set([...languages, 'bn', 'ka_ge', ...shipped])])(
     '%s has an unambiguous catalog and translated controls',
     (locale) => {
       const raw = readFileSync(
@@ -42,11 +48,16 @@ describe('localized merchant controls', () => {
       parse(raw, { schema: 'json', uniqueKeys: true });
 
       const required = [
+        'made_with_ai',
         'facebook_made_with_ai',
         'choose_upload_without_posting_description',
         ...(locale === 'ka_ge' ? [] : pickerKeys),
         ...(languages.includes(locale)
-          ? ['collaboration_invitations', 'calendar_previous_month']
+          ? [
+              'collaboration_invitations',
+              'collaboration_nav',
+              'calendar_previous_month',
+            ]
           : []),
         ...(['en', 'zh'].includes(locale)
           ? [
@@ -64,6 +75,11 @@ describe('localized merchant controls', () => {
         expect(translations[key], key).toMatch(/\S/);
         expect(translations[key].trim(), key).not.toBe(key);
       }
+      if (locale === 'he')
+        expect(translations.collaboration_nav).not.toBe(translations.orders);
+      if (locale === 'en')
+        expect(translations.made_with_ai).toBe('Made with AI');
+      if (locale === 'zh') expect(translations.made_with_ai).toBe('由 AI 制作');
     }
   );
 });

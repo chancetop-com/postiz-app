@@ -2,13 +2,7 @@
 import 'reflect-metadata';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-} from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { SWRConfig } from 'swr';
 
@@ -85,7 +79,7 @@ const renderSettings = (
 };
 
 const typeSelect = () =>
-  screen.getAllByRole('combobox')[0] as HTMLSelectElement;
+  screen.getByRole('option', { name: 'Reel' }).closest('select')!;
 const chosenType = (form: ReturnType<typeof useForm>) =>
   form.getValues('post_type');
 
@@ -128,69 +122,25 @@ describe('Facebook publication type selector', () => {
     expect(chosenType(settings.form())).toBe('story');
   });
 
-  it('keeps AI disclosure and Location visible for Reel', () => {
-    renderSettings({ post_type: 'reel' });
-
-    const aiLabel = screen.getByText(
-      'Made with AI (text, photo posts, videos, Reels, and Stories)'
-    );
-    expect(aiLabel).toBeTruthy();
-    expect(
-      screen.queryByText('Made with AI (only for text and photo posts)')
-    ).toBeNull();
-    expect(screen.getByText('Add location')).toBeTruthy();
-  });
-
-  it('applies AI disclosure and Location to ordinary Video', () => {
-    const settings = renderSettings({ post_type: 'video' });
-
-    expect(
-      screen.getByText(
-        'Made with AI (text, photo posts, videos, Reels, and Stories)'
-      )
-    ).toBeTruthy();
-    expect(screen.getByText('Add location')).toBeTruthy();
-
-    act(() => {
+  it.each(['reel', 'video', 'story'])(
+    'keeps Location and AI disclosure available without changing the %s type',
+    (type) => {
+      const settings = renderSettings({ post_type: type });
+      expect(screen.getByText('Add location')).toBeTruthy();
       fireEvent.click(
         screen.getByText(
           'Made with AI (text, photo posts, videos, Reels, and Stories)'
         )
       );
-    });
+      expect(settings.form().getValues('made_with_ai')).toBe(true);
+      expect(chosenType(settings.form())).toBe(type);
+    }
+  );
 
-    expect(settings.form().getValues('made_with_ai')).toBe(true);
-    expect(chosenType(settings.form())).toBe('video');
-  });
-
-  it('shows AI disclosure and Location for a Story', () => {
-    renderSettings({ post_type: 'story' });
-
-    expect(
-      screen.getByText(
-        'Made with AI (text, photo posts, videos, Reels, and Stories)'
-      )
-    ).toBeTruthy();
-    expect(screen.getByText('Add location')).toBeTruthy();
-  });
-
-  it('does not offer background presets for a Reel', () => {
-    renderSettings({ post_type: 'reel' });
-
-    expect(screen.queryByText(/Background/)).toBeNull();
-    expect(screen.getAllByRole('combobox')).toHaveLength(1);
-  });
-
-  it('selects AI disclosure for a Reel and keeps it in the form', () => {
-    const settings = renderSettings({ post_type: 'reel' });
-
-    act(() => {
-      fireEvent.click(
-        screen.getByText('Made with AI (text, photo posts, videos, Reels, and Stories)')
-      );
-    });
-
-    expect(settings.form().getValues('made_with_ai')).toBe(true);
-    expect(chosenType(settings.form())).toBe('reel');
+  it('removes text-only background presets when switching to a Reel', () => {
+    renderSettings();
+    expect(screen.getByText(/Background \(applies to text-only/)).toBeTruthy();
+    fireEvent.change(typeSelect(), { target: { value: 'reel' } });
+    expect(screen.queryByText(/Background \(applies to text-only/)).toBeNull();
   });
 });

@@ -143,7 +143,16 @@ export function sentInvitation(
       '',
     mediaType,
     thumbnailUrl: thumbnail || (isVideo(preview) ? null : path),
-    ...(!thumbnail && path && isVideo(preview) ? { videoUrl: path } : {}),
+    ...(path && isVideo(preview) && { videoUrl: path }),
+    ...(path && thumbnail && !isVideo(preview) && { imageUrl: path }),
+    // Only Instagram carousels group multiple items into the same invitation.
+    ...(mediaType === 'CAROUSEL_ALBUM' && {
+      additionalMediaUrls: media
+        .slice(1)
+        .flatMap(({ path }) =>
+          typeof path === 'string' && path ? [path] : []
+        ),
+    }),
     permalink:
       profile || (story && preview !== last) ? null : post.releaseURL || null,
   };
@@ -199,9 +208,10 @@ export function unqueryableCollaborators(
   return {
     queryable: false,
     collaborators: Array.from(
-      savedPages(post).values(),
-      (counterpartyName) => ({
+      savedPages(post),
+      ([facebookPageId, counterpartyName]) => ({
         counterpartyName,
+        facebookPageId,
         status: null,
       })
     ),
@@ -225,12 +235,17 @@ export function liveCollaborators(
     collaborators: data
       .filter((entry) => facebook || entry.invite_status !== 'Declined')
       .map((entry) => {
+        const facebookPageId = facebook
+          ? facebookCollaboratorId(entry)
+          : undefined;
         const name = facebook
-          ? pageName(entry.name) || saved.get(facebookCollaboratorId(entry))
+          ? pageName(entry.name) ||
+            (facebookPageId && saved.get(facebookPageId))
           : entry.username;
         const status = entry.invite_status;
         return {
           counterpartyName: typeof name === 'string' ? name : '',
+          ...(facebookPageId && { facebookPageId }),
           status:
             status === 'Pending' ||
             status === 'Accepted' ||

@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DMs · 本地演示</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font: 14px/1.6 -apple-system, BlinkMacSystemFont, 'PingFang SC',
+        sans-serif;
+      background: #f5f5f8;
+      color: #22222e;
+      margin: 0;
+    }
+    main {
+      max-width: 680px;
+      margin: auto;
+      padding: 28px 18px 40px;
+    }
+    header,
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    h1 {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin: 0;
+      font-size: 23px;
+      letter-spacing: -0.5px;
+    }
+    h1 svg {
+      background: #612ee2;
+      border-radius: 12px;
+      padding: 9px;
+      color: white;
+    }
+    a {
+      color: #5428be;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    p {
+      color: #6b6879;
+      margin: 8px 0 18px;
+    }
+    section {
+      background: white;
+      padding: 20px;
+      border: 1px solid #e7e6ed;
+      border-radius: 17px;
+      margin-top: 15px;
+    }
+    input,
+    select,
+    button {
+      font: inherit;
+      color: inherit;
+      border: 1px solid #dfdfe7;
+      background: white;
+      border-radius: 10px;
+      min-width: 0;
+      padding: 10px;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button {
+      font-weight: 550;
+      transition: background 0.14s;
+    }
+    button:hover {
+      background: #f2f0fb;
+      border-color: #a888eb;
+    }
+    button:disabled,
+    select:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    button:focus-visible,
+    input:focus,
+    select:focus {
+      outline: 3px solid #ab95ff69;
+      border-color: #8256ed;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      color: #57536a;
+      margin-bottom: 14px;
+      flex: 1;
+      min-width: 0;
+    }
+    select,
+    input {
+      display: block;
+      font-size: 14px;
+      color: #232031;
+      width: 100%;
+      margin-top: 5px;
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+    }
+    .primary {
+      background: #602bdc;
+      color: white;
+      border-color: #602bdc;
+    }
+    .primary:hover {
+      background: #4e21bc;
+    }
+    .live {
+      background: #ede8ff;
+      color: #4b24b9;
+      border-color: transparent;
+    }
+    #auto {
+      width: 100%;
+      margin-top: 12px;
+    }
+    small {
+      color: #777287;
+      font-size: 12px;
+    }
+    #hint {
+      font-size: 13px;
+      background: #f7f6fb;
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: #57506f;
+      margin: 0 0 16px;
+    }
+    #log {
+      font-size: 13px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      border-top: 1px solid #eeedf3;
+      margin-top: 10px;
+      padding-top: 10px;
+      overflow-wrap: anywhere;
+    }
+    li span {
+      color: #797687;
+      display: block;
+      font-variant-numeric: tabular-nums;
+    }
+    li.error {
+      color: #b42318;
+    }
+    h2 {
+      font-size: 15px;
+      margin: 0;
+    }
+    .tip {
+      font-size: 13px;
+      margin: 10px 0 0;
+      line-height: 1.8;
+    }
+    @media (max-width: 480px) {
+      main {
+        padding: 18px 12px;
+      }
+      section {
+        padding: 15px;
+      }
+      .actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      h1 {
+        font-size: 19px;
+      }
+      header {
+        gap: 4px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1>
+        <svg
+          width="38"
+          height="38"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linejoin="round"
+        >
+          <rect x="2" y="4" width="20" height="16" rx="3" />
+          <path d="m3 6 9 7 9-7" /></svg
+        >私信实时演示
+      </h1>
+      <a
+        href="http://localhost:4200/direct-messages"
+        target="_blank"
+        rel="noopener noreferrer"
+        >打开 DMs ↗</a
+      >
+    </header>
+    <p>
+      在另一个窗口打开相同渠道，观察收件箱和聊天抽屉的变化。仅更新本机 Mock
+      Shop。
+    </p>
+    <section>
+      <div class="row">
+        <label
+          >渠道<select id="ch">
+            <option value="fb">Facebook</option>
+            <option value="ig">Instagram</option>
+            <option value="tk">TikTok</option>
+          </select></label
+        >
+        <label
+          >演示会话<select id="person">
+            <option value="0">Avery Lin</option>
+            <option value="1">Noah Chen</option>
+            <option value="2">Mia Zhou</option>
+            <option value="3">Juno Xu</option>
+            <option value="111">Zion Reed</option>
+          </select></label
+        >
+      </div>
+      <div id="hint"></div>
+      <label
+        >自定义文字<input
+          id="body"
+          maxlength="240"
+          placeholder="可选，留空就使用示例消息"
+      /></label>
+      <div class="actions">
+        <button class="primary" data-op="receive">收到消息</button
+        ><button data-op="batch">连收 5 条</button
+        ><button data-op="photo">收到图片</button>
+        <button data-op="reply">我方回复</button
+        ><button data-op="seen">对方已读</button
+        ><button data-op="reaction">表情变化</button>
+      </div>
+      <button id="auto" class="live">▶ 自动演示 · 每 4 秒一次</button>
+      <p class="tip">
+        自动演示依次模拟收信、回复、已读、表情、图片和连续来信。关闭此页即停止。已读和表情作用于最近一条演示回复。
+      </p>
+    </section>
+    <section>
+      <div class="row">
+        <h2>会话列表翻页</h2>
+        <button data-op="deep">让 Zion Reed 发消息 ↑</button>
+      </div>
+      <p class="tip">
+        选择 All，滚到第三页找到 Zion
+        Reed，再点击按钮。会话会按新消息时间移到顶部。停在中间时，列表会尽量保持当前阅读位置。
+      </p>
+    </section>
+    <section>
+      <div class="row">
+        <h2>演示记录</h2>
+        <small id="status" role="status">等待操作</small>
+      </div>
+      <ol id="log" aria-live="polite"></ol>
+    </section>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const ch = $('ch'),
+      person = $('person'),
+      body = $('body'),
+      auto = $('auto');
+    const actions = [...document.querySelectorAll('[data-op]')];
+    const steps = ['receive', 'reply', 'seen', 'reaction', 'photo', 'batch'];
+    let timer = null,
+      running = false,
+      busy = false,
+      step = 0;
+    function hint() {
+      $('hint').textContent = {
+        0: '查看图文、视频、语音、文件、引用、贴纸和卡片。向上滚动查看更早的样式。',
+        1: '原始记录从 001 到 123。向上翻几页后连收 5 条，观察新消息提示和滚动位置。',
+        2: '查看附件等待、重试、过期、消息发送失败和已读等状态。',
+        3: {
+          fb: '广告来源、自动回复和模板按钮。',
+          ig: '查看图片 Story、视频 Story 和已过期的 Story。',
+          tk: '查看互关状态和剩余回复额度。',
+        }[ch.value],
+        111: '首次位于第三页。关闭聊天抽屉后触发来信，观察排序和未读徽标。',
+      }[person.value];
+    }
+    ch.onchange = person.onchange = hint;
+    hint();
+    function update() {
+      auto.textContent = running
+        ? '■ 停止演示 · ' + step + ' / ' + steps.length
+        : '▶ 自动演示 · 每 4 秒一次';
+      for (const node of [ch, person, ...actions])
+        node.disabled = busy || running;
+      auto.disabled = busy && !running;
+    }
+    function record(title, detail, error = false) {
+      const li = document.createElement('li'),
+        line = document.createElement('span');
+      line.textContent = new Date().toLocaleTimeString() + ' · ' + title;
+      li.append(line, document.createTextNode(detail));
+      if (error) li.className = 'error';
+      $('log').prepend(li);
+      if ($('log').children.length > 8) $('log').lastChild.remove();
+    }
+    async function run(action) {
+      if (busy) return false;
+      busy = true;
+      update();
+      $('status').textContent = '正在更新…';
+      try {
+        const res = await fetch('/event', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Local-DM': '1' },
+          body: JSON.stringify({
+            key: ch.value,
+            index: Number(person.value),
+            action,
+            text: running ? '' : body.value.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw Error(data.error);
+        record(
+          ch.selectedOptions[0].text + ' · ' + data.who + ' · v' + data.version,
+          data.info
+        );
+        $('status').textContent = data.subscribers
+          ? '已通知本地服务'
+          : '已写入，请打开 DMs';
+        if (!running && ['receive', 'reply'].includes(action)) body.value = '';
+        return true;
+      } catch (e) {
+        $('status').textContent = '未完成';
+        record('提示', e.message, true);
+        return false;
+      } finally {
+        busy = false;
+        update();
+      }
+    }
+    function stop() {
+      clearTimeout(timer);
+      running = false;
+      update();
+    }
+    async function tick() {
+      if (!running) return;
+      const ok = await run(steps[step++]);
+      if (!running || !ok || step === steps.length) return stop();
+      timer = setTimeout(tick, 4000);
+    }
+    auto.onclick = () => {
+      if (running) return stop();
+      step = 0;
+      running = true;
+      update();
+      timer = setTimeout(tick, 4000);
+    };
+    for (const btn of actions) btn.onclick = () => run(btn.dataset.op);
+    body.onkeydown = (e) => {
+      if (e.key === 'Enter' && !e.isComposing && !running && !busy)
+        run('receive');
+    };
+    window.addEventListener('pagehide', stop);
+  </script>
+</html>

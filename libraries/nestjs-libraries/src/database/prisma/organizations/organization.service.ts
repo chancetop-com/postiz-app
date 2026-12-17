@@ -1,3 +1,4 @@
+import { recheckInbox } from '../direct-messages/inbox.signals';
 import { CreateOrgUserDto } from '@gitroom/nestjs-libraries/dtos/auth/create.org.user.dto';
 import { HttpException, Injectable } from '@nestjs/common';
 import { OrganizationRepository } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.repository';
@@ -253,6 +254,7 @@ export class OrganizationService {
       userId,
       role
     );
+    recheckInbox({ userId });
 
     const sent = await this._notificationsService.sendTeamEmail(
       member.user.email,
@@ -281,14 +283,18 @@ export class OrganizationService {
       throw new Error('You do not have permission to delete this user');
     }
 
-    return this._organizationRepository.deleteTeamMember(org.id, userId);
+    const removed = await this._organizationRepository.deleteTeamMember(org.id, userId);
+    recheckInbox({ userId });
+    return removed;
   }
 
-  disableOrEnableNonSuperAdminUsers(orgId: string, disable: boolean) {
-    return this._organizationRepository.disableOrEnableNonSuperAdminUsers(
+  async disableOrEnableNonSuperAdminUsers(orgId: string, disable: boolean) {
+    const result = await this._organizationRepository.disableOrEnableNonSuperAdminUsers(
       orgId,
       disable
     );
+    if (disable) recheckInbox({ organizationId: orgId });
+    return result;
   }
 
   getShortlinkPreference(orgId: string) {

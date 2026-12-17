@@ -86,14 +86,14 @@ describe.runIf(databaseUrl)(
         } as any,
         { client: { getRawClient: () => temporal } } as never
       );
-      const module = await Test.createTestingModule({
+      const testingModule = await Test.createTestingModule({
         controllers: [MediaController],
         providers: [
           { provide: MediaService, useValue: media },
           { provide: SubscriptionService, useValue: creditService },
         ],
       }).compile();
-      app = module.createNestApplication({ logger: false });
+      app = testingModule.createNestApplication({ logger: false });
       app.use((req, res, next) => {
         const id = keys.get(req.headers.authorization);
         if (!id) return res.sendStatus(401);
@@ -483,6 +483,12 @@ describe.runIf(databaseUrl)(
             searchAttributes: { organizationId: 1 },
           });
           temporal = new Client({ connection, namespace });
+          // Registration can finish before the new namespace recognizes the
+          // attribute. Probe visibility without starting or retrying a job.
+          await vi.waitFor(
+            () => temporal!.workflow.count("organizationId = 'probe'"),
+            { timeout: 20000, interval: 250 }
+          );
           const activity = new VideoActivity(media, {
             getOrgByIdWithSubscription: async () => account,
           } as never);

@@ -1,3 +1,5 @@
+import { recheckInbox } from '../direct-messages/inbox.signals';
+import { DirectMessageDeletionService } from '../direct-messages/deletion.service';
 import {
   collaborationReconnect,
   collaborationReconnectLink,
@@ -12,6 +14,7 @@ import {
   HttpStatus,
   Inject,
   Injectable,
+  Logger,
 } from '@nestjs/common';
 import {
   IntegrationRepository,
@@ -27,12 +30,17 @@ import {
   AuthTokenDetails,
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
+import type { InboxChannel, InboxGrant } from '../direct-messages/viewer.access';
 import { Integration, Organization } from '@prisma/client';
 import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
 import dayjs from 'dayjs';
 import { timer } from '@gitroom/helpers/utils/timer';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
-import { automationsEnabled } from '@gitroom/helpers/utils/automations.enabled';
+import {
+  commentAutomationsEnabled,
+  directMessagesEnabled,
+  directMessagesAutomationsEnabled,
+} from '@gitroom/helpers/utils/automations.enabled';
 import {
   NotEnoughScopes,
   RefreshToken,
@@ -44,6 +52,8 @@ import { difference, uniq } from 'lodash';
 import utc from 'dayjs/plugin/utc';
 import { AutopostRepository } from '@gitroom/nestjs-libraries/database/prisma/autopost/autopost.repository';
 import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
+import { publishInboxChange } from '../direct-messages/inbox.events';
+import { queueRecovery } from '../direct-messages/recovery.job';
 import { TemporalService } from 'nestjs-temporal-core';
 import { randomBytes } from 'crypto';
 import { ApplicationFailure } from '@temporalio/common';
@@ -118,7 +128,8 @@ export class IntegrationService {
     private _refreshIntegrationService: RefreshIntegrationService,
     private _temporalService: TemporalService,
     private _encryptionService: EncryptionService,
-    private readonly connectLinks: ConnectLinkRepository
+    private readonly connectLinks: ConnectLinkRepository,
+    private readonly deletions?: DirectMessageDeletionService
   ) {}
 
   async changeActiveCron(orgId: string) {
@@ -316,12 +327,16 @@ export class IntegrationService {
             }
           : binding
       );
-    return binding?.customFieldsState
+    const saved = await (binding?.customFieldsState
       ? this.connectLinks.saveWithCustomFieldsState(
           binding.customFieldsState,
           save
         )
-      : save();
+      : save());
+    if (saved && !saved.inBetweenSteps) {
+      await this.checkDirectMessages(saved, true).catch(() => {});
+    }
+    return saved;
   }
 
   // Channels connected before their permissions were saved: the platform is
@@ -335,7 +350,7 @@ export class IntegrationService {
       'id' | 'scopes' | 'providerIdentifier' | 'disabled' | 'refreshNeeded'
     >[]
   ) {
-    if (!automationsEnabled()) {
+    if (!commentAutomationsEnabled()) {
       return;
     }
 
@@ -416,12 +431,184 @@ export class IntegrationService {
     const channels = await this._integrationRepository.getIntegrationsList(
       org,
       discoverBrowser,
-      actor
+      actor,
+      true
     );
-    return channels.map((channel) => ({
+    return channels.map(({ directMessageCapability, ...channel }) => ({
       ...channel,
       name: browserIntegrationName(channel),
+      directMessages: this.directMessageAccess(
+        channel,
+        directMessageCapability
+      ),
     }));
+  }
+
+  directMessageAccess(
+    channel: InboxChannel,
+    capability?: InboxGrant | null
+  ) {
+    if (
+      !directMessagesEnabled() ||
+      channel.browserBindingId ||
+      this._integrationManager.isHiddenProvider(channel.providerIdentifier)
+    )
+      return;
+    const provider = this._integrationManager.getSocialIntegration(
+      channel.providerIdentifier
+    );
+    if (!provider?.probeDirectMessages) return;
+    if (
+      capability?.retired ||
+      channel.disabled ||
+      channel.deletedAt ||
+      channel.inBetweenSteps ||
+      this.needsPageSelection(channel, provider)
+    )
+      return { status: 'ineligible' };
+    const operations = provider.directMessagePermissions?.(capability?.grants);
+    const current =
+      capability?.integrationId === channel.id &&
+      capability.organizationId === channel.organizationId &&
+      capability.providerIdentifier === channel.providerIdentifier &&
+      capability.internalId === channel.internalId &&
+      capability.credentialRevision === channel.credentialRevision &&
+      capability.probedAt;
+    let status = channel.refreshNeeded || channel.directMessageCleanup
+      ? 'unavailable'
+      : current
+      ? capability.status
+      : 'unverified';
+    if (status === 'ready' && operations) {
+      if (
+        !capability.tiktokEligible ||
+        !capability.tiktokAppId ||
+        capability.tiktokAppId !== process.env.TIKTOK_BUSINESS_CLIENT_ID
+      )
+        status = 'unverified';
+      else if (!operations.read) status = 'missing_consent';
+    }
+    const enabled = status === 'ready' && directMessagesAutomationsEnabled();
+    const sendDenied =
+      !!capability && capability.sendDeniedProbeId === capability.probeId;
+    const needsSendConsent = sendDenied || operations?.send === false;
+    return {
+      status,
+      ...(operations && {
+        send: enabled && operations.send && !sendDenied,
+        manage: enabled && operations.manage,
+      }),
+      reconnect:
+        directMessagesAutomationsEnabled() &&
+        (status !== 'ready' || needsSendConsent) &&
+        status !== 'ineligible',
+    };
+  }
+
+  private async ensureAppSubscription(
+    appId: string,
+    callbackUrl: string,
+    install: () => Promise<boolean>
+  ) {
+    // One installer across workspaces and server instances. Other connections
+    // wait for durable success or retry a failed installation.
+    const until = Date.now() + 6000;
+    do {
+      const claim = await this._integrationRepository.claimAppSubscription(
+        appId,
+        callbackUrl,
+        directMessagesAutomationsEnabled()
+      );
+      if (claim === 'pending') {
+        await timer(100);
+        continue;
+      }
+      if (typeof claim === 'string') return claim === 'ready';
+      const success = await install().catch(() => false);
+      const saved = await this._integrationRepository.finishAppSubscription(
+        appId,
+        claim.leaseId,
+        success ? callbackUrl : undefined
+      );
+      return success && !!saved.count;
+    } while (Date.now() < until);
+    return false;
+  }
+
+  private async checkDirectMessages(channel: Integration, connected = false) {
+    if (
+      !directMessagesEnabled() ||
+      !channel ||
+      this._integrationManager.isHiddenProvider(channel.providerIdentifier)
+    )
+      return;
+    const provider = this._integrationManager.getSocialIntegration(
+      channel.providerIdentifier
+    );
+    if (
+      !provider?.probeDirectMessages ||
+      this.needsPageSelection(channel, provider)
+    )
+      return;
+    const claim = await this._integrationRepository.claimDirectMessageProbe(
+      channel
+    );
+    if (!claim) return;
+    const observation = await provider
+      .probeDirectMessages(
+        channel,
+        async () =>
+          !this._integrationManager.isHiddenProvider(channel.providerIdentifier) &&
+          this._integrationRepository.directMessageProbeCurrent(
+            channel,
+            claim.probeId
+          ),
+        this.ensureAppSubscription.bind(this)
+      )
+      .catch(() => ({ status: 'unavailable' as const }));
+    const requestedAt =
+      connected &&
+      observation.status === 'ready' &&
+      provider.directMessageRecovery
+        ? new Date()
+        : undefined;
+    const committed =
+      await this._integrationRepository.finishDirectMessageProbe(
+        claim,
+        channel.credentialRevision,
+        observation,
+        requestedAt
+      );
+    if (committed?.count)
+      recheckInbox(
+        observation.status === 'ready'
+          ? { organizationId: channel.organizationId }
+          : { integrationId: channel.id }
+      );
+    if (requestedAt && committed?.count) {
+      // Queue only after committing the current observation. Never hold up OAuth
+      // on worker availability or the provider's conversation list.
+      void queueRecovery(this._temporalService, claim)
+        .catch(() => this.failRecoveryDispatch(claim, requestedAt))
+        .catch(() =>
+          Logger.warn({
+            operation: 'directMessageSyncDispatch',
+            correlationId: claim.probeId,
+            outcome: 'retry',
+          })
+        );
+    }
+  }
+
+  async failRecoveryDispatch(
+    claim: Parameters<IntegrationRepository['failDirectMessageDispatch']>[0],
+    requestedAt: Date
+  ) {
+    const signal = await this._integrationRepository.failDirectMessageDispatch(
+      claim,
+      requestedAt
+    );
+    if (signal) publishInboxChange(signal);
   }
 
   getChannelHealth(org: string, includeDeleted = false) {
@@ -493,6 +680,7 @@ export class IntegrationService {
 
   async disconnectChannel(orgId: string, integration: Integration, err = '') {
     await this._integrationRepository.disconnectChannel(orgId, integration.id);
+    recheckInbox({ integrationId: integration.id });
     await this.informAboutRefreshError(orgId, integration, err);
   }
 
@@ -591,7 +779,9 @@ export class IntegrationService {
   }
 
   async refreshNeeded(org: string, id: string, attempted?: Integration) {
-    return this._integrationRepository.refreshNeeded(org, id, attempted);
+    const result = await this._integrationRepository.refreshNeeded(org, id, attempted);
+    if (result) recheckInbox({ integrationId: id });
+    return result;
   }
 
   // Only the request that flags the failed credential should notify. A
@@ -669,7 +859,7 @@ export class IntegrationService {
     }
   }
 
-  saveRefreshedCredentials(
+  async saveRefreshedCredentials(
     integration: Integration,
     data: Pick<AuthTokenDetails, 'accessToken' | 'refreshToken' | 'expiresIn'>,
     provider: SocialProvider
@@ -677,11 +867,15 @@ export class IntegrationService {
     const shareLogin =
       !!provider.oneTimeToken &&
       !provider.isPageId?.(integration.rootInternalId || '');
-    return this._integrationRepository.saveRefreshedCredentials(
+    const winner = await this._integrationRepository.saveRefreshedCredentials(
       integration,
       data,
       shareLogin
     );
+    // A concurrent renewal or reauthorization may have won the write.
+    // Probe only the stored winner, never the losing provider response.
+    if (winner) await this.checkDirectMessages(winner).catch(() => {});
+    return winner;
   }
 
   // Same reuse rule as the per-channel refresh: wait briefly for the parallel
@@ -709,7 +903,9 @@ export class IntegrationService {
   }
 
   async disableChannel(org: string, id: string) {
-    return this._integrationRepository.disableChannel(org, id);
+    const result = await this._integrationRepository.disableChannel(org, id);
+    recheckInbox({ integrationId: id });
+    return result;
   }
 
   async enableChannel(org: string, totalChannels: number, id: string) {
@@ -723,7 +919,9 @@ export class IntegrationService {
       throw new Error('You have reached the maximum number of channels');
     }
 
-    return this._integrationRepository.enableChannel(org, id);
+    const result = await this._integrationRepository.enableChannel(org, id);
+    recheckInbox({ organizationId: org });
+    return result;
   }
 
   async getPostsForChannel(org: string, id: string) {
@@ -731,15 +929,22 @@ export class IntegrationService {
   }
 
   async deleteChannel(org: string, id: string) {
-    return this._integrationRepository.deleteChannel(org, id);
+    const deletion = await this._integrationRepository.deleteChannel(org, id);
+    recheckInbox({ integrationId: id });
+    if (deletion) await this.deletions?.dispatch(deletion);
+    return { id };
   }
 
   async disableIntegrations(org: string, totalChannels: number) {
-    return this._integrationRepository.disableIntegrations(org, totalChannels);
+    const result = await this._integrationRepository.disableIntegrations(org, totalChannels);
+    recheckInbox({ organizationId: org });
+    return result;
   }
 
   async enableAllIntegrations(org: string) {
-    return this._integrationRepository.enableAllIntegrations(org);
+    const result = await this._integrationRepository.enableAllIntegrations(org);
+    recheckInbox({ organizationId: org });
+    return result;
   }
 
   private async pendingPageLogin(org: string, id: string) {
@@ -805,6 +1010,17 @@ export class IntegrationService {
     );
     if (!saved)
       throw new HttpException('Invalid request', HttpStatus.BAD_REQUEST);
+    // Messaging setup must never make a successful publishing login fail.
+    if (directMessagesEnabled() && provider.probeDirectMessages) {
+      await this._integrationRepository
+        .getIntegrationById(org, saved.id)
+        .then((channel) =>
+          channel?.credentialRevision === saved.credentialRevision
+            ? this.checkDirectMessages(channel, true)
+            : undefined
+        )
+        .catch(() => {});
+    }
     return { channel: saved, id: String(info.id), name: info.name };
   }
 

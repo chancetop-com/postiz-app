@@ -18,7 +18,6 @@ import { cleanup, render, waitFor } from '@testing-library/react';
 
 const replace = vi.fn();
 const push = vi.fn();
-const redirect = vi.fn();
 const fetchMock = vi.fn();
 let search = '';
 let isGeneral = false;
@@ -27,8 +26,8 @@ let ssoParentOrigins = '';
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace, push }),
   useSearchParams: () => new URLSearchParams(search),
-  redirect: (url: string) => {
-    redirect(url);
+  redirect: (url: string): never => {
+    throw new Error('NEXT_REDIRECT:' + url);
   },
 }));
 
@@ -51,7 +50,6 @@ const exchangeBodies = () =>
 beforeEach(() => {
   replace.mockReset();
   push.mockReset();
-  redirect.mockReset();
   fetchMock.mockReset();
   search = '';
   isGeneral = false;
@@ -63,38 +61,31 @@ afterEach(() => {
 });
 
 describe('/auth/sso legacy handoff', () => {
-  // Next 16 hands page components a Promise for searchParams.
-  it('forwards the token as an encoded auth_code', async () => {
-    await SsoRedirectPage({
-      searchParams: Promise.resolve({ token: 'code with/slash+plus' }),
-    });
-
-    expect(redirect).toHaveBeenCalledTimes(1);
-    expect(redirect.mock.calls[0][0]).toBe(
-      `/sso?auth_code=${encodeURIComponent('code with/slash+plus')}`
-    );
-  });
-
-  it('opens the SSO page without a code when the token is absent', async () => {
-    await SsoRedirectPage({ searchParams: Promise.resolve({}) });
-
-    expect(redirect).toHaveBeenCalledWith('/sso');
-  });
-
-  it('ignores a repeated token parameter instead of guessing', async () => {
-    await SsoRedirectPage({
-      searchParams: Promise.resolve({ token: ['first', 'second'] }),
-    });
-
-    expect(redirect).toHaveBeenCalledWith('/sso');
-  });
+  it.each([
+    [
+      'encoded token',
+      { token: 'code with/slash+plus' },
+      '/sso?auth_code=code%20with%2Fslash%2Bplus',
+    ],
+    ['missing token', {}, '/sso'],
+    ['repeated token', { token: ['first', 'second'] }, '/sso'],
+  ] satisfies [string, { token?: string | string[] }, string][])(
+    'redirects the legacy entry with a %s',
+    async (_, params, target) => {
+      await expect(
+        SsoRedirectPage({ searchParams: Promise.resolve(params) })
+      ).rejects.toThrow(new Error('NEXT_REDIRECT:' + target));
+    }
+  );
 });
 
 describe('/sso URL code precedence', () => {
   it('exchanges the URL code once and ignores parent messages', async () => {
     search = 'auth_code=url-code';
     ssoParentOrigins = 'https://parent.example';
-    fetchMock.mockResolvedValue({ ok: true });
+    fetchMock.mockImplementation(
+      async () => new Response(null, { status: 200 })
+    );
 
     render(<SsoLoginPage />);
 
@@ -112,7 +103,9 @@ describe('/sso URL code precedence', () => {
   it('falls back to a parent message when the URL code is blank', async () => {
     search = 'auth_code=';
     ssoParentOrigins = 'https://parent.example';
-    fetchMock.mockResolvedValue({ ok: true });
+    fetchMock.mockImplementation(
+      async () => new Response(null, { status: 200 })
+    );
 
     render(<SsoLoginPage />);
 
@@ -134,7 +127,9 @@ describe('/sso URL code precedence', () => {
     ['a bare string payload', 'SSO_TOKEN'],
   ])('ignores %s', async (_label, data) => {
     ssoParentOrigins = 'https://parent.example';
-    fetchMock.mockResolvedValue({ ok: true });
+    fetchMock.mockImplementation(
+      async () => new Response(null, { status: 200 })
+    );
 
     render(<SsoLoginPage />);
 

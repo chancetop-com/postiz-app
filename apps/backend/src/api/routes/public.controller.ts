@@ -92,7 +92,11 @@ export class PublicController {
       return res.status(404).send();
     }
 
-    if ((await this._automationService.verifyWebhook(platform, req)) !== true) {
+    const verification = await this._automationService.verifyWebhook(
+      platform,
+      req
+    );
+    if (!verification || typeof verification !== 'object') {
       // a wrong app secret would drop every event without a trace
       this._automationService.logRejectedWebhook().catch(() => {});
       return res.status(403).send();
@@ -109,13 +113,16 @@ export class PublicController {
     try {
       return res
         .status(200)
-        .json(await this._automationService.processWebhook(platform, payload));
+        .json(
+          await this._automationService.processWebhook(
+            platform,
+            payload,
+            verification.provider
+          )
+        );
     } catch (err) {
       // the platform delivers the events again
-      console.error(
-        `[automations] could not queue a webhook of ${platform}:`,
-        (err as Error)?.message
-      );
+      console.error('[automations] could not process signed webhook');
       return res.status(500).send();
     }
   }

@@ -1,10 +1,9 @@
 'use client';
 
 import type { InvitationStatus } from '@gitroom/helpers/utils/collaboration';
-import { VideoFrame } from '@gitroom/react/helpers/video.frame';
-import SafeImage from '@gitroom/react/helpers/safe.image';
+import { SocialProfileLink } from '@gitroom/frontend/components/ui/social.profile.link';
 import clsx from 'clsx';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
   fromUtc,
   getTimezone,
@@ -34,6 +33,30 @@ export function PostTime({ publishedAt }: { publishedAt: string }) {
   return <time dateTime={publishedAt}>{format.format(date.toDate())}</time>;
 }
 
+export function CollaboratorName({
+  name,
+  instagram,
+  facebookPageId,
+}: {
+  name: string;
+  instagram: boolean;
+  facebookPageId?: string;
+}) {
+  const t = useT();
+  const value = typeof name === 'string' ? name.trim() : '';
+  const label = instagram ? value.replace(/^@/, '') : value;
+  if (!label) return <>{t('collaboration_missing_name', 'Name unavailable')}</>;
+  return instagram ? (
+    <SocialProfileLink instagramUsername={label}>
+      <bdi className="lbox">@{label}</bdi>
+    </SocialProfileLink>
+  ) : (
+    <SocialProfileLink facebookPageId={facebookPageId}>
+      {label}
+    </SocialProfileLink>
+  );
+}
+
 export function PostLink({ permalink }: { permalink: string }) {
   const t = useT();
   if (!/^https?:\/\//i.test(permalink)) return null;
@@ -46,42 +69,6 @@ export function PostLink({ permalink }: { permalink: string }) {
     >
       {t('open_post', 'Open Post')}
     </a>
-  );
-}
-
-export function PreviewUnavailable() {
-  const t = useT();
-  return (
-    <p className="rounded-lg bg-newBgColor p-8 text-center text-sm">
-      {t('collaboration_unavailable', 'Media preview unavailable.')}
-    </p>
-  );
-}
-
-export function PostThumbnail({
-  src,
-  videoSrc,
-}: {
-  src: string | null;
-  videoSrc?: string;
-}) {
-  const t = useT();
-  const [failed, setFailed] = useState<string>();
-  const url = src || videoSrc;
-  if (!url || failed === url) return <PreviewUnavailable />;
-  const label = t('post_preview', 'Post Preview');
-  const className =
-    'w-full max-h-[45vh] rounded-lg object-contain bg-newBgColor';
-  const onError = () => setFailed(url);
-  return src ? (
-    <SafeImage src={src} alt={label} onError={onError} className={className} />
-  ) : (
-    <VideoFrame
-      url={url}
-      label={label}
-      onError={onError}
-      className={className}
-    />
   );
 }
 

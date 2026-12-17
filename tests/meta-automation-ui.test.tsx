@@ -18,7 +18,7 @@ vi.mock('next/navigation', () => ({
 const mockVariables = vi.hoisted(() => ({
   isGeneral: true,
   billingEnabled: true,
-  automations: true,
+  commentAutomations: true,
 }));
 vi.mock('@gitroom/react/helpers/variable.context', () => ({
   useVariables: () => mockVariables,
@@ -131,7 +131,7 @@ describe('Ticket 13: Meta Automation Frontend UI', () => {
     process.env = { ...originalEnv };
     mockVariables.isGeneral = true;
     mockVariables.billingEnabled = true;
-    mockVariables.automations = true;
+    mockVariables.commentAutomations = true;
     mockUser.current = {
       id: 'user-1',
       orgId: 'org-1',
@@ -204,26 +204,26 @@ describe('Ticket 13: Meta Automation Frontend UI', () => {
   });
 
   describe('Server-configured mode gating (menu & direct page)', () => {
-    it('hides Automations from TopMenu when automations=false and shows it when automations=true', () => {
-      mockVariables.automations = false;
+    it('hides Automations from TopMenu when commentAutomations=false and shows it when commentAutomations=true', () => {
+      mockVariables.commentAutomations = false;
       const { rerender } = render(<TopMenu />);
       expect(screen.queryByText('Automations')).toBeNull();
 
-      mockVariables.automations = true;
+      mockVariables.commentAutomations = true;
       rerender(<TopMenu />);
       expect(screen.getByText('Automations')).toBeTruthy();
     });
 
     it('redirects /automations to /launches when disabled or webhook-only, and renders when full enabled', async () => {
       delete process.env.AUTOMATIONS_VERIFY_TOKEN;
-      delete process.env.AUTOMATIONS_WEBHOOKS_ONLY;
+      delete process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY;
       await expect(AutomationsPage()).rejects.toThrow('NEXT_REDIRECT:/launches');
 
       process.env.AUTOMATIONS_VERIFY_TOKEN = 'verify-tok';
-      process.env.AUTOMATIONS_WEBHOOKS_ONLY = 'true';
+      process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY = 'true';
       await expect(AutomationsPage()).rejects.toThrow('NEXT_REDIRECT:/launches');
 
-      process.env.AUTOMATIONS_WEBHOOKS_ONLY = 'false';
+      process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY = 'false';
       const el = await AutomationsPage();
       expect(el).toBeTruthy();
       expect(redirect).toHaveBeenCalledTimes(2);

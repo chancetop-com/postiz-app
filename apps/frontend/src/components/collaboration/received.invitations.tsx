@@ -1,14 +1,12 @@
 'use client';
 
-import clsx from 'clsx';
-import SafeImage from '@gitroom/react/helpers/safe.image';
+import { SegmentedControl } from '@gitroom/frontend/components/ui/segmented.control';
 import { Button } from '@gitroom/react/form/button';
 import {
   useCollaborationRequest,
   collaborationFailure,
 } from './use.collaboration.request';
 import { useEffect, useState } from 'react';
-import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import {
   newestAcceptedFirst,
   type AcceptedInvitation,
@@ -16,13 +14,13 @@ import {
   type PendingInvitation,
 } from '@gitroom/helpers/utils/collaboration';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { PostPreview } from './post.preview';
 import { PaginatedList, ReconnectChannel } from './paginated.list';
 import {
-  PreviewUnavailable,
+  CollaboratorName,
   StatusBadge,
   MediaType,
   PostLink,
-  PostThumbnail,
   PostTime,
 } from './post.info';
 
@@ -93,17 +91,21 @@ export function useInvitationDecisions(orgId?: string) {
 export function ReceivedInvitations({
   channelId,
   session: { decisions, respond },
+  showAccepted,
+  onTabChange,
 }: {
   channelId: string;
   session: ReturnType<typeof useInvitationDecisions>;
+  showAccepted: boolean;
+  onTabChange: (accepted: boolean) => void;
 }) {
   const t = useT();
   const quotaMessage = t(
     'collaboration_quota',
     'Instagram request limit reached. Try again later.'
   );
-  const [showAccepted, setShowAccepted] = useState(false);
-  const [visitedAccepted, setVisitedAccepted] = useState(false);
+  // Fetch only the restored tab on entry. Keep both lists mounted after switching.
+  const [visitedBoth, setVisitedBoth] = useState(false);
   const local = decisions.filter((item) => item.channelId === channelId);
   const confirmed = local.filter((item) => item.state === 'confirmed');
   const removed = new Set(confirmed.map((item) => item.postId));
@@ -113,93 +115,85 @@ export function ReceivedInvitations({
 
   return (
     <>
-      <div className="flex gap-1 self-start rounded-lg bg-newBgColor p-1 text-sm">
-        {[false, true].map((acceptedTab) => (
-          <button
-            key={String(acceptedTab)}
-            type="button"
-            aria-pressed={showAccepted === acceptedTab}
-            onClick={() => {
-              if (acceptedTab) setVisitedAccepted(true);
-              setShowAccepted(acceptedTab);
-            }}
-            className={clsx(
-              'rounded-md px-3 py-2 focus-visible:ring-2 focus-visible:ring-btnPrimary',
-              showAccepted === acceptedTab &&
-                'bg-newBgColorInner font-semibold shadow-sm'
+      <SegmentedControl
+        label={t('collaboration_received', 'Received invitations')}
+        value={showAccepted}
+        onChange={(accepted) => {
+          setVisitedBoth(true);
+          onTabChange(accepted);
+        }}
+        options={[
+          { value: false, label: t('collaboration_awaiting', 'Pending') },
+          { value: true, label: t('collaboration_accepted', 'Accepted') },
+        ]}
+      />
+      {(!showAccepted || visitedBoth) && (
+        <div
+          hidden={showAccepted}
+          className={showAccepted ? 'hidden' : 'contents'}
+        >
+          <PaginatedList<PendingInvitation>
+            empty={t(
+              'collaboration_empty_pending',
+              'No invitations are awaiting your decision.'
             )}
-          >
-            {acceptedTab
-              ? t('collaboration_accepted', 'Accepted')
-              : t('collaboration_awaiting', 'Pending')}
-          </button>
-        ))}
-      </div>
-      <div
-        hidden={showAccepted}
-        className={showAccepted ? 'hidden' : 'contents'}
-      >
-        <PaginatedList<PendingInvitation>
-          empty={t(
-            'collaboration_empty_pending',
-            'No invitations are awaiting your decision.'
-          )}
-          path={`/collaborations/${channelId}/pending`}
-          source="instagram"
-          active={!showAccepted}
-          transformRows={(rows) =>
-            rows.filter((row) => !removed.has(row.postId))
-          }
-          renderRow={invitationRow}
-          renderDetail={(row) => {
-            const decision = local.find((item) => item.postId === row.postId);
-            const busy = decision?.state === 'submitting';
-            return (
-              <>
-                <InvitationDetails row={row} accepted={false} />
-                <div className="mt-5 flex flex-wrap gap-3">
-                  {[true, false].map((accept) => {
-                    const loading = busy && decision.accept === accept;
-                    const label = accept
-                      ? t('collaboration_accept', 'Accept invitation')
-                      : t('collaboration_decline', 'Decline');
-                    return (
-                      <Button
-                        key={label}
-                        onClick={() => respond(channelId, row, accept)}
-                        disabled={busy}
-                        loading={loading}
-                        aria-busy={loading}
-                        aria-label={label}
-                        className={
-                          accept
-                            ? 'rounded-lg !bg-btnPrimary'
-                            : 'rounded-lg !bg-red-700'
-                        }
-                      >
-                        {label}
-                      </Button>
-                    );
-                  })}
-                </div>
-                {decision?.state === 'reconnect' && <ReconnectChannel />}
-                {(decision?.state === 'failed' ||
-                  decision?.state === 'quota') && (
-                  <p role="alert" className="mt-3 text-sm">
-                    {decision.state === 'quota'
-                      ? quotaMessage
-                      : t(
-                          'collaboration_respond_error',
-                          'Could not send your response. Try again.'
-                        )}
-                  </p>
-                )}
-              </>
-            );
-          }}
-        />
-      </div>
-      {visitedAccepted && (
+            path={`/collaborations/${channelId}/pending`}
+            source="instagram"
+            active={!showAccepted}
+            transformRows={(rows) =>
+              rows.filter((row) => !removed.has(row.postId))
+            }
+            renderRow={invitationRow}
+            renderDetail={(row) => {
+              const decision = local.find((item) => item.postId === row.postId);
+              const busy = decision?.state === 'submitting';
+              return (
+                <>
+                  <InvitationDetails row={row} accepted={false} />
+                  <div className="mt-2 flex flex-wrap gap-3 sm:mt-3">
+                    {[true, false].map((accept) => {
+                      const loading = busy && decision.accept === accept;
+                      const label = accept
+                        ? t('collaboration_accept', 'Accept invitation')
+                        : t('collaboration_decline', 'Decline');
+                      return (
+                        <Button
+                          key={label}
+                          onClick={() => respond(channelId, row, accept)}
+                          disabled={busy}
+                          loading={loading}
+                          aria-busy={loading}
+                          aria-label={label}
+                          className={
+                            accept
+                              ? 'rounded-lg !bg-btnPrimary'
+                              : 'rounded-lg !bg-red-700'
+                          }
+                        >
+                          {label}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                  {decision?.state === 'reconnect' && <ReconnectChannel />}
+                  {(decision?.state === 'failed' ||
+                    decision?.state === 'quota') && (
+                    <p role="alert" className="mt-3 text-sm">
+                      {decision.state === 'quota'
+                        ? quotaMessage
+                        : t(
+                            'collaboration_respond_error',
+                            'Could not send your response. Try again.'
+                          )}
+                    </p>
+                  )}
+                </>
+              );
+            }}
+          />
+        </div>
+      )}
+      {(showAccepted || visitedBoth) && (
         <div
           hidden={!showAccepted}
           className={showAccepted ? 'contents' : 'hidden'}
@@ -244,17 +238,21 @@ function InvitationDetails({
   return (
     <>
       {'mediaUrl' in row ? (
-        <Preview src={row.mediaUrl} />
+        <PostPreview src={row.mediaUrl} pending caption={row.caption} />
       ) : (
-        <PostThumbnail src={row.thumbnailUrl} />
+        <PostPreview
+          caption={row.caption}
+          src={row.thumbnailUrl}
+          videoSrc={row.videoUrl}
+          imageSrc={row.imageUrl}
+        />
       )}
-      <p className="my-4 whitespace-pre-wrap break-words">{row.caption}</p>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-3 text-sm">
         <dt className="text-newTextColor/70">
           {t('collaboration_inviter', 'Invited by')}
         </dt>
         <dd className="min-w-0 [overflow-wrap:anywhere]">
-          <bdi className="lbox">@{row.counterpartyName}</bdi>
+          <CollaboratorName name={row.counterpartyName} instagram />
         </dd>
         <dt className="text-newTextColor/70">{t('status', 'Status:')}</dt>
         <dd>
@@ -297,35 +295,5 @@ function invitationRow(row: PendingInvitation | AcceptedInvitation) {
         </span>
       )}
     </>
-  );
-}
-
-function Preview({ src }: { src: string | null }) {
-  const t = useT();
-  const label = t('collaboration_preview', 'Invitation preview');
-  const className =
-    'w-full max-h-[45vh] rounded-lg object-contain bg-newBgColor';
-  // This edge has no media_type. Signed URLs may not include an extension.
-  const [kind, setKind] = useState(
-    hasExtension(src, 'mp4') ? 'video' : 'image'
-  );
-  if (!src || kind === 'unavailable') return <PreviewUnavailable />;
-  return kind === 'video' ? (
-    <video
-      aria-label={label}
-      src={src}
-      controls
-      playsInline
-      preload="metadata"
-      onError={() => setKind('unavailable')}
-      className={className}
-    />
-  ) : (
-    <SafeImage
-      onError={() => setKind('video')}
-      alt={label}
-      src={src}
-      className={className}
-    />
   );
 }

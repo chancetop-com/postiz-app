@@ -608,8 +608,8 @@ it('keeps invitations sent on a public video when setting the Page location fail
   ).resolves.toEqual({
     queryable: false,
     collaborators: [
-      { counterpartyName: 'Winter', status: null },
-      { counterpartyName: 'Spring', status: null },
+      { counterpartyName: 'Winter', facebookPageId: '42', status: null },
+      { counterpartyName: 'Spring', facebookPageId: '43', status: null },
     ],
   });
   expect(graph).toHaveBeenCalledTimes(5);
@@ -691,7 +691,9 @@ it.each(['rejected', 'legacy finalize', 'refresh failed'])(
       service.sentDetail('workspace', 'channel', '111')
     ).resolves.toEqual({
       queryable: false,
-      collaborators: [{ counterpartyName: 'Winter', status: null }],
+      collaborators: [
+        { counterpartyName: 'Winter', facebookPageId: '42', status: null },
+      ],
     });
     expect(graph).toHaveBeenCalledTimes(3);
     expect(activities.inAppNotification).toHaveBeenCalledOnce();
@@ -808,8 +810,8 @@ it.each(['rejected', 'legacy finalize', 'timeout', 'unconfirmed'])(
     ).resolves.toEqual({
       queryable: false,
       collaborators: [
-        { counterpartyName: 'Winter', status: null },
-        { counterpartyName: 'Spring', status: null },
+        { counterpartyName: 'Winter', facebookPageId: '42', status: null },
+        { counterpartyName: 'Spring', facebookPageId: '43', status: null },
       ],
     });
   }

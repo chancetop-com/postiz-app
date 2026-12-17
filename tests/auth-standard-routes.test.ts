@@ -155,6 +155,25 @@ beforeEach(() => {
 });
 
 describe('email and password login', () => {
+  it('isolates simultaneous logins while accepting sessions issued without jti', async () => {
+    const { service } = build();
+    const user = { id: 'member', email: 'member@example.test', activated: true, providerName: 'LOCAL' };
+    vi.useFakeTimers();
+    try {
+      const legacy = AuthChecker.signJWT(user);
+      expect(AuthChecker.verifySessionJWT(legacy).id).toBe(user.id);
+      const tokens = await Promise.all(Array.from({ length: 7 }, () =>
+        service.signJwt({ ...user, jti: 'old' } as never)
+      ));
+      const claims = tokens.map(token => AuthChecker.verifyJWT(token) as { jti: string; iat: number });
+      expect(new Set(claims.map(c => c.iat)).size).toBe(1);
+      expect(new Set(claims.map(c => c.jti)).size).toBe(7);
+      expect(claims.every(c => c.jti && c.jti !== 'old')).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('starts a session with auth and reload headers', async () => {
     const password = AuthChecker.hashPassword('correct horse');
     const { controller } = build({
