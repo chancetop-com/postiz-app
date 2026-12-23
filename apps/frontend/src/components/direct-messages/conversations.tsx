@@ -71,12 +71,14 @@ export function Conversations({
   platform,
   onSync,
   filters: initial = '',
+  initialId,
 }: {
   integrationId: string;
   templates?: TemplateChannel;
   platform?: string;
   onSync?: (id?: string) => void;
   filters?: string;
+  initialId?: string;
 }) {
   const state = useConversationFilters(initial);
   const { filters, clear, setLabels } = state;
@@ -109,6 +111,7 @@ export function Conversations({
         value={{ provider: () => new Map(), shouldRetryOnError: false }}
       >
         <ConversationList
+          initialId={!generation && !filters ? initialId : undefined}
           channelName={templates?.channel.name}
           integrationId={integrationId}
           onSync={onSync}
@@ -128,6 +131,7 @@ export function Conversations({
 }
 
 function ConversationList({
+  initialId,
   channelName,
   onSync,
   integrationId,
@@ -138,6 +142,7 @@ function ConversationList({
 }: {
   integrationId: string;
   channelName?: string;
+  initialId?: string;
   filters: string;
   onSync?: (id?: string) => void;
   clear: () => void;
@@ -146,9 +151,10 @@ function ConversationList({
 }) {
   const t = useT();
   const [active, open] = useState<{
-    row: Conversation;
-    opener: HTMLButtonElement;
-  }>();
+    id: string;
+    row?: Conversation;
+    opener?: HTMLButtonElement;
+  }>(initialId ? { id: initialId } : undefined);
   const list = useRef<HTMLDivElement>(null);
   const {
     rows,
@@ -258,7 +264,9 @@ function ConversationList({
               <button
                 type="button"
                 aria-haspopup="dialog"
-                onClick={(event) => open({ row, opener: event.currentTarget })}
+                onClick={(event) =>
+                  open({ id: row.id, row, opener: event.currentTarget })
+                }
                 className="mb-1 flex w-full items-center gap-3 rounded-xl border border-transparent px-3.5 py-3 text-start hover:bg-boxHover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-btnPrimary"
               >
                 <Avatar row={row} decorative />
@@ -325,7 +333,7 @@ function ConversationList({
             version={version}
             invalidate={invalidate}
             {...active}
-            row={rows.find((row) => row.id === active.row.id) ?? active.row}
+            row={rows.find((row) => row.id === active.id) ?? active.row}
             close={() => open(undefined)}
           />
         </SWRConfig>

@@ -11,7 +11,7 @@ import {
 import {
   MessageAttachments,
   AttachmentViewer,
-  messageFiles,
+  useMessageFiles,
 } from './message.attachments';
 import { MessageReactions } from './message.reactions';
 import { MessageText, RichContent } from './rich.content';
@@ -24,129 +24,209 @@ import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { CloseIcon } from '@gitroom/frontend/components/ui/icons';
 import { ListState } from '@gitroom/frontend/components/collaboration/paginated.list';
 import { Conversation, Label, Message, useHistory } from './use.inbox';
-import { Avatar, Correspondent, identity, MessageTime } from './correspondent';
+import {
+  Avatar,
+  Correspondent,
+  identity,
+  MessageTime,
+  type Profile,
+} from './correspondent';
 
-export function ConversationDrawer({
-  channelName,
-  row,
-  catalog,
-  refresh,
-  integrationId,
-  version,
-  invalidate,
-  opener,
-  close: dismiss,
-}: {
+type DrawerProps = {
   channelName?: string;
-  row: Conversation;
+  row?: Conversation;
+  id: string;
   catalog: Label[];
   refresh: () => void;
   version: string;
   invalidate: (denied?: boolean) => void;
   integrationId: string;
-  opener: HTMLButtonElement;
+  opener?: HTMLButtonElement;
   close: () => void;
-}) {
-  const t = useT();
-  const [reviewUnknown, setReviewUnknown] = useState(false);
-  const quoteAction = useRef<((message: Message) => void) | null>(null);
-  const history = useHistory(integrationId, row.id, version, invalidate);
-  // The open conversation can outlive its membership in the filtered list.
-  const detail = history.conversation;
-  const reply = useReplyWindow(history.policy);
-  const current =
-    detail && BigInt(detail.version) > BigInt(row.version) ? detail : row;
-  const { dialog, close, events } = useDrawer(
-    reviewUnknown ? () => invalidate() : dismiss,
-    opener
+};
+
+// A linked conversation can be outside the first page. The same authorized
+// history read provides the summary without requiring a matching list row.
+export function ConversationDrawer(props: DrawerProps) {
+  const history = useHistory(
+    props.integrationId,
+    props.id,
+    props.version,
+    props.invalidate
   );
-  useReadProgress(dialog, integrationId, row.id, history.messages, invalidate);
+  const row = props.row ?? history.conversation;
+  if (!row) return <ListState />;
+  return <OpenConversation {...props} row={row} history={history} />;
+}
+
+type Drawer = ReturnType<typeof useDrawer>;
+export function ConversationFrame({
+  drawer: { dialog, events },
+  label,
+  children,
+}: {
+  drawer: Drawer;
+  label: string;
+  children: ReactNode;
+}) {
   return (
     <dialog
       ref={dialog}
-      aria-label={identity(row)}
+      aria-label={label}
       aria-modal="true"
       className="fixed inset-0 m-0 ml-auto h-full max-h-full w-[880px] max-w-full bg-newBgColorInner p-0 text-newTextColor shadow-xl backdrop:bg-popup backdrop:backdrop-blur-[8px]"
       {...events}
     >
-      <div className="flex h-full min-w-0 flex-col">
-        <header className="flex min-h-[60px] shrink-0 items-center gap-2 border-b border-newTableBorder px-4">
-          <Avatar row={current} />
-          <div className="min-w-0 flex-1 py-3">
-            <h2 className="truncate text-xl font-semibold">
-              <Correspondent
-                row={current}
-                channelName={channelName}
-                send={reply.policy?.capabilities?.send}
-              />
-            </h2>
-            <ReplyDeadline key={reply.end} reply={reply} />
-            <ConversationLabels
-              assigned={current.labels ?? []}
-              catalog={catalog}
-              conversationId={current.id}
-              integrationId={integrationId}
-              refresh={refresh}
-            />
-          </div>
-          <button
-            type="button"
-            aria-label={t('close', 'Close')}
-            onClick={close}
-            className="flex size-8 items-center justify-end text-[#A3A3A3] focus-visible:ring-2 focus-visible:ring-btnPrimary"
-          >
-            <CloseIcon />
-          </button>
-        </header>
-        <History
-          key={'history:' + integrationId + ':' + row.id}
-          result={history}
-          reply={reply}
-          refresh={refresh}
-          integrationId={integrationId}
-          id={row.id}
-          platform={row.platform}
-          onQuote={
-            !reply.reason && reply.policy?.capabilities?.send
-              ? (message) => quoteAction.current?.(message)
-              : undefined
-          }
-          canReact={
-            current.platform !== 'tiktok-business' &&
-            reply.source !== 'human_agent' &&
-            !reply.reason &&
-            !!reply.policy?.capabilities?.reactions
-          }
-        />
-        {reviewUnknown && (
-          <p role="alert" className="px-3 py-2 text-sm">
-            {t(
-              'dm_review_unknown',
-              'We could not confirm the review. Close the conversation to refresh your inbox.'
-            )}
-          </p>
-        )}
-        {history.policy?.eligibility && (
-          <ReplyComposer
-            key={'reply:' + integrationId + ':' + row.id}
-            platform={row.platform}
-            quoteAction={quoteAction}
-            reply={reply}
-            integrationId={integrationId}
-            conversationId={row.id}
-            onReviewUnknown={() => {
-              setReviewUnknown(true);
-              refresh();
-            }}
-            onResult={(policy, message) => {
-              history.applyReply(policy, message);
-              if (message) refresh();
-            }}
-          />
-        )}
-      </div>
+      <div className="flex h-full min-w-0 flex-col">{children}</div>
       <DrawerHint />
     </dialog>
+  );
+}
+
+export function ConversationHeader({
+  row,
+  close,
+  channelName,
+  send,
+  children,
+}: {
+  row: Profile & Pick<Conversation, 'adReferral' | 'mutualFollow'>;
+  close: () => void;
+  channelName?: string;
+  send?: boolean;
+  children?: ReactNode;
+}) {
+  const t = useT();
+  return (
+    <header className="flex min-h-[60px] shrink-0 items-center gap-2 border-b border-newTableBorder px-4">
+      <Avatar row={row} />
+      <div className="min-w-0 flex-1 py-3">
+        <h2 className="truncate text-xl font-semibold">
+          <Correspondent row={row} channelName={channelName} send={send} />
+        </h2>
+        {children}
+      </div>
+      <button
+        type="button"
+        aria-label={t('close', 'Close')}
+        onClick={close}
+        className="flex size-8 items-center justify-end text-[#A3A3A3] focus-visible:ring-2 focus-visible:ring-btnPrimary"
+      >
+        <CloseIcon />
+      </button>
+    </header>
+  );
+}
+
+type Loaded = DrawerProps & {
+  row: Conversation;
+  history: ReturnType<typeof useHistory>;
+};
+function OpenConversation(props: Loaded) {
+  const [reviewUnknown, setReviewUnknown] = useState(false);
+  const drawer = useDrawer(
+    reviewUnknown ? () => props.invalidate() : props.close,
+    props.opener
+  );
+  return (
+    <ConversationFrame drawer={drawer} label={identity(props.row)}>
+      <ConversationDetail
+        {...props}
+        drawer={drawer}
+        reviewUnknown={reviewUnknown}
+        setReviewUnknown={setReviewUnknown}
+      />
+    </ConversationFrame>
+  );
+}
+
+export function ConversationDetail({
+  channelName,
+  row,
+  catalog,
+  refresh,
+  integrationId,
+  invalidate,
+  history,
+  drawer: { dialog, close },
+  reviewUnknown,
+  setReviewUnknown,
+}: Omit<Loaded, 'close' | 'opener' | 'id' | 'version'> & {
+  drawer: Drawer;
+  reviewUnknown: boolean;
+  setReviewUnknown: (value: boolean) => void;
+}) {
+  const t = useT();
+  const quoteAction = useRef<((message: Message) => void) | null>(null);
+  const detail = history.conversation;
+  const reply = useReplyWindow(history.policy);
+  const current =
+    detail && BigInt(detail.version) > BigInt(row.version) ? detail : row;
+  useReadProgress(dialog, integrationId, row.id, history.messages, invalidate);
+  return (
+    <>
+      <ConversationHeader
+        row={current}
+        channelName={channelName}
+        close={close}
+        send={reply.policy?.capabilities?.send}
+      >
+        <ReplyDeadline key={reply.end} reply={reply} />
+        <ConversationLabels
+          assigned={current.labels ?? []}
+          catalog={catalog}
+          conversationId={current.id}
+          integrationId={integrationId}
+          refresh={refresh}
+        />
+      </ConversationHeader>
+      <History
+        key={'history:' + integrationId + ':' + row.id}
+        result={history}
+        reply={reply}
+        refresh={refresh}
+        integrationId={integrationId}
+        id={row.id}
+        platform={row.platform}
+        onQuote={
+          !reply.reason && reply.policy?.capabilities?.send
+            ? (message) => quoteAction.current?.(message)
+            : undefined
+        }
+        canReact={
+          current.platform !== 'tiktok-business' &&
+          reply.source !== 'human_agent' &&
+          !reply.reason &&
+          !!reply.policy?.capabilities?.reactions
+        }
+      />
+      {reviewUnknown && (
+        <p role="alert" className="px-3 py-2 text-sm">
+          {t(
+            'dm_review_unknown',
+            'We could not confirm the review. Close the conversation to refresh your inbox.'
+          )}
+        </p>
+      )}
+      {history.policy?.eligibility && (
+        <ReplyComposer
+          key={'reply:' + integrationId + ':' + row.id}
+          platform={row.platform}
+          quoteAction={quoteAction}
+          reply={reply}
+          integrationId={integrationId}
+          conversationId={row.id}
+          onReviewUnknown={() => {
+            setReviewUnknown(true);
+            refresh();
+          }}
+          onResult={(policy, message) => {
+            history.applyReply(policy, message);
+            if (message) refresh();
+          }}
+        />
+      )}
+    </>
   );
 }
 
@@ -255,6 +335,7 @@ function History({
   const { history, readTo, highlight, locate, latest, events } =
     useHistoryScroll(result);
   const [selected, select] = useState<string>();
+  const messageFiles = useMessageFiles(integrationId, id);
   const { data, messages, error, isLoading, isValidating, mutate } = result;
   const older = data?.at(-1)?.hasOlder;
 
@@ -329,7 +410,7 @@ function History({
                     locate={locate}
                   >
                     <MessageAttachments
-                      items={messageFiles(integrationId, id, message)}
+                      items={messageFiles(message)}
                       open={select}
                     />
                     <MessageReactions
@@ -359,9 +440,7 @@ function History({
       </div>
       {selected && (
         <AttachmentViewer
-          items={messages.flatMap((message) =>
-            messageFiles(integrationId, id, message)
-          )}
+          items={messages.flatMap(messageFiles)}
           id={selected}
           select={select}
         />

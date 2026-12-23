@@ -1,3 +1,4 @@
+import { declineSendGrant } from './manual.reply.repository';
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import { canSend } from './send.permission';
 import { DirectMessageMediaDispatch } from './media.dispatch';
@@ -215,16 +216,63 @@ export class DirectMessageService {
     return marks;
   }
 
-  async commentScope(
-    organizationId: string,
-    integrationId: string
-  ): Promise<ArchiveScope | undefined> {
+  async commentLinks(
+    viewer: InboxViewer & { organizationId: string; integrationId: string },
+    accountId: string,
+    provider: string,
+    ids: string[]
+  ) {
+    const { organizationId, integrationId } = viewer;
     try {
       return await this.authorized(
         organizationId,
         integrationId,
         false,
-        async (_, { providerIdentifier, internalId, archiveGeneration }) => ({
+        async (tx, scope) => {
+          if (
+            scope.internalId !== accountId ||
+            scope.providerIdentifier !== provider
+          )
+            return [];
+          await requireViewer(this.repository, tx, organizationId, viewer);
+          return this.repository.commentConversations(tx, scope, ids);
+        }
+      );
+    } catch (err) {
+      if (!(err instanceof NotFoundException)) throw err;
+      return [];
+    }
+  }
+
+  async declineCommentSend(scope: ArchiveScope & { probeId: string }) {
+    return this.authorized(
+      scope.organizationId,
+      scope.integrationId,
+      true,
+      async (tx, current) => {
+        if (
+          current.archiveGeneration === scope.archiveGeneration &&
+          current.probeId === scope.probeId
+        )
+          await declineSendGrant(tx, current, scope.probeId);
+      }
+    );
+  }
+
+  async commentScope(
+    organizationId: string,
+    integrationId: string
+  ): Promise<(ArchiveScope & { probeId: string }) | undefined> {
+    try {
+      return await this.authorized(
+        organizationId,
+        integrationId,
+        false,
+        async (
+          _,
+          { providerIdentifier, internalId, archiveGeneration, probeId }
+        ) => ({
+          probeId,
           integrationId,
           organizationId,
           providerIdentifier,

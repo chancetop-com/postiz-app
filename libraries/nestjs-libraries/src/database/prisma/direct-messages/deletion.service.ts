@@ -1,3 +1,4 @@
+import { recheckInbox } from './inbox.signals';
 import {
   privateMediaStore,
   templateImageStore,
@@ -50,10 +51,11 @@ export class DirectMessageDeletionService {
     const fingerprint = createHash('sha256')
       .update(JSON.stringify([platform, action, fields]))
       .digest('hex');
-    const { id, jobs } = await this.repository.recordCallback(
+    const { id, jobs, revoked } = await this.repository.recordCallback(
       { fingerprint, platform, action },
       fields.subject
     );
+    for (const integrationId of revoked) recheckInbox({ integrationId });
     await Promise.all(jobs.map((job) => this.dispatch(job)));
     if (!base) return { received: true };
     return {

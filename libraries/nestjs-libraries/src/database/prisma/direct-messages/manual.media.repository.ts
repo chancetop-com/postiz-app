@@ -1,3 +1,5 @@
+import { directMetaMedia } from '../../../integrations/social/meta.media';
+import type { DirectMessageAttachmentEvent } from '../../../integrations/social/direct-message-content';
 import { mediaRetentionCutoff } from './media.retention';
 import type { DirectMessageCapability } from '@prisma/client';
 import type {
@@ -156,17 +158,81 @@ export function deferMedia(tx: Tx, cap: DirectMessageCapability, until: Date) {
   });
 }
 
+// Read the original upload and any in-flight echo from their parent
+// messages under the channel lock. Keep storage keys out of history queries.
+export const echoFileSelect = {
+  id: true,
+  ordinal: true,
+  kind: true,
+  state: true,
+  receivedAt: true,
+  storageKey: true,
+  transferUntil: true,
+  mimeType: true,
+  byteSize: true,
+} as const;
+
+type EchoFile = Prisma.DirectMessageAttachmentGetPayload<{
+  select: typeof echoFileSelect;
+}>;
+
+// Call only after matching a confirmed manual send to its provider message.
+// Keep the attachment ID (and original retention clock) for receipt replays.
+export async function adoptEchoMedia(
+  tx: Tx,
+  conversationId: string,
+  files: (EchoFile | Pick<EchoFile, 'ordinal'>)[],
+  provider: string,
+  attachments?: Array<
+    Pick<DirectMessageAttachmentEvent, 'kind' | 'ordinal'> & {
+      sourceUrl?: string | null;
+    }
+  >
+) {
+  const attachment = attachments?.[0];
+  const file = files[0];
+  if (
+    files.length !== 1 ||
+    !('storageKey' in file) ||
+    file.state !== 'stored' ||
+    file.ordinal !== 0 ||
+    !file.storageKey?.endsWith('/' + file.id) ||
+    attachments?.length !== 1 ||
+    !attachment ||
+    attachment.ordinal !== 0 ||
+    attachment.kind === 'file' ||
+    attachment.kind !== file.kind ||
+    !directMetaMedia(provider, attachment.sourceUrl)
+  )
+    return false;
+  const cutoff = mediaRetentionCutoff();
+  if (cutoff && file.receivedAt <= cutoff) return false;
+
+  await retireEchoFiles(tx, conversationId, [file]);
+  await tx.directMessageAttachment.update({
+    where: { id: file.id, state: 'stored', storageKey: file.storageKey },
+    data: {
+      state: 'remote',
+      sourceUrl: attachment.sourceUrl,
+      storageKey: null,
+      acquiredAt: null,
+      byteSize: null,
+      mimeType: null,
+      retryAt: null,
+    },
+  });
+  return true;
+}
+
 // An early echo can already have started a transfer when Send confirms.
 // Keep its private key recoverable until the writer's lease ends, even
 // though the duplicate message disappears in this same transaction.
 export async function retireEchoFiles(
   tx: Tx,
   conversationId: string,
-  messageId: string
+  files: EchoFile[]
 ) {
-  const duplicates = await tx.directMessageAttachment.findMany({
-    where: { messageId, storageKey: { not: null } },
-  });
+  const duplicates = files.filter((file) => file.storageKey);
   if (!duplicates.length) return;
   const now = new Date();
   await tx.directMessageDraft.createMany({

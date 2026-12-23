@@ -5,9 +5,16 @@ import {
   useT,
   useTranslationSettings,
 } from '@gitroom/react/translation/get.transation.service.client';
-import { SocialProfileLink } from '@gitroom/frontend/components/ui/social.profile.link';
+import {
+  profileByUsername,
+  SocialProfileLink,
+} from '@gitroom/frontend/components/ui/social.profile.link';
 import type { Conversation } from './use.inbox';
-export function identity(row: Conversation) {
+export type Profile = Pick<
+  Conversation,
+  'name' | 'username' | 'correspondentId' | 'picture' | 'platform'
+>;
+export function identity(row: Profile) {
   return (
     row.name ||
     (row.username ? '@' + row.username.replace(/^@/, '') : row.correspondentId)
@@ -18,7 +25,7 @@ export function Avatar({
   row,
   decorative = false,
 }: {
-  row: Conversation;
+  row: Profile;
   decorative?: boolean;
 }) {
   const [failed, setFailed] = useState<string>();
@@ -55,11 +62,13 @@ function platformName(platform: string) {
   return 'Instagram';
 }
 
+type Sender = Profile & Pick<Conversation, 'adReferral' | 'mutualFollow'>;
+
 export function ConversationSource({
   row,
   showHandle,
 }: {
-  row: Conversation;
+  row: Sender;
   showHandle?: boolean;
 }) {
   const t = useT();
@@ -129,25 +138,14 @@ export function Correspondent({
   channelName,
   send,
 }: {
-  row: Conversation;
+  row: Sender;
   channelName?: string;
   send?: boolean;
 }) {
   const t = useT();
   const { platform, username, name, mutualFollow } = row;
   const handle = username?.replace(/^@/, '');
-  const publicName = handle !== row.correspondentId ? handle : undefined;
-  const profile =
-    platform === 'facebook'
-      ? { facebookUsername: publicName }
-      : platform === 'tiktok-business'
-      ? { tiktokUsername: publicName }
-      : {
-          instagramUsername:
-            platform === 'instagram' || platform === 'instagram-standalone'
-              ? publicName
-              : undefined,
-        };
+  const profile = profileByUsername(platform, username, row.correspondentId);
   return (
     <span className="block">
       <span className="flex flex-wrap items-center gap-1">

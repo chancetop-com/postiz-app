@@ -2,7 +2,10 @@
 
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import useSWR from 'swr';
-import { FC, useCallback, useState } from 'react';
+import useSWRMutation from 'swr/mutation';
+import { useRouter } from 'next/navigation';
+import { useUser } from '@gitroom/frontend/components/layout/user.context';
+import { FC, useCallback, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { newDayjs } from '@gitroom/frontend/components/layout/set.timezone';
 import { useClickAway } from '@uidotdev/usehooks';
@@ -34,15 +37,106 @@ function replaceLinks(text: string) {
     );
   });
 }
+type CommentAlert = {
+  channel: string;
+  name: string;
+  generation: string;
+  kind: 'new' | 'backlog';
+  count: number;
+};
+
+function useCommentAlert(alert: CommentAlert) {
+  const fetch = useFetch();
+  return useSWRMutation(
+    '/notifications/comments/' +
+      encodeURIComponent(alert.generation) +
+      '/' +
+      alert.kind,
+    async (path: string) => {
+      const response = await fetch(
+        path,
+        { cache: 'no-store' },
+        { returnHandledResponse: true }
+      );
+      if (!response.ok || (await response.json()).channel !== alert.channel)
+        throw response;
+    }
+  );
+}
+
+function CommentNotification({
+  alert,
+  close,
+  refresh,
+}: {
+  alert: CommentAlert;
+  close?: () => void;
+  refresh?: () => void;
+}) {
+  const t = useT();
+  const { language } = useTranslationSettings();
+  const router = useRouter();
+  const { count, name, channel, generation } = alert;
+  const quantity = { count, value: count.toLocaleString(language) };
+  const { trigger, isMutating } = useCommentAlert(alert);
+  const open = async () => {
+    try {
+      await trigger();
+    } catch {
+      refresh?.();
+      return;
+    }
+    const url =
+      '/social-comments?' +
+      new URLSearchParams({ channel, generation, handling: 'unhandled' });
+    close?.();
+    if (window.location.pathname !== '/social-comments') {
+      router.push(url);
+      return;
+    }
+    window.history.pushState(null, '', url);
+    window.dispatchEvent(new Event('postiz:comment-alert'));
+  };
+  return (
+    <>
+      <bdi className="block font-semibold">{name}</bdi>
+      <div>
+        {alert.kind === 'new'
+          ? t(
+              'social_comments_alert_new',
+              '{{value}} new visitor messages',
+              quantity
+            )
+          : t(
+              'social_comments_alert_backlog',
+              '{{value}} discussions unhandled for at least 24 hours',
+              quantity
+            )}
+      </div>
+      <button
+        type="button"
+        disabled={isMutating}
+        onClick={open}
+        className="mt-1 rounded underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-btnPrimary"
+      >
+        {t('social_comments_view_unhandled', 'View unhandled')}
+      </button>
+    </>
+  );
+}
+
 type NotificationItem = {
   createdAt: string;
-  content: string;
+  content?: string;
+  commentAlert?: CommentAlert;
   link?: string | null;
 };
 
 export const ShowNotification: FC<{
   notification: NotificationItem;
   newNotification: boolean;
+  close?: () => void;
+  refresh?: () => void;
 }> = (props) => {
   const { notification, newNotification } = props;
   const language = useTranslationSettings().resolvedLanguage;
@@ -56,13 +150,28 @@ export const ShowNotification: FC<{
     <div className="flex gap-[12px] px-[16px] py-[14px] border-b border-newTableBorder last:border-b-0">
       <div className="flex-1 min-w-0 flex flex-col gap-[4px]">
         <div className="text-[14px] leading-[20px] break-words">
-          {replaceLinks(content)}
+          {notification.commentAlert ? (
+            <CommentNotification
+              alert={notification.commentAlert}
+              close={props.close}
+              refresh={props.refresh}
+            />
+          ) : (
+            replaceLinks(content ?? '')
+          )}
         </div>
         <div
           className="text-[12px] text-textItemBlur"
           title={isWithin24h ? fullDate : undefined}
         >
-          {isWithin24h ? createdAt.fromNow() : fullDate}
+          {notification.commentAlert
+            ? new Intl.DateTimeFormat(language, {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+              }).format(new Date(notification.createdAt))
+            : isWithin24h
+            ? createdAt.fromNow()
+            : fullDate}
         </div>
       </div>
       {newNotification && (
@@ -71,27 +180,47 @@ export const ShowNotification: FC<{
     </div>
   );
 };
-// every call marks the notifications as read, so it only runs when the popup opens
+// Opening the popup advances progress once. Rechecks are read-only.
 const useNotificationsList = () => {
+  const user = useUser();
   const fetch = useFetch();
+  const opened = useRef<string>(undefined);
   return useSWR(
-    'notifications',
+    ['notifications', user?.orgId, user?.id],
     async () => {
-      return await (await fetch('/notifications/list')).json();
+      const response = await fetch(
+        opened.current
+          ? '/notifications/list?preview=1'
+          : '/notifications/list',
+        { cache: 'no-store' }
+      );
+      if (!response.ok) throw response;
+      const list = await response.json();
+      opened.current ??= list.lastReadNotifications;
+      return { ...list, lastReadNotifications: opened.current };
     },
     {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: false,
+      revalidateOnMount: true,
+      focusThrottleInterval: 0,
+      refreshInterval: (data) =>
+        data?.notifications?.some((row: NotificationItem) => row.commentAlert)
+          ? 30000
+          : 0,
       dedupingInterval: 0,
     }
   );
 };
-export const NotificationOpenComponent = () => {
+export const NotificationOpenComponent = ({
+  close,
+}: {
+  close?: () => void;
+}) => {
   const t = useT();
-  const { data, isLoading, isValidating } = useNotificationsList();
+  const { data, error, isValidating, mutate } = useNotificationsList();
+  // Never display a cached channel alert from a previous opening.
+  const isLoading = isValidating;
   const notifications: NotificationItem[] =
-    data?.notifications || [];
-  // reopening shows the cached list first, only the fresh one knows what is new
+    isLoading || error ? [] : data?.notifications || [];
   const isNew = (createdAt: string) =>
     !isValidating &&
     new Date(createdAt) > new Date(data?.lastReadNotifications);
@@ -149,6 +278,8 @@ export const NotificationOpenComponent = () => {
           notifications.map((notification, index) => (
             <ShowNotification
               notification={notification}
+              close={close}
+              refresh={() => void mutate()}
               newNotification={isNew(notification.createdAt)}
               key={`notifications_${index}`}
             />
@@ -157,13 +288,25 @@ export const NotificationOpenComponent = () => {
     </div>
   );
 };
-const NotificationComponent = () => {
+function useNotificationCount() {
+  const user = useUser();
   const fetch = useFetch();
+  return useSWR(
+    ['notifications-list', user?.orgId, user?.id],
+    async () => {
+      const response = await fetch('/notifications', { cache: 'no-store' });
+      if (!response.ok) throw response;
+      return response.json();
+    },
+    { refreshInterval: (data) => (data?.commentAlerts ? 30000 : 0) }
+  );
+}
+
+const NotificationComponent = () => {
+  const t = useT();
+  const user = useUser();
   const [show, setShow] = useState(false);
-  const loadNotifications = useCallback(async () => {
-    return await (await fetch('/notifications')).json();
-  }, []);
-  const { data, mutate } = useSWR('notifications-list', loadNotifications);
+  const { data, mutate, error } = useNotificationCount();
   const changeShow = useCallback(() => {
     mutate(
       {
@@ -175,12 +318,18 @@ const NotificationComponent = () => {
       }
     );
     setShow(!show);
-  }, [show, data]);
+  }, [show, data, mutate]);
   const ref = useClickAway<HTMLDivElement>(() => setShow(false));
   return (
     // on phones the popup spans the top bar instead of hanging off the bell
     <div className="relative mobile:static" ref={ref}>
-      <div className="cursor-pointer select-none" onClick={changeShow}>
+      <button
+        type="button"
+        aria-label={t('notifications', 'Notifications')}
+        aria-expanded={show}
+        className="flex cursor-pointer select-none rounded focus-visible:ring-2 focus-visible:ring-btnPrimary"
+        onClick={changeShow}
+      >
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="24"
@@ -199,7 +348,7 @@ const NotificationComponent = () => {
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          {data && data.total > 0 && (
+          {!error && data && data.total > 0 && (
             <circle
               cx="17.0625"
               cy="5"
@@ -211,8 +360,13 @@ const NotificationComponent = () => {
             />
           )}
         </svg>
-      </div>
-      {show && <NotificationOpenComponent />}
+      </button>
+      {show && (
+        <NotificationOpenComponent
+          key={user?.orgId + '-' + user?.id}
+          close={() => setShow(false)}
+        />
+      )}
     </div>
   );
 };

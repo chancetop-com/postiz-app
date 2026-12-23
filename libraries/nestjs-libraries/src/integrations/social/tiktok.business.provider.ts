@@ -1,6 +1,22 @@
+import { replyTextLimit } from '@gitroom/helpers/utils/direct-message.files';
+import {
+  privateReplyDeadline,
+  tiktokCommentLimit,
+} from '@gitroom/helpers/utils/social-comments';
+import { BadRequestException } from '@nestjs/common';
+import type { PreparedCommentWrite } from '../../database/prisma/social-comments/provider';
+import {
+  ownedTarget,
+  tiktokBusiness,
+} from '../../database/prisma/social-comments/tiktok';
+import type { CommentChannel } from '../../database/prisma/social-comments/social-comment.repository';
+import { AutomationAction } from '../automation.decorator';
+import { verifyTikTokSubscription } from './tiktok.subscription';
 import {
   AnalyticsData,
   AutomationWebhookRequest,
+  AutomationEvent,
+  AutomationComment,
   AuthTokenDetails,
   DirectMessageObservation,
   DirectTyping,
@@ -14,16 +30,29 @@ import {
   ReadMarkerTarget,
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
-import { directMessagesAutomationsEnabled } from '@gitroom/helpers/utils/automations.enabled';
+import {
+  directMessagesAutomationsEnabled,
+  tiktokCommentsEnabled,
+  tiktokCommentToMessageEnabled,
+  tiktokMentionsEnabled,
+  TIKTOK_MENTION_SCOPE,
+  socialInboxIntakeEnabled,
+  TIKTOK_COMMENT_SCOPES,
+} from '@gitroom/helpers/utils/automations.enabled';
 import {
   TIKTOK_MESSAGING_SCOPES,
   scopeNames,
   tiktokPermissions,
+  tiktokPrivateScopes,
   verifyTikTokDelivery,
   tiktokMessageEvents,
 } from './tiktok.messaging';
-import { checkTikTokImage, uploadTikTokImage, tikTokPosts } from './tiktok.outgoing';
-import { sendTikTokReply } from './tiktok.reply';
+import {
+  checkTikTokImage,
+  uploadTikTokImage,
+  tikTokPosts,
+} from './tiktok.outgoing';
+import { sendTikTokCommentReply, sendTikTokReply } from './tiktok.reply';
 import { tiktokRecovery } from './tiktok.recovery';
 import dayjs from 'dayjs';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
@@ -377,6 +406,118 @@ export class TiktokBusinessProvider
     return verifyTikTokDelivery(request);
   }
 
+  // Keep the rule picker, ingestion and execution behind the same grants.
+  get automationEvents() {
+    if (!tiktokCommentsEnabled()) return undefined;
+    return (payload: unknown): AutomationEvent[] =>
+      tiktokBusiness.events!(payload).flatMap(
+        ({ action, accountId, comment, post }) => {
+          if (
+            action !== 'add' ||
+            comment.parentId ||
+            comment.ownership !== 'visitor' ||
+            !comment.author?.id
+          )
+            return [];
+          return [
+            {
+              type: 'comment',
+              accountId,
+              commentId: comment.id,
+              postIds: [post.id],
+              senderId: comment.author.id,
+              senderName: comment.author.username,
+              text: comment.text ?? '',
+            },
+          ];
+        }
+      );
+  }
+
+  async automationCommentExists(
+    integration: Integration & CommentChannel,
+    comment: AutomationComment & { replyText?: string }
+  ) {
+    const access = await tiktokBusiness.capabilities(integration, 'private');
+    if (!access.read || (comment.replyText && !access.manage)) return false;
+    try {
+      const prepared = comment.replyText
+        ? await tiktokBusiness.prepareSend!(
+            integration,
+            {
+              key: comment.id,
+              postId: comment.postId,
+              targetId: comment.id,
+              requiredVisitorId: comment.senderId,
+              text: comment.replyText,
+            },
+            access
+          )
+        : await ownedTarget(
+            integration,
+            comment.postId,
+            comment.id,
+            comment.senderId
+          );
+      const published = prepared.targetPublishedAt;
+      return {
+        privateReplyUntil:
+          published && Date.parse(published) <= Date.now()
+            ? privateReplyDeadline(this.identifier, published)
+            : null,
+        privateAllowed: access.actions?.privateReply === 'allowed',
+        prepared,
+      };
+    } catch (error) {
+      if (error instanceof BadRequestException) return false;
+      throw error;
+    }
+  }
+
+  @AutomationAction({
+    type: 'reply',
+    title: 'Reply to the comment',
+    description: 'A public reply under the comment',
+    scopes: [TIKTOK_COMMENT_SCOPES.read, TIKTOK_COMMENT_SCOPES.manage],
+    maxLength: tiktokCommentLimit,
+    linksClickable: false,
+  })
+  automationReply(
+    _channel: CommentChannel,
+    comment: AutomationComment & { prepared: PreparedCommentWrite }
+  ) {
+    return comment.prepared.dispatch(async () => {});
+  }
+
+  @AutomationAction({
+    type: 'dm',
+    title: 'Private message',
+    description: 'One private reply to a high-intent comment within 48 hours',
+    scopes: tiktokPrivateScopes,
+    maxLength: replyTextLimit('tiktok-business'),
+    linksClickable: false,
+  })
+  async automationPrivateReply(
+    channel: CommentChannel,
+    comment: AutomationComment,
+    text: string
+  ) {
+    if (!tiktokCommentToMessageEnabled()) throw new BadRequestException();
+    const outcome = await sendTikTokCommentReply(channel, comment.id, text);
+    if (outcome.state === 'failed')
+      return {
+        refused:
+          outcome.reason === 'missing_consent'
+            ? 'permission'
+            : outcome.reason === 'window_rejected'
+            ? 'expired'
+            : 'rejected',
+      };
+    if (outcome.state !== 'accepted')
+      throw new Error('Unconfirmed private reply');
+    return { id: outcome.platformMessageId };
+  }
+
   directMessageEvents = tiktokMessageEvents;
   directMessagePermissions = tiktokPermissions;
 
@@ -513,6 +654,17 @@ export class TiktokBusinessProvider
       return { ...observation, status: 'unavailable' };
     const callback_url =
       backend.replace(/\/+$/, '') + '/public/automations/tiktok-business';
+    if (socialInboxIntakeEnabled(this.identifier)) {
+      // With a shared callback, an earlier local installation is insufficient.
+      const verified = await verifyTikTokSubscription('DIRECT_MESSAGE', current);
+      const ready = verified && verified.ready;
+      return {
+        ...observation,
+        status: ready ? 'ready' : 'unavailable',
+        appFields: ready ? ['DIRECT_MESSAGE'] : [],
+        tiktokSubscription: verified || undefined,
+      };
+    }
     const installed = await subscribe(app_id, callback_url, async () => {
       if (!directMessagesAutomationsEnabled() || !(await current()))
         return false;
@@ -540,6 +692,14 @@ export class TiktokBusinessProvider
   async generateAuthUrl() {
     const state = makeSecureId(16);
     const requested = new Set(this.scopes);
+    if (tiktokCommentsEnabled()) {
+      requested.add(TIKTOK_COMMENT_SCOPES.read);
+      requested.add(TIKTOK_COMMENT_SCOPES.manage);
+    }
+    if (tiktokMentionsEnabled()) {
+      requested.add(TIKTOK_MENTION_SCOPE);
+      requested.add(TIKTOK_MESSAGING_SCOPES.accountType);
+    }
     if (directMessagesAutomationsEnabled()) {
       for (const scope of Object.values(TIKTOK_MESSAGING_SCOPES))
         requested.add(scope);

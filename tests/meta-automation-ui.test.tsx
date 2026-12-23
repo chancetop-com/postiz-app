@@ -1,18 +1,26 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { SWRConfig } from 'swr';
+import type {
+  AutomationInterface,
+  AutomationTypeInterface,
+} from '@gitroom/frontend/components/automations/use.automations';
 
 const push = vi.fn();
-const redirect = vi.fn((target: string) => {
-  throw new Error(`NEXT_REDIRECT:${target}`);
-});
-
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push, replace: vi.fn() }),
   usePathname: () => '/automations',
-  redirect: (target: string) => redirect(target),
+  redirect: (target: string) => {
+    throw new Error(`NEXT_REDIRECT:${target}`);
+  },
 }));
 
 const mockVariables = vi.hoisted(() => ({
@@ -37,7 +45,9 @@ vi.mock('@gitroom/frontend/components/layout/user.context', () => ({
 }));
 
 const mockToastShow = vi.fn();
-vi.mock('@gitroom/react/helpers/delete.dialog', () => ({ deleteDialog: async () => true }));
+vi.mock('@gitroom/react/helpers/delete.dialog', () => ({
+  deleteDialog: async () => true,
+}));
 vi.mock('@gitroom/react/toaster/toaster', () => ({
   useToaster: () => ({ show: mockToastShow }),
 }));
@@ -50,87 +60,59 @@ vi.mock('@gitroom/frontend/components/layout/new-modal', () => ({
   useModals: () => ({ openModal: vi.fn(), closeAll: vi.fn() }),
 }));
 
-const mockFetch = vi.fn();
-vi.mock('@gitroom/helpers/utils/custom.fetch', () => ({
-  useFetch: () => mockFetch,
-}));
-
-const mockMutateChannels = vi.fn();
-const mockChannels = vi.hoisted(() => ({
-  data: [
+const instagram: AutomationTypeInterface = {
+  identifier: 'instagram-standalone',
+  name: 'Instagram\n(Standalone)',
+  actions: [
     {
-      id: 'ch-ig-1',
-      name: 'Legacy IG',
-      identifier: 'instagram-standalone',
-      internalId: 'ig-1',
-      picture: '',
-      automations: ['reply'],
+      type: 'reply',
+      title: 'Reply to the comment',
+      description: 'A public reply under the comment',
+      scopes: ['instagram_business_manage_comments'],
+      maxLength: 2200,
+      linksClickable: false,
+      methodName: 'automationReply',
     },
-  ] as any[],
-  isLoading: false,
-}));
-vi.mock('@gitroom/frontend/components/launches/helpers/use.integration.list', () => ({
-  useIntegrationList: () => ({
-    data: mockChannels.data,
-    isLoading: mockChannels.isLoading,
-    mutate: mockMutateChannels,
-  }),
-}));
-
-const mockAutomationTypes = vi.hoisted(() => ({
-  data: [
     {
-      identifier: 'instagram-standalone',
-      name: 'Instagram',
-      actions: [
-        { type: 'reply', label: 'Reply to comment', scopes: ['instagram_business_manage_comments'] },
-        { type: 'dm', label: 'Send private message', scopes: ['instagram_business_manage_messages'] },
-      ],
+      type: 'dm',
+      title: 'Send a DM',
+      description: 'A private message to the person who commented',
+      scopes: ['instagram_business_manage_messages'],
+      maxLength: 1000,
+      linksClickable: true,
+      methodName: 'automationDm',
     },
-  ] as any[],
-  isLoading: false,
-}));
-const mockAutomations = vi.hoisted(() => ({
-  data: [] as any[],
-  isLoading: false,
-}));
-vi.mock('@gitroom/frontend/components/automations/use.automations', () => ({
-  useAutomationTypes: () => mockAutomationTypes,
-  useAutomations: () => ({
-    data: mockAutomations.data,
-    isLoading: mockAutomations.isLoading,
-    mutate: vi.fn(),
-  }),
-  useAutomationRuns: () => ({ data: undefined }),
-}));
+  ],
+};
 
 vi.mock('@gitroom/helpers/utils/is.general.server.side', () => ({
   isGeneralServerSide: () => true,
 }));
 
-vi.mock('@gitroom/frontend/components/new-layout/menu-item', () => ({
-  MenuItem: ({ path, label }: { path: string; label: string }) => (
-    <a href={path}>{label}</a>
-  ),
-}));
-
+// Importing the decorative icon would load the full publishing editor in JSDOM.
 vi.mock('@gitroom/frontend/components/launches/launches.component', () => ({
-  SVGLine: () => null,
+  SVGLine: (): null => null,
 }));
 
+import { AutomationModal } from '@gitroom/frontend/components/automations/automation.modal';
 import { Automations } from '@gitroom/frontend/components/automations/automations';
 import AutomationsPage from '@gitroom/frontend/app/(app)/(site)/automations/page';
 import { TopMenu } from '@gitroom/frontend/components/layout/top.menu';
 import { channelUpdatedMessage } from '@gitroom/frontend/components/launches/channel.popup';
 
-describe('Ticket 13: Meta Automation Frontend UI', () => {
-  const originalEnv = { ...process.env };
+function showSettings(view = <Automations />) {
+  return render(
+    <SWRConfig value={{ provider: () => new Map() }}>{view}</SWRConfig>
+  );
+}
+
+describe('Comment automation settings', () => {
+  let platform: AutomationTypeInterface;
+  let rules: AutomationInterface[];
+  let grants: string[];
 
   beforeEach(() => {
     vi.clearAllMocks();
-    process.env = { ...originalEnv };
-    mockVariables.isGeneral = true;
-    mockVariables.billingEnabled = true;
     mockVariables.commentAutomations = true;
     mockUser.current = {
       id: 'user-1',
@@ -138,31 +120,72 @@ describe('Ticket 13: Meta Automation Frontend UI', () => {
       role: 'ADMIN',
       tier: { automation_runs: 1000 },
     };
-    mockChannels.data = [
-      {
-        id: 'ch-ig-1',
-        name: 'Legacy IG',
-        identifier: 'instagram-standalone',
-        internalId: 'ig-1',
-        picture: '',
-        automations: ['reply'],
-      },
-    ];
-    mockAutomationTypes.data = [
-      {
-        identifier: 'instagram-standalone',
-        name: 'Instagram',
-        actions: [
-          { type: 'reply', label: 'Reply to comment', scopes: ['instagram_business_manage_comments'] },
-          { type: 'dm', label: 'Send private message', scopes: ['instagram_business_manage_messages'] },
-        ],
-      },
-    ];
-    mockAutomations.data = [];
+    platform = instagram;
+    rules = [];
+    grants = ['reply'];
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+      if (init.method === 'DELETE' && url === '/automations/rule')
+        return Response.json(
+          { message: 'Could not delete rule' },
+          { status: 500 }
+        );
+      if (init.method && init.method !== 'GET')
+        return new Response(null, { status: 405 });
+      if (url === '/automations/types') return Response.json([platform]);
+      if (url === '/automations') return Response.json(rules);
+      if (url === '/integrations/list')
+        return Response.json({
+          integrations: [
+            {
+              id: 'channel',
+              name: platform.name,
+              identifier: platform.identifier,
+              internalId:
+                platform.identifier === 'instagram-standalone'
+                  ? 'ig-1'
+                  : '1234',
+              automations: grants,
+            },
+          ],
+        });
+      if (url === '/integrations/social/instagram-standalone?refresh=ig-1')
+        return Response.json({
+          url: 'https://www.instagram.com/oauth/authorize?client_id=123',
+        });
+      return new Response(null, { status: 404 });
+    });
+  });
+
+  it('shows the high-intent limit on TikTok private rules without the Meta window', () => {
+    platform = {
+      identifier: 'tiktok-business',
+      name: 'TikTok',
+      actions: [
+        {
+          type: 'dm',
+          title: 'Private message',
+          description:
+            'One private reply to a high-intent comment within 48 hours',
+          scopes: [
+            'comment.list',
+            'user.account.type',
+            'message.list.read',
+            'message.list.send',
+          ],
+          maxLength: 6000,
+          linksClickable: false,
+          methodName: 'automationPrivateReply',
+        },
+      ],
+    };
+    grants = ['dm'];
+    showSettings(<AutomationModal type={platform} reload={() => {}} />);
+    expect(screen.getByText(/48 hours.*high-intent/)).toBeTruthy();
+    expect(screen.queryByText(/within 7 days/)).toBeNull();
   });
 
   it('reports failed deletion without telling the merchant the rule was removed', async () => {
-    mockAutomations.data = [
+    rules = [
       {
         id: 'rule',
         name: 'Replies',
@@ -175,15 +198,10 @@ describe('Ticket 13: Meta Automation Frontend UI', () => {
         stats: { sent: 0, failed: 0, skipped: 0 },
       },
     ];
-    mockFetch.mockResolvedValueOnce(
-      Response.json({ message: 'Could not delete rule' }, { status: 500 })
+    showSettings();
+    fireEvent.click(
+      await screen.findByRole('button', { name: /More actions/i })
     );
-    render(
-      <SWRConfig value={{ provider: () => new Map() }}>
-        <Automations />
-      </SWRConfig>
-    );
-    fireEvent.click(screen.getByRole('button', { name: /More actions/i }));
     fireEvent.click(screen.getByText('Delete'));
     await waitFor(() =>
       expect(mockToastShow).toHaveBeenCalledWith(
@@ -191,6 +209,7 @@ describe('Ticket 13: Meta Automation Frontend UI', () => {
         'warning'
       )
     );
+    expect(screen.getByText('Replies')).toBeTruthy();
     expect(mockToastShow).not.toHaveBeenCalledWith(
       'Automation deleted',
       'success'
@@ -199,76 +218,71 @@ describe('Ticket 13: Meta Automation Frontend UI', () => {
 
   afterEach(() => {
     cleanup();
-    process.env = originalEnv;
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    window.sessionStorage.clear();
     vi.unstubAllGlobals();
   });
 
   describe('Server-configured mode gating (menu & direct page)', () => {
-    it('hides Automations from TopMenu when commentAutomations=false and shows it when commentAutomations=true', () => {
+    it('shows the Automations link only when comment rules are enabled', () => {
       mockVariables.commentAutomations = false;
       const { rerender } = render(<TopMenu />);
-      expect(screen.queryByText('Automations')).toBeNull();
+      expect(screen.queryByRole('link', { name: 'Automations' })).toBeNull();
 
       mockVariables.commentAutomations = true;
       rerender(<TopMenu />);
-      expect(screen.getByText('Automations')).toBeTruthy();
+      expect(
+        screen.getByRole('link', { name: 'Automations' }).getAttribute('href')
+      ).toBe('/automations');
     });
 
-    it('redirects /automations to /launches when disabled or webhook-only, and renders when full enabled', async () => {
-      delete process.env.AUTOMATIONS_VERIFY_TOKEN;
-      delete process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY;
-      await expect(AutomationsPage()).rejects.toThrow('NEXT_REDIRECT:/launches');
+    it('redirects disabled and webhook-only visits and opens the enabled page', async () => {
+      vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', undefined);
+      vi.stubEnv('COMMENT_AUTOMATIONS_WEBHOOKS_ONLY', undefined);
+      await expect(AutomationsPage()).rejects.toThrow(
+        'NEXT_REDIRECT:/launches'
+      );
 
-      process.env.AUTOMATIONS_VERIFY_TOKEN = 'verify-tok';
-      process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY = 'true';
-      await expect(AutomationsPage()).rejects.toThrow('NEXT_REDIRECT:/launches');
+      vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', 'verify-tok');
+      vi.stubEnv('COMMENT_AUTOMATIONS_WEBHOOKS_ONLY', 'true');
+      await expect(AutomationsPage()).rejects.toThrow(
+        'NEXT_REDIRECT:/launches'
+      );
 
-      process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY = 'false';
-      const el = await AutomationsPage();
-      expect(el).toBeTruthy();
-      expect(redirect).toHaveBeenCalledTimes(2);
+      vi.stubEnv('COMMENT_AUTOMATIONS_WEBHOOKS_ONLY', 'false');
+      showSettings(await AutomationsPage());
+      await screen.findByRole('button', { name: 'Reconnect' });
     });
   });
 
   describe('Embedded iframe reconnect from permission prompt', () => {
-    it('uses openChannelOAuth (/channel-relay popup) in iframe and refreshes channel list on CHANNEL_UPDATED', async () => {
-      // Simulate embedded iframe (window.self !== window.top)
-      Object.defineProperty(window, 'top', {
-        configurable: true,
-        get: () => ({} as Window),
-      });
+    it('opens the Instagram relay and removes the prompt when the refreshed channel has both grants', async () => {
+      vi.stubGlobal('top', {});
       window.sessionStorage.setItem('auth', 'jwt-token-a');
       window.sessionStorage.setItem('showorg', 'org-a');
 
-      const openSpy = vi.spyOn(window, 'open').mockReturnValue({ closed: false } as Window);
-      mockFetch.mockResolvedValue({
-        json: async () => ({
-          url: 'https://www.instagram.com/oauth/authorize?client_id=123',
-        }),
-      });
+      const openSpy = vi
+        .spyOn(window, 'open')
+        .mockReturnValue({ closed: false } as Window);
+      showSettings();
 
-      render(
-        <SWRConfig value={{ provider: () => new Map() }}>
-          <Automations />
-        </SWRConfig>
+      fireEvent.click(await screen.findByRole('button', { name: 'Reconnect' }));
+      await waitFor(() => expect(openSpy).toHaveBeenCalledOnce());
+
+      const relay = new URL(
+        String(openSpy.mock.calls[0][0]),
+        window.location.href
       );
+      expect(relay.pathname).toBe('/channel-relay');
+      expect(relay.searchParams.get('redirect')).toBe(
+        'https://www.instagram.com/oauth/authorize?client_id=123'
+      );
+      const session = new URLSearchParams(relay.hash.slice(1));
+      expect(session.get('auth')).toBe('jwt-token-a');
+      expect(session.get('showorg')).toBe('org-a');
 
-      const reconnectBtn = screen.getByRole('button', { name: 'Reconnect' });
-      fireEvent.click(reconnectBtn);
-
-      await waitFor(() => {
-        expect(mockFetch).toHaveBeenCalledWith(
-          '/integrations/social/instagram-standalone?refresh=ig-1'
-        );
-        expect(openSpy).toHaveBeenCalledTimes(1);
-      });
-
-      const [relayUrl] = openSpy.mock.calls[0];
-      expect(String(relayUrl)).toContain('/channel-relay?redirect=');
-      expect(String(relayUrl)).toContain('auth=jwt-token-a');
-      expect(String(relayUrl)).toContain('showorg=org-a');
-
-      // Popup finishes OAuth and notifies opener; parent refreshes channel list in-place
+      grants = ['reply', 'dm'];
       window.dispatchEvent(
         new MessageEvent('message', {
           data: channelUpdatedMessage('instagram-standalone'),
@@ -276,13 +290,14 @@ describe('Ticket 13: Meta Automation Frontend UI', () => {
       );
 
       await waitFor(() => {
-        expect(mockMutateChannels).toHaveBeenCalled();
+        expect(screen.getByRole('heading', { name: 'Instagram' })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Reconnect' })).toBeNull();
       });
     });
   });
 
   describe('Member vs Admin billing feedback', () => {
-    it('shows Upgrade button to /billing for ADMIN when plan lacks automation_runs', () => {
+    it('shows Upgrade button to /billing for ADMIN when plan lacks automation_runs', async () => {
       mockUser.current = {
         id: 'admin-1',
         orgId: 'org-1',
@@ -290,19 +305,15 @@ describe('Ticket 13: Meta Automation Frontend UI', () => {
         tier: { automation_runs: 0 },
       };
 
-      render(
-        <SWRConfig value={{ provider: () => new Map() }}>
-          <Automations />
-        </SWRConfig>
-      );
+      showSettings();
 
-      expect(screen.getByText('Automations are part of the paid plans')).toBeTruthy();
+      await screen.findByText('Automations are part of the paid plans');
       const upgradeBtn = screen.getByRole('button', { name: 'Upgrade' });
       fireEvent.click(upgradeBtn);
       expect(push).toHaveBeenCalledWith('/billing');
     });
 
-    it('hides /billing Upgrade button for USER (member) and instructs them to ask an admin', () => {
+    it('hides /billing Upgrade button for USER (member) and instructs them to ask an admin', async () => {
       mockUser.current = {
         id: 'member-1',
         orgId: 'org-1',
@@ -310,17 +321,11 @@ describe('Ticket 13: Meta Automation Frontend UI', () => {
         tier: { automation_runs: 0 },
       };
 
-      render(
-        <SWRConfig value={{ provider: () => new Map() }}>
-          <Automations />
-        </SWRConfig>
-      );
+      showSettings();
 
-      expect(screen.getByText('Automations are part of the paid plans')).toBeTruthy();
+      await screen.findByText('Automations are part of the paid plans');
       expect(screen.queryByRole('button', { name: 'Upgrade' })).toBeNull();
-      expect(
-        screen.getByText(/ask an admin/i)
-      ).toBeTruthy();
+      expect(screen.getByText(/ask an admin/i)).toBeTruthy();
     });
   });
 });

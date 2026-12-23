@@ -1,3 +1,4 @@
+import { SocialCommentImportActivity } from './activities/social-comment-import.activity';
 import { DirectMessageDeletionActivity } from './activities/direct-message-deletion.activity';
 import { DirectMessageMediaActivity } from './activities/direct-message-media.activity';
 import { DirectMessageSyncActivity } from './activities/direct-message-sync.activity';
@@ -18,6 +19,7 @@ import { HealthController } from '@gitroom/orchestrator/health.controller';
 import { PaymentActivity } from './activities/payment.activity';
 
 const activities = [
+  SocialCommentImportActivity,
   DirectMessageSyncActivity,
   PaymentActivity,
   PostActivity,

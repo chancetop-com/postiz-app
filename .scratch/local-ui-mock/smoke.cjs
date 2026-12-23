@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { previewImage } = require('./comment-api.cjs');
 const { mockFetch } = require('./platform-api.cjs');
 const calls = [];
 const api = mockFetch(
@@ -79,6 +80,47 @@ async function get(url, body) {
     )
   );
   assert.equal((await get(tt + 'video/list/')).data.videos.length, 3);
+  // Each resource has its own setting, even when they share a destination.
+  const callback_url =
+    'https://preview.invalid/public/automations/tiktok-business';
+  const app = { app_id: 'mock-tiktok-app-id', secret: 'local-preview-only' };
+  const subscription = async (event_type) =>
+    (
+      await get(
+        tt + 'webhook/list/?' + new URLSearchParams({ ...app, event_type })
+      )
+    ).data;
+  const messaging = await subscription('DIRECT_MESSAGE');
+  assert.equal(messaging.callback_url, callback_url);
+  for (const event_type of ['COMMENT', 'BRAND_MENTION']) {
+    assert.equal((await subscription(event_type)).callback_url, '');
+    assert.equal(
+      (await get(tt + 'webhook/update/', { ...app, event_type, callback_url }))
+        .code,
+      0
+    );
+    assert.deepEqual(await subscription(event_type), {
+      app_id: app.app_id,
+      event_type,
+      callback_url,
+    });
+  }
+  assert.equal((await subscription('COMMENT')).callback_url, callback_url);
+  assert.deepEqual(await subscription('DIRECT_MESSAGE'), messaging);
+  const [page] = (await get(meta + 'me/subscribed_apps')).data;
+  const objects = (await get(meta + page.id + '/subscriptions')).data;
+  for (const [object, fields] of [
+    ['page', ['messages', 'messaging_postbacks', 'feed', 'mention']],
+    ['instagram', ['messages', 'comments', 'mentions']],
+  ]) {
+    const active = objects.find(
+      (item) => item.active && item.object === object
+    );
+    for (const field of fields) {
+      assert(active.fields.includes(field));
+      assert(page.subscribed_fields.includes(field));
+    }
+  }
   const picker = new URL(tt + 'video/list/');
   picker.searchParams.set('fields', JSON.stringify(['item_id', 'create_time']));
   picker.searchParams.set('max_count', '20');
@@ -100,6 +142,120 @@ async function get(url, body) {
     (await get(tt + 'message/conversation/list/')).data.has_more,
     false
   );
+  // The UI and the providers must agree on thread IDs, affiliation and write readback.
+  const pagePost = meta + '987654321098765/comments?filter=stream';
+  const thread = (await get(pagePost)).data;
+  const followup = thread.find((row) =>
+    row.message?.includes('Shanghai store')
+  );
+  assert(thread.some((row) => row.id === followup.parent.id));
+  const target = thread.find((row) => row.message?.includes('daypack'));
+  const blocked = meta + require('./comment-data.cjs').fb + '/blocked';
+  const uid = target.from.id;
+  for (const method of ['POST', 'DELETE']) {
+    const change = await api(blocked, {
+      method,
+      body: new URLSearchParams({
+        uid: method === 'POST' ? JSON.stringify([uid]) : uid,
+      }),
+    });
+    assert.equal((await change.json()).success, true);
+    const current = await get(blocked + '?uid=' + uid);
+    assert.deepEqual(current.data, method === 'POST' ? [{ id: uid }] : []);
+  }
+  const fbReply = await api(meta + target.id + '/comments', {
+    method: 'POST',
+    body: new URLSearchParams({ message: 'Yes, it fits.' }),
+  });
+  const published = await fbReply.json();
+  const saved = (await get(pagePost)).data.find(
+    (row) => row.id === published.id
+  );
+  assert.equal(saved.parent.id, target.id);
+  assert.equal(saved.message, 'Yes, it fits.');
+  assert.equal((await get(meta + '30101')).media.id, '18012345678901234');
+  assert(
+    (await get(ig + 'tags')).data.some(
+      (row) => row.username === 'maple.outdoors'
+    )
+  );
+
+  const file = new Blob(
+    [
+      await require('sharp')({
+        create: { width: 360, height: 420, channels: 3, background: 'blue' },
+      })
+        .png()
+        .toBuffer(),
+    ],
+    { type: 'image/png' }
+  );
+  const upload = new FormData();
+  upload.set('source', file, 'reply.png');
+  upload.set('published', 'false');
+  const photo = await (
+    await api(meta + 'me/photos', { method: 'POST', body: upload })
+  ).json();
+  const withImage = await (
+    await api(meta + target.id + '/comments', {
+      method: 'POST',
+      body: new URLSearchParams({ attachment_id: photo.id }),
+    })
+  ).json();
+  const sent = (await get(pagePost)).data.find(
+    (row) => row.id === withImage.id
+  );
+  assert.equal(sent.attachment.media.image.src, photo.images[0].source);
+  assert.match(
+    previewImage('url', photo.images[0].source),
+    /^data:image\/webp;base64,/
+  );
+  const item = '7500000000000000001';
+  const form = new FormData();
+  form.set('business_id', 'tt-openid-mock-1');
+  form.set('image_file', file, 'reply.png');
+  const { data: picture } = await (
+    await api(tt + 'comment/image/upload/', { method: 'POST', body: form })
+  ).json();
+  assert.equal(picture.height, 420);
+  const sentPicture = await get(tt + 'comment/create/', {
+    business_id: 'tt-openid-mock-1',
+    video_id: item,
+    image_uri: picture.image_uri,
+  });
+  assert.match(
+    previewImage('url', sentPicture.data.image_url),
+    /^data:image\/webp;base64,/
+  );
+  const list = tt + 'comment/list/?video_id=' + item;
+  const liked = (await get(list + '&sort_field=likes&sort_order=desc')).data
+    .comments;
+  assert.equal(liked[0].display_name, 'Ari Wu');
+  const { comment_id } = (
+    await get(tt + 'comment/reply/create/', {
+      business_id: 'tt-openid-mock-1',
+      video_id: item,
+      comment_id: liked[0].comment_id,
+      text: 'In stock.',
+    })
+  ).data;
+  const replies = (
+    await get(
+      tt +
+        'comment/reply/list/?video_id=' +
+        item +
+        '&comment_id=' +
+        liked[0].comment_id
+    )
+  ).data.replies;
+  assert.equal(
+    replies.find((row) => row.comment_id === comment_id).text,
+    'In stock.'
+  );
+  assert.equal(
+    (await get(tt + 'mention/comment/list/')).data.comments.length,
+    1
+  );
   for (const url of [
     meta + 'unknown',
     'https://graph.instagram.com/v24.0/me/unknown',
@@ -109,7 +265,7 @@ async function get(url, body) {
     assert.equal((await api(url)).status, 501);
   assert.equal(calls.length, 0);
   console.log(
-    'Simulation passed: IG accept/decline, IG/FB statuses, DMs, uploads, analytics, TikTok, blocked unsupported routes. Network calls:',
+    'Simulation passed: IG accept/decline, IG/FB statuses, DMs, uploads, analytics, comments, mentions, subscriptions, TikTok, blocked unsupported routes. Network calls:',
     calls.length
   );
 })().catch((e) => {

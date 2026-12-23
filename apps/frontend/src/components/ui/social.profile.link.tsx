@@ -11,6 +11,23 @@ type Profile =
   | { tiktokUsername: string | undefined }
   | { facebookPageId: string | undefined };
 
+export function profileByUsername(
+  platform: string,
+  username?: string,
+  scopedId?: string
+): Profile {
+  const handle = username?.replace(/^@/, '');
+  const publicName = handle !== scopedId ? handle : undefined;
+  if (platform === 'facebook') return { facebookUsername: publicName };
+  if (platform === 'tiktok-business') return { tiktokUsername: publicName };
+  return {
+    instagramUsername:
+      platform === 'instagram' || platform === 'instagram-standalone'
+        ? publicName
+        : undefined,
+  };
+}
+
 function profileUrl(profile: Profile) {
   if ('instagramUsername' in profile) {
     const username = profile.instagramUsername;

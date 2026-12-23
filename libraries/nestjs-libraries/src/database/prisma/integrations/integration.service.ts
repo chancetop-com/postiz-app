@@ -1,3 +1,4 @@
+import { SocialCommentService } from '../social-comments/social-comment.service';
 import { recheckInbox } from '../direct-messages/inbox.signals';
 import { DirectMessageDeletionService } from '../direct-messages/deletion.service';
 import {
@@ -38,6 +39,7 @@ import { timer } from '@gitroom/helpers/utils/timer';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import {
   commentAutomationsEnabled,
+  socialInboxIntakeEnabled,
   directMessagesEnabled,
   directMessagesAutomationsEnabled,
 } from '@gitroom/helpers/utils/automations.enabled';
@@ -129,7 +131,8 @@ export class IntegrationService {
     private _temporalService: TemporalService,
     private _encryptionService: EncryptionService,
     private readonly connectLinks: ConnectLinkRepository,
-    private readonly deletions?: DirectMessageDeletionService
+    private readonly deletions?: DirectMessageDeletionService,
+    private readonly socialComments?: SocialCommentService
   ) {}
 
   async changeActiveCron(orgId: string) {
@@ -334,6 +337,8 @@ export class IntegrationService {
         )
       : save());
     if (saved && !saved.inBetweenSteps) {
+      if (socialInboxIntakeEnabled(saved.providerIdentifier))
+        await this.socialComments?.connected(saved).catch(() => {});
       await this.checkDirectMessages(saved, true).catch(() => {});
     }
     return saved;
@@ -874,6 +879,8 @@ export class IntegrationService {
     );
     // A concurrent renewal or reauthorization may have won the write.
     // Probe only the stored winner, never the losing provider response.
+    if (winner && socialInboxIntakeEnabled(winner.providerIdentifier))
+      await this.socialComments?.connected(winner).catch(() => {});
     if (winner) await this.checkDirectMessages(winner).catch(() => {});
     return winner;
   }
@@ -1010,6 +1017,10 @@ export class IntegrationService {
     );
     if (!saved)
       throw new HttpException('Invalid request', HttpStatus.BAD_REQUEST);
+    if (socialInboxIntakeEnabled(provider.identifier))
+      await this.socialComments
+        ?.connected({ ...saved, providerIdentifier: provider.identifier })
+        .catch(() => {});
     // Messaging setup must never make a successful publishing login fail.
     if (directMessagesEnabled() && provider.probeDirectMessages) {
       await this._integrationRepository

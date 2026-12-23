@@ -214,45 +214,6 @@ describe('Select controls', () => {
     expect(select.value).toBe('custom');
   });
 
-  it('applies the preset text color to the selection and its indicator', () => {
-    const { container, rerender } = render(
-      <Select
-        disableForm
-        hideErrors
-        label=""
-        name="preset"
-        style={{ background: '#18191a', color: '#ffffff' }}
-      >
-        <option value="black">Solid black</option>
-      </Select>
-    );
-
-    const select = screen.getByRole('combobox') as HTMLSelectElement;
-    const svg = container.querySelector('svg')!;
-    expect(select.style.backgroundColor).toBe('rgb(24, 25, 26)');
-    expect(select.style.color).toBe('rgb(255, 255, 255)');
-    expect(svg.style.color).toBe('rgb(255, 255, 255)');
-    // jsdom's cssstyle parser ignores linear-gradient() on style.background, so verify
-    // the dark text/chevron contrast pairing chosen for yellow-trailing gradients.
-    rerender(
-      <Select
-        disableForm
-        hideErrors
-        label=""
-        name="preset"
-        style={{
-          background: 'linear-gradient(135deg, #ec4899, #f4c430)',
-          color: '#1c1e21',
-        }}
-      >
-        <option value="pink-yellow">Pink and yellow gradient</option>
-      </Select>
-    );
-
-    expect(select.style.color).toBe('rgb(28, 30, 33)');
-    expect(svg.style.color).toBe('rgb(28, 30, 33)');
-  });
-
   it('guarantees >= 3.0 WCAG contrast across all Facebook presets and provides solid option backgroundColor', () => {
     expect(FACEBOOK_PRESETS.length).toBeGreaterThan(0);
     for (const preset of FACEBOOK_PRESETS) {

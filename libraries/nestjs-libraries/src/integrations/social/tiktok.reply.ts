@@ -38,6 +38,39 @@ export async function sendTikTokReply(
     }),
     signal: AbortSignal.timeout(10000),
   });
+  return messageOutcome(response);
+}
+
+export async function sendTikTokCommentReply(
+  channel: import('../../database/prisma/social-comments/social-comment.repository').CommentChannel,
+  commentId: string,
+  text: string
+) {
+  const response = await channel.commentFetch(
+    'https://business-api.tiktok.com/open_api/v1.3/business/message/send/',
+    {
+      method: 'POST',
+      redirect: 'error',
+      headers: {
+        'Access-Token': channel.token,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        business_id: channel.internalId,
+        direct_reply: {
+          reply_type: 'COMMENT_REPLY',
+          comment_reply: { comment_id: commentId },
+        },
+        message_type: 'TEXT',
+        text: { body: text },
+      }),
+      signal: AbortSignal.timeout(10000),
+    }
+  );
+  return messageOutcome(response);
+}
+
+async function messageOutcome(response: Response): Promise<ManualOutcome> {
   const body = await response.json().catch(() => null);
   const until = tikTokBackoff(response, body?.code);
   if (until) return { state: 'failed', reason: 'throttled', until };
@@ -47,6 +80,7 @@ export async function sendTikTokReply(
     body?.code === 0 &&
     typeof id === 'string' &&
     id &&
+    id !== 'sent' &&
     id.length <= 512 &&
     id.trim() === id &&
     !/[\u0000\uD800-\uDFFF]/u.test(id)

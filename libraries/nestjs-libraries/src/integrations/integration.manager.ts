@@ -1,3 +1,7 @@
+import {
+  tiktokCommentsEnabled,
+  tiktokCommentToMessageEnabled,
+} from '@gitroom/helpers/utils/automations.enabled';
 import { isBrowserChannel } from '@gitroom/helpers/utils/browser-publishing';
 import 'reflect-metadata';
 
@@ -242,9 +246,16 @@ export class IntegrationManager {
       .map((p) => ({
         name: p.name,
         identifier: p.identifier,
-        actions:
+        actions: (
           Reflect.getMetadata('custom:automation', p.constructor.prototype) ||
-          [],
+          []
+        ).filter(
+          (action: AutomationActionParams) =>
+            p.identifier !== 'tiktok-business' ||
+            (action.type === 'dm'
+              ? tiktokCommentToMessageEnabled()
+              : tiktokCommentsEnabled())
+        ),
       }))
       .filter((p) => p.actions.length);
   }

@@ -1,3 +1,12 @@
+import type {
+  CommentAction,
+  CommentActionReason,
+} from '@gitroom/helpers/utils/social-comments';
+import {
+  intentKey,
+  ruleRestriction,
+  type RuleTarget,
+} from '../social-comments/private-reply.repository';
 import { previouslyErased } from '../direct-messages/deletion.tombstones';
 import {
   anonymizedComment,
@@ -10,7 +19,11 @@ import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
 import { Injectable } from '@nestjs/common';
 import { v4 as uuidv4 } from 'uuid';
-import { AutomationRunStatus, Prisma } from '@prisma/client';
+import {
+  type AutomationRun,
+  AutomationRunStatus,
+  Prisma,
+} from '@prisma/client';
 
 // What a commenter wrote, stored safely: postgres text can't hold a NUL, and
 // a cut in the middle of an emoji leaves half of it, which the database
@@ -411,6 +424,7 @@ export class AutomationRepository {
       select: {
         id: true,
         organizationId: true,
+        name: true,
         data: true,
       },
     });
@@ -434,6 +448,7 @@ export class AutomationRepository {
         organizationId: true,
         platform: true,
         channels: true,
+        name: true,
         data: true,
       },
       orderBy: {
@@ -461,6 +476,115 @@ export class AutomationRepository {
     ).map((p) => p.id);
   }
 
+  recordIntent(
+    integrationId: string,
+    accountId: string,
+    eventId: string,
+    notifiedAt: Date
+  ) {
+    return this._automationRun.model.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Integration" WHERE id = ${integrationId} FOR UPDATE`;
+      const channel = await tx.integration.findFirst({
+        where: {
+          id: integrationId,
+          providerIdentifier: 'tiktok-business',
+          internalId: accountId,
+          deletedAt: null,
+          disabled: false,
+          refreshNeeded: false,
+          inBetweenSteps: false,
+          directMessageCleanup: false,
+          browserBindingId: null,
+        },
+        select: { directMessageUnlinkedAt: true },
+      });
+      if (
+        !channel ||
+        (channel.directMessageUnlinkedAt &&
+          notifiedAt <= channel.directMessageUnlinkedAt)
+      )
+        return;
+      const saved = await tx.tikTokHighIntent.createMany({
+        data: [{ integrationId, key: intentKey(accountId, eventId) }],
+        skipDuplicates: true,
+      });
+      const where = {
+        integrationId,
+        platform: 'tiktok-business',
+        accountId,
+        eventId,
+        messageId: null,
+      };
+      // Resume only the action that was missing this signal. A duplicate
+      // callback can also recover a failed workflow wake after commit.
+      await tx.automationRun.updateMany({
+        where: {
+          ...where,
+          status: { in: ['SKIPPED', 'SENT'] },
+          dispatchingAction: null,
+          messageState: 'skipped',
+          messageReason: 'intent',
+        },
+        data: {
+          status: 'QUEUED',
+          messageState: 'waiting',
+          messageReason: null,
+          messageDecidedAt: null,
+          reason: null,
+        },
+      });
+      const pending = await tx.automationRun.count({
+        where: { ...where, status: 'QUEUED', messageState: 'waiting' },
+      });
+      return { changed: saved.count, pending };
+    });
+  }
+
+  // Serialize the no-signal decision with recordIntent. If the signal
+  // crossed a worker's earlier check, leave the run in the active queue.
+  deferIntent({
+    id,
+    integrationId,
+    accountId,
+    eventId,
+  }: Pick<AutomationRun, 'id' | 'integrationId' | 'accountId' | 'eventId'>) {
+    return this._automationRun.model.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Integration" WHERE id = ${integrationId} FOR UPDATE`;
+      if (
+        await tx.tikTokHighIntent.count({
+          where: { integrationId, key: intentKey(accountId, eventId) },
+        })
+      )
+        return;
+      const where = {
+        id,
+        integrationId,
+        accountId,
+        eventId,
+        platform: 'tiktok-business',
+        status: 'QUEUED' as const,
+        dispatchingAction: null,
+        messageId: null,
+        messageState: 'waiting',
+      };
+      const current = await tx.automationRun.findFirst({
+        where,
+        select: { replyId: true },
+      });
+      if (!current) return;
+      await tx.automationRun.updateMany({
+        where,
+        data: {
+          status: current.replyId ? 'SENT' : 'SKIPPED',
+          messageState: 'skipped',
+          messageReason: 'intent',
+          messageDecidedAt: new Date(),
+          reason: 'No high-intent signal',
+        },
+      });
+    });
+  }
+
   // Returns the id of the new run, or null when the comment was already
   // processed (a redelivery) or the person already got this automation
   async createRun(
@@ -475,6 +599,9 @@ export class AutomationRepository {
       eventId: string;
       senderId: string;
       senderName?: string;
+      ruleName?: string;
+      replyState?: CommentAction['status'];
+      messageState?: CommentAction['status'];
       text: string;
     },
     limits: {
@@ -546,8 +673,8 @@ export class AutomationRepository {
     });
   }
 
-  getRun(id: string) {
-    return this._automationRun.model.automationRun.findUnique({
+  async getRun(id: string) {
+    const run = await this._automationRun.model.automationRun.findUnique({
       where: {
         id,
       },
@@ -555,6 +682,14 @@ export class AutomationRepository {
         automation: true,
       },
     });
+    if (!run) return null;
+    const privateRestriction =
+      run.status === 'QUEUED' && run.messageState === 'waiting'
+        ? await this._automationRun.model.$transaction((tx) =>
+            ruleRestriction(tx, run)
+          )
+        : undefined;
+    return { ...run, privateRestriction };
   }
 
   acquireLock(key: string, seconds: number) {
@@ -565,18 +700,58 @@ export class AutomationRepository {
     return ioRedis.del(key);
   }
 
-  async claimAction(id: string, action: 'reply' | 'dm') {
-    const { count } = await this._automationRun.model.automationRun.updateMany({
-      where: {
-        id,
-        status: 'QUEUED',
-        dispatchingAction: null,
-        automation: { activated: true, deletedAt: null },
-        ...(action === 'reply' ? { replyId: null } : { messageId: null }),
-      },
-      data: { dispatchingAction: action },
-    });
-    if (count) return true;
+  async claimAction(
+    id: string,
+    action: 'reply' | 'dm',
+    privateTarget?: RuleTarget & {
+      credentialRevision: string | null;
+    }
+  ) {
+    const claim = (tx: Pick<Prisma.TransactionClient, 'automationRun'>) =>
+      tx.automationRun.updateMany({
+        where: {
+          id,
+          status: 'QUEUED',
+          dispatchingAction: null,
+          automation: { activated: true, deletedAt: null },
+          ...(action === 'reply' ? { replyId: null } : { messageId: null }),
+        },
+        data: { dispatchingAction: action },
+      });
+    const result = privateTarget
+      ? await this._automationRun.model.$transaction(async (tx) => {
+          const {
+            integrationId,
+            accountId,
+            organizationId,
+            platform,
+            credentialRevision,
+          } = privateTarget;
+          // Same lock used by the inbox when a member reserves a private
+          // reply. Commit the dispatch marker before releasing the lock.
+          await tx.$queryRaw`SELECT id FROM "Integration" WHERE id = ${integrationId} AND "organizationId" = ${organizationId} FOR UPDATE`;
+          const current = await tx.integration.findFirst({
+            where: {
+              id: integrationId,
+              organizationId,
+              providerIdentifier: platform,
+              internalId: accountId,
+              disabled: false,
+              inBetweenSteps: false,
+              deletedAt: null,
+              refreshNeeded: false,
+              credentialRevision,
+            },
+            select: { id: true },
+          });
+          if (!current) return 'permission' as const;
+          const restriction = await ruleRestriction(tx, privateTarget);
+          if (restriction) return restriction;
+          return claim(tx);
+        })
+      : await claim(this._automationRun.model);
+    if (typeof result === 'string') return result;
+    if (result.count) return true;
 
     // A paused rule may have already sent its public reply. Close only an
     // idle run, retaining the receipts of any action that actually went out.
@@ -584,6 +759,18 @@ export class AutomationRepository {
     if (run && (!run.automation.activated || run.automation.deletedAt)) {
       await this.updateRun(id, {
         status: run.replyId || run.messageId ? 'SENT' : 'SKIPPED',
+        ...(!run.replyId &&
+          run.replyState === 'waiting' && {
+            replyState: 'skipped',
+            replyReason: 'disabled',
+            replyDecidedAt: new Date(),
+          }),
+        ...(!run.messageId &&
+          run.messageState === 'waiting' && {
+            messageState: 'skipped',
+            messageReason: 'disabled',
+            messageDecidedAt: new Date(),
+          }),
         reason: 'The automation was turned off',
       });
     }
@@ -594,6 +781,12 @@ export class AutomationRepository {
     id: string,
     data: {
       status?: AutomationRunStatus;
+      replyState?: CommentAction['status'];
+      replyReason?: CommentActionReason;
+      replyDecidedAt?: Date;
+      messageState?: CommentAction['status'];
+      messageReason?: CommentActionReason;
+      messageDecidedAt?: Date;
       reason?: string | null;
       replyId?: string;
       messageId?: string;
@@ -752,7 +945,57 @@ export class AutomationRepository {
   failStuckRuns() {
     const runs = this._automationRun.model.automationRun;
     const createdAt = { lt: new Date(Date.now() - 24 * 60 * 60 * 1000) };
+    const pending = { createdAt, status: 'QUEUED' as const };
+    const at = new Date();
     return this._automationRun.model.$transaction([
+      runs.updateMany({
+        where: { ...pending, replyState: 'waiting', dispatchingAction: null },
+        data: {
+          replyState: 'failed',
+          replyReason: 'interrupted',
+          replyDecidedAt: at,
+        },
+      }),
+      runs.updateMany({
+        where: { ...pending, messageState: 'waiting', dispatchingAction: null },
+        data: {
+          messageState: 'failed',
+          messageReason: 'interrupted',
+          messageDecidedAt: at,
+        },
+      }),
+      runs.updateMany({
+        where: {
+          ...pending,
+          replyState: 'waiting',
+          dispatchingAction: 'reply',
+        },
+        data: {
+          replyState: 'unknown',
+          replyReason: 'unconfirmed',
+          replyDecidedAt: at,
+        },
+      }),
+      runs.updateMany({
+        where: {
+          ...pending,
+          messageState: 'waiting',
+          dispatchingAction: 'reply',
+        },
+        data: {
+          messageState: 'skipped',
+          messageReason: 'interrupted',
+          messageDecidedAt: at,
+        },
+      }),
+      runs.updateMany({
+        where: { ...pending, messageState: 'waiting', dispatchingAction: 'dm' },
+        data: {
+          messageState: 'unknown',
+          messageReason: 'unconfirmed',
+          messageDecidedAt: at,
+        },
+      }),
       runs.updateMany({
         where: {
           status: 'QUEUED',

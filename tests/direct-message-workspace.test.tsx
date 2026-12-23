@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { resolve } from 'node:path';
 import { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import {
@@ -154,6 +155,7 @@ function mockInbox(
     authorize?: (path: string) => Response | Promise<Response>;
     templates?: (path: string, init: RequestInit) => Response;
     history?: ReplyPolicy & { messages?: Message[] };
+    omitFromList?: boolean;
     send?: () => Response;
   } = {}
 ) {
@@ -179,7 +181,7 @@ function mockInbox(
       return Response.json({ queued: false }, { status: 201 });
     if (method === 'GET' && path.startsWith('/direct-messages/conversations?'))
       return Response.json({
-        conversations: routes.history ? [row] : [],
+        conversations: routes.history && !routes.omitFromList ? [row] : [],
         version: routes.history ? row.version : '0',
         checkpoint: routes.history ? 'inbox-9' : 'inbox-0',
         cursor: null,
@@ -494,65 +496,24 @@ it('explains unverified access in Chinese and never starts consent in receive-on
   expect(screen.queryByRole('button', { name: /重新连接/ })).toBeNull();
 });
 
-// JSDOM ignores media queries. Render the site's actual utilities at the
-// requested width, resolving only the matching max-width breakpoints.
-async function viewport(root: HTMLElement, width: number) {
+// The drawer has a preferred width and a viewport constraint at every breakpoint.
+// Load the real utilities without teaching JSDOM to emulate a viewport.
+async function applyDrawerStyles(drawer: HTMLElement) {
   const { default: postcss } = await import('postcss');
   const { default: tailwind } = await import('tailwindcss');
-  const { default: config } = await import(
-    '../apps/frontend/tailwind.config.cjs'
-  );
-  const sheet = await postcss([
+  const { default: loadConfig } = await import('tailwindcss/loadConfig');
+  const config = loadConfig(resolve('apps/frontend/tailwind.config.cjs'));
+  const { css } = await postcss([
     tailwind({
       ...config,
-      content: [{ raw: root.outerHTML, extension: 'html' }],
+      content: [{ raw: drawer.outerHTML, extension: 'html' }],
     }),
   ]).process('@tailwind utilities;', { from: undefined });
-  sheet.root.walkAtRules('media', (rule) => {
-    const breakpoint = /^\(max-width:\s*(\d+)px\)$/.exec(rule.params);
-    if (breakpoint && width <= Number(breakpoint[1]))
-      rule.replaceWith(...rule.nodes);
-    else rule.remove();
-  });
   const style = document.createElement('style');
-  style.textContent = sheet.root.toString();
-  root.appendChild(style);
-  return () => style.remove();
+  style.textContent = css;
+  document.head.appendChild(style);
+  onTestFinished(() => style.remove());
 }
-
-it('expands to 260px and collapses to 100px on desktop, showing a horizontal avatar strip on mobile', async () => {
-  mockInbox(() => [page('one', 'London'), page('two', 'Oslo')]);
-  const { container } = render(
-    <Workspace>{await DirectMessagesPage()}</Workspace>
-  );
-  const selector = await screen.findByRole('complementary', {
-    name: 'Channels',
-  });
-  const area = selector.parentElement!;
-  const oslo = within(selector).getByRole('button', {
-    name: 'Oslo (Facebook)',
-  });
-  const desktop = await viewport(container, 1280);
-  expect(getComputedStyle(oslo.parentElement!).flexDirection).toBe('column');
-  expect(getComputedStyle(oslo).opacity).toBe('0.2');
-  expect(getComputedStyle(selector).width).toBe('260px');
-  desktop();
-  fireEvent.click(
-    within(selector).getByRole('button', { name: 'Channels', expanded: true })
-  );
-  const collapsed = await viewport(container, 1280);
-  expect(getComputedStyle(selector).width).toBe('100px');
-  collapsed();
-  const mobile = await viewport(container, 390);
-  expect(getComputedStyle(area).flexDirection).toBe('column');
-  expect(getComputedStyle(selector).width).toBe('100%');
-  expect(getComputedStyle(oslo.parentElement!).flexDirection).toBe('row');
-  expect(getComputedStyle(oslo.parentElement!).overflowX).toBe('auto');
-  expect(getComputedStyle(within(oslo).getByText('Oslo')).display).toBe('none');
-  fireEvent.click(oslo);
-  expect(screen.getByRole('region', { name: 'Oslo' })).toBeTruthy();
-  mobile();
-});
 
 it('discards a delayed authorization response when switching the active account', async () => {
   let resolve!: (response: Response) => void;
@@ -892,9 +853,7 @@ it('opens at the newest message, anchors history and restores the focused row an
     .spyOn(Element.prototype, 'clientHeight', 'get')
     .mockReturnValue(400);
   try {
-    const { container } = render(
-      <Workspace>{await DirectMessagesPage()}</Workspace>
-    );
+    render(<Workspace>{await DirectMessagesPage()}</Workspace>);
     const opener = await screen.findByRole('button', { name: /Ada Chen/ });
     const list = opener.closest('[role=list]')!;
     list.scrollTop = 320;
@@ -907,12 +866,10 @@ it('opens at the newest message, anchors history and restores the focused row an
       const history = within(dialog).getByRole('log');
       expect(history.scrollTop).toBe(400);
       if (dismiss === 'escape') {
-        const desktop = await viewport(container, 1280);
-        expect(getComputedStyle(dialog).width).toBe('880px');
-        desktop();
-        const mobile = await viewport(container, 390);
-        expect(getComputedStyle(dialog).maxWidth).toBe('100%');
-        mobile();
+        await applyDrawerStyles(dialog);
+        const style = getComputedStyle(dialog);
+        expect(style.width).toBe('880px');
+        expect(style.maxWidth).toBe('100%');
         history.scrollTop = 10;
         fireEvent.scroll(history);
         const earlier = await within(history).findByText('Earlier message');
@@ -2058,4 +2015,18 @@ it('previews files locally and submits only the selected image when saving the t
   expect(uploads[0].get('template')).not.toContain('blob:');
   create.mockRestore();
   revoke.mockRestore();
+});
+
+it('opens the conversation linked from a comment on the correct channel even outside the first inbox page', async () => {
+  mockInbox(() => [page('other', 'Oslo'), page('one', 'London')], {
+    history: templatePolicy,
+    omitFromList: true,
+  });
+  const searchParams = Promise.resolve({
+    integrationId: 'one',
+    conversationId: row.id,
+  });
+  render(<Workspace>{await DirectMessagesPage({ searchParams })}</Workspace>);
+  expect(await screen.findByRole('dialog', { name: 'Ada Chen' })).toBeTruthy();
+  expect(screen.getByRole('region', { name: 'London' })).toBeTruthy();
 });

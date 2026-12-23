@@ -131,6 +131,7 @@ export interface DirectMessageObservation {
   grants?: string[];
   tiktokEligible?: boolean;
   tiktokAppId?: string;
+  tiktokSubscription?: import('./tiktok.subscription').TikTokSubscription;
   appFields?: string[];
   accountFields?: string[];
 }

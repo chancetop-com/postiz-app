@@ -731,24 +731,6 @@ function ReplyDraft({
     !(quote && files.signature) &&
     (!!text.trim() || files.ready);
 
-  useLayoutEffect(() => {
-    const field = input.current;
-    if (!field) return;
-    field.style.height = 'auto';
-    field.style.height = field.scrollHeight + 'px';
-  }, [text]);
-
-  function insert(value: string) {
-    const field = input.current!;
-    const { selectionStart: start, selectionEnd: end } = field;
-    edit(text.slice(0, start) + value + text.slice(end));
-    setPanel(undefined);
-    field.focus();
-    queueMicrotask(() =>
-      field.setSelectionRange(start + value.length, start + value.length)
-    );
-  }
-
   const proceed = useRef(true);
   async function postItem(item: object) {
     try {
@@ -970,6 +952,102 @@ function ReplyDraft({
         </div>
       )}
       {files.previews}
+      <ReplyInput
+        input={input}
+        text={text}
+        edit={(value) => {
+          setError(undefined);
+          edit(value);
+        }}
+        emoji={emoji}
+        toggleEmoji={(open) => setPanel(open ? 'emoji' : undefined)}
+        stickers={!quote && files.stickers}
+        disabled={disabled}
+        placeholder={disabled ? restriction : undefined}
+        canSend={!!canSend}
+        busy={busy}
+        send={send}
+      >
+        {!quote && files.control}
+        {!quote &&
+          (images ? (
+            <OwnPostPicker
+              path={conversationPath + '/own-posts' + query}
+              disabled={disabled}
+              intent={postIntent}
+              select={selectPost}
+              notice={notice}
+              send={sendSelection}
+            />
+          ) : (
+            <TemplatePicker
+              visible={panel === 'templates'}
+              toggle={(value) => setPanel(value ? 'templates' : undefined)}
+              disabled={disabled || !templateSupport.confirmed}
+              onPreview={selectTemplate}
+              confirmation={templateSupport.confirmation}
+              postItem={sendSelection}
+            />
+          ))}
+      </ReplyInput>
+    </footer>
+  );
+}
+
+export function ReplyInput({
+  input: inputRef,
+  sendLabel,
+  text,
+  edit,
+  emoji,
+  toggleEmoji,
+  stickers,
+  disabled,
+  placeholder,
+  label,
+  canSend,
+  busy,
+  send,
+  children,
+}: {
+  input?: React.RefObject<HTMLTextAreaElement | null>;
+  sendLabel?: string;
+  text: string;
+  edit: (value: string) => void;
+  emoji: boolean;
+  toggleEmoji: (open: boolean) => void;
+  stickers?: ReactNode;
+  disabled: boolean;
+  placeholder?: string;
+  label?: string;
+  canSend: boolean;
+  busy: boolean;
+  send: () => Promise<void>;
+  children?: ReactNode;
+}) {
+  const t = useT();
+  const input = useRef<HTMLTextAreaElement>(null);
+  useImperativeHandle(inputRef, () => input.current!, []);
+  useLayoutEffect(() => {
+    const field = input.current;
+    if (!field) return;
+    field.style.height = 'auto';
+    field.style.height = field.scrollHeight + 'px';
+  }, [text]);
+
+  function insert(value: string) {
+    const field = input.current!;
+    const { selectionStart: start, selectionEnd: end } = field;
+    edit(text.slice(0, start) + value + text.slice(end));
+    toggleEmoji(false);
+    field.focus();
+    queueMicrotask(() =>
+      field.setSelectionRange(start + value.length, start + value.length)
+    );
+  }
+
+  return (
+    <>
       {emoji && !disabled && (
         <div className="mb-2 flex flex-wrap gap-1 rounded-xl bg-btnSimple p-2">
           {[
@@ -995,40 +1073,19 @@ function ReplyDraft({
               {value}
             </button>
           ))}
-          {!quote && files.stickers}
+          {stickers}
         </div>
       )}
       <div className="relative flex items-center gap-1 mobile:gap-0">
-        {!quote && files.control}
-        {!quote &&
-          (images ? (
-            <OwnPostPicker
-              path={conversationPath + '/own-posts' + query}
-              disabled={disabled}
-              intent={postIntent}
-              select={selectPost}
-              notice={notice}
-              send={sendSelection}
-            />
-          ) : (
-            <TemplatePicker
-              visible={panel === 'templates'}
-              toggle={(value) => setPanel(value ? 'templates' : undefined)}
-              disabled={disabled || !templateSupport.confirmed}
-              onPreview={selectTemplate}
-              confirmation={templateSupport.confirmation}
-              postItem={sendSelection}
-            />
-          ))}
+        {children}
         <textarea
           ref={input}
           rows={1}
           value={text}
           disabled={disabled}
-          aria-label={t('reply', 'Reply')}
-          placeholder={disabled ? restriction : t('reply', 'Reply')}
+          aria-label={label ?? t('reply', 'Reply')}
+          placeholder={placeholder ?? t('reply', 'Reply')}
           onChange={(event) => {
-            setError(undefined);
             edit(event.target.value);
           }}
           onKeyDown={(event) => {
@@ -1049,7 +1106,7 @@ function ReplyDraft({
           aria-label={t('dm_reply_emoji', 'Emoji')}
           {...hint(t('dm_reply_emoji', 'Emoji'))}
           aria-expanded={emoji}
-          onClick={() => setPanel(emoji ? undefined : 'emoji')}
+          onClick={() => toggleEmoji(!emoji)}
           className={toolStyle}
         >
           <EmojiIcon size={19} />
@@ -1060,9 +1117,9 @@ function ReplyDraft({
           onClick={() => void send()}
           className="rounded-full !bg-btnPrimary !px-5 mobile:!px-3"
         >
-          {t('dm_reply_send', 'Send')}
+          {sendLabel ?? t('dm_reply_send', 'Send')}
         </Button>
       </div>
-    </footer>
+    </>
   );
 }

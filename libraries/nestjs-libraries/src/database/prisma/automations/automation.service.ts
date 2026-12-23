@@ -1,3 +1,8 @@
+import { tiktokHighIntentEvents } from '../../../integrations/social/tiktok.messaging';
+import { CommentManagementDenied } from '../social-comments/provider';
+import { BadRequestException, ConflictException } from '@nestjs/common';
+import type { CommentActionReason } from '@gitroom/helpers/utils/social-comments';
+import { SocialCommentService } from '../social-comments/social-comment.service';
 import { DirectMessageService } from '../direct-messages/direct-message.service';
 import { HttpException, Injectable } from '@nestjs/common';
 import { Integration, Prisma } from '@prisma/client';
@@ -26,8 +31,11 @@ import {
 } from '@gitroom/nestjs-libraries/integrations/automation.decorator';
 import {
   commentAutomationsEnabled,
+  tiktokCommentToMessageEnabled,
+  commentIntakeEnabled,
   directMessagesEnabled,
   metaWebhookIntakeEnabled,
+  socialInboxIntakeEnabled,
 } from '@gitroom/helpers/utils/automations.enabled';
 import {
   AutomationEvent,
@@ -92,7 +100,8 @@ export class AutomationService {
     private _organizationService: OrganizationService,
     private _subscriptionService: SubscriptionService,
     private _temporalService: TemporalService,
-    private directMessages?: DirectMessageService
+    private directMessages?: DirectMessageService,
+    private socialComments?: SocialCommentService
   ) {}
 
   // the platforms that can run automations on this instance
@@ -105,7 +114,9 @@ export class AutomationService {
   // the automation actions the permissions of a channel allow, a channel
   // connected before automations must be reconnected to get them
   channelActions(
-    integration: Pick<Integration, 'scopes' | 'providerIdentifier'>
+    integration: Pick<Integration, 'scopes' | 'providerIdentifier'> & {
+      managementDenied?: boolean;
+    }
   ): AutomationActionType[] {
     const type = this.getAutomationTypes().find(
       (p) => p.identifier === integration.providerIdentifier
@@ -116,8 +127,10 @@ export class AutomationService {
 
     const granted = this._integrationService.getGrantedScopes(integration);
     return type.actions
-      .filter((action) =>
-        action.scopes.every((scope) => granted.includes(scope))
+      .filter(
+        (action) =>
+          !(action.type === 'reply' && integration.managementDenied) &&
+          action.scopes.every((scope) => granted.includes(scope))
       )
       .map((action) => action.type);
   }
@@ -579,7 +592,12 @@ export class AutomationService {
   // deliveries to a single callback. Hidden providers stay in, so both routes
   // of a group always take the same deliveries.
   private webhookProviders(platform: string) {
-    if (platform === 'tiktok-business' && !directMessagesEnabled()) return [];
+    if (
+      platform === 'tiktok-business' &&
+      !directMessagesEnabled() &&
+      !socialInboxIntakeEnabled(platform)
+    )
+      return [];
     const provider = this._integrationManager.getSocialIntegration(platform);
     if (!provider?.automationVerification) {
       return [];
@@ -606,7 +624,8 @@ export class AutomationService {
   // the platform supports the shared signed callback
   receivesWebhooks(platform: string) {
     return (
-      metaWebhookIntakeEnabled() && this.webhookProviders(platform).length > 0
+      (metaWebhookIntakeEnabled() || socialInboxIntakeEnabled(platform)) &&
+      this.webhookProviders(platform).length > 0
     );
   }
 
@@ -705,7 +724,10 @@ export class AutomationService {
     payload: any,
     verifiedProvider: string
   ) {
-    if (!metaWebhookIntakeEnabled()) {
+    if (
+      !metaWebhookIntakeEnabled() &&
+      !socialInboxIntakeEnabled(verifiedProvider)
+    ) {
       return { received: true };
     }
 
@@ -733,7 +755,19 @@ export class AutomationService {
         failed = err;
       }
     }
-    const events = providers[0]?.automationEvents?.(payload) || [];
+    if (
+      socialInboxIntakeEnabled(verifiedProvider) &&
+      platforms.includes(verifiedProvider)
+    ) {
+      try {
+        await this.socialComments?.receive(verifiedProvider, payload);
+      } catch (err) {
+        failed = err;
+      }
+    }
+    const events = metaWebhookIntakeEnabled()
+      ? providers[0]?.automationEvents?.(payload) || []
+      : [];
 
     const cache = new Map<string, Promise<unknown>>();
     const once: DeliveryCache = (key, load) => {
@@ -765,6 +799,38 @@ export class AutomationService {
       }
     }
 
+    if (
+      verifiedProvider === 'tiktok-business' &&
+      channelPlatforms.includes(verifiedProvider) &&
+      tiktokCommentToMessageEnabled()
+    ) {
+      for (const { accountId, commentId, notifiedAt } of tiktokHighIntentEvents(
+        payload
+      )) {
+        const channels = await once('intent:' + accountId, () =>
+          this._automationRepository.getIntegrationsByInternalId(
+            [verifiedProvider],
+            accountId
+          )
+        );
+        for (const channel of channels) {
+          const saved = await this._automationRepository.recordIntent(
+            channel.id,
+            accountId,
+            commentId,
+            notifiedAt
+          );
+          if (saved?.changed)
+            await this.socialComments?.runChanged(channel.id, accountId);
+          if (saved?.pending)
+            await this.wakeChannel(
+              verifiedProvider,
+              channel.id,
+              channel.organizationId
+            );
+        }
+      }
+    }
     if (failed) {
       throw failed;
     }
@@ -869,10 +935,14 @@ export class AutomationService {
       return;
     }
 
+    const actions = this.parseData(match.automation.data);
     const runId = await this._automationRepository.createRun(
       {
         organizationId: orgId,
         automationId: match.automation.id,
+        ruleName: match.automation.name,
+        replyState: actions.reply.length ? 'waiting' : undefined,
+        messageState: actions.dm.length ? 'waiting' : undefined,
         integrationId: match.integration.id,
         platform: match.integration.providerIdentifier,
         accountId: event.accountId,
@@ -892,6 +962,11 @@ export class AutomationService {
       }
     );
 
+    if (runId && commentIntakeEnabled(match.integration.providerIdentifier)) {
+      await this.socialComments
+        ?.runChanged(match.integration.id, event.accountId)
+        .catch(() => {});
+    }
     if (!runId) {
       // Another delivery may have committed this event after our first read
       // and stopped before waking the channel.
@@ -1040,20 +1115,61 @@ export class AutomationService {
     // this read, then failRun records an uncertain outcome if the marker persists.
     if (run.dispatchingAction) throw new Error(unconfirmedAutomationDelivery);
 
-    const skip = (reason: string) =>
+    try {
+      return await this.execute(run);
+    } finally {
+      if (commentIntakeEnabled(run.platform))
+        await this.socialComments
+          ?.runChanged(run.integrationId, run.accountId)
+          .catch(() => {});
+    }
+  }
+
+  private async execute(
+    run: NonNullable<Awaited<ReturnType<AutomationRepository['getRun']>>>
+  ) {
+    const runId = run.id;
+    const pending = (
+      cause: CommentActionReason,
+      state: 'skipped' | 'failed' = 'skipped'
+    ) => ({
+      ...(!run.replyId &&
+        run.replyState === 'waiting' && {
+          replyState: state,
+          replyReason: cause,
+          replyDecidedAt: new Date(),
+        }),
+      ...(!run.messageId &&
+        run.messageState === 'waiting' && {
+          messageState: state,
+          messageReason: cause,
+          messageDecidedAt: new Date(),
+        }),
+    });
+    const skip = (reason: string, cause: CommentActionReason) =>
       this._automationRepository.updateRun(runId, {
         status: 'SKIPPED',
+        ...pending(cause),
         reason,
       });
 
     if (!commentAutomationsEnabled()) {
-      return skip('Automations are turned off');
+      return skip('Automations are turned off', 'disabled');
     }
 
-    if (!run.automation.activated || run.automation.deletedAt) {
+    const commentsDisabled =
+      run.platform === 'tiktok-business' && !commentIntakeEnabled(run.platform);
+    if (
+      commentsDisabled ||
+      !run.automation.activated ||
+      run.automation.deletedAt
+    ) {
       return this._automationRepository.updateRun(runId, {
         status: run.replyId || run.messageId ? 'SENT' : 'SKIPPED',
-        reason: 'The automation was turned off',
+        ...pending('disabled'),
+        reason: commentsDisabled
+          ? 'TikTok comments are turned off'
+          : 'The automation was turned off',
       });
     }
 
@@ -1061,22 +1177,36 @@ export class AutomationService {
       run.postId &&
       !(await this._automationRepository.isPostActive(run.postId))
     ) {
-      return skip('The post was deleted');
+      return skip('The post was deleted', 'deleted');
     }
 
-    const integration = await this._integrationService.getIntegrationById(
+    const current = await this._integrationService.getIntegrationById(
       run.organizationId,
       run.integrationId
     );
-    if (!integration || integration.deletedAt || integration.disabled) {
-      return skip('The channel was deleted or disabled');
+    if (
+      !current ||
+      current.deletedAt ||
+      current.disabled ||
+      current.internalId !== run.accountId ||
+      current.providerIdentifier !== run.platform
+    ) {
+      return skip('The channel was deleted or disabled', 'disabled');
     }
-
-    if (integration.refreshNeeded || integration.inBetweenSteps) {
+    if (current.refreshNeeded || current.inBetweenSteps) {
       return this._automationRepository.updateRun(runId, {
         status: 'FAILED',
+        ...pending('permission', 'failed'),
         reason: 'The channel must be reconnected',
       });
+    }
+
+    const integration =
+      run.platform === 'tiktok-business'
+        ? await this.socialComments?.automationChannel(current)
+        : current;
+    if (!integration) {
+      return skip('The channel was deleted or disabled', 'disabled');
     }
 
     const data = this.parseData(run.automation.data);
@@ -1089,7 +1219,12 @@ export class AutomationService {
     // a person that answered STOP gets no more private messages, the public
     // reply is not a message to them. The STOP can have come in for another
     // provider of the account's webhook group.
-    const wantsDm = !!data.dm.length && allowed.includes('dm');
+    const tiktok = run.platform === 'tiktok-business';
+    const privateDisabled = tiktok && !tiktokCommentToMessageEnabled();
+    const wantsDm =
+      !!data.dm.length &&
+      allowed.includes('dm') &&
+      (!tiktok || run.messageState === 'waiting');
     const optOutPlatforms = uniq([
       run.platform,
       ...this.webhookProviders(run.platform).map((p) => p.identifier),
@@ -1109,7 +1244,7 @@ export class AutomationService {
     // an action of the automation the channel can't run, the user expects it
     if (
       (data.reply.length && !allowed.includes('reply')) ||
-      (data.dm.length && !allowed.includes('dm'))
+      (!privateDisabled && data.dm.length && !allowed.includes('dm'))
     ) {
       await this.notifyFailure(
         run.organizationId,
@@ -1119,6 +1254,28 @@ export class AutomationService {
       );
     }
 
+    const omitted: Parameters<AutomationRepository['updateRun']>[1] = {
+      ...(!run.replyId &&
+        run.replyState === 'waiting' &&
+        !reply && {
+          replyState: 'skipped',
+          replyReason: data.reply.length ? 'permission' : 'disabled',
+          replyDecidedAt: new Date(),
+        }),
+      ...(!run.messageId &&
+        run.messageState === 'waiting' &&
+        !dm && {
+          messageState: 'skipped',
+          messageReason: privateDisabled
+            ? 'disabled'
+            : optedOut
+            ? 'stopped'
+            : data.dm.length
+            ? 'permission'
+            : 'disabled',
+          messageDecidedAt: new Date(),
+        }),
+    };
     // nothing left to send: a retry after everything went through, a person
     // that only had a private message coming and answered STOP, or a channel
     // without the permissions
@@ -1126,26 +1283,55 @@ export class AutomationService {
       if (run.replyId || run.messageId) {
         return this._automationRepository.updateRun(runId, {
           status: 'SENT',
+          ...omitted,
           reason: null,
         });
       }
 
+      if (privateDisabled && !data.reply.length)
+        return skip('The private action is disabled', 'disabled');
       if (optedOut) {
-        return skip('The person asked to stop automated messages');
+        return skip('The person asked to stop automated messages', 'stopped');
       }
 
-      return skip('The channel must be reconnected to allow this automation');
+      return skip(
+        'The channel must be reconnected to allow this automation',
+        'permission'
+      );
     }
 
     const provider = this._integrationManager.getSocialIntegration(
       integration.providerIdentifier
     ) as any;
+    if (
+      dm &&
+      !run.messageId &&
+      (!reply || run.replyId) &&
+      run.privateRestriction
+    ) {
+      if (run.privateRestriction === 'intent')
+        return this._automationRepository.deferIntent(run);
+      return this._automationRepository.updateRun(runId, {
+        status: run.replyId ? 'SENT' : 'SKIPPED',
+        ...omitted,
+        messageState: 'skipped',
+        messageReason: run.privateRestriction,
+        messageDecidedAt: new Date(),
+        reason: 'The initial private reply is unavailable',
+      });
+    }
     const comment = {
       id: run.eventId,
       postId: run.releaseId,
       senderId: run.senderId,
+      replyText: reply && !run.replyId ? this.pick(data.reply) : undefined,
     };
 
+    if (
+      commentIntakeEnabled(run.platform) &&
+      (await this.socialComments?.removedOriginal(run))
+    )
+      return skip('The comment was deleted', 'deleted');
     // a forged or replayed webhook, or a comment deleted since, is never
     // answered: the platform confirms it with the channel's own token
     const check =
@@ -1157,9 +1343,10 @@ export class AutomationService {
       return run.replyId
         ? this._automationRepository.updateRun(runId, {
             status: 'SENT',
+            ...pending('deleted'),
             reason,
           })
-        : skip(reason);
+        : skip(reason, 'deleted');
     }
 
     // only the first action of a run uses the quota
@@ -1174,7 +1361,7 @@ export class AutomationService {
         integration.name,
         'all the automation runs of this month were used, upgrade the subscription to reach more people'
       );
-      return skip('All the automation runs of this month were used');
+      return skip('All the automation runs of this month were used', 'quota');
     }
 
     let dispatching: 'reply' | 'dm' | null = null;
@@ -1183,25 +1370,52 @@ export class AutomationService {
         if (!(await this._automationRepository.claimAction(runId, 'reply')))
           return;
         dispatching = 'reply';
-        const { id } = await provider[reply.methodName](
+        const text = comment.replyText!;
+        const { id, visibility } = await provider[reply.methodName](
           integration,
-          comment,
-          this.pick(data.reply)
+          check.prepared ? { ...comment, prepared: check.prepared } : comment,
+          text
         );
         // the reply went out: a failure to store it must not make the
         // activity retry and send it again
-        await this.storeSent(
+        const retained = await this.storeSent(
           runId,
           {
             replyId: String(id || 'sent'),
+            replyState: id ? 'sent' : 'unknown',
+            replyDecidedAt: new Date(),
             dispatchingAction: null,
           },
           'reply'
         );
         dispatching = null;
+        if (!retained) return;
+        // A durable receipt is authoritative. Failure to mirror it must
+        // never retry a public send or suppress the private action.
+        if (id && id !== 'sent' && commentIntakeEnabled(run.platform))
+          await this.socialComments
+            ?.automaticReply(run, String(id), text, visibility)
+            .catch(() => {
+              console.warn(
+                '[automations] could not archive a confirmed public reply'
+              );
+            });
       }
 
       if (dm && !run.messageId) {
+        if (
+          reply &&
+          commentIntakeEnabled(run.platform) &&
+          (await this.socialComments?.removedOriginal(run))
+        ) {
+          return this._automationRepository.updateRun(runId, {
+            status: 'SENT',
+            reason: 'The comment was deleted',
+            messageState: 'skipped',
+            messageReason: 'deleted',
+            messageDecidedAt: new Date(),
+          });
+        }
         const scope = directMessagesEnabled()
           ? await this.directMessages?.commentScope(
               run.organizationId,
@@ -1209,18 +1423,49 @@ export class AutomationService {
             )
           : undefined;
         if (await isOptedOut()) {
-          return this._automationRepository.updateRun(
-            runId,
-            reply || run.replyId
-              ? { status: 'SENT', reason: null }
-              : {
-                  status: 'SKIPPED',
-                  reason: 'The person asked to stop automated messages',
-                }
-          );
+          return this._automationRepository.updateRun(runId, {
+            status: reply || run.replyId ? 'SENT' : 'SKIPPED',
+            ...omitted,
+            messageState: 'skipped',
+            messageReason: 'stopped',
+            messageDecidedAt: new Date(),
+            reason: 'The person asked to stop automated messages',
+          });
         }
-        if (!(await this._automationRepository.claimAction(runId, 'dm')))
-          return;
+        if (
+          tiktok &&
+          (!scope || !check.privateAllowed || !tiktokCommentToMessageEnabled())
+        ) {
+          return this._automationRepository.updateRun(runId, {
+            status: reply || run.replyId ? 'SENT' : 'SKIPPED',
+            ...omitted,
+            messageState: 'skipped',
+            messageReason: tiktokCommentToMessageEnabled()
+              ? 'permission'
+              : 'disabled',
+            messageDecidedAt: new Date(),
+            reason: 'The initial private reply is unavailable',
+          });
+        }
+        const claim = await this._automationRepository.claimAction(
+          runId,
+          'dm',
+          {
+            ...run,
+            credentialRevision: integration.credentialRevision,
+          }
+        );
+        if (!claim) return;
+        if (claim === 'intent')
+          return this._automationRepository.deferIntent(run);
+        if (claim !== true)
+          return this._automationRepository.updateRun(runId, {
+            status: reply || run.replyId ? 'SENT' : 'SKIPPED',
+            messageState: 'skipped',
+            messageReason: claim,
+            messageDecidedAt: new Date(),
+            reason: 'The initial private reply is unavailable',
+          });
         // Sending the public reply may have crossed the private deadline.
         if (check !== true && !(Date.now() < check.privateReplyUntil)) {
           return this.storeSent(
@@ -1228,6 +1473,10 @@ export class AutomationService {
             {
               status: reply || run.replyId ? 'SENT' : 'SKIPPED',
               dispatchingAction: null,
+              ...omitted,
+              messageState: 'skipped',
+              messageReason: 'expired',
+              messageDecidedAt: new Date(),
               reason:
                 'The private reply window expired or could not be confirmed',
             },
@@ -1237,15 +1486,34 @@ export class AutomationService {
         dispatching = 'dm';
         const text = this.pick(data.dm);
         const attemptedAt = new Date();
-        const { id, recipientId } = await provider[dm.methodName](
+        const { id, recipientId, refused } = await provider[dm.methodName](
           integration,
           comment,
           text
         );
+        if (tiktok && refused) {
+          if (refused === 'permission' && scope)
+            await this.directMessages.declineCommentSend(scope).catch(() => {});
+          return this.storeSent(
+            runId,
+            {
+              status: 'FAILED',
+              ...omitted,
+              messageState: 'failed',
+              messageReason: refused,
+              messageDecidedAt: new Date(),
+              dispatchingAction: null,
+              reason: 'TikTok refused the private reply',
+            },
+            'dm'
+          );
+        }
         const retained = await this.storeSent(
           runId,
           {
             messageId: String(id || 'sent'),
+            messageState: id ? 'sent' : 'unknown',
+            messageDecidedAt: new Date(),
             messageRuleName: run.automation.name,
             dispatchingAction: null,
             ...(recipientId ? { recipientId: String(recipientId) } : {}),
@@ -1270,13 +1538,18 @@ export class AutomationService {
 
       await this.storeSent(runId, {
         status: 'SENT',
+        ...omitted,
         reason: null,
       });
     } catch (err) {
       if (!dispatching) throw err;
       const reconnect = (err as ApplicationFailure)?.type === 'refresh_token';
       const refused =
-        reconnect || (err as any)?.details?.[0]?.outcome === 'rejected';
+        reconnect ||
+        err instanceof CommentManagementDenied ||
+        err instanceof BadRequestException ||
+        err instanceof ConflictException ||
+        (err as any)?.details?.[0]?.outcome === 'rejected';
       const reason = reconnect
         ? `The platform refused the request (${this.failureReason(
             err
@@ -1288,10 +1561,34 @@ export class AutomationService {
         {
           status: 'FAILED',
           reason: reason.slice(0, 500),
+          ...omitted,
+          ...(dispatching === 'reply' &&
+            dm &&
+            !run.messageId && {
+              messageState: 'skipped',
+              messageReason: 'interrupted',
+              messageDecidedAt: new Date(),
+            }),
+          ...(dispatching === 'reply'
+            ? {
+                replyState: refused ? 'failed' : 'unknown',
+                replyDecidedAt: new Date(),
+                replyReason: refused ? 'rejected' : 'unconfirmed',
+              }
+            : {
+                messageState: refused ? 'failed' : 'unknown',
+                messageDecidedAt: new Date(),
+                messageReason: refused ? 'rejected' : 'unconfirmed',
+              }),
           ...(refused ? { dispatchingAction: null } : {}),
         },
         dispatching
       );
+      if (
+        err instanceof CommentManagementDenied &&
+        'commentFetch' in integration
+      )
+        await this.socialComments?.denyAutomationManagement(integration);
       await this.notifyFailure(
         run.organizationId,
         `${run.integrationId}_${(err as ApplicationFailure)?.type || 'other'}`,
@@ -1337,10 +1634,34 @@ export class AutomationService {
       runId,
       {
         status: 'FAILED',
+        ...(!run.replyId &&
+          run.replyState === 'waiting' && {
+            replyState:
+              run.dispatchingAction === 'reply' ? 'unknown' : 'failed',
+            replyDecidedAt: new Date(),
+            replyReason:
+              run.dispatchingAction === 'reply' ? 'unconfirmed' : 'interrupted',
+          }),
+        ...(!run.messageId &&
+          run.messageState === 'waiting' && {
+            messageState:
+              run.dispatchingAction === 'dm'
+                ? 'unknown'
+                : run.dispatchingAction
+                ? 'skipped'
+                : 'failed',
+            messageDecidedAt: new Date(),
+            messageReason:
+              run.dispatchingAction === 'dm' ? 'unconfirmed' : 'interrupted',
+          }),
         reason: run.dispatchingAction ? unconfirmedAutomationDelivery : reason,
       },
       run.dispatchingAction
     );
+    if (commentIntakeEnabled(run.platform))
+      await this.socialComments
+        ?.runChanged(run.integrationId, run.accountId)
+        .catch(() => {});
   }
 
   // Daily: the run log is kept for 90 days, and a run a failed or

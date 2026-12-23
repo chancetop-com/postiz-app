@@ -10,6 +10,7 @@ import {
 import { afterEach, expect, it, vi } from 'vitest';
 import { SWRConfig } from 'swr';
 import i18next from '@gitroom/react/translation/i18next';
+import type { ReplyPolicy } from '@gitroom/frontend/components/direct-messages/reply.composer';
 import { ConversationDrawer } from '@gitroom/frontend/components/direct-messages/conversation.drawer';
 import {
   useVariables,
@@ -46,7 +47,7 @@ async function open(
     type: 'text',
     ...entry,
   }));
-  const policy = {
+  const policy: ReplyPolicy = {
     serverTime: at,
     eligibility: {
       allowed: true,
@@ -93,6 +94,7 @@ async function open(
       >
         <SWRConfig value={{ provider: () => new Map() }}>
           <ConversationDrawer
+            id={row.id}
             row={row}
             catalog={[]}
             refresh={() => {}}
@@ -188,16 +190,15 @@ it('toggles the merchant reaction only on a supported Meta bubble, preserving a 
   expect(log.getAllByText('Question')).toHaveLength(1);
 });
 
-it('keeps the picker out of the timestamp row and dismisses it without reacting', async () => {
-  const { log } = await open('facebook', [
-    { text: 'Hi', reactionTarget: true },
-  ]);
+it('dismisses the picker without reacting and restores focus on Escape', async () => {
+  const react = vi.fn(() => Response.json({}));
+  const { log } = await open(
+    'facebook',
+    [{ text: 'Hi', reactionTarget: true }],
+    react
+  );
   const trigger = log.getByRole('button', { name: 'React' });
-  const bubble = log.getByText('Hi').parentElement!;
-  expect(bubble.contains(trigger)).toBe(true);
-  expect(bubble.querySelector('time')).toBeNull();
   fireEvent.click(trigger);
-  expect(trigger.hasAttribute('data-tooltip-id')).toBe(false);
   const menu = log.getByRole('group', { name: 'React' });
   expect(within(menu).getAllByRole('button')).toHaveLength(6);
   fireEvent.keyDown(menu, { key: 'Escape' });
@@ -206,6 +207,7 @@ it('keeps the picker out of the timestamp row and dismisses it without reacting'
   fireEvent.click(trigger);
   fireEvent.pointerDown(log.getByText('Hi'));
   expect(log.queryByRole('group', { name: 'React' })).toBeNull();
+  expect(react).not.toHaveBeenCalled();
 });
 
 it('localizes the picker and leaves the original bubble untouched on provider rejection', async () => {

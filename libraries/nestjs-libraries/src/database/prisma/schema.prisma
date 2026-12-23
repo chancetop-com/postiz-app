@@ -458,6 +458,12 @@ model Integration {
   // JSON array of the permissions granted at the last connect, null when the
   // provider does not report them or the channel was connected before
   scopes                String?
+  socialCommentTemplates SocialCommentTemplate[]
+  socialCommentMutes     SocialCommentMute[]
+  socialCommentBlocks    SocialCommentBlock[]
+  socialCommentWrites    SocialCommentWrite[]
+  highIntentComments     TikTokHighIntent[]
+  socialCommentArchive   SocialCommentArchive?
   directMessageCapability DirectMessageCapability?
   directMessageCleanup    Boolean                @default(false)
   directMessageUnlinkedAt DateTime?
@@ -853,6 +859,15 @@ model AutomationRun {
   replyId        String?
   messageId      String?
   messageRuleName String?
+  // Null for runs created before per-action tracking. Never derive delivery
+  // from the aggregate status or expose provider error payloads in Comments.
+  ruleName        String?
+  replyState      String?
+  replyReason     String?
+  replyDecidedAt  DateTime?
+  messageState    String?
+  messageReason   String?
+  messageDecidedAt DateTime?
   // the id the person has in private messages, Facebook gives a different
   // one than in comments, a STOP arrives with this one
   recipientId    String?
@@ -864,6 +879,7 @@ model AutomationRun {
   @@unique([integrationId, eventId])
   @@unique([automationId, releaseId, senderId])
   @@index([integrationId, messageId])
+  @@index([integrationId, replyId])
   @@index([organizationId, status, createdAt])
   @@index([organizationId, quotaReservedAt])
   @@index([organizationId, senderId, createdAt])
@@ -2447,6 +2463,7 @@ model DirectMessageReaction {
 }
 
 enum DirectAttachmentState {
+  remote
   pending
   retryable
   stored
@@ -2575,4 +2592,367 @@ model DirectMessageTombstone {
   erasedAt          DateTime @default(now())
 
   @@index([organizationId, integrationId, archiveGeneration])
+}
+
+// Separate from Comments (preview annotations). Credentials can rotate many
+// times within one binding. All dependent rows leave with the generation.
+// A shared callback does not imply matching event types or video coverage.
+model TikTokAppSubscription {
+  appId          String
+  eventType      String
+  callbackUrl    String
+  coveredPosts   String[] @default([])
+  verifiedAt     DateTime @updatedAt
+
+  @@id([appId, eventType])
+}
+
+model SocialCommentArchive {
+  integrationId      String   @id
+  integration        Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  generation         String   @unique @default(uuid())
+  organizationId     String
+  providerIdentifier String
+  internalId         String
+  credentialRevision String?
+  scopes             String?
+  probeId            String
+  replayCutoff       DateTime?
+  read               Boolean  @default(false)
+  manage             Boolean  @default(false)
+  subscribed         Boolean  @default(false)
+  version            BigInt   @default(0)
+  mentions           SocialMention[]
+  mentionActions     SocialMentionAction[]
+  mentionVersion     BigInt @default(0)
+  mentionManage      Boolean @default(false)
+  mentionNeedsManagementConsent Boolean @default(false)
+  mentionReactions   Json?
+  mentionSubscribed  Boolean @default(false)
+  mentionRevision    String?
+  mentionScopes      String?
+  mentionAppId       String?
+  mentionCoveredPosts String[] @default([])
+  mentionComments    Boolean @default(false)
+  mentionCommentCursor Int?
+  mentionCommentComplete Boolean @default(false)
+  mentionCommentAttempts Int @default(0)
+  mentionCommentRetryAt DateTime?
+  mentionCommentLease String?
+  mentionCursor      String?
+  mentionComplete    Boolean @default(false)
+  mentionAttempts    Int @default(0)
+  mentionRetryAt     DateTime?
+  mentionLease       String?
+  posts              SocialCommentPost[]
+  deliveries         SocialCommentDelivery[]
+  lookups            SocialCommentLookup[]
+  subscriptionAppId  String?
+  managementDenied   Boolean @default(false)
+  managementConsentMissing Boolean @default(false)
+  keywordHiding     Boolean @default(false)
+  hideKeywords      String[] @default([])
+  actions            Json?
+  coveredPosts       String[] @default([])
+  checkpoints        SocialCommentCheckpoint[]
+  importedAt         DateTime?
+  routineMinute      Int @default(0)
+  routineDay         String?
+  backlogDay         String?
+  backlogAlertAt     DateTime?
+  reconciliationAt   DateTime?
+  recoveryPending    Boolean @default(false)
+  importLease        String?
+  importLeaseUntil   DateTime?
+
+  @@index([providerIdentifier, internalId])
+  @@index([organizationId])
+}
+
+// One durable position per provider edge. Empty keys denote the channel
+// directory, or a post's comments edge when only rootId is empty.
+model SocialCommentCheckpoint {
+  generation    String
+  archive       SocialCommentArchive @relation(fields: [generation], references: [generation], onDelete: Cascade)
+  resource      String
+  runAt         DateTime?
+  postId        String   @default("")
+  rootId        String   @default("")
+  priority      Int
+  cursor        String?
+  complete      Boolean  @default(false)
+  lastSuccessAt DateTime?
+  lastFailureAt DateTime?
+  failureReason String?
+  attempts      Int      @default(0)
+  retryAt       DateTime?
+  createdAt     DateTime @default(now())
+
+  @@id([generation, resource, postId, rootId])
+  @@index([generation, complete, priority, createdAt])
+}
+
+model SocialCommentPost {
+  id                 String   @id @default(uuid())
+  generation         String
+  archive            SocialCommentArchive @relation(fields: [generation], references: [generation], onDelete: Cascade)
+  organizationId     String
+  integrationId      String
+  providerIdentifier String
+  platformPostId     String
+  postId             String?
+  source             String   @default("unknown")
+  access             String   @default("unknown")
+  caption            String?
+  title              String?
+  permalink          String?
+  media              Json?
+  publishedAt        DateTime?
+  commentingEnabled  Boolean?
+  lastCommentAt      DateTime?
+  observedAt         DateTime
+  withdrawnAt        DateTime?
+  comments           SocialComment[]
+
+  @@unique([integrationId, platformPostId])
+  @@index([generation, publishedAt])
+  @@index([postId])
+}
+
+model SocialComment {
+  id                 String   @id @default(uuid())
+  socialPostId       String
+  post               SocialCommentPost @relation(fields: [socialPostId], references: [id], onDelete: Cascade)
+  organizationId     String
+  integrationId      String
+  generation         String
+  platformPostId     String
+  platformCommentId  String
+  parentId           String?
+  rootId             String?
+  publishedAt        DateTime?
+  occurredAt         DateTime
+  receivedAt         DateTime
+  editedAt           DateTime?
+  withdrawnAt        DateTime?
+  text               String?
+  attachments        Json?
+  authorId           String?
+  username           String?
+  displayName        String?
+  avatar             String?
+  authorObservedAt   DateTime?
+  ownership          String   @default("unknown")
+  origin             String   @default("unknown")
+  visibility         String   @default("unknown")
+  likeCount          Int?
+  liked              Boolean?
+  otherReaction      Boolean?
+  reactionObservedAt DateTime?
+  pinned             Boolean?
+  replyCount         Int?
+  repliesComplete    Boolean?
+  source             String
+
+  // Shared handling lives on the root, in the same generation as the messages.
+  handled                Boolean   @default(false)
+  handlingChangedBy      String?
+  handlingChangedAt      DateTime?
+  unhandledSince         DateTime?
+  latestVisitorCommentId String?
+
+  // Bell evidence stays on the archive row, separate from outbound notifications.
+  newAlertPending        Boolean @default(false)
+  newAlertAt             DateTime?
+  backlogAlertAt         DateTime?
+  alertRestoredAt        DateTime?
+
+  // Only a new signed delivery can enter pending. Never replay a dispatched hide.
+  keywordState           String @default("none")
+  matchedKeywords        String[] @default([])
+
+  @@unique([integrationId, platformCommentId])
+  @@index([generation, rootId, publishedAt])
+  @@index([generation, unhandledSince])
+  @@index([socialPostId, parentId])
+  @@index([generation, authorId])
+}
+
+// Independent from rule delivery and private reply opportunity keys.
+model SocialCommentDelivery {
+  generation    String
+  archive       SocialCommentArchive @relation(fields: [generation], references: [generation], onDelete: Cascade)
+  fingerprint   String
+  receivedAt    DateTime @default(now())
+
+  @@id([generation, fingerprint])
+}
+
+// Workspace members share public quick replies on this channel, even on demand.
+model SocialCommentTemplate {
+  id                 String      @id @default(uuid())
+  integrationId      String
+  integration        Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  internalId         String
+  providerIdentifier String
+  title              String
+  body               String
+  updatedBy          String
+
+  @@index([integrationId])
+}
+
+model SocialCommentMute {
+  integrationId      String
+  integration        Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  internalId         String
+  providerIdentifier String
+  postId             String
+
+  @@id([integrationId, postId])
+}
+
+model SocialCommentBlock {
+  integrationId String
+  integration   Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  internalId    String
+  authorId      String
+  name          String?
+
+  @@id([integrationId, authorId])
+}
+
+model TikTokHighIntent {
+  integrationId String
+  integration   Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  // Only a fingerprint of the app, account and comment. Never a DM address.
+  key String
+
+  @@id([integrationId, key])
+}
+
+// Delivery guard only. Even on demand we suppress replay without retaining
+// the message, platform target or provider response.
+// Temporary, private images. Cleanup must survive removal of the channel.
+model SocialCommentUpload {
+  id                 String   @id @default(uuid())
+  organizationId     String
+  integrationId      String
+  userId             String
+  providerIdentifier String
+  internalId         String
+  mimeType           String
+  byteSize           Int
+  digest             String
+  expiresAt          DateTime
+
+  @@index([expiresAt, id])
+}
+
+model SocialCommentWrite {
+  integrationId String
+  integration   Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  key           String
+  userId        String
+  fingerprint   String
+  attachmentFingerprint String?
+  // Private replies reserve a channel/comment key before dispatch. Keep the
+  // body and platform identifiers in Messages. Only fingerprints cross over.
+  privateReceipt String?
+  privateAttempt String?
+  privateFailure String?
+  startedAt     DateTime @default(now())
+  confirmed     Boolean @default(false)
+
+  @@id([integrationId, key])
+  @@index([integrationId, privateReceipt])
+  @@index([integrationId, fingerprint])
+}
+
+// Quota follows the provider identity across workers and workspace bindings.
+// The key is a fingerprint, never a token, URL or stored account identifier.
+model SocialCommentQuota {
+  key          String     @id
+  retryAt      DateTime?
+  recent       DateTime[] @default([])
+  // HTTP volume and explicitly reported cost are separate measurements.
+  httpCalls    BigInt     @default(0)
+  quotaUnits   BigInt?
+}
+
+model SocialCommentLookup {
+  generation String
+  archive    SocialCommentArchive @relation(fields: [generation], references: [generation], onDelete: Cascade)
+  postId     String
+  // Empty on a post lookup, also used to coalesce a batch on the same post.
+  commentId  String    @default("")
+  reconciliation Boolean @default(false)
+  occurredAt DateTime
+  attempts   Int       @default(0)
+  lastFailureAt DateTime?
+  failureReason String?
+  retryAt    DateTime?
+  lease      String?
+  leaseUntil DateTime?
+
+  @@id([generation, postId, commentId])
+}
+
+// Retain neither the channel key nor the content after unlink. A new
+// Integration row may represent the same account at the next connection.
+model SocialCommentCutoff {
+  fingerprint String   @id
+  unlinkedAt  DateTime
+}
+
+// A manual action on an on-demand reference stores no platform content.
+model SocialMentionAction {
+  generation String
+  archive    SocialCommentArchive @relation(fields: [generation], references: [generation], onDelete: Cascade)
+  target     String
+  liked      Boolean?
+  handled    Boolean @default(false)
+  handledAt  DateTime?
+  handledBy  String?
+  unhandledSince DateTime?
+
+  @@id([generation, target])
+}
+
+model SocialMention {
+  id            String @id @default(uuid())
+  generation    String
+  archive       SocialCommentArchive @relation(fields: [generation], references: [generation], onDelete: Cascade)
+  type          String
+  postId        String
+  commentId     String @default("")
+  author        String?
+  authorId      String?
+  text          String?
+  permalink     String?
+  media         Json?
+  publishedAt   DateTime
+  occurredAt    DateTime?
+  receivedAt    DateTime @default(now())
+  withdrawnAt   DateTime?
+  replyEligible Boolean @default(false)
+  handled       Boolean @default(false)
+  handledBy     String?
+  handledAt     DateTime?
+  unhandledSince DateTime? @default(now())
+  responses     SocialMentionResponse[]
+
+  @@unique([generation, type, postId, commentId])
+  @@index([generation, publishedAt, id])
+}
+
+model SocialMentionResponse {
+  mentionId String
+  mention SocialMention @relation(fields: [mentionId], references: [id], onDelete: Cascade)
+  id String
+  author String?
+  text String
+  publishedAt DateTime?
+
+  @@id([mentionId, id])
 }

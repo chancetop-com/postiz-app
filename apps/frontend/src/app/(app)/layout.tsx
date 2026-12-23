@@ -21,6 +21,7 @@ import { GoogleTagManagerComponent } from '@gitroom/frontend/components/layout/g
 import { cookies } from 'next/headers';
 import {
   commentAutomationsEnabled,
+  socialCommentsEnabled,
   directMessagesEnabled,
   directMessagesAutomationsEnabled,
   directMessagesTemplatesEnabled,
@@ -103,6 +104,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           language={language}
           recaptchaSiteKey={process.env.RECAPTCHA_SITE_KEY || ''}
           commentAutomations={commentAutomationsEnabled()}
+          socialComments={socialCommentsEnabled()}
           directMessages={directMessagesEnabled()}
           directMessagesAutomations={directMessagesAutomationsEnabled()}
           directMessagesTemplates={directMessagesTemplatesEnabled()}

@@ -1,0 +1,64 @@
+openapi: 3.0.3
+info:
+  title: Proposed social comment synchronization
+  version: 0.1.0
+  description: >
+    Reserved backend contract. Route and rollout are undecided. No endpoint,
+    inbox controls or direct message recovery are enabled by this proposal.
+security:
+  - workspaceSession: []
+paths:
+  /social-comments/sync:
+    post:
+      operationId: requestSocialCommentSync
+      summary: Request an incremental check for one managed channel
+      description: >
+        Verify current workspace membership, channel management authority and
+        the active binding. Include only readable resources with verified
+        subscriptions and retain any video restrictions. Reuse the active job
+        for this workspace, channel and archive generation. Resume unfinished
+        checkpoints before starting an incremental check. Preserve cursors,
+        successes, failures, cooldowns and attempts across requests and restarts.
+        A duplicate request cannot reset the four-attempt limit or advance an
+        earliest retry time. Never clear history, restart a full import, replay
+        automation, hide messages or issue new-message alerts.
+      parameters:
+        - in: query
+          name: integrationId
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '202':
+          description: Accepted or coalesced with the same job
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [jobId, reused]
+                properties:
+                  jobId:
+                    type: string
+                  reused:
+                    type: boolean
+                  notBefore:
+                    type: string
+                    format: date-time
+                    description: Earliest allowed outbound attempt during a cooldown
+        '400':
+          description: Invalid or missing channel ID
+        '401':
+          description: Sign-in required
+        '403':
+          description: Channel management permission required
+        '404':
+          description: No such channel in the current workspace
+        '409':
+          description: Disconnected channel or no readable subscribed resource
+components:
+  securitySchemes:
+    workspaceSession:
+      type: apiKey
+      in: header
+      name: auth

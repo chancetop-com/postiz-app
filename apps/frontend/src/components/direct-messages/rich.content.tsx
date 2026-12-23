@@ -181,7 +181,9 @@ export function RichContent({
         )
       )}
       {message.type === 'sticker' &&
-        !message.attachments?.some((file) => file.state === 'stored') && (
+        !message.attachments?.some(
+          (file) => file.state === 'stored' || file.state === 'remote'
+        ) && (
           <span className="max-w-full rounded-lg bg-btnSimple px-3 py-1.5 text-sm [overflow-wrap:anywhere]">
             {message.stickerId === '369239263222822' ? (
               <span

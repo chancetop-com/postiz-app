@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import { GetUserFromRequest } from '@gitroom/nestjs-libraries/user/user.from.request';
 import { Organization, User } from '@prisma/client';
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
@@ -20,14 +20,31 @@ export class NotificationsController {
     );
   }
 
+  @Get('/comments/:generation/:kind')
+  async commentChannel(
+    @GetUserFromRequest() user: User,
+    @GetOrgFromRequest() organization: Organization,
+    @Param('generation') generation: string,
+    @Param('kind') kind: string
+  ) {
+    return this._notificationsService.commentChannel(
+      organization.id,
+      user.id,
+      generation,
+      kind
+    );
+  }
+
   @Get('/list')
   async notifications(
+    @Query('preview') preview: string,
     @GetUserFromRequest() user: User,
     @GetOrgFromRequest() organization: Organization
   ) {
     return this._notificationsService.getNotifications(
       organization.id,
-      user.id
+      user.id,
+      preview !== '1'
     );
   }
 }

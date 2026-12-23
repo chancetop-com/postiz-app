@@ -80,8 +80,7 @@ export async function fetchTikTokAttachment(
   if (response.status === 429) return throttle(key, response);
   if (!response.ok) {
     await response.body?.cancel();
-    // Gone at the exchange means the reference is lost. Gone at the CDN
-    // only invalidates this temporary URL. Each activity retry gets a new one.
+    // A missing media reference is terminal, like an expired download URL.
     if (response.status === 410) return;
     throw Error('TikTok exchange unavailable');
   }

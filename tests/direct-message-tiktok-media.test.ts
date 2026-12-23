@@ -279,55 +279,36 @@ describe.skipIf(!dmDatabase)('TikTok Business inbox media', () => {
     expect(provider).toHaveBeenCalledTimes(4);
   });
 
-  it('renews expired URLs after interruption and marks only an irrecoverable reference as source expired', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
+  it('does not exchange a TikTok media ID again after the download URL expires', async () => {
     const { capture, history, owner, deliver } = await shop();
     const captioned = { ...photo, text: { body: 'Receipt' } };
     const [image, video] = await capture(captioned, clip);
-    const gone = () => new Response(null, { status: 410 });
-    const fresh = 'https://media.tiktokcdn.com/file?signature=renewed';
     const provider = vi
       .fn()
       .mockResolvedValueOnce(exchange())
-      .mockResolvedValueOnce(gone())
-      .mockResolvedValueOnce(exchange(fresh))
-      .mockRejectedValueOnce(Error('connection interrupted ' + fresh))
-      .mockResolvedValueOnce(exchange(fresh))
-      .mockResolvedValueOnce(new Response(png))
+      .mockResolvedValueOnce(new Response(null, { status: 410 }))
       .mockResolvedValueOnce(new Response(null, { status: 403 }))
-      .mockResolvedValueOnce(gone());
+      .mockResolvedValueOnce(new Response(null, { status: 410 }));
     vi.stubGlobal('fetch', provider);
-    await expect(image.transfer()).rejects.toThrow(
-      /^Attachment transfer interrupted$/
-    );
-    vi.advanceTimersByTime(24 * 3600000);
-    await expect(image.transfer()).rejects.toThrow(
-      /^Attachment transfer interrupted$/
-    );
-    expect((await history()).messages[0]).toMatchObject({
-      text: 'Receipt',
-      attachments: [{ state: 'retryable' }],
-    });
     await image.transfer();
+    await image.transfer();
+    expect(provider.mock.calls.map(([url]) => url)).toEqual([api, cdn]);
     await expect(video.transfer()).rejects.toThrow('interrupted');
     expect((await history()).messages[1].attachments[0].state).toBe(
       'retryable'
     );
     await video.transfer();
     await deliver(captioned, clip);
+    await image.transfer();
     await video.transfer();
     expect((await history()).messages).toMatchObject([
-      { text: 'Receipt', attachments: [{ state: 'stored' }] },
+      { text: 'Receipt', attachments: [{ state: 'sourceExpired' }] },
       { type: 'video', attachments: [{ state: 'sourceExpired' }] },
     ]);
-    expect((await owner.http(video.path)).status).toBe(404);
+    expect((await owner.http(image.path)).status).toBe(404);
     expect(provider.mock.calls.map(([url]) => url)).toEqual([
       api,
       cdn,
-      api,
-      fresh,
-      api,
-      fresh,
       api,
       api,
     ]);

@@ -9,7 +9,7 @@ import {
   useT,
   useTranslationSettings,
 } from '@gitroom/react/translation/get.transation.service.client';
-import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+import { useInboxUpload } from '../ui/use.inbox.upload';
 import {
   replyFile,
   replyFileLimitMB,
@@ -108,7 +108,7 @@ export function useReplyAttachments(
   const canChoose = !disabled && (!images || images.allowed);
   const locale = useTranslationSettings().resolvedLanguage || 'en';
   const t = useT();
-  const fetch = useFetch();
+  const upload = useInboxUpload();
   const [sticker, setSticker] = useState<string>();
   const [items, setItems] = useState<Selection[]>([]);
   const input = useRef<HTMLInputElement>(null);
@@ -198,27 +198,21 @@ export function useReplyAttachments(
         if (images && (!images.allowed || !(await images.check(onBlocked))))
           return;
         if (!active.current || !canContinue()) return;
-        const form = new FormData();
-        form.append('file', item.file);
         try {
-          const response = await fetch(
-            uploadPath,
-            { method: 'POST', body: form },
-            { returnHandledResponse: true }
-          );
-          const result = await response.json();
+          uploadId = await upload(uploadPath, item.file);
+          update(item.key, { uploadId, error: undefined });
+        } catch (error) {
+          const result =
+            error instanceof Response
+              ? await error.json().catch(() => null)
+              : null;
           if (
-            !response.ok &&
             result?.eligibility &&
             (images || result.eligibility.allowed === false)
           ) {
             onBlocked(result);
             return;
           }
-          if (!response.ok || !result?.uploadId) throw new Error();
-          uploadId = result.uploadId;
-          update(item.key, { uploadId, error: undefined });
-        } catch {
           update(item.key, {
             error: t('dm_upload_failed', 'Upload failed. Try again.'),
           });

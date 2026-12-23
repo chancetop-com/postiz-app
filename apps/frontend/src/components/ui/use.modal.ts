@@ -1,5 +1,5 @@
 'use client';
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, type DialogHTMLAttributes } from 'react';
 
 // A dialog can open on top of a conversation. Restore the original
 // body lock only when the last modal leaves, even on route teardown.
@@ -83,5 +83,45 @@ export function useModal({
         previous.focus({ preventScroll: true });
     };
   }, [opener, lock, motion]);
-  return { dialog, close, isClosing: () => !!exit.current };
+  // A click on the native backdrop targets the dialog too. Ignore clicks
+  // on the panel's own padding and clicks bubbling from nested dialogs.
+  const onBackdropClick: DialogHTMLAttributes<HTMLDialogElement>['onClick'] = (
+    event
+  ) => {
+    if (event.target !== event.currentTarget) return;
+    const { left, right, top, bottom } =
+      event.currentTarget.getBoundingClientRect();
+    const { clientX: x, clientY: y } = event;
+    if (x < left || x >= right || y < top || y >= bottom) close();
+  };
+  return { dialog, close, onBackdropClick, isClosing: () => !!exit.current };
+}
+
+export function useDialog(
+  dismiss: () => void,
+  opener: HTMLElement | undefined,
+  motion: 'slide' | 'fade' = 'fade',
+  lock?: (active: boolean) => void
+) {
+  const { dialog, close } = useModal({ dismiss, opener, motion, lock });
+  const events: DialogHTMLAttributes<HTMLDialogElement> = {
+    onClick(event) {
+      if (event.target === event.currentTarget) close();
+    },
+    onCancel(event) {
+      // A file input also bubbles a cancel event when its picker is dismissed.
+      if (event.target !== event.currentTarget) return;
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    },
+    onKeyDown(event) {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      }
+    },
+  };
+  return { dialog, close, events };
 }

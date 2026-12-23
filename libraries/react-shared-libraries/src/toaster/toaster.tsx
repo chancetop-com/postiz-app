@@ -1,37 +1,34 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import EventEmitter from 'events';
 import clsx from 'clsx';
 const toaster = new EventEmitter();
+type Toast = {
+  text: string;
+  type?: 'success' | 'warning';
+  dialog?: HTMLDialogElement | null;
+};
+
 export const Toaster = () => {
-  const [showToaster, setShowToaster] = useState(false);
-  const [toasterText, setToasterText] = useState('');
-  const [toasterType, setToasterType] = useState<'success' | 'warning' | ''>(
-    ''
-  );
+  const [toast, setToast] = useState<Toast>();
   useEffect(() => {
-    toaster.on(
-      'show',
-      (params: { text: string; type?: 'success' | 'warning' }) => {
-        const { text, type } = params;
-        setToasterText(text);
-        setToasterType(type || 'success');
-        setShowToaster(true);
-        setTimeout(() => {
-          setShowToaster(false);
-        }, 4200);
-      }
-    );
+    toaster.on('show', setToast);
     return () => {
-      toaster.removeAllListeners();
+      toaster.off('show', setToast);
     };
   }, []);
-  if (!showToaster) {
-    return <></>;
-  }
-  return (
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(undefined), 4200);
+    return () => clearTimeout(timer);
+  }, [toast]);
+  if (!toast) return null;
+  const { text: toasterText, type: toasterType = 'success', dialog } = toast;
+  const notification = (
     <div
+      role="status"
       className={clsx(
         'animate-fadeDown rounded-[8px] gap-[18px] flex items-center overflow-hidden bg-customColor8 p-[16px] min-w-[319px] fixed start-[50%] text-white z-[900] top-[32px] -translate-x-[50%] h-[56px]',
         toasterType === 'success' ? 'shadow-greenToast' : 'shadow-yellowToast'
@@ -110,14 +107,16 @@ export const Toaster = () => {
       </svg>
     </div>
   );
+  // Native modal dialogs sit above the document, including fixed toasts.
+  return dialog ? createPortal(notification, dialog) : notification;
 };
 export const useToaster = () => {
   return {
-    show: useCallback((text: string, type?: 'success' | 'warning') => {
-      toaster.emit('show', {
-        text,
-        type,
-      });
-    }, []),
+    show: useCallback(
+      (text: string, type?: Toast['type'], dialog?: Toast['dialog']) => {
+        toaster.emit('show', { text, type, dialog });
+      },
+      []
+    ),
   };
 };

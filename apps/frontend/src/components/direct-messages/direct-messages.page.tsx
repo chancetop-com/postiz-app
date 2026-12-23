@@ -5,6 +5,7 @@ import {
   Channels,
   useInboxChannels,
 } from '@gitroom/frontend/components/ui/channels';
+import { AccessReason } from '@gitroom/frontend/components/ui/access.reason';
 import { ReconnectChannel } from '@gitroom/frontend/components/ui/reconnect.channel';
 import type { Integrations } from '@gitroom/frontend/components/launches/calendar.context';
 import { SendReconnect } from './reply.composer';
@@ -15,7 +16,8 @@ import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { ListState } from '@gitroom/frontend/components/collaboration/paginated.list';
 
-export function DirectMessages() {
+type Location = { target?: { integrationId: string; conversationId: string } };
+export function DirectMessages({ target }: Location = {}) {
   const orgId = useUser()?.orgId;
   const { directMessages, directMessagesAutomations } = useVariables();
   const t = useT();
@@ -40,7 +42,7 @@ export function DirectMessages() {
         )}
         <div className="relative min-h-0 min-w-0 flex-1 text-newTextColor">
           <div className="absolute inset-0 flex mobile:flex-col mobile:[@media(max-height:30rem)]:overflow-y-auto">
-            <Inbox />
+            <Inbox key={JSON.stringify(target)} target={target} />
           </div>
         </div>
       </div>
@@ -52,7 +54,7 @@ type Channel = Integrations & {
   directMessages?: { status: string; reconnect?: boolean; send?: boolean };
 };
 
-function Inbox() {
+function Inbox({ target }: Location) {
   const t = useT();
   const [locked, lock] = useState(false);
   const [syncing, setSyncing] = useState<string>();
@@ -61,7 +63,8 @@ function Inbox() {
     useInboxChannels<Channel>(
       (channel) =>
         !!channel.directMessages &&
-        channel.directMessages.status !== 'ineligible'
+        channel.directMessages.status !== 'ineligible',
+      target?.integrationId
     );
   if (isLoading) return <ListState />;
   if (error) {
@@ -69,6 +72,16 @@ function Inbox() {
       <ListState
         message={t('collaboration_channels_error', 'Could not load channels.')}
         retry={refresh}
+      />
+    );
+  }
+  if (target && !channels.some((item) => item.id === target.integrationId)) {
+    return (
+      <ListState
+        message={t(
+          'direct_messages_unavailable',
+          'Messaging is temporarily unavailable.'
+        )}
       />
     );
   }
@@ -155,6 +168,11 @@ function Inbox() {
                 }
               >
                 <Conversations
+                  initialId={
+                    target?.integrationId === current.id
+                      ? target.conversationId
+                      : undefined
+                  }
                   templates={{
                     channel: current,
                     lock,
@@ -169,44 +187,6 @@ function Inbox() {
           </SWRConfig>
         )}
       </div>
-    </>
-  );
-}
-
-function AccessReason({ channel }: { channel: Channel }) {
-  const t = useT();
-  const reason = () => {
-    switch (channel.directMessages?.status) {
-      case 'missing_consent':
-        return t('direct_messages_consent', 'Messaging permission required.');
-      case 'ineligible':
-        return t(
-          'direct_messages_ineligible',
-          'This account is not eligible for messaging.'
-        );
-      case 'unverified':
-        return t(
-          'direct_messages_unverified',
-          'Messaging access has not been verified.'
-        );
-      default:
-        return t(
-          'direct_messages_unavailable',
-          'Messaging is temporarily unavailable.'
-        );
-    }
-  };
-  return (
-    <>
-      <span>{reason()}</span>
-      {channel.identifier === 'tiktok-business' && (
-        <span className="mt-2 block max-w-2xl text-sm">
-          {t(
-            'direct_messages_tiktok_requirements',
-            'TikTok requires Advanced Access or a verified business account. Account holders must be at least 18. Accounts registered in the EEA, Switzerland or the UK are excluded. US accounts require additional approval. In TikTok settings, allow direct messages from everyone.'
-          )}
-        </span>
-      )}
     </>
   );
 }

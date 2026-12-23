@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { pageOwnsProducts } from './meta.template';
 import { uploadMetaAttachment, sendMetaReply } from './meta.reply';
 import type {
@@ -61,6 +62,7 @@ import {
 } from '@gitroom/nestjs-libraries/integrations/automation.decorator';
 import {
   automationWebhooksEnabled,
+  commentIntakeEnabled,
   directMessagesAutomationsEnabled,
 } from '@gitroom/helpers/utils/automations.enabled';
 import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
@@ -218,6 +220,11 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
   ];
   // automations: page webhooks and private replies to comments
   optionalScopes = ['pages_manage_metadata', 'pages_messaging'];
+  get commentScopes() {
+    return commentIntakeEnabled(this.identifier)
+      ? ['pages_read_user_content', 'pages_manage_metadata']
+      : [];
+  }
   override maxConcurrentJob = 500; // Facebook has reasonable rate limits
   editor = 'normal' as const;
   maxLength() {
@@ -2528,7 +2535,9 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
   static async metaGrantedScopes(
     token: string,
     pageId?: string,
-    instagramId?: string
+    instagramId?: string,
+    expectedType?: 'PAGE' | 'USER',
+    request: (input: string, init: RequestInit) => Promise<Response> = fetch
   ): Promise<string[] | undefined> {
     if (
       !token ||
@@ -2538,7 +2547,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       return undefined;
     }
 
-    const response = await fetch(
+    const response = await request(
       `https://graph.facebook.com/${META_GRAPH_API_VERSION}/debug_token` +
         `?input_token=${encodeURIComponent(token)}` +
         `&access_token=${encodeURIComponent(
@@ -2549,8 +2558,20 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     if (!response.ok) return;
     const { data } = await response.json().catch(() => ({}));
 
+    // Typed comment probes must distinguish a confirmed invalid binding
+    // from an inconclusive lookup, which can retain read-only history.
+    if (
+      expectedType &&
+      (data?.is_valid === false ||
+        (data?.type && data.type !== expectedType) ||
+        (data?.app_id && String(data.app_id) !== process.env.FACEBOOK_APP_ID) ||
+        (pageId && data?.profile_id && String(data.profile_id) !== pageId))
+    )
+      throw new ForbiddenException();
+
     if (
       data?.is_valid !== true ||
+      (expectedType && data.type !== expectedType) ||
       String(data?.app_id) !== process.env.FACEBOOK_APP_ID ||
       !Array.isArray(data?.scopes) ||
       !data.scopes.every(validSubscriptionField)
@@ -2728,9 +2749,8 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
 
   // The comment a webhook named, read back with the channel's own token. Only
   // a clear answer stops the automation: the platform doesn't know the
-  // comment, or it is another person's, on another post, or older than the 7
-  // days a private reply allows. Anything else (a permission, a timeout) lets
-  // it run.
+  // comment, or it is another person's, on another post. The private
+  // deadline applies independently and cannot suppress a public reply.
   static async metaCommentExists(
     url: string,
     comment: { senderId: string; postId: string },
@@ -2759,11 +2779,13 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         return false;
       }
 
+      if (!from || (fields.post && !post) || json?.can_reply_privately === false)
+        return unconfirmed;
       const time = json?.[fields.time];
       const created = typeof time === 'string' ? Date.parse(time) : NaN;
       if (!Number.isFinite(created) || created > Date.now()) return unconfirmed;
       const privateReplyUntil = created + 7 * 24 * 3600000;
-      return Date.now() > privateReplyUntil ? false : { privateReplyUntil };
+      return { privateReplyUntil };
     } catch (err) {
       return unconfirmed;
     }
@@ -2777,11 +2799,14 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
   }
 
   // App subscriptions belong to the dashboard. Only inspect active fields.
-  static async appSubscriptionFields(object: 'page' | 'instagram') {
+  static async appSubscriptionFields(
+    object: 'page' | 'instagram',
+    request: (input: string, init: RequestInit) => Promise<Response> = fetch
+  ) {
     const id = process.env.FACEBOOK_APP_ID;
     const secret = process.env.FACEBOOK_APP_SECRET;
     if (!id || !secret) return;
-    const response = await fetch(
+    const response = await request(
       `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${id}/subscriptions?access_token=${encodeURIComponent(
         `${id}|${secret}`
       )}`,
@@ -3208,7 +3233,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     return FacebookProvider.metaCommentExists(
       `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${encodeURIComponent(
         comment.id
-      )}?fields=from,created_time&access_token=${integration.token}`,
+      )}?fields=from,created_time,can_reply_privately&access_token=${integration.token}`,
       comment,
       { from: 'from', time: 'created_time' }
     );

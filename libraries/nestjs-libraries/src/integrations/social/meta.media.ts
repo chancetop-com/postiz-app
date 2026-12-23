@@ -23,8 +23,31 @@ export function metaAttachmentUrl(raw: unknown): raw is string {
   );
 }
 
+// Never expose an API endpoint or a URL carrying Graph credentials as a
+// browser source. Signed CDN links stay behind the per-attachment read check.
+export function directMetaMedia(
+  provider: string,
+  source: unknown
+): source is string {
+  if (
+    !['facebook', 'instagram', 'instagram-standalone'].includes(provider) ||
+    !metaAttachmentUrl(source)
+  )
+    return false;
+  const url = new URL(source);
+  return (
+    (/(\.|^)(fbcdn\.net|cdninstagram\.com|fbsbx\.com)$/.test(url.hostname) ||
+      ['lookaside.instagram.com', 'lookaside.facebook.com'].includes(
+        url.hostname
+      )) &&
+    !Array.from(url.searchParams.keys()).some((key) =>
+      /^(token|oauth_token|refresh_token|client_secret)$/i.test(key)
+    )
+  );
+}
+
 // Webhooks carry typed payloads, Graph reads expose nested data. Preserve
-// provider ordinals even across filtered items so URL renewal cannot swap files.
+// provider ordinals across filtered items to deduplicate later deliveries.
 export function metaMessageAttachments(
   message: any,
   instagram: boolean

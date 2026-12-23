@@ -823,6 +823,63 @@ html[dir='rtl'] [dir='ltr'] {
   color-scheme: dark;
 }
 
+// Let the browser keep form, keyboard and top-layer behaviour inside dialogs.
+// Only styled single-selects opt in. Older browsers retain their native picker.
+@supports (appearance: base-select) {
+  select.postiz-picker,
+  select.postiz-picker::picker(select) {
+    appearance: base-select;
+  }
+  select.postiz-picker {
+    align-items: center;
+    border: 0;
+    padding-block: 0;
+    background: transparent;
+    color: inherit;
+    &::picker-icon { display: none; }
+    &:open + svg { transform: translateY(-50%) rotate(180deg); }
+    &::picker(select) {
+      margin-block: 5px;
+      padding: 5px;
+      min-inline-size: max(9rem, anchor-size(width));
+      max-inline-size: calc(100vw - 24px);
+      max-block-size: min(19rem, 55dvh);
+      overflow: auto;
+      background: var(--new-bgColorInner);
+      color: rgb(var(--new-textColor));
+      border: 1px solid var(--new-table-border);
+      border-radius: 12px;
+      box-shadow: 0 8px 28px #17112f1a, 0 2px 5px #17112f0d;
+    }
+    option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 11px;
+      min-height: 36px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.4;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      cursor: pointer;
+      &::checkmark { order: 1; }
+      &:hover, &:focus-visible { background: var(--new-box-hover); }
+      &:checked {
+        color: var(--new-btn-primary);
+        background: #f1edff;
+        font-weight: 600;
+      }
+    }
+  }
+  .dark select.postiz-picker option:checked {
+    color: #d4c5ff;
+    background: #332454;
+  }
+}
+
 .menu-shadow {
   border-radius: 12px;
   box-shadow: 0 8px 30px 0 rgba(0, 0, 0, 0.5);

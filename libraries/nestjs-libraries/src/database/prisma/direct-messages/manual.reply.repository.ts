@@ -1,6 +1,10 @@
 import { pendingReactions } from './reaction.repository';
 import { pendingReceipts } from './receipt.repository';
-import { retireEchoFiles } from './manual.media.repository';
+import {
+  adoptEchoMedia,
+  echoFileSelect,
+  retireEchoFiles,
+} from './manual.media.repository';
 import { NotFoundException } from '@nestjs/common';
 import type {
   DirectMessageCapability,
@@ -13,7 +17,10 @@ import {
   type ArchiveScope,
   hasQuoteTarget,
 } from './direct-message.repository';
-import type { ManualOutcome } from '../../../integrations/social/social.integrations.interface';
+import type {
+  DirectMessageEvent,
+  ManualOutcome,
+} from '../../../integrations/social/social.integrations.interface';
 
 type Tx = Prisma.TransactionClient;
 
@@ -79,7 +86,7 @@ export async function finishReply(
   messageId: string,
   outcome: ManualOutcome,
   actionAt: Date | null,
-  confirmedAt?: Date
+  confirmation?: DirectMessageEvent
 ) {
   const { organizationId, integrationId, archiveGeneration } = cap;
   const item = await tx.directMessage.findFirst({
@@ -90,7 +97,11 @@ export async function finishReply(
       conversation: { archiveGeneration },
       origin: 'manual',
     },
-    include: { conversation: true, ...attachmentDetails },
+    include: {
+      conversation: true,
+      ...attachmentDetails,
+      attachments: { ...attachmentDetails.attachments, select: echoFileSelect },
+    },
   });
   if (!item) throw new NotFoundException();
   // A signed echo can commit while the HTTP call is still in flight.
@@ -120,7 +131,12 @@ export async function finishReply(
               platformMessageId: outcome.platformMessageId,
             },
           },
-          include: { conversation: true },
+          include: {
+            conversation: true,
+            attachments: {
+              select: { ...echoFileSelect, sourceUrl: true },
+            },
+          },
         })
       : null;
   let target = item.conversation;
@@ -147,7 +163,7 @@ export async function finishReply(
         where: { messageId: echo.id },
         data: { messageId },
       });
-      await retireEchoFiles(tx, target.id, echo.id);
+      await retireEchoFiles(tx, target.id, echo.attachments);
       await tx.directMessage.delete({ where: { id: echo.id } });
       // Clients which could already have displayed the external row
       // must discard the old timeline on their next changes request.
@@ -157,8 +173,29 @@ export async function finishReply(
       });
     }
   }
-  if (outcome.state === 'accepted')
+  if (outcome.state === 'accepted') {
+    // A signed Page echo can confirm the send directly, before an echo
+    // has been archived. Use one source even if both arrive together.
+    const media =
+      echo?.attachments[0]?.state === 'remote'
+        ? echo.attachments
+        : confirmation?.attachments;
+    if (
+      media?.length &&
+      !echo?.storyId &&
+      !echo?.storyUrl &&
+      !confirmation?.storyId &&
+      !confirmation?.storyUrl
+    )
+      await adoptEchoMedia(
+        tx,
+        target.id,
+        item.attachments,
+        cap.providerIdentifier,
+        media
+      );
     await pendingReactions(tx, target, outcome.platformMessageId, messageId);
+  }
   const message = await tx.directMessage.update({
     where: { id: messageId },
     include: attachmentDetails,
@@ -168,7 +205,8 @@ export async function finishReply(
       ...(outcome.state === 'accepted'
         ? {
             platformMessageId: outcome.platformMessageId,
-            acceptedAt: echo?.occurredAt ?? confirmedAt ?? new Date(),
+            acceptedAt:
+              echo?.occurredAt ?? confirmation?.occurredAt ?? new Date(),
             failureReason: null,
             ...(await pendingReceipts(
               tx,

@@ -84,7 +84,8 @@ export const buildChannelRelayUrl = (
  * Both the add and the reconnect entries use this.
  */
 export const openChannelOAuth = (
-  oauthUrl: string
+  oauthUrl: string,
+  preservePage = false
 ): 'popup' | 'window' | 'blocked' => {
   if (isEmbeddedInIframe()) {
     const popup = window.open(
@@ -99,6 +100,15 @@ export const openChannelOAuth = (
     return popup ? 'popup' : 'blocked';
   }
 
+  if (preservePage) {
+    // The same-origin blank popup inherits the opener's session. Mark it
+    // before leaving so the callback refreshes the inbox without unloading it.
+    const popup = window.open('', '_blank', 'popup,width=600,height=700');
+    if (!popup) return 'blocked';
+    popup.sessionStorage.setItem(CHANNEL_POPUP_SESSION_KEY, 'true');
+    popup.location.href = oauthUrl;
+    return 'popup';
+  }
   window.location.href = oauthUrl;
   return 'window';
 };
@@ -120,7 +130,9 @@ export const notifyChannelPopupOpener = (
  * Refreshes the channel list whenever a popup announces completion. The
  * message carries no binding data, so the refresh is the only effect.
  */
-export const subscribeToChannelUpdates = (refresh: () => void): (() => void) => {
+export const subscribeToChannelUpdates = (
+  refresh: () => void
+): (() => void) => {
   const handler = (event: MessageEvent) => {
     if (isChannelUpdatedMessage(event.data)) {
       refresh();

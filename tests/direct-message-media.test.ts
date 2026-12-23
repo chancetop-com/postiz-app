@@ -140,7 +140,12 @@ describe.skipIf(!dmDatabase)('Private inbox attachments', () => {
     };
     return { owner, accountId, integrationId, deliver, list, history };
   }
+  // A Graph resource is not a direct browser CDN source.
   const photo = {
+    type: 'image',
+    payload: { url: 'https://graph.facebook.com/123/photo' },
+  };
+  const directPhoto = {
     type: 'image',
     payload: { url: 'https://scontent.xx.fbcdn.net/photo?sig=temporary' },
   };
@@ -150,7 +155,7 @@ describe.skipIf(!dmDatabase)('Private inbox attachments', () => {
     const message = {
       mid: 'gallery',
       attachments: [
-        photo,
+        directPhoto,
         {
           type: 'audio',
           payload: { url: 'https://scontent.xx.fbcdn.net/audio' },
@@ -160,7 +165,7 @@ describe.skipIf(!dmDatabase)('Private inbox attachments', () => {
     for (const item of [
       message,
       message,
-      { mid: 'caption', text: 'Receipt', attachments: [photo] },
+      { mid: 'caption', text: 'Receipt', attachments: [directPhoto] },
     ])
       expect((await deliver(item)).ok).toBe(true);
     const result = await history();
@@ -169,13 +174,13 @@ describe.skipIf(!dmDatabase)('Private inbox attachments', () => {
         text: null,
         type: 'image',
         attachments: [
-          { kind: 'image', ordinal: 0, state: 'pending' },
-          { kind: 'audio', ordinal: 1, state: 'pending' },
+          { kind: 'image', ordinal: 0, state: 'remote' },
+          { kind: 'audio', ordinal: 1, state: 'remote' },
         ],
       },
       {
         text: 'Receipt',
-        attachments: [{ kind: 'image', ordinal: 0, state: 'pending' }],
+        attachments: [{ kind: 'image', ordinal: 0, state: 'remote' }],
       },
     ]);
     expect(result.conversation.unreadCount).toBe(2);
@@ -233,14 +238,14 @@ describe.skipIf(!dmDatabase)('Private inbox attachments', () => {
     });
   });
 
-  async function capture(login = 'facebook') {
+  async function capture(login = 'facebook', source = photo) {
     const context = await shop(login);
     expect(
       (
         await context.deliver({
           mid: 'picture',
           text: 'Invoice',
-          attachments: [photo],
+          attachments: [source],
         })
       ).ok
     ).toBe(true);
@@ -261,6 +266,32 @@ describe.skipIf(!dmDatabase)('Private inbox attachments', () => {
       context.integrationId;
     return { ...context, initial, attachmentId, path, transfer };
   }
+  it('keeps a CDN preview owner-only and never proxies or stores a remote attachment', async () => {
+    workflow.start.mockClear();
+    const { owner, path, attachmentId, history, transfer } = await capture(
+      'facebook',
+      directPhoto
+    );
+    const other = await shop();
+    expect(workflow.start).not.toHaveBeenCalled();
+    expect((await other.owner.http(path + '&preview=1')).status).toBe(404);
+    const response = await owner.http(path + '&preview=1');
+    expect(response.headers.get('cache-control')).toContain('no-store');
+    expect(await response.json()).toEqual({ url: directPhoto.payload.url });
+    expect(localFiles(attachmentId)).toEqual([]);
+    const fetch = vi.fn().mockResolvedValue(new Response(png));
+    vi.stubGlobal('fetch', fetch);
+    expect((await owner.http(path)).status).toBe(404);
+    expect((await owner.http(path + '&download=1')).status).toBe(404);
+    expect(
+      (await owner.http(path, { headers: { range: 'bytes=1-3' } })).status
+    ).toBe(404);
+    await transfer();
+    expect(fetch).not.toHaveBeenCalled();
+    expect((await history()).messages[0].attachments[0].state).toBe('remote');
+    expect(localFiles(attachmentId)).toEqual([]);
+  });
+
   it('serves captured bytes only under an active parent including protected range reads and downloads', async () => {
     const { owner, history, path, transfer, initial, integrationId } =
       await capture();
@@ -376,56 +407,23 @@ describe.skipIf(!dmDatabase)('Private inbox attachments', () => {
     });
   }, 20000);
 
-  it('renews an expired source with Graph-only credentials, preserving retryability until confirmed permanent loss', async () => {
-    const first = await capture();
-    const second = await capture();
-    const urls: string[] = [];
-    const expired = () => new Response(null, { status: 410 });
-    const renewed = 'https://new.xx.fbcdn.net/photo?fresh=yes';
-    const authorized: string[] = [];
-    let graph = 0;
-    vi.stubGlobal('fetch', async (url: string, options: RequestInit) => {
-      const parsed = new URL(url);
-      urls.push(url);
-      const auth = new Headers(options.headers).get('authorization');
-      if (auth)
-        authorized.push(parsed.hostname + ' ' + auth + ' ' + options.redirect);
-      if (
-        parsed.hostname === 'graph.facebook.com' &&
-        parsed.pathname.endsWith('/picture')
-      ) {
-        graph++;
-        if (graph === 1)
-          return Response.json({
-            id: 'picture',
-            attachments: { data: [{ image_data: { url: renewed } }] },
-          });
-        if (graph === 2) return new Response(null, { status: 429 });
-        return expired();
-      }
-      if (url === renewed) return new Response(png);
-      return expired();
-    });
-    await first.transfer();
-    expect(urls[2]).toBe(renewed);
-    expect((await first.history()).messages[0].attachments[0].state).toBe(
-      'stored'
-    );
-    await expect(second.transfer()).rejects.toThrow('interrupted');
-    expect((await second.history()).messages[0].attachments[0].state).toBe(
-      'retryable'
-    );
-    await second.transfer();
-    await second.transfer();
-    expect((await second.history()).messages[0]).toMatchObject({
-      text: 'Invoice',
-      attachments: [{ state: 'sourceExpired' }],
-    });
-    expect(authorized).toEqual(
-      Array(3).fill('graph.facebook.com Bearer synthetic-token error')
-    );
-    expect(urls.join(' ')).not.toContain('synthetic-token');
-  });
+  it.each([401, 403, 404, 410])(
+    'ends a rejected Meta download (%s) without a Graph lookup or retry',
+    async (status) => {
+      const { transfer, history, attachmentId, owner, path } = await capture();
+      const fetch = vi.fn().mockResolvedValue(new Response(null, { status }));
+      vi.stubGlobal('fetch', fetch);
+      await transfer();
+      await transfer();
+      expect((await history()).messages[0]).toMatchObject({
+        text: 'Invoice',
+        attachments: [{ state: 'sourceExpired' }],
+      });
+      expect((await owner.http(path)).status).toBe(404);
+      expect(fetch.mock.calls.map(([url]) => url)).toEqual([photo.payload.url]);
+      expect(localFiles(attachmentId)).toEqual([]);
+    }
+  );
 
   it('excludes Story assets, credentials and share links, coalesces a legacy sticker and captures Graph media', async () => {
     const { deliver, history } = await shop();
@@ -567,6 +565,7 @@ describe.skipIf(!dmDatabase)('Private inbox attachments', () => {
   });
 
   function localFiles(id: string) {
+    if (!existsSync(join(root, 'public-dm'))) return [];
     return readdirSync(join(root, 'public-dm'), { recursive: true })
       .map((name) => join(root, 'public-dm', String(name)))
       .filter((path) => path.endsWith('/' + id));
@@ -1122,11 +1121,16 @@ describe.skipIf(!dmDatabase)('Private inbox attachments', () => {
       expect(localFiles(target.attachmentId)).toHaveLength(1);
       vi.stubEnv('RUN_CRON', '1');
       vi.stubEnv('DIRECT_MESSAGES_ENABLED', '0');
-      expect(await sweep()).toMatchObject({ outcome: 'complete', count: 1 });
+      // The sweep is global, including older receipts from other suites.
+      // Check this pair's exact cutoff and the idempotent second sweep.
+      const first = await sweep();
+      expect(first.outcome).toBe('complete');
+      expect(first.count).toBeGreaterThan(0);
+      expect(localFiles(target.attachmentId)).toEqual([]);
+      expect(localFiles(recent.attachmentId)).toHaveLength(1);
       expect(await sweep()).toMatchObject({ outcome: 'complete', count: 0 });
       vi.stubEnv('DIRECT_MESSAGES_ENABLED', '1');
       vi.stubEnv(setting, '0');
-      expect(localFiles(target.attachmentId)).toEqual([]);
       expect((await target.owner.http(target.path)).status).toBe(404);
       const delta = await target.owner.get(
         'conversations/changes?' +
@@ -1228,7 +1232,7 @@ describe.skipIf(!dmDatabase)('Private inbox attachments', () => {
       vi.useFakeTimers({ toFake: ['Date'], now: now - 7 * day });
       const message = {
         mid: 'backlog',
-        attachments: Array(26).fill(photo),
+        attachments: Array(26).fill(directPhoto),
       };
       expect((await deliver(message)).ok).toBe(true);
       vi.stubEnv('RUN_CRON', '1');

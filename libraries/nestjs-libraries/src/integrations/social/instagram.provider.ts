@@ -1,3 +1,8 @@
+import {
+  commentIntakeEnabled,
+  instagramLikeScopes,
+  instagramLikesEnabled,
+} from '@gitroom/helpers/utils/automations.enabled';
 import { sendMetaReaction } from './direct.reactions';
 import { uploadMetaAttachment, sendMetaReply } from './meta.reply';
 import type { ManualDispatch, DirectUpload, ReactionDispatch } from './social.integrations.interface';
@@ -109,6 +114,12 @@ export class InstagramProvider
   ];
   // automations: page webhooks and private replies to comments
   optionalScopes = ['pages_manage_metadata', 'instagram_manage_messages'];
+  get commentScopes() {
+    return [
+      ...(commentIntakeEnabled(this.identifier) ? ['pages_manage_metadata'] : []),
+      ...(instagramLikesEnabled() ? instagramLikeScopes : []),
+    ];
+  }
   override maxConcurrentJob = 400;
   editor = 'normal' as const;
   dto = InstagramDto;
@@ -2072,6 +2083,7 @@ export class InstagramProvider
           const value = change?.value;
           return (
             change?.field === 'comments' &&
+            (value?.verb === undefined || value.verb === 'add') &&
             FacebookProvider.isMetaId(entry?.id) &&
             FacebookProvider.isMetaId(value?.id || value?.comment_id) &&
             FacebookProvider.isMetaId(value?.media?.id) &&

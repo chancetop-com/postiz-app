@@ -108,6 +108,21 @@ export class DirectMessageMediaRepository {
       select: { id: true, storageKey: true },
     });
   }
+  expiredCommentUploads() {
+    return this.db.socialCommentUpload.findMany({
+      where: { expiresAt: { lte: new Date() } },
+      orderBy: [{ expiresAt: 'asc' }, { id: 'asc' }],
+      select: { id: true, organizationId: true, integrationId: true },
+      take: 25,
+    });
+  }
+
+  clearCommentUpload(id: string) {
+    return this.db.socialCommentUpload.deleteMany({
+      where: { id, expiresAt: { lte: new Date() } },
+    });
+  }
+
   clearDraft(id: string) {
     return this.db.directMessageDraft.deleteMany({ where: { id } });
   }
@@ -115,7 +130,7 @@ export class DirectMessageMediaRepository {
   due(cutoff: Date, take: number) {
     return this.db.directMessageAttachment.findMany({
       where: {
-        state: { in: ['pending', 'retryable', 'stored'] },
+        state: { in: ['pending', 'retryable', 'stored', 'remote'] },
         receivedAt: { lte: cutoff },
       },
       orderBy: [{ state: 'asc' }, { receivedAt: 'asc' }, { id: 'asc' }],
@@ -145,7 +160,7 @@ export class DirectMessageMediaRepository {
       const item = await tx.directMessageAttachment.findFirst({
         where: {
           id,
-          state: { in: ['pending', 'retryable', 'stored'] },
+          state: { in: ['pending', 'retryable', 'stored', 'remote'] },
           receivedAt: { lte: cutoff },
           message: { organizationId, integrationId },
         },
@@ -194,7 +209,7 @@ export class DirectMessageMediaRepository {
   pendingRemovals(take: number) {
     return this.db.directMessageAttachment.findMany({
       where: {
-        state: 'retentionExpired',
+        state: { in: ['retentionExpired', 'sourceExpired'] },
         retryAt: { lte: new Date() },
         storageKey: { not: null },
         OR: [{ transferUntil: null }, { transferUntil: { lte: new Date() } }],
@@ -207,7 +222,11 @@ export class DirectMessageMediaRepository {
 
   clearExpired(id: string, storageKey: string) {
     return this.db.directMessageAttachment.updateMany({
-      where: { id, storageKey, state: 'retentionExpired' },
+      where: {
+        id,
+        storageKey,
+        state: { in: ['retentionExpired', 'sourceExpired'] },
+      },
       data: { storageKey: null, retryAt: null },
     });
   }
@@ -257,11 +276,15 @@ export class DirectMessageMediaRepository {
     });
   }
 
-  stored(tx: Tx, capability: DirectMessageCapability, owner: FileOwner) {
+  accessibleFile(
+    tx: Tx,
+    capability: DirectMessageCapability,
+    owner: FileOwner
+  ) {
     return tx.directMessageAttachment.findFirst({
       where: {
         id: owner.attachmentId,
-        state: 'stored',
+        state: { in: ['stored', 'remote'] },
         receivedAt: { gt: mediaRetentionCutoff() },
         messageId: owner.messageId,
         message: {
@@ -269,7 +292,14 @@ export class DirectMessageMediaRepository {
           conversationId: owner.conversationId,
         },
       },
-      select: { storageKey: true, mimeType: true, byteSize: true, kind: true },
+      select: {
+        state: true,
+        sourceUrl: true,
+        storageKey: true,
+        mimeType: true,
+        byteSize: true,
+        kind: true,
+      },
     });
   }
 
@@ -307,19 +337,23 @@ export class DirectMessageMediaRepository {
       where: { id },
       data: { storageKey, transferUntil },
     });
-    const { token } = await tx.integration.findUniqueOrThrow({
-      where: { id: integrationId, organizationId },
-      select: { token: true },
-    });
+    const credential =
+      capability.providerIdentifier === 'tiktok-business'
+        ? await tx.integration.findUniqueOrThrow({
+            where: { id: integrationId, organizationId },
+            select: { token: true },
+          })
+        : undefined;
     return {
       ...attachment,
+      hadStorageKey: !!attachment.storageKey,
       transferUntil,
       storageKey,
       provider: capability.providerIdentifier,
       accountId: capability.internalId,
       credentialRevision: capability.credentialRevision,
       archiveGeneration,
-      token,
+      token: credential?.token,
     };
   }
 
@@ -390,6 +424,12 @@ export class DirectMessageMediaRepository {
               mediaId: null,
               retryAt: null,
             }),
+            // A failed earlier attempt can have left partial bytes. Retry
+            // only their removal, never the expired platform request.
+            ...(state === 'sourceExpired' &&
+              (attachment.hadStorageKey
+                ? { retryAt: new Date() }
+                : { storageKey: null })),
             ...(stored && { ...stored, acquiredAt: new Date() }),
           },
     });

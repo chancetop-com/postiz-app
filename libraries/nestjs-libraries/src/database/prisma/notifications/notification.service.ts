@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { NotificationsRepository } from '@gitroom/nestjs-libraries/database/prisma/notifications/notifications.repository';
 import { EmailService } from '@gitroom/nestjs-libraries/services/email.service';
 import { OrganizationRepository } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.repository';
@@ -31,11 +31,28 @@ export class NotificationService {
     );
   }
 
-  getNotifications(organizationId: string, userId: string) {
+  getNotifications(organizationId: string, userId: string, markRead = true) {
     return this._notificationRepository.getNotifications(
       organizationId,
-      userId
+      userId,
+      markRead
     );
+  }
+
+  async commentChannel(
+    organizationId: string,
+    userId: string,
+    generation: string,
+    kind: string
+  ) {
+    const channel = await this._notificationRepository.commentChannel(
+      organizationId,
+      userId,
+      generation,
+      kind
+    );
+    if (!channel) throw new NotFoundException();
+    return { channel };
   }
 
   async inAppNotification(

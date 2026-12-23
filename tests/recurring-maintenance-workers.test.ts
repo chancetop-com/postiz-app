@@ -62,3 +62,42 @@ it.each([
       expect(worker.activityClasses).toEqual(activities);
   }
 );
+
+it.each([
+  'META_COMMENTS_ENABLED',
+  'TIKTOK_COMMENTS_ENABLED',
+  'TIKTOK_MENTIONS_ENABLED',
+])('starts the minute dispatcher with only %s enabled', async (feature) => {
+  vi.stubEnv('RUN_CRON', 'true');
+  vi.stubEnv('META_COMMENTS_ENABLED', undefined);
+  vi.stubEnv('TIKTOK_COMMENTS_ENABLED', undefined);
+  vi.stubEnv('TIKTOK_MENTIONS_ENABLED', undefined);
+  vi.stubEnv('COMMENT_INBOX_ALERTS_ENABLED', '1');
+  vi.stubEnv('INSTAGRAM_COMMENT_LIKES_ENABLED', '1');
+  vi.stubEnv('TIKTOK_COMMENT_TO_MESSAGE_ENABLED', '1');
+  const start = vi.fn();
+  const register = new InfiniteWorkflowRegister({
+    client: { getRawClient: () => ({ workflow: { start } }) },
+  } as never);
+  await register.onModuleInit();
+  expect(start).not.toHaveBeenCalledWith(
+    'socialCommentDispatchWorkflow',
+    expect.anything()
+  );
+  expect(start).not.toHaveBeenCalledWith(
+    'socialCommentSubscriptionWorkflow',
+    expect.anything()
+  );
+  vi.stubEnv(feature, 'true');
+  await register.onModuleInit();
+  expect(start).toHaveBeenCalledWith('socialCommentSubscriptionWorkflow', {
+    workflowId: 'social-comment-subscriptions',
+    taskQueue: 'main',
+    cronSchedule: '30 3 * * *',
+  });
+  expect(start).toHaveBeenCalledWith('socialCommentDispatchWorkflow', {
+    workflowId: 'social-comment-dispatch',
+    taskQueue: 'main',
+    cronSchedule: '* * * * *',
+  });
+});

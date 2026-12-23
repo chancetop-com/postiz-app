@@ -23,9 +23,10 @@ const platformLabels = new Map([
 ]);
 
 export function useInboxChannels<T extends Integrations = Integrations>(
-  supports: (channel: T) => boolean
+  supports: (channel: T) => boolean,
+  initialId?: string
 ) {
-  const [selected, setSelected] = useState<string>();
+  const [selected, setSelected] = useState<string>(initialId);
   const select = (channel: T) => setSelected(channel.id);
   const { data, mutate, isLoading, error } = useIntegrationList();
   // An expired connection still belongs to the workspace and can be repaired.
@@ -49,10 +50,12 @@ export function useInboxChannels<T extends Integrations = Integrations>(
 export function Channels<T extends Integrations>({
   channels,
   current,
+  compactRail,
   busy,
   needsAttention,
   select,
 }: {
+  compactRail?: boolean;
   channels: T[];
   current: T;
   needsAttention?: (channel: T) => boolean;
@@ -62,14 +65,21 @@ export function Channels<T extends Integrations>({
   const t = useT();
   const title = t('channels', 'Channels');
   const warningId = useId();
-  const [collapseMenu, setCollapseMenu] = useCookie('collapseMenu', '0');
+  // Show account names by default when a platform has several channels.
+  const distinctPlatforms =
+    new Set(channels.map((c) => c.identifier)).size === channels.length;
+  const [collapseMenu, setCollapseMenu] = useCookie(
+    compactRail ? 'commentChannelsCollapsed' : 'collapseMenu',
+    compactRail && distinctPlatforms ? '1' : '0'
+  );
   const collapsed = collapseMenu === '1';
+  const rail = compactRail && collapsed;
   return (
     <aside
       aria-label={title}
       className={clsx(
         'flex min-h-0 shrink-0 flex-col gap-3 overflow-y-auto bg-newBgColorInner p-5 transition-all mobile:w-full mobile:p-3',
-        collapsed ? 'w-[100px]' : 'w-[260px]'
+        rail ? 'w-[100px] !px-3' : collapsed ? 'w-[100px]' : 'w-[260px]'
       )}
     >
       <span id={warningId} hidden>
@@ -134,8 +144,11 @@ export function Channels<T extends Integrations>({
               onClick={() => select(channel)}
               className={clsx(
                 'group/profile flex shrink-0 items-center justify-center gap-3 rounded-e-lg text-start hover:bg-boxHover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-btnPrimary',
+                rail && 'h-16 rounded-xl mobile:size-11',
+                rail && active && 'bg-[#ede9ff] dark:bg-violet-950',
                 !active &&
                   !brand &&
+                  !rail &&
                   'opacity-20 hover:opacity-100 focus-visible:opacity-100'
               )}
             >
@@ -163,28 +176,38 @@ export function Channels<T extends Integrations>({
                     </span>
                   )
                 )}
-                <span className="h-full w-1 -ms-3 rounded-s-[3px] opacity-0 transition-opacity group-hover/profile:opacity-100">
-                  <SVGLine />
-                </span>
-                <ImageWithFallback
-                  src={channel.picture || '/no-picture.jpg'}
-                  fallbackSrc={`/icons/platforms/${channel.identifier}.png`}
-                  width={36}
-                  height={36}
-                  className={clsx('rounded-lg', brand && dimmed)}
-                />
-                <PlatformIcon
-                  identifier={channel.identifier}
-                  size={18.41}
-                  inactive={channel.disabled}
-                  className="absolute bottom-[5px] -end-[5px]"
-                  iconClassName="z-10 rounded-lg border border-fifth"
-                  markClassName={clsx(
-                    'z-[201] -mb-[5px] -me-[3px] bg-newBgColorInner group-hover/profile:bg-boxHover',
-                    !active &&
-                      'hidden group-hover/profile:flex group-focus-visible/profile:flex'
-                  )}
-                />
+                {rail && distinctPlatforms && !warning ? (
+                  <PlatformIcon
+                    identifier={channel.identifier}
+                    size={27}
+                    iconClassName="rounded-[7px]"
+                  />
+                ) : (
+                  <>
+                    <span className="h-full w-1 -ms-3 rounded-s-[3px] opacity-0 transition-opacity group-hover/profile:opacity-100">
+                      <SVGLine />
+                    </span>
+                    <ImageWithFallback
+                      src={channel.picture || '/no-picture.jpg'}
+                      fallbackSrc={`/icons/platforms/${channel.identifier}.png`}
+                      width={36}
+                      height={36}
+                      className={clsx('rounded-lg', brand && dimmed)}
+                    />
+                    <PlatformIcon
+                      identifier={channel.identifier}
+                      size={18.41}
+                      inactive={channel.disabled}
+                      className="absolute bottom-[5px] -end-[5px]"
+                      iconClassName="z-10 rounded-lg border border-fifth"
+                      markClassName={clsx(
+                        'z-[201] -mb-[5px] -me-[3px] bg-newBgColorInner group-hover/profile:bg-boxHover',
+                        !active &&
+                          'hidden group-hover/profile:flex group-focus-visible/profile:flex'
+                      )}
+                    />
+                  </>
+                )}
               </span>
               <span
                 className={clsx(

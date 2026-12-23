@@ -1,3 +1,11 @@
+import { PrivateReplyService } from './social-comments/private-reply.service';
+import { SocialMentionRepository } from './social-comments/social-mention.repository';
+import { SocialMentionService } from './social-comments/social-mention.service';
+import { SocialCommentImportRepository } from './social-comments/social-comment-import.repository';
+import { SocialCommentImportService } from './social-comments/social-comment-import.service';
+import { CommentEvents } from './social-comments/comment.events';
+import { SocialCommentRepository } from './social-comments/social-comment.repository';
+import { SocialCommentService } from './social-comments/social-comment.service';
 import { TemplateService } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/template.service';
 import { ManualReplyService } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/manual.reply.service';
 import { DirectMessageMediaDispatch } from './direct-messages/media.dispatch';
@@ -135,6 +143,14 @@ import { MerchantCatalogService } from './merchant-catalog/merchant-catalog.serv
     DirectMessageDeletionService,
     DirectMessageMediaService,
     DirectMessageDeletionRepository,
+    CommentEvents,
+    SocialCommentImportRepository,
+    SocialCommentImportService,
+    SocialMentionRepository,
+    SocialMentionService,
+    PrivateReplyService,
+    SocialCommentService,
+    SocialCommentRepository,
     AutomationService,
     AutomationRepository,
     FalService,

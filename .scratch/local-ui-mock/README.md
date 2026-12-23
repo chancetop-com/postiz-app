@@ -1,6 +1,6 @@
 # Postiz 本地演示环境 · Mock Shop
 
-用同一个演示账号预览 Collabs、DMs 和 Analytics。应用使用真实的 Postiz 前后端、本机 PostgreSQL、Redis 和 Temporal。Meta 和 TikTok 的部分 API 由本机脚本模拟。真实平台联调另见[手动验证指南](../direct-message-management/manual-verification.md)。
+用同一个演示账号预览 Collabs、Comments、DMs 和 Analytics。应用使用真实的 Postiz 前后端、本机 PostgreSQL、Redis 和 Temporal。Meta 和 TikTok 的部分 API 由本机脚本模拟。真实平台联调另见[手动验证指南](../direct-message-management/manual-verification.md)。
 
 **所有命令从 `postiz-app` 根目录执行。** 下文使用仓库的 `docker-compose.dev.yaml` 和默认端口。不要同时运行另一套连接同一 Redis 或 Temporal 的 Postiz 服务。
 
@@ -18,6 +18,7 @@ zsh .scratch/local-ui-mock/run.sh all
 | --- | --- |
 | [登录](http://localhost:4200/auth/login) | 仅本地演示账号 `demo@postiz.local` / `Demo1234!`，组织 `Mock Shop (local UI)` |
 | [Collabs](http://localhost:4200/collaborations) | 收到的邀请、协作者、轮播和媒体预览 |
+| [Comments](http://localhost:4200/social-comments) | 讨论、按帖浏览、提及、处理状态与快捷回复 |
 | [DMs](http://localhost:4200/direct-messages) | 会话、消息、回复和实时更新 |
 | [Analytics](http://localhost:4200/analytics) | 示例图表和渠道切换 |
 | [事件面板](http://127.0.0.1:4211) | 需另开终端执行 `zsh .scratch/local-ui-mock/run.sh panel` |
@@ -72,6 +73,61 @@ zsh .scratch/local-ui-mock/run.sh all
 
 在 Sent invitations 搜索 `carousel`，日期选 All dates。Mixed carousel 有 2 图 2 视频，Photo carousel 有 4 图，Video carousel 有 3 段视频。检查详情左右切换、放大、播放和关闭。Facebook 另有 1 条 Reel。TikTok 不出现在协作渠道列表。
 
+### Comments · 评论管理
+
+打开 [Comments](http://localhost:4200/social-comments)，左侧切换渠道，上方切换 Comments 和 Mentions。首次使用评论功能时运行 `setup` 同步数据库结构并添加数据。已经完成同步后，只想补充演示数据可以用下列命令。
+
+```sh
+zsh .scratch/local-ui-mock/run.sh comments-seed
+```
+
+脚本只处理本机 `postiz_ui_mock` 的 Mock Shop 和三个内置模拟渠道。它会补充模拟授权和归档。已有帖子的评论、处理状态、静音设置和已发回复保留。更改平台模拟逻辑或权限开关后要重启服务。
+
+| 渠道 | 可以预览的内容 |
+| --- | --- |
+| Mock FB Page | 从右上角铃铛查看新评论提醒。选择林小满查看公开回复和快捷回复。夏雨的多轮对话可以展开。用 Filter 查看已隐藏的广告。By post 里有静音的清仓帖，以及还没有评论的骑行预告。 |
+| @mockshop.studio | Nora Kim 的评论已点赞。露露的追问带有公开回复成功、私信失败的历史记录，可展开运行详情。示例规则未启用，不会实际发送。联名帖显示只读提示。Mentions 有正文提及、评论提及和图片标记。 |
+| Mock TikTok | 在「管理规则」里查看和编辑关键词，筛选已隐藏的广告。查看朋友可见的留言、视频提及与评论提及。 |
+
+两个 Meta 渠道都有「雪线之下的第一场冬季露营」三图帖和小山慢走的评论提及，可对照 river.lin 的原帖。脚本会从原型的两张本地 SVG 生成雪山和夜湖封面，重复运行仅替换对应的旧占位图。Instagram 可预览「冬季装备清单」评论触发自动化的两种发送结果。
+
+运行 `comments-seed` 会在 `uploads/ui-preview/` 下生成本地模拟原帖。未提供链接的 Meta 样例帖和 river.lin 的夜湖帖会补上本地链接，已有链接保持不变。点击详情标题或「查看原帖」可在新标签页查看。
+
+初次写入共 10 篇 Meta 帖子、42 条评论与回复、10 条归档提及，每个 Meta 渠道各有 3 条快捷回复。Instagram 的实时标记另由本机接口返回。TikTok 另有 3 个视频、8 条评论与回复和 2 条提及。三个渠道的收件箱数据和规则都写入 PostgreSQL，模拟平台的操作状态保存在进程内。
+
+本地预览默认开启全部六个评论开关。运行 `comments-seed` 后，TikTok 的 Lily Xu 留言带有模拟的高意向信号，可以对比其他访客的私信限制。正式配置的[六个开关](../../docs/social-comment-deployment-and-recovery.md#3-configure-and-deploy-with-optional-features-off)默认全部关闭。
+
+要仅预览 TikTok 视频正文提及，先在每个启动终端设置以下变量，再启动前端、后端及需要的 worker。此时应直接显示 Mentions，隐藏 Comments 和标签切换器。再将 `TIKTOK_MENTIONS_ENABLED` 设为 `false` 并重启，菜单入口消失，直接访问收件箱会跳转到 `/launches`。恢复默认值时取消这些环境变量并重启。
+
+```sh
+export META_COMMENTS_ENABLED=false TIKTOK_COMMENTS_ENABLED=false TIKTOK_MENTIONS_ENABLED=true
+```
+
+Facebook 和 TikTok 评论支持预览图片发送。模拟平台只在内存中保留最近 16 张缩略图，重启或超出上限后，旧图片会显示示例图。
+
+预览页面和本机接口仍使用 HTTP。模拟服务用保留域名 `https://preview.invalid` 模拟 TikTok 评论和提及订阅成功，只在内存中处理订阅和回读，不会发送真实回调。已有本地库需要先运行一次 `comments-seed`，再重启 Mock 后端。单独运行 `node .scratch/local-ui-mock/smoke.cjs` 可在内存中模拟 TikTok 的 `COMMENT`、`BRAND_MENTION` 订阅及回读，检查已有 `DIRECT_MESSAGE` 保持不变。该检查不访问网络或数据库。
+
+#### 仅运行评论预览
+
+使用已有的 PostgreSQL、Redis 和 Temporal。若本机 7233 端口空闲，也可以用已有镜像启动轻量 Temporal，省去完整的 Temporal Compose 服务。两种方式只需一种。
+
+```sh
+docker run --pull=never --name postiz-ui-mock-temporal --rm -d \
+  -p 127.0.0.1:7233:7233 --entrypoint temporal \
+  temporalio/admin-tools:1.28.1-tctl-1.18.4-cli-1.4.1 server start-dev --headless --ip 0.0.0.0
+```
+
+分别在两个终端执行，每个终端都从仓库根目录启动。两个命令都跳过项目根目录的 dotenv 启动器，仅提供预览所需的前端和 API。需要运行定时导入等后台任务时，停止这两个进程，再使用上方的 `run.sh all`。
+
+```sh
+# 终端 1
+zsh .scratch/local-ui-mock/run.sh preview-backend
+# 终端 2
+zsh .scratch/local-ui-mock/run.sh preview-frontend
+```
+
+结束时分别按 Ctrl+C。使用轻量 Temporal 的情况下，执行 `docker stop postiz-ui-mock-temporal`。演示数据仍保存在原 PostgreSQL 容器里。
+
 ### DMs
 
 选择渠道后搜索下表中的名字。测试翻页前清除搜索和标签，Facebook 切到 All。
@@ -114,10 +170,10 @@ zsh .scratch/local-ui-mock/run.sh orchestrator
 zsh .scratch/local-ui-mock/run.sh frontend
 ```
 
-消息模板默认隐藏。要看模板管理和输入框入口，停止原前端后用以下命令替换第三条。使用 `all` 时同样可以加这个前缀。
+本地预览默认开启消息模板。要隐藏模板管理和输入框入口，停止原前端后用以下命令替换第三条。使用 `all` 时同样可以加这个前缀。
 
 ```sh
-DIRECT_MESSAGES_TEMPLATES_ENABLED=true zsh .scratch/local-ui-mock/run.sh frontend
+DIRECT_MESSAGES_TEMPLATES_ENABLED=false zsh .scratch/local-ui-mock/run.sh frontend
 ```
 
 选择允许回复的 Facebook 渠道查看 `Returns help` 和 `Size guide card`。开关只控制模板界面。渠道缺少发送授权时两个入口都会隐藏，历史模板卡片仍可见。会话超窗不会关闭渠道模板库。演示启动器已设置 `DIRECT_MESSAGES_ENABLED=1`、`DIRECT_MESSAGES_WEBHOOKS_ONLY=0`，并通过模拟的权限和 scope 启用三个渠道。请勿把这些值复制到正式环境。
@@ -134,6 +190,7 @@ zsh .scratch/local-ui-mock/run.sh backend 2>&1 | tee tmp/ui-mock-logs/backend.lo
 | 文件 | 职责 |
 | --- | --- |
 | [run.sh](run.sh) | 启动、建库、准备示例、检查、模板开关和本地路径 |
+| [comment-data.cjs](comment-data.cjs) · [comment-seed.cjs](comment-seed.cjs) · [comment-api.cjs](comment-api.cjs) | 评论、回复和提及数据，归档增量写入，平台授权及读写模拟 |
 | [seed.mjs](seed.mjs) | 演示账号、组织、渠道、基础帖子、标签、私有音频和模板。只在新组织首次写入。 |
 | [platform-api.cjs](platform-api.cjs) · [smoke.cjs](smoke.cjs) | 平台路由、邀请、统计、发送、上传、TikTok 视频分页和离线断言 |
 | [generate-media.cjs](generate-media.cjs) · [generate-carousel-clips.cjs](generate-carousel-clips.cjs) | 使用 Sharp 和 FFmpeg 制作本地图片及 MP4 |

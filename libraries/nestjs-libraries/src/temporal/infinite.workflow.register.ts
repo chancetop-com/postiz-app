@@ -6,7 +6,10 @@ import {
   Module,
   OnModuleInit,
 } from '@nestjs/common';
-import { directMessagesEnabled } from '@gitroom/helpers/utils/automations.enabled';
+import {
+  socialInboxIntakeEnabled,
+  directMessagesEnabled,
+} from '@gitroom/helpers/utils/automations.enabled';
 import { TemporalService } from 'nestjs-temporal-core';
 
 @Injectable()
@@ -15,6 +18,48 @@ export class InfiniteWorkflowRegister implements OnModuleInit {
 
   async onModuleInit(): Promise<void> {
     if (!!process.env.RUN_CRON) {
+      if (
+        !['false', '0'].includes(process.env.RUN_CRON) &&
+        [
+          'instagram',
+          'instagram-standalone',
+          'facebook',
+          'tiktok-business',
+        ].some(socialInboxIntakeEnabled)
+      ) {
+        for (const [workflow, workflowId, cronSchedule] of [
+          [
+            'socialCommentDispatchWorkflow',
+            'social-comment-dispatch',
+            '* * * * *',
+          ],
+          [
+            'socialCommentSubscriptionWorkflow',
+            'social-comment-subscriptions',
+            '30 3 * * *',
+          ],
+        ]) {
+          try {
+            await this._temporalService.client
+              .getRawClient()
+              .workflow.start(workflow, {
+                workflowId,
+                taskQueue: 'main',
+                cronSchedule,
+              });
+          } catch (error) {
+            if (
+              !(error instanceof Error) ||
+              error.name !== 'WorkflowExecutionAlreadyStartedError'
+            )
+              Logger.warn({
+                operation: 'socialCommentSchedule',
+                workflowId,
+                outcome: 'failed',
+              });
+          }
+        }
+      }
       if (scheduledRetentionCutoff()) {
         try {
           await this._temporalService.client

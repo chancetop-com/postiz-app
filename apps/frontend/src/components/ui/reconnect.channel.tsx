@@ -8,14 +8,19 @@ import type { Integrations } from '@gitroom/frontend/components/launches/calenda
 import { openChannelOAuth } from '@gitroom/frontend/components/launches/channel.popup';
 import { ChannelEmptyState } from './channel.empty.state';
 
-function useReconnectChannel(identifier: string, internalId?: string) {
+function useReconnectChannel(
+  identifier: string,
+  internalId?: string,
+  purpose?: 'social-comments'
+) {
   const fetch = useFetch();
   const request = useRef<AbortController | null>(null);
   const path = internalId
     ? '/integrations/social/' +
       identifier +
       '?refresh=' +
-      encodeURIComponent(internalId)
+      encodeURIComponent(internalId) +
+      (purpose ? '&purpose=' + purpose : '')
     : null;
   useEffect(() => () => request.current?.abort(), [path]);
   return useSWRMutation(
@@ -28,7 +33,13 @@ function useReconnectChannel(identifier: string, internalId?: string) {
       if (signal.aborted) return;
       if (!response.ok || !url) throw Error('Authorization unavailable');
       // Never expose the one-time URL to SWR state.
-      return openChannelOAuth(url) === 'blocked';
+      return (
+        openChannelOAuth(
+          url,
+          purpose === 'social-comments' &&
+            (identifier === 'tiktok-business' || identifier === 'instagram')
+        ) === 'blocked'
+      );
     },
     { populateCache: false, revalidate: false, throwOnError: false }
   );
@@ -39,11 +50,13 @@ export function ReconnectChannel({
   message,
   canReconnect = true,
   inline,
+  purpose,
 }: {
   channel: Integrations;
   message?: ReactNode;
   canReconnect?: boolean;
   inline?: boolean;
+  purpose?: 'social-comments';
 }) {
   const t = useT();
   const { identifier, internalId, name } = channel;
@@ -52,7 +65,7 @@ export function ReconnectChannel({
     isMutating: busy,
     data: blocked,
     error: failed,
-  } = useReconnectChannel(identifier, internalId);
+  } = useReconnectChannel(identifier, internalId, purpose);
   const error = busy
     ? null
     : failed
@@ -71,6 +84,9 @@ export function ReconnectChannel({
       {error}
     </p>
   );
+  const refreshLabel = purpose === 'social-comments'
+    ? t('social_comments_reauthorize', 'Reauthorize')
+    : t('reconnect_channel', 'Reconnect channel');
   if (inline) {
     if (!reconnect) return null;
     return (
@@ -81,7 +97,7 @@ export function ReconnectChannel({
           disabled={busy}
           className="underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-btnPrimary disabled:opacity-50"
         >
-          {t('reconnect_channel', 'Reconnect channel')}
+          {refreshLabel}
           <span className="sr-only"> {name}</span>
         </button>
         {alert}
@@ -98,6 +114,7 @@ export function ReconnectChannel({
           message ?? t('channel_disconnected', 'This channel is disconnected.')
         }
         onRefresh={reconnect}
+        refreshLabel={refreshLabel}
         busy={busy}
       />
       {alert}

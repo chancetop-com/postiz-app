@@ -1,5 +1,9 @@
 export type ReplyFileKind = 'image' | 'audio' | 'video' | 'file';
 
+export function isExpiredMediaStatus(status: number) {
+  return [401, 403, 404, 410].includes(status);
+}
+
 const meta: Record<string, ReplyFileKind> = {
   'image/jpeg': 'image',
   'image/png': 'image',

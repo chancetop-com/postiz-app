@@ -21,8 +21,11 @@ import {
   canQuoteMessage,
   replyFile,
 } from '@gitroom/helpers/utils/direct-message.files';
-import { Readable } from 'node:stream';
-import { privateMediaStore } from '../../../upload/direct-message.storage';
+import {
+  privateMediaStore,
+  writePrivateUpload,
+  readPrivateUpload,
+} from '../../../upload/direct-message.storage';
 import {
   startImageCheck,
   saveImageCheck,
@@ -37,7 +40,6 @@ import {
 import { detectMediaType } from '../../../upload/custom.upload.validation';
 import type { DirectConversation, Prisma } from '@prisma/client';
 import type { Channel } from './direct-message.repository';
-import { buffer } from 'node:stream/consumers';
 import { parseManualIntent, sameIntent, reject } from './manual.intent';
 import { requireViewer, type InboxViewer } from './viewer.access';
 import { Injectable, NotFoundException, HttpException } from '@nestjs/common';
@@ -288,10 +290,7 @@ export class ManualReplyService {
     });
     const store = privateMediaStore(draft.storageKey);
     try {
-      await store.write(
-        Readable.from(file.buffer),
-        AbortSignal.timeout(120000)
-      );
+      await writePrivateUpload(store, file.buffer);
       await this.locked(target, async (tx, channel) => {
         const { conversation, policy } = await this.authorize(
           tx,
@@ -577,12 +576,12 @@ export class ManualReplyService {
     const source = await check();
     if (!source) return;
     const { draft } = source;
-    const bytes = await privateMediaStore(draft.storageKey)
-      .read(0, draft.byteSize)
-      .then((source) => buffer(source))
-      .catch(() => undefined);
-    if (!bytes || bytes.length !== draft.byteSize)
+    const bytes = await readPrivateUpload(
+      privateMediaStore(draft.storageKey),
+      draft.byteSize
+    ).catch(() => {
       throw new NotFoundException();
+    });
     const detected = await detectMediaType(bytes, async () => bytes);
     if (
       replyFile(

@@ -5,8 +5,19 @@ const { resolve } = require('node:path');
 const root = resolve(__dirname, '../..');
 const origin = 'http://localhost:4200';
 const media = origin + '/uploads/ui-preview/';
-const ig = '178955000000001';
-const fb = '100200300400';
+const {
+  ig,
+  fb,
+  metaScopes,
+  callbackOrigin,
+  tiktok: tiktokChannel,
+} = require('./comment-data.cjs');
+const {
+  metaComments,
+  tiktokComments,
+  videoIds,
+  previewImage,
+} = require('./comment-api.cjs');
 const platforms =
   /(^|\.)(facebook\.com|instagram\.com|tiktok\.com|tiktokapis\.com|facebook\.net|fbcdn\.net|cdninstagram\.com|tiktokcdn\.com)$/i;
 const ago = (days) => new Date(Date.now() - days * 86400000).toISOString();
@@ -80,28 +91,36 @@ const sent = {
     { id: '9988776655', name: 'Partner Page', invite_status: 'Accepted' },
   ],
 };
-const videos = [
-  'Morning light • studio diary',
-  'Our newest collection',
-  'Field notes from the coast',
-].map((caption, index) => ({
-  item_id: String(7500000000000000001n + BigInt(index)),
-  caption,
-  thumbnail_url: media + ['light.png', 'ridge.png', 'coast.png'][index],
+const videos = tiktokChannel.posts.map((post, index) => ({
+  item_id: post.id,
+  caption: post.caption,
+  thumbnail_url: post.media[0].thumbnail,
   video_views: 1300 + index * 194,
   likes: 132 + index * 17,
   comments: 18 + index,
   shares: 23 + index,
 }));
 // More than two pages for the DM picker. Keep the existing analytics dataset.
-const topics = ['Studio tour', 'Packing tips', 'On the coast', 'A day at the workshop',
-  'Weekend lookbook', 'Travel essentials', 'Rainy day outfits', 'Our design process',
-  'New arrivals', 'Community picks'];
+const topics = [
+  'Studio tour',
+  'Packing tips',
+  'On the coast',
+  'A day at the workshop',
+  'Weekend lookbook',
+  'Travel essentials',
+  'Rainy day outfits',
+  'Our design process',
+  'New arrivals',
+  'Community picks',
+];
 const pickerVideos = [
   ...videos,
   ...Array.from({ length: 50 }, (_, i) => ({
     item_id: String(7500000000000000004n + BigInt(i)),
-    caption: topics[i % topics.length] + ' · Episode ' + (Math.floor(i / topics.length) + 1),
+    caption:
+      topics[i % topics.length] +
+      ' · Episode ' +
+      (Math.floor(i / topics.length) + 1),
   })),
 ].map((video, index) => ({
   ...video,
@@ -148,6 +167,8 @@ function insights(query) {
 function meta(url, method, body) {
   const [id, edge] = url.pathname.replace(/^\/v[\d.]+\//, '').split('/');
   const q = url.searchParams;
+  const comment = metaComments(id, edge, q, method, body);
+  if (comment) return comment;
   if (id === ig && edge === 'collaboration_invites') {
     if (method === 'GET')
       return reply({
@@ -225,13 +246,8 @@ function meta(url, method, body) {
   if (edge === 'permissions')
     return reply({
       data: [
-        'instagram_basic',
-        'instagram_manage_messages',
+        ...metaScopes,
         'instagram_business_manage_messages',
-        'pages_show_list',
-        'pages_read_engagement',
-        'pages_messaging',
-        'pages_manage_metadata',
         'pages_manage_posts',
       ].map((permission) => ({ permission, status: 'granted' })),
     });
@@ -240,7 +256,14 @@ function meta(url, method, body) {
       data: [
         {
           id: 'mock-meta-app',
-          subscribed_fields: ['messages', 'messaging_postbacks'],
+          subscribed_fields: [
+            'messages',
+            'messaging_postbacks',
+            'feed',
+            'mention',
+            'comments',
+            'mentions',
+          ],
         },
       ],
     });
@@ -253,10 +276,12 @@ function meta(url, method, body) {
     return empty();
   return unsupported();
 }
-function tiktok(url, method) {
+function tiktok(url, method, body) {
   const api = url.pathname
     .replace(/^\/open_api\/v[\d.]+\/business\//, '')
     .replace(/\/$/, '');
+  const comment = tiktokComments(url, api, method, body);
+  if (comment) return comment;
   const ok = (data) => reply({ code: 0, message: 'OK', data });
   if (method === 'POST' && api === 'message/send')
     return ok({ message: { message_id: 'tt-local-' + randomUUID() } });
@@ -283,10 +308,25 @@ function tiktok(url, method) {
       videos_count: 3,
     });
   if (api === 'video/list') {
-    if (JSON.parse(url.searchParams.get('fields') || '[]').includes('create_time')) {
-      const limit = Math.min(20, Number(url.searchParams.get('max_count') || 10));
+    if (
+      JSON.parse(url.searchParams.get('fields') || '[]').includes('create_time')
+    ) {
+      const limit = Math.min(
+        20,
+        Number(url.searchParams.get('max_count') || 10)
+      );
       const before = Number(url.searchParams.get('cursor') || Date.now());
-      const pending = pickerVideos.filter((post) => Number(post.create_time) * 1000 < before);
+      const ids = JSON.parse(url.searchParams.get('filters') || '{}').video_ids;
+      const directory = JSON.parse(url.searchParams.get('fields')).includes(
+        'share_url'
+      )
+        ? pickerVideos.slice(0, videoIds.length)
+        : pickerVideos;
+      const pending = directory.filter(
+        (post) =>
+          (!ids || ids.includes(post.item_id)) &&
+          Number(post.create_time) * 1000 < before
+      );
       const rows = pending.slice(0, limit);
       return ok({
         videos: rows,
@@ -313,18 +353,27 @@ function mockFetch(next, log = console.info) {
       url.hostname
     );
     let body = {};
-    if (
-      metaHost &&
-      method === 'POST' &&
-      /\/(messages|collaboration_invites)$/.test(url.pathname)
-    ) {
-      if (typeof options.body === 'string') body = JSON.parse(options.body);
-      else if (input instanceof Request) body = await input.clone().json();
+    if (method === 'POST' || method === 'DELETE') {
+      if (
+        options.body instanceof URLSearchParams ||
+        options.body instanceof FormData
+      )
+        body = Object.fromEntries(options.body);
+      else if (
+        typeof options.body === 'string' &&
+        options.body.trimStart().startsWith('{')
+      )
+        body = JSON.parse(options.body);
+      else if (
+        input instanceof Request &&
+        input.headers.get('content-type')?.includes('json')
+      )
+        body = await input.clone().json();
     }
     const response = metaHost
-      ? meta(url, method, body)
+      ? await meta(url, method, body)
       : url.hostname === 'business-api.tiktok.com'
-      ? tiktok(url, method)
+      ? await tiktok(url, method, body)
       : unsupported();
     // Never log request strings, auth headers or message contents.
     const endpoint = url.pathname.split('/').filter(Boolean).pop();
@@ -351,6 +400,40 @@ if (
     process.env.NODE_ENV === 'production'
   )
     throw Error('UI fixtures require the dedicated local preview launcher');
+  // Only the mock server advertises an HTTPS callback. Webhook registration
+  // and readback stay inside mockFetch. Next still talks to localhost over HTTP.
+  const localApi = process.env.NEXT_PUBLIC_BACKEND_URL;
+  if (localApi !== 'http://localhost:3000')
+    throw Error('Expected the local mock backend');
+  process.env.NEXT_PUBLIC_BACKEND_URL = callbackOrigin;
+  // Only the isolated preview uses HTTP. Resolve the fake CDN when Express
+  // serializes the response, leaving platform validation and stored URLs intact.
+  const application = require('express').application;
+  const init = application.init;
+  application.init = function (...args) {
+    const result = init.apply(this, args);
+    this.set('json replacer', (key, value) =>
+      typeof value === 'string' &&
+      value.startsWith(
+        callbackOrigin + '/public/direct-messages/template-images/'
+      )
+        ? localApi + value.slice(callbackOrigin.length)
+        : previewImage(key, value)
+    );
+    return result;
+  };
+  // Nest calls listen(port) without a host. Keep the standalone preview on this machine.
+  if (process.env.UI_MOCK_LOOPBACK === '1') {
+    const { Server } = require('node:http');
+    const listen = Server.prototype.listen;
+    Server.prototype.listen = function (port, ...args) {
+      if (String(port) === process.env.PORT) {
+        if (args[0] == null || typeof args[0] === 'string') args.shift();
+        args.unshift('127.0.0.1');
+      }
+      return listen.call(this, port, ...args);
+    };
+  }
   // Keep the local-storage card URL policy aligned with next dev.
   process.env.NODE_ENV = 'development';
   globalThis.fetch = mockFetch(globalThis.fetch);

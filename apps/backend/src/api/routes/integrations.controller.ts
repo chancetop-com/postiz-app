@@ -1,3 +1,4 @@
+import { socialInboxIntakeEnabled } from '@gitroom/helpers/utils/automations.enabled';
 import { browserPlatformPicture } from '@gitroom/helpers/utils/browser-publishing';
 import dayjs from 'dayjs';
 import {
@@ -182,6 +183,11 @@ export class IntegrationsController {
             additionalSettings: p.additionalSettings || '[]',
             // the automation actions this channel's permissions allow
             automations: this._automationService.channelActions(p),
+            ...(p.providerIdentifier === 'tiktok-business' &&
+              !p.browserBindingId &&
+              socialInboxIntakeEnabled(p.providerIdentifier) && {
+                socialComments: true,
+              }),
             ...(p.directMessages && { directMessages: p.directMessages }),
           };
         })
@@ -264,7 +270,8 @@ export class IntegrationsController {
     @Query('externalUrl') externalUrl: string,
     @Query('redirectUrl') redirectUrl: string,
     @Query('onboarding') onboarding: string,
-    @GetOrgFromRequest() org: Organization
+    @GetOrgFromRequest() org: Organization,
+    @Query('purpose') purpose?: string
   ) {
     if (
       !this._integrationManager
@@ -277,9 +284,16 @@ export class IntegrationsController {
     // A provider migrated via MIGRATE_PROVIDERS reconnects through its target
     // provider's OAuth: the callback lands on the target and the channel is
     // migrated in place (see migrateIntegration).
-    const migrateTo = refresh
-      ? this._integrationManager.getMigrationTarget(integration)
-      : undefined;
+    // Comment consent belongs to the already connected login. An ordinary
+    // dashboard reconnect can still opt into the configured migration.
+    const commentConsent =
+      refresh &&
+      purpose === 'social-comments' &&
+      ['instagram-standalone', 'instagram', 'facebook', 'tiktok-business'].includes(integration);
+    const migrateTo =
+      refresh && !commentConsent
+        ? this._integrationManager.getMigrationTarget(integration)
+        : undefined;
 
     const integrationProvider = this._integrationManager.getSocialIntegration(
       migrateTo || integration
@@ -313,6 +327,11 @@ export class IntegrationsController {
         }
       );
 
+      if (commentConsent && integration === 'instagram-standalone') {
+        const prompt = new URL(url);
+        prompt.searchParams.set('force_authentication', '1');
+        return { url: prompt.toString() };
+      }
       return { url };
     } catch (err) {
       return { err: true };

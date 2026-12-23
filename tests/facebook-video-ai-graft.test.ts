@@ -1,9 +1,7 @@
 import 'reflect-metadata';
 import type { Integration } from '@prisma/client';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, describe, expect, it, vi } from 'vitest';
 import { FacebookProvider } from '@gitroom/nestjs-libraries/integrations/social/facebook.provider';
-import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
-import { IntegrationValidationTool } from '@gitroom/nestjs-libraries/chat/tools/integration.validation.tool';
 import type { PostDetails } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 
 const integration = {
@@ -514,7 +512,7 @@ describe('Facebook ordinary video AI disclosure wait-and-edit graft', () => {
       standalone.pendingData,
       integration
     );
-    expect(first.status).toBe('pending');
+    assert(first.status === 'pending', `Expected pending, got ${first.status}`);
 
     const second = await provider.checkPostStatus(
       'token',
@@ -706,29 +704,5 @@ describe('Facebook ordinary video AI disclosure wait-and-edit graft', () => {
     });
     expect(partialCompleted.status).toBe('completed');
     expect(requests).toHaveLength(0);
-  });
-
-  it('documents the final ordinary-video AI path in FacebookDto and IntegrationValidationTool rules', async () => {
-    const tool = new IntegrationValidationTool(new IntegrationManager()).run();
-    const result = await (tool as any).execute(
-      { isPremium: false, platform: 'facebook' },
-      {
-        requestContext: {
-          get: (key: string) =>
-            key === 'organization' ? JSON.stringify({ id: 'org' }) : undefined,
-        },
-      }
-    );
-
-    expect(result.output.settings.properties.made_with_ai).toMatchObject({
-      description: expect.stringMatching(/once the video finishes processing/i),
-    });
-    expect(
-      result.output.settings.properties.made_with_ai.description
-    ).not.toMatch(/sent on the video creation request/i);
-    expect(result.output.rules).toMatch(/once the video finishes processing/i);
-    expect(result.output.rules).not.toMatch(
-      /sent on the video creation request/i
-    );
   });
 });

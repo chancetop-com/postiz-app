@@ -98,14 +98,15 @@ export function useTemplateSendAccess(send?: boolean) {
 export type TemplateChannel = {
   channel: Channel;
   writable: boolean;
-  lock: (value: boolean) => void;
+  lock?: (value: boolean) => void;
 };
 export function TemplateWorkspace({
   channel,
   writable,
   lock,
+  embedded = false,
   children,
-}: TemplateChannel & { children: ReactNode }) {
+}: TemplateChannel & { embedded?: boolean; children: ReactNode }) {
   const t = useT();
   const { directMessagesTemplates } = useVariables();
   const [canSend, setSendAccess] = useState(true);
@@ -123,7 +124,7 @@ export function TemplateWorkspace({
   const label = t('dm_templates', 'Message templates');
   return (
     <>
-      {enabled && (
+      {enabled && !embedded && (
         <button
           type="button"
           aria-haspopup="dialog"
@@ -165,7 +166,7 @@ function LibraryDrawer({
 }: {
   initial?: string;
   channel: Channel;
-  lock: (value: boolean) => void;
+  lock?: (value: boolean) => void;
   close: () => void;
   library: ReturnType<typeof useTemplates>;
 }) {

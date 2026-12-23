@@ -29,3 +29,4 @@ export * from './first-payment-attribution.workflow';
 export * from './direct-message-deletion.workflow';
 export * from './direct-message-media.workflow';
 export * from './direct-message-sync.workflow';
+export * from './social-comment-import.workflow';

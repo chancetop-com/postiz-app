@@ -9,6 +9,7 @@ import { createWriteStream } from 'node:fs';
 import { mkdir, open, rm } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { Readable } from 'node:stream';
+import { buffer } from 'node:stream/consumers';
 import { pipeline } from 'node:stream/promises';
 
 // Never hand out a storage URL or create a publishing media entry.
@@ -33,6 +34,33 @@ export interface PrivateMediaStore {
 export function privateMediaStore(key: string): PrivateMediaStore {
   if (!/^[\w-]+\/[\w-]+\/[\w-]+$/.test(key)) throw Error('Invalid file key');
   return dmStore(key);
+}
+
+// Comment drafts share the storage backend, never the conversation namespace.
+export function commentUploadStore({
+  organizationId,
+  integrationId,
+  id,
+}: {
+  organizationId: string;
+  integrationId: string;
+  id: string;
+}) {
+  const key = privateMediaKey(organizationId, integrationId, id);
+  return dmStore('comments/' + key);
+}
+
+export function writePrivateUpload(store: PrivateMediaStore, bytes: Buffer) {
+  return store.write(Readable.from(bytes), AbortSignal.timeout(120000));
+}
+
+export async function readPrivateUpload(
+  store: PrivateMediaStore,
+  byteSize: number
+) {
+  const bytes = await buffer(await store.read(0, byteSize));
+  if (bytes.length !== byteSize) throw Error('Incomplete private upload');
+  return bytes;
 }
 
 // Template cards have their own namespace. A public card URL must never

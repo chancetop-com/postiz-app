@@ -17,7 +17,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function drawer() {
+function drawer(
+  remote = false,
+  download: 'allowed' | 'cors' | 'expired' = 'allowed'
+) {
   const close = vi.fn();
   const calls: string[] = [];
   const row = {
@@ -52,13 +55,32 @@ function drawer() {
         mimeType: ['image/png', 'video/mp4', 'audio/mpeg', 'application/pdf'][
           index
         ],
-        state: index < 4 ? 'stored' : kind,
+        state: remote && index === 0 ? 'remote' : index < 4 ? 'stored' : kind,
       },
     ],
   }));
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     if (path.includes('&download=1')) expect(init?.cache).toBe('no-store');
     calls.push(path);
+    if (path === 'https://scontent.xx.fbcdn.net/photo') {
+      expect(init).toMatchObject({
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+      });
+      expect(init?.headers).toBeUndefined();
+      if (download === 'cors') throw new TypeError('CORS');
+      if (download === 'expired') return new Response(null, { status: 410 });
+      const bytes = Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLWyQAAAABJRU5ErkJggg==',
+        'base64'
+      );
+      return new Response(bytes, {
+        headers: {
+          'content-type': 'image/png',
+          'content-length': String(bytes.length),
+        },
+      });
+    }
     if (!path.includes('attachments/'))
       return Response.json({
         messages,
@@ -66,6 +88,8 @@ function drawer() {
         version: '1',
         checkpoint: 'x',
       });
+    if (path.endsWith('&preview=1'))
+      return Response.json({ url: 'https://scontent.xx.fbcdn.net/photo' });
     const file =
       messages[Number(path.match(/attachment-(\d+)/)?.[1])].attachments[0];
     return new Response('media', {
@@ -84,6 +108,7 @@ function drawer() {
   render(
     <SWRConfig value={{ provider: () => new Map() }}>
       <ConversationDrawer
+        id={row.id}
         catalog={[]}
         refresh={vi.fn()}
         row={row}
@@ -228,3 +253,52 @@ it('zooms the displayed photo with the wheel, double-click and keyboard and rese
   fireEvent.keyDown(dialog, { key: '+' });
   expect(view.getByText('200%')).toBeTruthy();
 });
+
+it('replaces a broken CDN thumbnail with an expired label without requesting a copy', async () => {
+  const { calls } = drawer(true);
+  const button = await screen.findByRole('button', { name: 'Image' });
+  const img = await within(button).findByRole('img');
+  expect(img.getAttribute('src')).toBe('https://scontent.xx.fbcdn.net/photo');
+  fireEvent.error(img);
+  expect(screen.queryByRole('button', { name: 'Image' })).toBeNull();
+  // One API-expired attachment is also present in the fixture.
+  expect(screen.getAllByText('Source expired')).toHaveLength(2);
+  expect(calls.filter((path) => path.includes('attachment-0'))).toEqual([
+    expect.stringMatching(/&preview=1$/),
+  ]);
+});
+
+it.each(['allowed', 'cors', 'expired'] as const)(
+  'keeps remote downloads on the CDN when the response is %s',
+  async (outcome) => {
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {});
+    const { calls } = drawer(true, outcome);
+    fireEvent.click(await screen.findByRole('button', { name: 'Image' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Attachments' });
+    const download = within(dialog).getByRole('button', { name: 'Download' });
+    fireEvent.click(download);
+    if (outcome === 'allowed') {
+      await waitFor(() => expect(click).toHaveBeenCalledOnce());
+    } else if (outcome === 'expired') {
+      expect(await within(dialog).findByText('Source expired')).toBeTruthy();
+      expect(
+        within(dialog).queryByRole('button', { name: 'Download' })
+      ).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Image' })).toBeNull();
+    } else {
+      expect(
+        await within(dialog).findByText('Attachment unavailable')
+      ).toBeTruthy();
+      expect(within(dialog).getByRole('img')).toBeTruthy();
+    }
+    expect(click).toHaveBeenCalledTimes(outcome === 'allowed' ? 1 : 0);
+    expect(calls).toContain('https://scontent.xx.fbcdn.net/photo');
+    expect(
+      calls
+        .filter((path) => path.includes('attachment-0'))
+        .every((path) => path.endsWith('&preview=1'))
+    ).toBe(true);
+  }
+);

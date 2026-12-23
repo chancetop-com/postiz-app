@@ -29,15 +29,16 @@ export interface Changes extends Watermark, Partial<ReplyPolicy> {
 
 export type ChangeRequest = { applied: Watermark; signal: AbortSignal };
 
-async function readEvents(
+export async function readEvents(
   fetch: Request,
   integrationId: string,
   signal: AbortSignal,
   version: string | undefined,
-  receive: (id: string, event: string) => void
+  receive: (id: string, event: string) => void,
+  path = '/direct-messages/events'
 ) {
   const response = await fetch(
-    '/direct-messages/events',
+    path,
     {
       signal,
       headers: {

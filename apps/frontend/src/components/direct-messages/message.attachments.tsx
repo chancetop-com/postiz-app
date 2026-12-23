@@ -1,5 +1,6 @@
 'use client';
 
+import { isExpiredMediaStatus } from '@gitroom/helpers/utils/direct-message.files';
 import { useEffect, useRef, useState } from 'react';
 import {
   MediaViewer,
@@ -19,6 +20,7 @@ export interface Attachment {
   id: string;
   state:
     | 'stored'
+    | 'remote'
     | 'pending'
     | 'retryable'
     | 'retentionExpired'
@@ -29,27 +31,61 @@ export interface Attachment {
   byteSize?: number;
 }
 
-type Item = Attachment & { path: string };
+type Item = Attachment & {
+  path: string;
+  expired?: boolean;
+  expire?: () => void;
+};
 
-export function messageFiles(
-  integrationId: string,
-  conversationId: string,
-  message: Message
-): Item[] {
-  const prefix =
-    '/direct-messages/conversations/' +
-    encodeURIComponent(conversationId) +
-    '/messages/' +
-    encodeURIComponent(message.id) +
-    '/attachments/';
-  return (message.attachments ?? []).map((file) => ({
-    ...file,
-    path:
-      prefix +
-      encodeURIComponent(file.id) +
-      '?' +
-      new URLSearchParams({ integrationId }),
-  }));
+// Scope display failures to the open conversation. The thumbnail, viewer
+// and download action share the result without changing server history.
+export function useMessageFiles(integrationId: string, conversationId: string) {
+  const [expired, setExpired] = useState(() => new Set<string>());
+  return (message: Message): Item[] => {
+    const prefix =
+      '/direct-messages/conversations/' +
+      encodeURIComponent(conversationId) +
+      '/messages/' +
+      encodeURIComponent(message.id) +
+      '/attachments/';
+    return (message.attachments ?? []).map((file) => ({
+      ...file,
+      ...(file.state === 'remote' && {
+        expired: expired.has(file.id),
+        expire: () => setExpired((current) => new Set(current).add(file.id)),
+      }),
+      path:
+        prefix +
+        encodeURIComponent(file.id) +
+        '?' +
+        new URLSearchParams({ integrationId }),
+    }));
+  };
+}
+
+async function fetchAttachment(
+  fetch: ReturnType<typeof useFetch>,
+  url: string,
+  signal: AbortSignal
+): Promise<Response | string> {
+  const response = await fetch(
+    url,
+    {
+      signal,
+      cache: 'no-store',
+      headers: { Accept: '*/*' },
+    },
+    { returnHandledResponse: true }
+  );
+  if (!response.ok) throw Error('Attachment unavailable');
+  if (response.headers.get('content-type')?.startsWith('application/json')) {
+    const { url: src } = await response.json();
+    if (typeof src !== 'string' || !src.startsWith('https://'))
+      throw Error('Invalid attachment');
+    return src;
+  }
+
+  return response;
 }
 
 function useFile(path: string) {
@@ -61,12 +97,8 @@ function useFile(path: string) {
     async (url) => {
       const request = new AbortController();
       controller.current = request;
-      const response = await fetch(
-        url,
-        { signal: request.signal, headers: { Accept: '*/*' } },
-        { returnHandledResponse: true }
-      );
-      if (!response.ok) throw Error('Attachment unavailable');
+      const response = await fetchAttachment(fetch, url, request.signal);
+      if (typeof response === 'string') return response;
       const blob = await response.blob();
       request.signal.throwIfAborted();
       if (blobUrl.current) URL.revokeObjectURL(blobUrl.current);
@@ -102,7 +134,7 @@ function Preview({
   thumbnail?: boolean;
 }) {
   return (
-    <SWRConfig key={item.id} value={{ provider: () => new Map() }}>
+    <SWRConfig key={item.id + item.state} value={{ provider: () => new Map() }}>
       <Media item={item} thumbnail={thumbnail} />
     </SWRConfig>
   );
@@ -110,8 +142,13 @@ function Preview({
 
 function Media({ item, thumbnail }: { item: Item; thumbnail: boolean }) {
   const t = useT();
-  const { src, error } = useFile(item.path);
+  const remote = item.state === 'remote';
+  const { src, error } = useFile(remote ? item.path + '&preview=1' : item.path);
   const [failed, fail] = useState(false);
+  function unavailable() {
+    if (remote && item.expire) item.expire();
+    else fail(true);
+  }
   if (error || failed)
     return (
       <span role="status">
@@ -128,7 +165,7 @@ function Media({ item, thumbnail }: { item: Item; thumbnail: boolean }) {
         className="h-full w-full min-w-0"
         preload="metadata"
         src={src}
-        onError={() => fail(true)}
+        onError={unavailable}
       />
     );
   if (thumbnail && item.kind === 'video')
@@ -138,7 +175,7 @@ function Media({ item, thumbnail }: { item: Item; thumbnail: boolean }) {
           url={src}
           label={t('collaboration_video', 'Video')}
           className="absolute size-full object-cover"
-          onError={() => fail(true)}
+          onError={unavailable}
         />
         <span
           aria-hidden="true"
@@ -153,15 +190,17 @@ function Media({ item, thumbnail }: { item: Item; thumbnail: boolean }) {
       <SafeImage
         src={src}
         alt={t('collaboration_image', 'Image')}
-        onError={() => fail(true)}
+        referrerPolicy="no-referrer"
+        onError={unavailable}
         className="size-full object-cover"
       />
     );
   return (
     <ViewerMedia
+      ephemeral={remote}
       kind={item.kind === 'video' ? 'video' : 'image'}
       src={src}
-      onError={() => fail(true)}
+      onError={unavailable}
     />
   );
 }
@@ -197,7 +236,10 @@ export function MessageAttachments({
   return (
     <>
       {items.map((item) => {
-        if (item.state !== 'stored')
+        if (
+          item.expired ||
+          (item.state !== 'stored' && item.state !== 'remote')
+        )
           return (
             <span
               key={item.id}
@@ -254,7 +296,10 @@ export function AttachmentViewer({
   select: (id?: string) => void;
 }) {
   const gallery = items.filter(
-    (item) => item.state === 'stored' && ['image', 'video'].includes(item.kind)
+    (item) =>
+      (!item.expired || item.id === id) &&
+      (item.state === 'stored' || item.state === 'remote') &&
+      ['image', 'video'].includes(item.kind)
   );
   const index = gallery.findIndex((item) => item.id === id);
   const item = gallery[index];
@@ -264,7 +309,7 @@ export function AttachmentViewer({
     <MediaViewer
       label={t('dm_attachments', 'Attachments')}
       kind={item.kind === 'video' ? 'video' : 'image'}
-      actions={<Download key={item.id} item={item} />}
+      actions={!item.expired && <Download key={item.id} item={item} />}
       navigation={{
         index,
         count: gallery.length,
@@ -272,39 +317,89 @@ export function AttachmentViewer({
       }}
       onClose={() => select()}
     >
-      <Preview item={item} />
+      {item.expired ? (
+        <span role="status">{t('dm_file_expired', 'Source expired')}</span>
+      ) : (
+        <Preview item={item} />
+      )}
     </MediaViewer>
   );
 }
 
-function useDownload({ path, fileName }: Item) {
+// Do not forward workspace headers to a CDN. Cross-origin playback can
+// succeed even when the browser is not allowed to read the download bytes.
+async function directDownload(
+  src: string,
+  kind: Item['kind'],
+  signal: AbortSignal
+) {
+  const response = await globalThis.fetch(src, {
+    signal,
+    cache: 'no-store',
+    credentials: 'omit',
+    redirect: 'error',
+    referrerPolicy: 'no-referrer',
+  });
+  if (isExpiredMediaStatus(response.status)) {
+    await response.body?.cancel();
+    return;
+  }
+  const type = response.headers.get('content-type')?.split(';')[0];
+  const size = Number(response.headers.get('content-length'));
+  if (
+    !response.ok ||
+    !type?.startsWith(kind + '/') ||
+    !size ||
+    size > 100 * 1024 * 1024
+  ) {
+    await response.body?.cancel();
+    throw Error('Attachment unavailable');
+  }
+  const blob = await response.blob();
+  const { fileTypeFromBuffer } = await import('file-type');
+  const detected = await fileTypeFromBuffer(
+    new Uint8Array(await blob.slice(0, 65536).arrayBuffer())
+  );
+  if (detected?.mime !== type || blob.size !== size)
+    throw Error('Invalid attachment');
+  return { blob, name: 'attachment.' + detected.ext };
+}
+
+function useDownload({ path, fileName, kind, state, expire }: Item) {
   const fetch = useFetch();
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), [path]);
   // Consume the blob inside the mutation. Neither SWR nor the browser
   // should retain a private download for the next request.
   return useSWRMutation(
-    path + '&download=1',
+    state === 'remote' ? path + '&preview=1' : path + '&download=1',
     async (url) => {
       controller.current?.abort();
       const { signal } = (controller.current = new AbortController());
-      const response = await fetch(
-        url,
-        { signal, cache: 'no-store', headers: { Accept: '*/*' } },
-        { returnHandledResponse: true }
-      );
-      if (!response.ok) throw Error('Attachment unavailable');
-      const blob = await response.blob();
+      const response = await fetchAttachment(fetch, url, signal);
+      let download;
+      if (typeof response === 'string') {
+        download = await directDownload(response, kind, signal);
+        if (!download) {
+          if (!signal.aborted) expire?.();
+          return;
+        }
+      } else {
+        download = {
+          blob: await response.blob(),
+          name:
+            response.headers
+              .get('content-disposition')
+              ?.match(/filename="([\w.-]+)"/)?.[1] ??
+            fileName ??
+            'attachment',
+        };
+      }
       if (signal.aborted) return;
-      const objectUrl = URL.createObjectURL(blob);
+      const objectUrl = URL.createObjectURL(download.blob);
       const link = document.createElement('a');
       link.href = objectUrl;
-      link.download =
-        response.headers
-          .get('content-disposition')
-          ?.match(/filename="([\w.-]+)"/)?.[1] ??
-        fileName ??
-        'attachment';
+      link.download = download.name;
       link.click();
       setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
     },

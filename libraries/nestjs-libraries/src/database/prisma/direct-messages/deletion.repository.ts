@@ -1,3 +1,4 @@
+import { retireComments } from '../social-comments/retire';
 import { eraseCommentReferences, stopFingerprint } from './deletion.comments';
 import { rememberErasure } from './deletion.tombstones';
 import type { PrivacySubject } from '../../../integrations/social/privacy.callback';
@@ -68,7 +69,8 @@ export class DirectMessageDeletionRepository {
         });
         const jobs: NonNullable<Awaited<ReturnType<typeof retireChannel>>>[] =
           [];
-        if (!count || !subject) return { id, jobs };
+        const revoked: string[] = [];
+        if (!count || !subject) return { id, jobs, revoked };
         const { issuedAt } = subject;
         const cutoff = new Date((issuedAt + 1) * 1000);
         const where: Prisma.IntegrationWhereInput = {
@@ -110,10 +112,26 @@ export class DirectMessageDeletionRepository {
               providerIdentifier: true,
               internalId: true,
               directMessageCapability: true,
+              socialCommentArchive: { select: { replayCutoff: true } },
             },
           });
           for (const channel of channels) {
             const capability = channel.directMessageCapability;
+            // Account revocation applies even when messaging was never enabled.
+            // A messaging-scoped correspondent ID is not a public author ID.
+            if (
+              'ownerId' in subject &&
+              (!channel.socialCommentArchive?.replayCutoff ||
+                channel.socialCommentArchive.replayCutoff < cutoff)
+            ) {
+              await retireComments(tx, organizationId, channel.id);
+              revoked.push(channel.id);
+              await tx.integration.update({
+                where: { id: channel.id },
+                data: { refreshNeeded: true, credentialRevision: randomUUID() },
+                select: { id: true },
+              });
+            }
             if (
               !capability ||
               capability.retired ||
@@ -232,12 +250,12 @@ export class DirectMessageDeletionRepository {
             jobs.push({ ...request, channels: [] });
           }
         }
-        if (jobs.length)
+        if (jobs.length || revoked.length)
           await tx.directMessagePrivacyReceipt.update({
             where: { id },
             data: { resolved: true },
           });
-        return { id, jobs };
+        return { id, jobs, revoked };
       },
       { timeout: 60000 }
     );

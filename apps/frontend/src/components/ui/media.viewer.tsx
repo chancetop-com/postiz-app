@@ -118,6 +118,7 @@ export function MediaViewer({
   const move = (by: number) => {
     const target = index + by;
     if (!isClosing() && navigation && target >= 0 && target < count) {
+      dialog.current?.querySelector('video')?.pause();
       // A focused zoom or navigation button may disappear or become disabled.
       dialog.current?.focus({ preventScroll: true });
       setScale(1);

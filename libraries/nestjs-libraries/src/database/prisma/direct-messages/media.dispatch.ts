@@ -1,4 +1,5 @@
 import {
+  commentUploadStore,
   privateMediaStore,
   templateImageStore,
 } from '../../../upload/direct-message.storage';
@@ -82,6 +83,18 @@ export class DirectMessageMediaDispatch {
         Logger.warn({
           operation: 'directMessageDraftCleanup',
           correlationId: id,
+          outcome: 'retry',
+        });
+      }
+    }
+    for (const upload of await this.repository.expiredCommentUploads()) {
+      try {
+        await commentUploadStore(upload).remove();
+        await this.repository.clearCommentUpload(upload.id);
+      } catch {
+        Logger.warn({
+          operation: 'commentUploadCleanup',
+          correlationId: upload.id,
           outcome: 'retry',
         });
       }

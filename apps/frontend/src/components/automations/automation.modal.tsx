@@ -863,10 +863,15 @@ export const AutomationModal: FC<{
                     'Hey! Here is the link you asked for: https://...'
                   )}
                   notes={[
-                    t(
-                      'send_a_private_message_description',
-                      'Sent once per comment, within 7 days of it. People can answer STOP to stop getting them.'
-                    ),
+                    type.identifier === 'tiktok-business'
+                      ? t(
+                          'social_comments_tiktok_private_rule',
+                          'Send once within 48 hours of posting, only for top-level comments TikTok marks as high-intent.'
+                        )
+                      : t(
+                          'send_a_private_message_description',
+                          'Sent once per comment, within 7 days of it. People can answer STOP to stop getting them.'
+                        ),
                   ]}
                 />
               )}

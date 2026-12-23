@@ -1,3 +1,4 @@
+import { isExpiredMediaStatus } from '@gitroom/helpers/utils/direct-message.files';
 import { randomUUID } from 'node:crypto';
 import { scheduledRetentionCutoff } from './media.retention';
 import { Readable } from 'node:stream';
@@ -9,6 +10,7 @@ import { DirectMessageService } from './direct-message.service';
 import { DirectMessageMediaRepository, FileOwner } from './media.repository';
 import { privateMediaStore } from '../../../upload/direct-message.storage';
 import { storePrivateMedia } from '../../../upload/direct-message.stream';
+import { directMetaMedia } from '../../../integrations/social/meta.media';
 import { fetchMetaAttachment } from '../../../integrations/social/meta.media.transfer';
 import { fetchTikTokAttachment } from '../../../integrations/social/tiktok.media.transfer';
 import { publishInboxChange } from './inbox.events';
@@ -84,13 +86,30 @@ export class DirectMessageMediaService {
     }
   }
 
+  async preview(owner: FileOwner & InboxViewer) {
+    return this.messages.view(owner, async (tx, capability) => {
+      const file = await this.repository.accessibleFile(tx, capability, owner);
+      if (!file) throw new NotFoundException();
+      if (
+        file.state === 'remote' &&
+        directMetaMedia(capability.providerIdentifier, file.sourceUrl)
+      )
+        return file.sourceUrl;
+    });
+  }
+
   async open(owner: FileOwner & InboxViewer, header?: string) {
     const authorize = () =>
       this.messages.view(owner, (tx, capability) =>
-        this.repository.stored(tx, capability, owner)
+        this.repository.accessibleFile(tx, capability, owner)
       );
     const file = await authorize();
-    if (!file?.storageKey || !file.mimeType || !file.byteSize)
+    if (
+      file?.state !== 'stored' ||
+      !file.storageKey ||
+      !file.mimeType ||
+      !file.byteSize
+    )
       throw new NotFoundException();
     const size = file.byteSize;
     const range = byteRange(header, size);
@@ -164,24 +183,33 @@ export class DirectMessageMediaService {
       let stored;
       let state: 'stored' | 'retryable' | 'sourceExpired';
       try {
-        const source = {
-          ...item,
-          ...(await this.integrations.decryptTokens({ token: item.token })),
-        };
         const response =
           item.provider === 'tiktok-business'
-            ? await fetchTikTokAttachment(source, signal, () =>
-                this.messages.authorized(
-                  organizationId,
-                  integrationId,
-                  false,
-                  async (_, current) =>
-                    current.archiveGeneration === item.archiveGeneration &&
-                    current.credentialRevision === item.credentialRevision
-                )
+            ? await fetchTikTokAttachment(
+                {
+                  ...item,
+                  ...(await this.integrations.decryptTokens({
+                    token: item.token,
+                  })),
+                },
+                signal,
+                () =>
+                  this.messages.authorized(
+                    organizationId,
+                    integrationId,
+                    false,
+                    async (_, current) =>
+                      current.archiveGeneration === item.archiveGeneration &&
+                      current.credentialRevision === item.credentialRevision
+                  )
               )
-            : await fetchMetaAttachment(source, signal);
-        if (response) {
+            : await fetchMetaAttachment(item.sourceUrl, signal);
+        // A rejected media URL is terminal. Only transient transport and
+        // rate-limit failures should cause another transfer attempt.
+        if (!response || isExpiredMediaStatus(response.status)) {
+          state = 'sourceExpired';
+          await response?.body?.cancel().catch(() => {});
+        } else {
           stored = await storePrivateMedia(
             privateMediaStore(item.storageKey),
             response,
@@ -189,15 +217,15 @@ export class DirectMessageMediaService {
             signal
           );
           state = 'stored';
-        } else state = 'sourceExpired';
+        }
       } catch {
         state = 'retryable';
       }
-      if (!stored) {
+      if (state === 'retryable') {
         try {
           await privateMediaStore(item.storageKey).remove();
         } catch {
-          state = 'retryable';
+          // Keep the same storage key for the next transfer attempt.
         }
       }
       try {
@@ -216,6 +244,14 @@ export class DirectMessageMediaService {
           return;
         }
         if (result?.change) publishInboxChange(result.change);
+        if (
+          !result.expired &&
+          state === 'sourceExpired' &&
+          item.hadStorageKey
+        ) {
+          // Cleanup is already queued. A storage failure cannot reopen this source.
+          await this.removeExpired(item.id, item.storageKey).catch(() => {});
+        }
         if (result?.expired) {
           await this.removeExpired(item.id, item.storageKey);
           Logger.log({

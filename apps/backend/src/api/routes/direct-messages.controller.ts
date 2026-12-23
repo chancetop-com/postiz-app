@@ -39,13 +39,18 @@ import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.reque
 import { DirectMessageService } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/direct-message.service';
 
 const templateImage = FileInterceptor('image', {
-  limits: { files: 1, fields: 1, fileSize: MAX_UPLOAD_IMAGE_BYTES, fieldSize: 64 * 1024 },
+  limits: {
+    files: 1,
+    fields: 1,
+    fileSize: MAX_UPLOAD_IMAGE_BYTES,
+    fieldSize: 64 * 1024,
+  },
 });
 
 function templateBody(body: unknown, file?: Express.Multer.File) {
   if (!file) return body;
   try {
-    return JSON.parse((body as {template:string}).template);
+    return JSON.parse((body as { template: string }).template);
   } catch {
     throw new BadRequestException();
   }
@@ -454,15 +459,18 @@ export class DirectMessagesController {
     @Req() req: Request,
     @Res() res: Response
   ) {
+    const owner = {
+      ...destination(org, user, req, integrationId, conversationId),
+      messageId,
+      attachmentId,
+    };
     const range = req.headers.range;
-    const { size, body } = await this.media.open(
-      {
-        ...destination(org, user, req, integrationId, conversationId),
-        messageId,
-        attachmentId,
-      },
-      range
-    );
+    if (req.query.preview === '1' && !range && download !== '1') {
+      const url = await this.media.preview(owner);
+      if (url)
+        return res.set('Cache-Control', 'private, no-store').json({ url });
+    }
+    const { size, body } = await this.media.open(owner, range);
     res.set({
       'Cache-Control': 'private, no-store, no-transform',
       'Accept-Ranges': 'bytes',

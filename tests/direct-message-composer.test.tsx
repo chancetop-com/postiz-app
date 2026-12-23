@@ -52,6 +52,7 @@ function Drawer({
     >
       <SWRConfig value={{ provider: () => new Map() }}>
         <ConversationDrawer
+          id={row.id}
           row={row}
           catalog={[]}
           refresh={() => {}}

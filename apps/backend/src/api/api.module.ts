@@ -1,3 +1,4 @@
+import { SocialCommentsController } from '@gitroom/backend/api/routes/social-comments.controller';
 import { DirectMessagePrivacyController } from './routes/direct-message-privacy.controller';
 import { InboxEvents } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/inbox.events';
 import { DirectMessagesController } from '@gitroom/backend/api/routes/direct-messages.controller';
@@ -85,6 +86,7 @@ export const authenticatedController = [
   CopilotController,
   WebhookController,
   DirectMessagesController,
+  SocialCommentsController,
   AutomationsController,
   SignatureController,
   AutopostController,

@@ -535,6 +535,78 @@ describe.skipIf(!dmDatabase)('Private composer uploads', () => {
     vi.stubEnv('DIRECT_MESSAGES_MEDIA_RETENTION_DAYS', '0');
   });
 
+  it.each([
+    ['before', channels[0]],
+    ['after', channels[0]],
+    ['signed', channels[0]],
+    ['after', channels[1]],
+    ['before', channels[2]],
+  ] as const)(
+    'retires the sent copy once for a matching CDN echo (%s, %s)',
+    async (timing, [platform, grants]) => {
+      const { upload, folder, deliver, id, history, request } = await setup(
+        platform,
+        grants
+      );
+      const { uploadId } = await (await upload()).json();
+      const echo = {
+        sender: { id },
+        recipient: { id: '8888' },
+        timestamp: Date.now(),
+        message: {
+          is_echo: true,
+          mid: 'echo.remote',
+          attachments: [
+            {
+              type: 'image',
+              payload: {
+                url:
+                  platform === 'facebook'
+                    ? 'https://scontent.xx.fbcdn.net/me.png'
+                    : 'https://scontent.cdninstagram.com/me.png',
+              },
+            },
+          ],
+        },
+      };
+      graph
+        .mockResolvedValueOnce(Response.json({ attachment_id: 'one' }))
+        .mockImplementationOnce(async (_, init) => {
+          if (timing === 'before') await deliver(echo);
+          if (timing === 'signed') {
+            const { metadata } = JSON.parse(String(init?.body)).message;
+            await deliver({ ...echo, message: { ...echo.message, metadata } });
+            throw Error('lost send response');
+          }
+          return Response.json({ message_id: echo.message.mid });
+        });
+      const sent = await (await request({ uploadId })).json();
+      expect(sent.message.sendState).toBe('accepted');
+      if (timing === 'after') {
+        expect(sent.message.attachments[0].state).toBe('stored');
+        expect(readdirSync(folder)).toEqual([uploadId]);
+        await deliver(echo);
+      }
+      const { messages } = await history();
+      expect(messages).toHaveLength(2);
+      const manual = messages.find((m: any) => m.origin === 'manual');
+      expect(manual.attachments).toMatchObject([
+        { id: uploadId, state: 'remote' },
+      ]);
+      expect(JSON.stringify([sent, manual])).not.toMatch(
+        /storageKey|transferUntil|sourceUrl|cdninstagram|fbcdn/
+      );
+      await deliver(echo);
+      expect((await history()).messages).toEqual(messages);
+      expect(graph).toHaveBeenCalledTimes(2);
+      const second = await startInbox({
+        providers: [DirectMessageMediaRecovery],
+      });
+      await second.close();
+      expect(readdirSync(folder)).toEqual([]);
+    }
+  );
+
   it('keeps the upload and removes duplicate private bytes from an echo captured before acceptance', async () => {
     const { upload, folder, deliver, id, history, request } = await setup();
     const { uploadId } = await (await upload()).json();
@@ -548,7 +620,7 @@ describe.skipIf(!dmDatabase)('Private composer uploads', () => {
         attachments: [
           {
             type: 'image',
-            payload: { url: 'https://scontent.xx.fbcdn.net/file.png' },
+            payload: { url: 'https://graph.facebook.com/123/file.png' },
           },
         ],
       },

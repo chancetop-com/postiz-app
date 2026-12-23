@@ -4,7 +4,19 @@ import { directMessagesEnabled } from '@gitroom/helpers/utils/automations.enable
 
 export const dynamic = 'force-dynamic';
 
-export default async function DirectMessagesPage() {
+export default async function DirectMessagesPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+} = {}) {
   if (!directMessagesEnabled()) return redirect('/launches');
-  return <DirectMessages />;
+  const { integrationId, conversationId } = (await searchParams) ?? {};
+  const target =
+    typeof integrationId === 'string' &&
+    typeof conversationId === 'string' &&
+    integrationId &&
+    conversationId
+      ? { integrationId, conversationId }
+      : undefined;
+  return <DirectMessages target={target} />;
 }

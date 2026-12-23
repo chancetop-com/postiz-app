@@ -23,12 +23,14 @@ export interface AutomationActionParams {
 export const requestedScopes = (provider: {
   scopes: string[];
   optionalScopes?: string[];
+  commentScopes?: string[];
 }) => {
   const optional =
     commentAutomationsEnabled() || directMessagesAutomationsEnabled();
   return [
     ...new Set([
       ...provider.scopes,
+      ...(provider.commentScopes ?? []),
       ...(optional ? provider.optionalScopes || [] : []),
     ]),
   ];

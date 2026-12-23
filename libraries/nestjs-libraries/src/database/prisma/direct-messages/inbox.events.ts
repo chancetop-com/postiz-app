@@ -49,24 +49,27 @@ export function publishInboxChange({
 
 @Injectable()
 export class InboxEvents implements OnModuleDestroy {
+  protected readonly streamTopic: string = topic;
+  protected readonly fallback = local;
   private readonly changes = new Subject<InboxSignal>();
   private readonly disconnected = new Subject<void>();
   private subscriber?: ReturnType<typeof ioRedis.duplicate>;
   private subscription?: Promise<unknown>;
 
   private async connect() {
-    if (!ioRedis.duplicate) return local;
+    if (!ioRedis.duplicate) return this.fallback;
     if (!this.subscription) {
       const redis = (this.subscriber = ioRedis.duplicate({
         maxRetriesPerRequest: 1,
         commandTimeout: 5000,
       }));
-      redis.on('message', (_, body) => {
+      redis.on('message', (source, body) => {
         try {
           const signal = JSON.parse(body);
           if (
             (signal?.recheck && typeof signal.recheck === 'object') ||
-            (typeof signal?.version === 'string' &&
+            (source === this.streamTopic &&
+              typeof signal?.version === 'string' &&
               /^\d{1,19}$/.test(signal.version))
           )
             this.changes.next(signal);
@@ -76,7 +79,10 @@ export class InboxEvents implements OnModuleDestroy {
       });
       // A new handshake recovers PostgreSQL commits missed during downtime.
       redis.on('close', () => this.disconnected.next());
-      this.subscription = redis.subscribe(topic).catch((error) => {
+      // Comments and messages share access-change hints only.
+      const topics =
+        this.streamTopic === topic ? [topic] : [topic, this.streamTopic];
+      this.subscription = redis.subscribe(...topics).catch((error) => {
         redis.disconnect();
         this.subscription = undefined;
         throw error;
@@ -146,7 +152,17 @@ export class InboxEvents implements OnModuleDestroy {
               id: mark.version,
               data: { ...channel, version: mark.version },
             });
-          } else if (change) {
+          } else if (
+            this.streamTopic !== topic &&
+            mark.version !== previous?.version
+          ) {
+            initial.set(integrationId, mark);
+            events.push({
+              type: 'change',
+              id: mark.version,
+              data: { ...channel, version: mark.version },
+            });
+          } else if (change && this.streamTopic === topic) {
             const { version, conversationId, messageId } = change;
             if (BigInt(version) > BigInt(mark.version)) throw new Error();
             events.push({

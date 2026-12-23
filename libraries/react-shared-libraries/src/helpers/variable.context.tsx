@@ -38,6 +38,7 @@ interface VariableContextInterface {
   dub: boolean;
   mediaProcessing: boolean;
   commentAutomations?: boolean;
+  socialComments?: boolean;
   directMessages?: boolean;
   directMessagesAutomations?: boolean;
   directMessagesTemplates?: boolean;
@@ -84,6 +85,7 @@ const VariableContext = createContext({
   dub: false,
   mediaProcessing: false,
   commentAutomations: false,
+  socialComments: false,
   directMessages: false,
   directMessagesAutomations: false,
   directMessagesTemplates: false,

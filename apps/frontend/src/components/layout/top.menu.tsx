@@ -1,6 +1,6 @@
 'use client';
 
-import { FiMail, FiUserPlus } from '@meronex/icons/fi';
+import { FiMessageSquare, FiMail, FiUserPlus } from '@meronex/icons/fi';
 import { FC, ReactNode } from 'react';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
@@ -20,7 +20,8 @@ interface MenuItemInterface {
 }
 
 export const useMenuItem = () => {
-  const { isGeneral, commentAutomations, directMessages } = useVariables();
+  const { isGeneral, commentAutomations, socialComments, directMessages } =
+    useVariables();
   const t = useT();
 
   const firstMenu = [
@@ -69,6 +70,12 @@ export const useMenuItem = () => {
       menuLabel: t('collaboration_nav', 'Collabs'),
       icon: <FiUserPlus size={21} aria-hidden="true" />,
       path: '/collaborations',
+    },
+    {
+      name: t('comments', 'Comments'),
+      icon: <FiMessageSquare size={21} aria-hidden="true" />,
+      hide: !socialComments,
+      path: '/social-comments',
     },
     {
       name: t('direct_messages', 'Direct Messages'),

@@ -1,3 +1,4 @@
+import { retireComments } from '../social-comments/retire';
 import { retireChannel } from '../direct-messages/deletion.repository';
 import { directMessagesEnabled } from '@gitroom/helpers/utils/automations.enabled';
 import type { DirectMessageObservation } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
@@ -294,6 +295,8 @@ export class IntegrationRepository {
         );
       }
 
+      if (target || read.internalId !== params.internalId)
+        await retireComments(tx, params.organizationId!, id);
       if (
         picked.directMessageCapability &&
         (target || read.internalId !== params.internalId)
@@ -348,6 +351,11 @@ export class IntegrationRepository {
           409
         );
       }
+      if (target?.refreshNeeded)
+        await tx.socialCommentArchive.updateMany({
+          where: { integrationId: target.id },
+          data: { recoveryPending: true },
+        });
       if (target) {
         const retired = await tx.integration.updateMany({
           where: stillPicked,
@@ -485,9 +493,11 @@ export class IntegrationRepository {
         select: {
           id: true,
           deletedAt: true,
+          refreshNeeded: true,
           providerIdentifier: true,
           rootInternalId: true,
           directMessageCapability: { select: { archiveGeneration: true } },
+          socialCommentArchive: { select: { generation: true } },
         },
       });
       const providerChanges =
@@ -498,6 +508,8 @@ export class IntegrationRepository {
           409
         );
       }
+      if (providerChanges)
+        await retireComments(db, org, previous.id);
       if (providerChanges && previous.directMessageCapability)
         await retireChannel(db, org, previous.id);
       const movesTo =
@@ -587,6 +599,28 @@ export class IntegrationRepository {
         update,
       });
 
+      // Reauthorization can complete before anybody visits the inbox.
+      // Remember expired access until comment consent and subscription are verified.
+      if (previous?.refreshNeeded && previous.socialCommentArchive)
+        await db.socialCommentArchive.updateMany({
+          where: { generation: previous.socialCommentArchive.generation },
+          data: { recoveryPending: true },
+        });
+
+      // Only a completed consent can replace a prior write denial. Token
+      // rotation goes through saveRefreshedCredentials and preserves it.
+      if (
+        provider === 'tiktok-business' &&
+        binding?.scopes &&
+        previous?.socialCommentArchive
+      )
+        await db.socialCommentArchive.updateMany({
+          where: {
+            integrationId: upsert.id,
+            generation: previous.socialCommentArchive.generation,
+          },
+          data: { managementDenied: false, manage: false },
+        });
       if (oneTimeToken) {
         await db.integration.updateMany({
           where: {
@@ -636,6 +670,11 @@ export class IntegrationRepository {
                 'The channel changed during authorization. Please reconnect it.',
                 409
               );
+            if (
+              source.providerIdentifier !== provider ||
+              source.internalId !== internalId
+            )
+              await retireComments(tx, org, source.id);
             if (
               source.directMessageCapability &&
               (source.providerIdentifier !== provider ||
@@ -1287,7 +1326,7 @@ export class IntegrationRepository {
       >`SELECT id FROM "Organization" WHERE id = ${organizationId} AND "deletedAt" IS NULL FOR UPDATE`;
       if (!org.length) return;
       await tx.$queryRaw`SELECT id FROM "Integration" WHERE id = ${integrationId} FOR UPDATE`;
-      return tx.directMessageCapability.updateMany({
+      const saved = await tx.directMessageCapability.updateMany({
         where: {
           ...claim,
           retired: false,
@@ -1325,6 +1364,16 @@ export class IntegrationRepository {
           probedAt: new Date(),
         },
       });
+      if (saved.count && observation.tiktokSubscription) {
+        const { appId, eventType, callbackUrl, coveredPosts } =
+          observation.tiktokSubscription;
+        await tx.tikTokAppSubscription.upsert({
+          where: { appId_eventType: { appId, eventType } },
+          create: { appId, eventType, callbackUrl, coveredPosts },
+          update: { callbackUrl, coveredPosts },
+        });
+      }
+      return saved;
     });
   }
 
@@ -1565,6 +1614,7 @@ export class IntegrationRepository {
       });
       if (!channel) throw new HttpException('Channel not found', 404);
       if (channel.deletedAt) return;
+      await retireComments(tx, org, id);
       const deletion = await retireChannel(tx, org, id);
       await tx.integration.update({
         where,
@@ -1595,10 +1645,13 @@ export class IntegrationRepository {
       },
     });
 
+    // Channels here are soft-deleted. Their on-demand data has no archive
+    // foreign key, so use the same cleanup as an individual unlink.
     // md5 is deterministic, so a hashed rootInternalId can still be matched
     // by checkPreviousConnections when the same channel is connected again
     // from a new account.
     for (const integration of integrations) {
+      await retireComments(tx, org, integration.id);
       await tx.integration.update({
         where: {
           id: integration.id,

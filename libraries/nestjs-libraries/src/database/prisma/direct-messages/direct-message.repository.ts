@@ -1,3 +1,4 @@
+import { adoptEchoMedia, echoFileSelect } from './manual.media.repository';
 import { finishReply, confirmationPending } from './manual.reply.repository';
 import { archiveReceipt, pendingReceipts } from './receipt.repository';
 import {
@@ -8,6 +9,7 @@ import {
 } from './reaction.repository';
 import { attributeAd } from './ad.attribution';
 import { attachmentFilename } from './media.filename';
+import { directMetaMedia } from '../../../integrations/social/meta.media';
 import { mediaRetentionCutoff } from './media.retention';
 import { replyPolicy } from './reply.policy';
 import type { SocialProvider } from '../../../integrations/social/social.integrations.interface';
@@ -331,7 +333,8 @@ export class DirectMessageRepository {
     organizationId: string,
     integrationId: string,
     write: boolean | 'workspace',
-    run: (tx: Tx, channel: Channel) => Promise<T>
+    run: (tx: Tx, channel: Channel) => Promise<T>,
+    purpose?: 'comment-private-reply'
   ) {
     return this.db.$transaction(
       async (tx) => {
@@ -355,7 +358,14 @@ export class DirectMessageRepository {
           omit: { token: true, refreshToken: true },
           include: { directMessageCapability: true },
         });
-        if (!channel?.directMessageCapability) throw new NotFoundException();
+        // A comment dialog can report missing consent before the first DM
+        // probe. All inbox transactions still require a capability row.
+        if (
+          !channel ||
+          (!channel.directMessageCapability &&
+            purpose !== 'comment-private-reply')
+        )
+          throw new NotFoundException();
         return run(tx, channel);
       },
       { isolationLevel: write ? 'ReadCommitted' : 'RepeatableRead' }
@@ -861,7 +871,7 @@ export class DirectMessageRepository {
           pending.id,
           { state: 'accepted', platformMessageId },
           null,
-          occurredAt
+          event
         );
         return { ...change, attachments: [] };
       }
@@ -883,7 +893,12 @@ export class DirectMessageRepository {
       },
       include: {
         conversation: true,
-        attachments: { select: { ordinal: true } },
+        attachments: {
+          select:
+            direction === 'outbound' && event.attachments?.length
+              ? echoFileSelect
+              : { ordinal: true },
+        },
       },
     });
     const conversations = await tx.directConversation.findMany({
@@ -951,6 +966,23 @@ export class DirectMessageRepository {
       existing && existing.direction === direction
         ? missingContext(existing, event)
         : undefined;
+    const adopted =
+      existing?.origin === 'manual' &&
+      existing.sendState === 'accepted' &&
+      direction === 'outbound' &&
+      platformMessageId &&
+      existing.platformMessageId === platformMessageId &&
+      !existing.storyUrl &&
+      !existing.storyId &&
+      !event.storyUrl &&
+      !event.storyId &&
+      (await adoptEchoMedia(
+        tx,
+        current!.id,
+        existing.attachments,
+        platform,
+        event.attachments
+      ));
     const addPayload =
       existing &&
       existing.direction === direction &&
@@ -964,6 +996,7 @@ export class DirectMessageRepository {
     if (
       existing &&
       !attribution &&
+      !adopted &&
       !addPayload &&
       !missing?.length &&
       !context &&
@@ -1007,7 +1040,10 @@ export class DirectMessageRepository {
             syncSeq,
           },
         });
-    if (existing && (addPayload || attribution || context || missing?.length))
+    if (
+      existing &&
+      (adopted || addPayload || attribution || context || missing?.length)
+    )
       await tx.directMessage.update({
         where: { id },
         data: {
@@ -1079,8 +1115,17 @@ export class DirectMessageRepository {
     const receivedAt = new Date();
     const attachments = missing?.length
       ? await tx.directMessageAttachment.createManyAndReturn({
-          data: missing.map((item) => ({ ...item, messageId: id, receivedAt })),
-          select: { id: true },
+          data: missing.map((item) => ({
+            ...item,
+            messageId: id,
+            receivedAt,
+            ...(item.kind !== 'file' &&
+              directMetaMedia(platform, item.sourceUrl) && {
+                state: 'remote' as const,
+                retryAt: null,
+              }),
+          })),
+          select: { id: true, state: true },
         })
       : [];
     if (
@@ -1103,7 +1148,7 @@ export class DirectMessageRepository {
       });
     }
     return {
-      attachments,
+      attachments: attachments.filter(({ state }) => state === 'pending'),
       integrationId,
       conversationId: conversation.id,
       messageId: id,
@@ -1518,6 +1563,34 @@ export class DirectMessageRepository {
         .filter((id) => !visible.has(id)),
       sync: await this.sync(tx, capability, window.through),
     };
+  }
+
+  commentConversations(tx: Tx, scope: DirectMessageCapability, ids: string[]) {
+    const {
+      organizationId,
+      integrationId,
+      archiveGeneration,
+      internalId,
+      providerIdentifier,
+    } = scope;
+    return tx.directMessage.findMany({
+      where: {
+        organizationId,
+        integrationId,
+        platformMessageId: { in: ids },
+        direction: 'outbound',
+        conversation: {
+          archiveGeneration,
+          platform: providerIdentifier,
+          accountId: internalId,
+        },
+      },
+      select: {
+        platformMessageId: true,
+        conversationId: true,
+        conversation: { select: { correspondentId: true } },
+      },
+    });
   }
 
   async messages(

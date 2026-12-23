@@ -1,10 +1,12 @@
+import { commentAlertsEnabled } from '@gitroom/helpers/utils/automations.enabled';
+import { commentAlerts } from '../social-comments/comment-alerts';
 import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
 import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class NotificationsRepository {
   constructor(
-    private _notifications: PrismaRepository<'notifications'>,
+    private _notifications: PrismaRepository<'notifications' | '$queryRaw'>,
     private _user: PrismaRepository<'user'>
   ) {}
 
@@ -24,16 +26,42 @@ export class NotificationsRepository {
       userId
     ))!;
 
+    const alerts = await commentAlerts(
+      this._notifications.model,
+      organizationId,
+      userId
+    );
     return {
-      total: await this._notifications.model.notifications.count({
-        where: {
-          organizationId,
-          createdAt: {
-            gt: lastReadNotifications!,
+      ...(commentAlertsEnabled() && { commentAlerts: true }),
+      total:
+        alerts.filter(({ createdAt }) => createdAt > lastReadNotifications)
+          .length +
+        (await this._notifications.model.notifications.count({
+          where: {
+            organizationId,
+            createdAt: {
+              gt: lastReadNotifications!,
+            },
           },
-        },
-      }),
+        })),
     };
+  }
+
+  async commentChannel(
+    organizationId: string,
+    userId: string,
+    generation: string,
+    kind: string
+  ) {
+    const alerts = await commentAlerts(
+      this._notifications.model,
+      organizationId,
+      userId
+    );
+    return alerts.find(
+      ({ commentAlert }) =>
+        commentAlert.generation === generation && commentAlert.kind === kind
+    )?.commentAlert.channel;
   }
 
   async createNotification(
@@ -97,23 +125,32 @@ export class NotificationsRepository {
     };
   }
 
-  async getNotifications(organizationId: string, userId: string) {
+  async getNotifications(
+    organizationId: string,
+    userId: string,
+    markRead = true
+  ) {
     const { lastReadNotifications } = (await this.getLastReadNotification(
       userId
     ))!;
 
-    await this._user.model.user.update({
-      where: {
-        id: userId,
-      },
-      data: {
-        lastReadNotifications: new Date(),
-      },
-    });
+    if (markRead)
+      await this._user.model.user.update({
+        where: {
+          id: userId,
+        },
+        data: {
+          lastReadNotifications: new Date(),
+        },
+      });
 
-    return {
-      lastReadNotifications,
-      notifications: await this._notifications.model.notifications.findMany({
+    const alerts = await commentAlerts(
+      this._notifications.model,
+      organizationId,
+      userId
+    );
+    const notifications =
+      await this._notifications.model.notifications.findMany({
         orderBy: {
           createdAt: 'desc',
         },
@@ -126,7 +163,12 @@ export class NotificationsRepository {
           content: true,
           link: true,
         },
-      }),
+      });
+    return {
+      lastReadNotifications,
+      notifications: [...notifications, ...alerts].sort(
+        (a, b) => +b.createdAt - +a.createdAt
+      ),
     };
   }
 }
