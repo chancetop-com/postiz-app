@@ -7,7 +7,10 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import type { DirectMessageCapability, Prisma } from '@prisma/client';
-import { directMessagesAutomationsEnabled } from '@gitroom/helpers/utils/automations.enabled';
+import {
+  directMessagesAutomationsEnabledFor,
+  isMetaDirectMessageProvider,
+} from '@gitroom/helpers/utils/automations.enabled';
 import { IntegrationService } from '../integrations/integration.service';
 import { sendCredential } from './manual.reply.repository';
 import { requireViewer, type InboxViewer } from './viewer.access';
@@ -62,10 +65,8 @@ export class TemplateService {
     return this.messages.authorized(org, channel, write, async (tx, cap) => {
       await requireViewer(this.repository, tx, org, { userId, subject });
       if (
-        !directMessagesAutomationsEnabled() ||
-        !['facebook', 'instagram', 'instagram-standalone'].includes(
-          cap.providerIdentifier
-        )
+        !directMessagesAutomationsEnabledFor(cap.providerIdentifier) ||
+        !isMetaDirectMessageProvider(cap.providerIdentifier)
       )
         throw new ForbiddenException();
       const provider = this.manager.getSocialIntegration(

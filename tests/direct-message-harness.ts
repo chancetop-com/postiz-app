@@ -65,6 +65,7 @@ export async function startInbox(extra: ModuleMetadata = {}) {
   vi.stubEnv('JWT_SECRET', 'local-inbox');
   vi.stubEnv('FACEBOOK_APP_SECRET', 'local-facebook');
   vi.stubEnv('DIRECT_MESSAGES_ENABLED', '1');
+  vi.stubEnv('DIRECT_MESSAGES_TIKTOK_ENABLED', '1');
   vi.stubEnv('DIRECT_MESSAGES_WEBHOOKS_ONLY', '1');
   const db = new PrismaClient({ datasourceUrl: dmDatabase });
   @Module({

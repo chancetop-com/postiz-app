@@ -40,6 +40,7 @@ interface VariableContextInterface {
   commentAutomations?: boolean;
   socialComments?: boolean;
   directMessages?: boolean;
+  directMessagesTikTok?: boolean;
   directMessagesAutomations?: boolean;
   directMessagesTemplates?: boolean;
   sentryDsn: string;
@@ -87,6 +88,7 @@ const VariableContext = createContext({
   commentAutomations: false,
   socialComments: false,
   directMessages: false,
+  directMessagesTikTok: false,
   directMessagesAutomations: false,
   directMessagesTemplates: false,
   sentryDsn: '',

@@ -162,6 +162,7 @@
   "channel_reconnect_error": "无法开始授权，请重试。",
   "direct_messages_tiktok_requirements": "TikTok 要求账号具备高级访问权限或已通过企业认证，且持有人年满 18 岁。暂不支持在欧洲经济区、瑞士或英国注册的账号。美国账号需要额外审批。请在 TikTok 中将私信权限设为允许所有人。",
   "direct_messages_no_channel": "请连接已获私信权限的 Facebook 主页、Instagram 账号或 TikTok 企业账号。",
+  "direct_messages_no_channel_meta": "请连接已获私信权限的 Facebook 主页或 Instagram 账号。",
   "collaboration_invitations": "协作邀请",
   "collaboration_nav": "协作邀请",
   "collaboration_channels_error": "无法加载渠道。",

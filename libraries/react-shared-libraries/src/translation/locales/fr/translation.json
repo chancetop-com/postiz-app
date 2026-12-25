@@ -107,6 +107,7 @@
   "direct_messages_reconnect_error": "Impossible de lancer l’autorisation. Réessayez.",
   "direct_messages_tiktok_requirements": "TikTok exige un accès avancé ou un compte professionnel vérifié. Le titulaire doit avoir au moins 18 ans. Les comptes enregistrés dans l’EEE, en Suisse ou au Royaume-Uni sont exclus. Les comptes américains nécessitent une approbation supplémentaire. Dans les paramètres TikTok, autorisez les messages directs de tout le monde.",
   "direct_messages_no_channel": "Connectez une Page Facebook, un compte Instagram ou un compte TikTok Entreprise avec accès aux messages.",
+  "direct_messages_no_channel_meta": "Connectez une Page Facebook ou un compte Instagram avec accès aux messages.",
   "collaboration_invitations": "Invitations à collaborer",
   "collaboration_nav": "Collabs",
   "collaboration_channels_error": "Impossible de charger les canaux.",

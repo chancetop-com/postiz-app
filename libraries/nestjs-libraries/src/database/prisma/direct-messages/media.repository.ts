@@ -8,6 +8,7 @@ import {
 } from '@prisma/client';
 import { privateMediaKey } from '../../../upload/direct-message.storage';
 import { DirectMessageRepository } from './direct-message.repository';
+import type { DirectMessageProvider } from '@gitroom/helpers/utils/automations.enabled';
 
 type Tx = Prisma.TransactionClient;
 export type FileOwner = {
@@ -250,14 +251,30 @@ export class DirectMessageMediaRepository {
     });
   }
 
-  claim() {
-    return this.db.$queryRaw<{ id: string }[]>`
-      UPDATE "DirectMessageAttachment" SET "retryAt" = NOW() + INTERVAL '1 minute'
-      WHERE id IN (
-        SELECT id FROM "DirectMessageAttachment"
-        WHERE state IN ('pending', 'retryable') AND "retryAt" <= NOW()
-        ORDER BY "retryAt", id LIMIT 25 FOR UPDATE SKIP LOCKED
-      ) RETURNING id`;
+  claim(providers: readonly DirectMessageProvider[]) {
+    if (!providers.length)
+      return Promise.resolve([] as { id: string; platform: string }[]);
+    return this.db.$queryRaw<{ id: string; platform: string }[]>`
+      WITH claimed AS (
+        SELECT a.id, c.platform
+        FROM "DirectMessageAttachment" a
+        JOIN "DirectMessage" m ON m.id = a."messageId"
+        JOIN "DirectConversation" c
+          ON c.id = m."conversationId"
+         AND c."integrationId" = m."integrationId"
+         AND c."organizationId" = m."organizationId"
+        WHERE a.state IN ('pending', 'retryable')
+          AND a."retryAt" <= NOW()
+          AND c.platform IN (${Prisma.join(providers)})
+        ORDER BY a."retryAt", a.id
+        LIMIT 25
+        FOR UPDATE OF a SKIP LOCKED
+      )
+      UPDATE "DirectMessageAttachment" a
+      SET "retryAt" = NOW() + INTERVAL '1 minute'
+      FROM claimed
+      WHERE a.id = claimed.id
+      RETURNING a.id, claimed.platform`;
   }
 
   acknowledge(id: string) {
@@ -267,11 +284,33 @@ export class DirectMessageMediaRepository {
     });
   }
 
+  // Re-arm a previously acknowledged attachment when its provider switch turns
+  // off before transfer completes, including after an expired worker lease, so
+  // recovery can pick it up once re-enabled.
+  defer(id: string) {
+    const now = new Date();
+    return this.db.directMessageAttachment.updateMany({
+      where: {
+        id,
+        state: { in: ['pending', 'retryable'] },
+        OR: [{ transferUntil: null }, { transferUntil: { lte: now } }],
+        retryAt: null,
+      },
+      data: { transferUntil: null, retryAt: now },
+    });
+  }
+
   parent(id: string) {
     return this.db.directMessageAttachment.findUnique({
       where: { id },
       select: {
-        message: { select: { organizationId: true, integrationId: true } },
+        message: {
+          select: {
+            organizationId: true,
+            integrationId: true,
+            conversation: { select: { platform: true } },
+          },
+        },
       },
     });
   }

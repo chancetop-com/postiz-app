@@ -107,6 +107,7 @@
   "direct_messages_reconnect_error": "Không thể bắt đầu ủy quyền. Vui lòng thử lại.",
   "direct_messages_tiktok_requirements": "TikTok yêu cầu quyền truy cập nâng cao hoặc tài khoản doanh nghiệp đã xác minh. Chủ tài khoản phải từ 18 tuổi trở lên. Không hỗ trợ tài khoản đăng ký tại EEA, Thụy Sĩ hoặc Vương quốc Anh. Tài khoản Hoa Kỳ cần được phê duyệt thêm. Trong cài đặt TikTok, hãy cho phép mọi người gửi tin nhắn trực tiếp.",
   "direct_messages_no_channel": "Kết nối Trang Facebook, tài khoản Instagram hoặc tài khoản TikTok Business có quyền truy cập tin nhắn.",
+  "direct_messages_no_channel_meta": "Kết nối Trang Facebook hoặc tài khoản Instagram có quyền truy cập tin nhắn.",
   "collaboration_invitations": "Lời mời cộng tác",
   "collaboration_nav": "Cộng tác",
   "collaboration_channels_error": "Không thể tải các kênh.",

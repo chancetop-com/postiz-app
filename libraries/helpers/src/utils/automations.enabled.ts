@@ -12,12 +12,55 @@ const switchedOn = (setting?: string) => {
   return !!value && value !== 'false' && value !== '0';
 };
 
+// Inbox access and its optional actions all require an explicit opt-in.
+const optedIn = (setting?: string) =>
+  ['1', 'true'].includes(setting?.trim().toLowerCase() ?? '');
+
 export const commentAutomationsEnabled = () =>
   automationWebhooksEnabled() &&
   !switchedOn(process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY);
 
+export const META_DIRECT_MESSAGE_PROVIDERS = [
+  'facebook',
+  'instagram',
+  'instagram-standalone',
+] as const;
+
+export const TIKTOK_DIRECT_MESSAGE_PROVIDER = 'tiktok-business' as const;
+
+export type DirectMessageProvider =
+  | (typeof META_DIRECT_MESSAGE_PROVIDERS)[number]
+  | typeof TIKTOK_DIRECT_MESSAGE_PROVIDER;
+
+export const isMetaDirectMessageProvider = (
+  provider: string
+): provider is (typeof META_DIRECT_MESSAGE_PROVIDERS)[number] =>
+  (META_DIRECT_MESSAGE_PROVIDERS as readonly string[]).includes(provider);
+
 export const directMessagesEnabled = () =>
   switchedOn(process.env.DIRECT_MESSAGES_ENABLED);
+
+// TikTok messaging approval is separate from Meta. The master switch opens
+// the Meta providers; TikTok additionally requires its own opt-in.
+export const directMessagesTikTokEnabled = () =>
+  directMessagesEnabled() &&
+  switchedOn(process.env.DIRECT_MESSAGES_TIKTOK_ENABLED);
+
+export const directMessagesProviders = (): DirectMessageProvider[] =>
+  directMessagesEnabled()
+    ? [
+        ...META_DIRECT_MESSAGE_PROVIDERS,
+        ...(directMessagesTikTokEnabled()
+          ? [TIKTOK_DIRECT_MESSAGE_PROVIDER]
+          : []),
+      ]
+    : [];
+
+export const directMessagesEnabledFor = (
+  provider?: string | null
+): boolean =>
+  !!provider &&
+  (directMessagesProviders() as readonly string[]).includes(provider);
 
 // GET verification still requires the shared token. Existing signed POST
 // deliveries can carry an opt-out for either feature.
@@ -29,13 +72,15 @@ export const directMessagesAutomationsEnabled = () =>
   directMessagesEnabled() &&
   !switchedOn(process.env.DIRECT_MESSAGES_WEBHOOKS_ONLY);
 
+export const directMessagesAutomationsEnabledFor = (
+  provider?: string | null
+): boolean =>
+  directMessagesEnabledFor(provider) &&
+  !switchedOn(process.env.DIRECT_MESSAGES_WEBHOOKS_ONLY);
+
 export const directMessagesTemplatesEnabled = () =>
   directMessagesAutomationsEnabled() &&
   switchedOn(process.env.DIRECT_MESSAGES_TEMPLATES_ENABLED);
-
-// Inbox access and its optional actions all require an explicit opt-in.
-const optedIn = (setting?: string) =>
-  ['1', 'true'].includes(setting?.trim().toLowerCase() ?? '');
 
 const metaCommentsEnabled = () => optedIn(process.env.META_COMMENTS_ENABLED);
 
@@ -71,10 +116,13 @@ export const instagramLikesEnabled = () =>
 
 export const tiktokCommentToMessageEnabled = () =>
   tiktokCommentsEnabled() &&
-  directMessagesAutomationsEnabled() &&
+  directMessagesAutomationsEnabledFor(TIKTOK_DIRECT_MESSAGE_PROVIDER) &&
   optedIn(process.env.TIKTOK_COMMENT_TO_MESSAGE_ENABLED);
 
 export const TIKTOK_MENTION_SCOPE = 'biz.brand.insights';
+// Profile scope shared by Mentions (eligibility lookup) and DM reads. It is
+// reviewed with either product, so it is not a DM-only scope.
+export const TIKTOK_ACCOUNT_TYPE_SCOPE = 'user.account.type';
 export const TIKTOK_COMMENT_SCOPES = {
   read: 'comment.list',
   manage: 'comment.list.manage',

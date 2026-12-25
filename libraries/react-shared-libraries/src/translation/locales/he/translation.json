@@ -107,6 +107,7 @@
   "direct_messages_reconnect_error": "לא ניתן להתחיל את תהליך ההרשאה. נא לנסות שוב.",
   "direct_messages_tiktok_requirements": "TikTok דורש גישה מתקדמת או חשבון עסקי מאומת. גיל בעלי החשבונות חייב להיות 18 ומעלה. חשבונות שנרשמו באזור הכלכלי האירופי, בשווייץ או בבריטניה אינם נתמכים. חשבונות בארה״ב דורשים אישור נוסף. בהגדרות TikTok יש לאפשר הודעות ישירות מכולם.",
   "direct_messages_no_channel": "יש לחבר דף Facebook, חשבון Instagram או חשבון TikTok עסקי עם הרשאה להודעות.",
+  "direct_messages_no_channel_meta": "יש לחבר דף Facebook או חשבון Instagram עם הרשאה להודעות.",
   "collaboration_invitations": "הזמנות לשיתוף פעולה",
   "collaboration_nav": "שת״פ",
   "collaboration_channels_error": "לא ניתן לטעון את הערוצים.",

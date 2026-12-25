@@ -14,6 +14,7 @@ import { directMetaMedia } from '../../../integrations/social/meta.media';
 import { fetchMetaAttachment } from '../../../integrations/social/meta.media.transfer';
 import { fetchTikTokAttachment } from '../../../integrations/social/tiktok.media.transfer';
 import { publishInboxChange } from './inbox.events';
+import { directMessagesEnabledFor } from '@gitroom/helpers/utils/automations.enabled';
 
 function byteRange(header: string | undefined, size: number) {
   if (!header) return { start: 0, end: size - 1 };
@@ -171,7 +172,11 @@ export class DirectMessageMediaService {
     try {
       const parent = await this.repository.parent(attachmentId);
       if (!parent) return;
-      const { organizationId, integrationId } = parent.message;
+      const { organizationId, integrationId, conversation } = parent.message;
+      if (!directMessagesEnabledFor(conversation.platform)) {
+        await this.repository.defer(attachmentId);
+        return;
+      }
       const item = await this.messages.authorized(
         organizationId,
         integrationId,

@@ -215,6 +215,33 @@ describe.runIf(!!dmDatabase)('TikTok Business owned discussions', () => {
     ]);
   });
 
+  it('keeps the shared account lookup scope for mentions but requests no DM scopes while TikTok DMs are off', async () => {
+    const shop = await channel([]);
+    vi.stubEnv('TIKTOK_COMMENTS_ENABLED', '0');
+    vi.stubEnv('TIKTOK_MENTIONS_ENABLED', '1');
+    vi.stubEnv('DIRECT_MESSAGES_ENABLED', '1');
+    vi.stubEnv('DIRECT_MESSAGES_WEBHOOKS_ONLY', '0');
+    vi.stubEnv('DIRECT_MESSAGES_TIKTOK_ENABLED', '0');
+    const requested = async () =>
+      new URL((await (await shop.http(shop.consent)).json()).url).searchParams
+        .get('scope')
+        ?.split(',');
+    expect(await requested()).toEqual([
+      ...base,
+      'biz.brand.insights',
+      'user.account.type',
+    ]);
+    vi.stubEnv('DIRECT_MESSAGES_TIKTOK_ENABLED', '1');
+    expect(await requested()).toEqual([
+      ...base,
+      'biz.brand.insights',
+      'user.account.type',
+      'message.list.read',
+      'message.list.send',
+      'message.list.manage',
+    ]);
+  });
+
   const brand = 'biz.brand.insights';
   const accountType = 'user.account.type';
   it('never exposes inbox access for a TikTok channel backed by a browser binding', async () => {
@@ -2870,6 +2897,7 @@ describe.runIf(!!dmDatabase)('TikTok Business owned discussions', () => {
     vi.stubEnv('TIKTOK_MENTIONS_ENABLED', '1');
     vi.stubEnv('NEXT_PUBLIC_BACKEND_URL', backend);
     vi.stubEnv('DIRECT_MESSAGES_ENABLED', '1');
+    vi.stubEnv('DIRECT_MESSAGES_TIKTOK_ENABLED', '1');
     vi.stubEnv('DIRECT_MESSAGES_WEBHOOKS_ONLY', '0');
     const scopes = [
       ...base,

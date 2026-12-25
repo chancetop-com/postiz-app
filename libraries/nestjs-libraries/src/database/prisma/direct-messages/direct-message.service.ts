@@ -5,7 +5,10 @@ import { DirectMessageMediaDispatch } from './media.dispatch';
 import { TemporalService } from 'nestjs-temporal-core';
 import { queueRecovery } from './recovery.job';
 import { FacebookProvider } from '../../../integrations/social/facebook.provider';
-import { directMessagesAutomationsEnabled } from '@gitroom/helpers/utils/automations.enabled';
+import {
+  directMessagesAutomationsEnabled,
+  directMessagesAutomationsEnabledFor,
+} from '@gitroom/helpers/utils/automations.enabled';
 import { requireViewer, type InboxViewer } from './viewer.access';
 import { publishInboxChange } from './inbox.events';
 import type {
@@ -453,7 +456,11 @@ export class DirectMessageService {
         ('storyUrl' in event && event.storyUrl)
       )
         await this.dispatch.removeStories(signal.messageId);
-      await Promise.all(attachments.map(({ id }) => this.dispatch.start(id)));
+      await Promise.all(
+        attachments.map(({ id }) =>
+          this.dispatch.start(id, scope.providerIdentifier)
+        )
+      );
       return signal;
     } catch (err) {
       if (leaseId || !(err instanceof NotFoundException)) throw err;
@@ -479,7 +486,10 @@ export class DirectMessageService {
       integrationId,
       true,
       (tx, capability) => {
-        if (!directMessagesAutomationsEnabled()) throw new NotFoundException();
+        if (
+          !directMessagesAutomationsEnabledFor(capability.providerIdentifier)
+        )
+          throw new NotFoundException();
         return this.repository.advanceRead(
           tx,
           capability,
@@ -518,7 +528,10 @@ export class DirectMessageService {
           if (target) return { provider, target };
         }
       );
-      if (marker && directMessagesAutomationsEnabled()) {
+      if (
+        marker &&
+        directMessagesAutomationsEnabledFor(marker.provider.identifier)
+      ) {
         await marker.provider.markDirectMessageRead(
           await this.integrations.decryptTokens(marker.target)
         );

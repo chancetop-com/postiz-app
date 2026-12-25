@@ -438,6 +438,7 @@ describe.runIf(!!dmDatabase)('TikTok Comment-to-Message', () => {
   it.each([
     ['TIKTOK_COMMENTS_ENABLED', '0'],
     ['DIRECT_MESSAGES_ENABLED', '0'],
+    ['DIRECT_MESSAGES_TIKTOK_ENABLED', '0'],
     ['DIRECT_MESSAGES_WEBHOOKS_ONLY', '1'],
   ])(
     'rechecks %s on a queued high-intent reply without asking for new consent',

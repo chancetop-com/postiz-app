@@ -40,8 +40,8 @@ import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import {
   commentAutomationsEnabled,
   socialInboxIntakeEnabled,
-  directMessagesEnabled,
-  directMessagesAutomationsEnabled,
+  directMessagesEnabledFor,
+  directMessagesAutomationsEnabledFor,
 } from '@gitroom/helpers/utils/automations.enabled';
 import {
   NotEnoughScopes,
@@ -507,7 +507,7 @@ export class IntegrationService {
     capability?: InboxGrant | null
   ) {
     if (
-      !directMessagesEnabled() ||
+      !directMessagesEnabledFor(channel.providerIdentifier) ||
       channel.browserBindingId ||
       this._integrationManager.isHiddenProvider(channel.providerIdentifier)
     )
@@ -546,7 +546,9 @@ export class IntegrationService {
         status = 'unverified';
       else if (!operations.read) status = 'missing_consent';
     }
-    const enabled = status === 'ready' && directMessagesAutomationsEnabled();
+    const enabled =
+      status === 'ready' &&
+      directMessagesAutomationsEnabledFor(channel.providerIdentifier);
     const sendDenied =
       !!capability && capability.sendDeniedProbeId === capability.probeId;
     const needsSendConsent = sendDenied || operations?.send === false;
@@ -557,7 +559,7 @@ export class IntegrationService {
         manage: enabled && operations.manage,
       }),
       reconnect:
-        directMessagesAutomationsEnabled() &&
+        directMessagesAutomationsEnabledFor(channel.providerIdentifier) &&
         (status !== 'ready' || needsSendConsent) &&
         status !== 'ineligible',
     };
@@ -566,7 +568,8 @@ export class IntegrationService {
   private async ensureAppSubscription(
     appId: string,
     callbackUrl: string,
-    install: () => Promise<boolean>
+    install: () => Promise<boolean>,
+    provider: string
   ) {
     // One installer across workspaces and server instances. Other connections
     // wait for durable success or retry a failed installation.
@@ -575,7 +578,7 @@ export class IntegrationService {
       const claim = await this._integrationRepository.claimAppSubscription(
         appId,
         callbackUrl,
-        directMessagesAutomationsEnabled()
+        directMessagesAutomationsEnabledFor(provider)
       );
       if (claim === 'pending') {
         await timer(100);
@@ -595,8 +598,8 @@ export class IntegrationService {
 
   private async checkDirectMessages(channel: Integration, connected = false) {
     if (
-      !directMessagesEnabled() ||
       !channel ||
+      !directMessagesEnabledFor(channel.providerIdentifier) ||
       this._integrationManager.isHiddenProvider(channel.providerIdentifier)
     )
       return;
@@ -621,7 +624,13 @@ export class IntegrationService {
             channel,
             claim.probeId
           ),
-        this.ensureAppSubscription.bind(this)
+        (appId, callbackUrl, install) =>
+          this.ensureAppSubscription(
+            appId,
+            callbackUrl,
+            install,
+            channel.providerIdentifier
+          )
       )
       .catch(() => ({ status: 'unavailable' as const }));
     const requestedAt =
@@ -1080,7 +1089,10 @@ export class IntegrationService {
         ?.connected({ ...saved, providerIdentifier: provider.identifier })
         .catch(() => {});
     // Messaging setup must never make a successful publishing login fail.
-    if (directMessagesEnabled() && provider.probeDirectMessages) {
+    if (
+      directMessagesEnabledFor(provider.identifier) &&
+      provider.probeDirectMessages
+    ) {
       await this._integrationRepository
         .getIntegrationById(org, saved.id)
         .then((channel) =>

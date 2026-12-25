@@ -16,8 +16,8 @@ import {
   TIKTOK_COMMENT_SCOPES,
   tiktokMentionsEnabled,
   TIKTOK_MENTION_SCOPE,
+  TIKTOK_ACCOUNT_TYPE_SCOPE,
 } from '@gitroom/helpers/utils/automations.enabled';
-import { TIKTOK_MESSAGING_SCOPES } from '@gitroom/nestjs-libraries/integrations/social/tiktok.messaging';
 import type { CommentChannel } from './social-comment.repository';
 import { tiktokGet, tiktokGrants } from './tiktok';
 
@@ -34,7 +34,7 @@ export async function tiktokMentionAccess(
   // This token check is authoritative even if the independent profile
   // or brand subscription lookup subsequently fails.
   if (!manage) await restrictComments(comments);
-  if (!allowed(TIKTOK_MESSAGING_SCOPES.accountType))
+  if (!allowed(TIKTOK_ACCOUNT_TYPE_SCOPE))
     throw new ConflictException({ reason: 'missing_consent' });
   const profile = await tiktokGet(channel, 'get', {
     fields: JSON.stringify(['has_advanced_access', 'is_business_account']),

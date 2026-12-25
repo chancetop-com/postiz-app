@@ -13,6 +13,7 @@ import {
 import DirectMessagesPage from '@gitroom/frontend/app/(app)/(site)/direct-messages/page';
 import {
   directMessagesEnabled,
+  directMessagesTikTokEnabled,
   directMessagesAutomationsEnabled,
   directMessagesTemplatesEnabled,
 } from '@gitroom/helpers/utils/automations.enabled';
@@ -49,6 +50,7 @@ function Workspace({ children }: { children?: ReactNode }) {
     <VariableContextComponent
       {...useVariables()}
       directMessages={directMessagesEnabled()}
+      directMessagesTikTok={directMessagesTikTokEnabled()}
       directMessagesAutomations={directMessagesAutomationsEnabled()}
       directMessagesTemplates={directMessagesTemplatesEnabled()}
       commentAutomations={false}
@@ -130,6 +132,23 @@ it('explains read-only intake and channel setup in the selected language', async
   expect(await screen.findByText(/连接.*Facebook/)).toBeTruthy();
   expect(screen.getByText(/只读/)).toBeTruthy();
 });
+
+it.each([
+  ['en', false, /Facebook Page or Instagram account/, /TikTok/],
+  ['en', true, /TikTok Business account/, null],
+  ['zh', false, /Facebook 主页或 Instagram 账号/, /TikTok/],
+  ['zh', true, /TikTok 企业账号/, null],
+] as const)(
+  'adapts empty-inbox channel guidance in %s when TikTok DMs enabled=%s',
+  async (lang, tiktok, expected, absent) => {
+    await i18next.changeLanguage(lang);
+    vi.stubEnv('DIRECT_MESSAGES_TIKTOK_ENABLED', tiktok ? '1' : '0');
+    vi.stubGlobal('fetch', async () => Response.json({ integrations: [] }));
+    render(<Workspace>{await DirectMessagesPage()}</Workspace>);
+    expect(await screen.findByText(expected)).toBeTruthy();
+    if (absent) expect(screen.queryByText(absent)).toBeNull();
+  }
+);
 
 it('does not request channels for a retained page after intake is disabled', async () => {
   const page = await DirectMessagesPage();

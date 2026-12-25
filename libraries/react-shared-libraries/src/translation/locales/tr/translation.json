@@ -107,6 +107,7 @@
   "direct_messages_reconnect_error": "Yetkilendirme başlatılamadı. Tekrar deneyin.",
   "direct_messages_tiktok_requirements": "TikTok için Gelişmiş Erişim veya doğrulanmış bir işletme hesabı gerekir. Hesap sahibi en az 18 yaşında olmalıdır. AEA, İsviçre veya Birleşik Krallık’ta kayıtlı hesaplar kapsam dışındadır. ABD hesapları için ek onay gerekir. TikTok ayarlarında herkesten doğrudan mesaj almaya izin verin.",
   "direct_messages_no_channel": "Mesajlara erişim izni olan bir Facebook Sayfası, Instagram hesabı veya TikTok İşletme hesabı bağlayın.",
+  "direct_messages_no_channel_meta": "Mesajlara erişim izni olan bir Facebook Sayfası veya Instagram hesabı bağlayın.",
   "collaboration_invitations": "İş birliği davetleri",
   "collaboration_nav": "İş birliği",
   "collaboration_channels_error": "Kanallar yüklenemedi.",

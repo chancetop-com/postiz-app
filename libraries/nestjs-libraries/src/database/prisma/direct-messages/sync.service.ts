@@ -13,7 +13,11 @@ import { DirectMessageService } from './direct-message.service';
 import { DirectMessageRepository } from './direct-message.repository';
 import { queueRecovery, type RecoveryJob } from './recovery.job';
 import { TemporalService } from 'nestjs-temporal-core';
-import { directMessagesEnabled } from '@gitroom/helpers/utils/automations.enabled';
+import {
+  directMessagesEnabled,
+  directMessagesEnabledFor,
+  directMessagesProviders,
+} from '@gitroom/helpers/utils/automations.enabled';
 import { publishInboxChange } from './inbox.events';
 
 type Attempt = RecoveryJob & { leaseId?: string; revision?: string | null };
@@ -81,7 +85,10 @@ export class DirectMessageSyncService {
       failed = 0;
     const correlationId = randomUUID();
     try {
-      const channels = await this.repository.recoveryChannels(cursor);
+      const channels = await this.repository.recoveryChannels(
+        cursor,
+        directMessagesProviders()
+      );
       for (const channel of channels) {
         scanned++;
         try {
@@ -154,11 +161,11 @@ export class DirectMessageSyncService {
       if (error instanceof NotFoundException) {
         // A verified new binding can be ready before the old generation's
         // deletion finishes. Only the new generation may wait for cleanup.
-        if (
-          directMessagesEnabled() &&
-          (await this.repository.pendingRebind(job))
-        )
-          return (result = { outcome: 'busy', retryAfterMs: 30000 });
+        if (directMessagesEnabled()) {
+          const rebind = await this.repository.pendingRebind(job);
+          if (rebind && directMessagesEnabledFor(rebind.providerIdentifier))
+            return (result = { outcome: 'busy', retryAfterMs: 30000 });
+        }
         return (result = { outcome: 'skipped' });
       }
       throw Error('Inbox recovery interrupted');

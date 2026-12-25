@@ -5,7 +5,10 @@ import type {
   DirectReplyPhase,
   Prisma,
 } from '@prisma/client';
-import { directMessagesAutomationsEnabled } from '@gitroom/helpers/utils/automations.enabled';
+import {
+  directMessagesAutomationsEnabledFor,
+  TIKTOK_DIRECT_MESSAGE_PROVIDER,
+} from '@gitroom/helpers/utils/automations.enabled';
 import type { SocialProvider } from '../../../integrations/social/social.integrations.interface';
 
 import {
@@ -27,7 +30,9 @@ export async function tiktokReplyPolicy(
   const observed =
     conversation.imageScope === capability.probeId + ':' + conversationType;
   const { cycleAnchor, platformConversationId } = conversation;
-  const access = !directMessagesAutomationsEnabled()
+  const access = !directMessagesAutomationsEnabledFor(
+    TIKTOK_DIRECT_MESSAGE_PROVIDER
+  )
     ? 'read_only'
     : !canSend(capability, provider)
     ? 'missing_consent'

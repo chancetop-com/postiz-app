@@ -5,7 +5,11 @@ import {
 } from '../../../upload/direct-message.storage';
 import { Injectable, Logger } from '@nestjs/common';
 import { TemporalService } from 'nestjs-temporal-core';
-import { directMessagesEnabled } from '@gitroom/helpers/utils/automations.enabled';
+import {
+  directMessagesEnabled,
+  directMessagesEnabledFor,
+  directMessagesProviders,
+} from '@gitroom/helpers/utils/automations.enabled';
 import { DirectMessageMediaRepository } from './media.repository';
 
 @Injectable()
@@ -15,8 +19,8 @@ export class DirectMessageMediaDispatch {
     private temporal: TemporalService
   ) {}
 
-  async start(attachmentId: string) {
-    if (!directMessagesEnabled()) return;
+  async start(attachmentId: string, provider: string) {
+    if (!directMessagesEnabledFor(provider)) return;
     try {
       await this.temporal.client
         .getRawClient()
@@ -100,7 +104,9 @@ export class DirectMessageMediaDispatch {
       }
     }
     if (!directMessagesEnabled()) return;
-    const items = await this.repository.claim();
-    await Promise.all(items.map(({ id }) => this.start(id)));
+    const items = await this.repository.claim(directMessagesProviders());
+    await Promise.all(
+      items.map(({ id, platform }) => this.start(id, platform))
+    );
   }
 }

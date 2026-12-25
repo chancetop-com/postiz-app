@@ -107,6 +107,7 @@
   "direct_messages_reconnect_error": "Autorisierung konnte nicht gestartet werden. Bitte erneut versuchen.",
   "direct_messages_tiktok_requirements": "TikTok setzt Advanced Access oder ein verifiziertes Unternehmenskonto voraus. Kontoinhaber müssen mindestens 18 Jahre alt sein. Im EWR, in der Schweiz oder im Vereinigten Königreich registrierte Konten sind ausgeschlossen. US-Konten benötigen eine zusätzliche Genehmigung. Erlaube in TikTok Direktnachrichten von allen.",
   "direct_messages_no_channel": "Verbinde eine Facebook-Seite, ein Instagram-Konto oder ein TikTok-Business-Konto mit Zugriff auf Nachrichten.",
+  "direct_messages_no_channel_meta": "Verbinde eine Facebook-Seite oder ein Instagram-Konto mit Zugriff auf Nachrichten.",
   "collaboration_invitations": "Einladungen zur Zusammenarbeit",
   "collaboration_nav": "Collabs",
   "collaboration_channels_error": "Kanäle konnten nicht geladen werden.",

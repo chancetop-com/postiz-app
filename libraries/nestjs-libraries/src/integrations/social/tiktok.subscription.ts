@@ -1,6 +1,7 @@
 import {
-  directMessagesAutomationsEnabled,
-  directMessagesEnabled,
+  directMessagesAutomationsEnabledFor,
+  directMessagesTikTokEnabled,
+  TIKTOK_DIRECT_MESSAGE_PROVIDER,
   tiktokCommentsEnabled,
   tiktokMentionsEnabled,
 } from '@gitroom/helpers/utils/automations.enabled';
@@ -31,7 +32,7 @@ export async function verifyTikTokSubscription(
   const enabled = {
     COMMENT: tiktokCommentsEnabled,
     BRAND_MENTION: tiktokMentionsEnabled,
-    DIRECT_MESSAGE: directMessagesEnabled,
+    DIRECT_MESSAGE: directMessagesTikTokEnabled,
   }[event_type];
   if (!enabled()) return false;
   const app_id = process.env.TIKTOK_BUSINESS_CLIENT_ID;
@@ -74,7 +75,8 @@ export async function verifyTikTokSubscription(
   let observed = await inspect();
   // A failed or ambiguous lookup never licenses replacing an existing setting.
   const install =
-    event_type !== 'DIRECT_MESSAGE' || directMessagesAutomationsEnabled();
+    event_type !== 'DIRECT_MESSAGE' ||
+    directMessagesAutomationsEnabledFor(TIKTOK_DIRECT_MESSAGE_PROVIDER);
   if (install && !observed.callback_url && !observed.item_list?.length) {
     const result = await call('update/', {
       method: 'POST',

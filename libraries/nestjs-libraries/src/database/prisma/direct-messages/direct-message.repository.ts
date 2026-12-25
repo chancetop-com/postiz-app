@@ -13,6 +13,7 @@ import { directMetaMedia } from '../../../integrations/social/meta.media';
 import { mediaRetentionCutoff } from './media.retention';
 import { replyPolicy } from './reply.policy';
 import type { SocialProvider } from '../../../integrations/social/social.integrations.interface';
+import type { DirectMessageProvider } from '@gitroom/helpers/utils/automations.enabled';
 import { previouslyErased } from './deletion.tombstones';
 import { missingContext } from './message.context';
 import {
@@ -446,15 +447,20 @@ export class DirectMessageRepository {
           directMessageCleanup: true,
         },
       },
-      select: { integrationId: true },
+      select: { integrationId: true, providerIdentifier: true },
     });
   }
 
-  recoveryChannels(after: string | null) {
+  recoveryChannels(
+    after: string | null,
+    providers: readonly DirectMessageProvider[]
+  ) {
+    if (!providers.length) return Promise.resolve([]);
     return this.db.directMessageCapability.findMany({
       where: {
         status: 'ready',
         retired: false,
+        providerIdentifier: { in: [...providers] },
         ...(after && { integrationId: { gt: after } }),
       },
       orderBy: { integrationId: 'asc' },

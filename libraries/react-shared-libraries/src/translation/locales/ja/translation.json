@@ -107,6 +107,7 @@
   "direct_messages_reconnect_error": "認証を開始できませんでした。もう一度お試しください。",
   "direct_messages_tiktok_requirements": "TikTok では高度なアクセス権または認証済みビジネスアカウントが必要です。所有者は 18 歳以上に限ります。欧州経済領域、スイス、英国で登録されたアカウントは対象外です。米国のアカウントには追加の承認が必要です。TikTok の設定ですべての人からのダイレクトメッセージを許可してください。",
   "direct_messages_no_channel": "メッセージへのアクセス権がある Facebook ページ、Instagram アカウント、または TikTok ビジネスアカウントを接続してください。",
+  "direct_messages_no_channel_meta": "メッセージへのアクセス権がある Facebook ページまたは Instagram アカウントを接続してください。",
   "collaboration_invitations": "共同投稿への招待",
   "collaboration_nav": "共同投稿",
   "collaboration_channels_error": "チャンネルを読み込めませんでした。",

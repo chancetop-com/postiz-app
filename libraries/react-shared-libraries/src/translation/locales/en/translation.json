@@ -162,6 +162,7 @@
   "channel_reconnect_error": "Could not start authorization. Try again.",
   "direct_messages_tiktok_requirements": "TikTok requires Advanced Access or a verified business account. Account holders must be at least 18. Accounts registered in the EEA, Switzerland or the UK are excluded. US accounts require additional approval. In TikTok settings, allow direct messages from everyone.",
   "direct_messages_no_channel": "Connect a Facebook Page, Instagram account or TikTok Business account with messaging access.",
+  "direct_messages_no_channel_meta": "Connect a Facebook Page or Instagram account with messaging access.",
   "collaboration_invitations": "Collaboration invitations",
   "collaboration_nav": "Collabs",
   "collaboration_channels_error": "Could not load channels.",

@@ -280,11 +280,15 @@ describe.runIf(!!dmDatabase)(
       vi.stubEnv('DIRECT_MESSAGES_WEBHOOKS_ONLY', '1');
       expect(await scopes()).toEqual(publish);
       vi.stubEnv('DIRECT_MESSAGES_WEBHOOKS_ONLY', '0');
-      vi.stubEnv('DIRECT_MESSAGES_ENABLED', '0');
+      vi.stubEnv('DIRECT_MESSAGES_TIKTOK_ENABLED', '0');
       try {
+        expect(await scopes()).toEqual(publish);
+        vi.stubEnv('DIRECT_MESSAGES_ENABLED', '0');
+        vi.stubEnv('DIRECT_MESSAGES_TIKTOK_ENABLED', '1');
         expect(await scopes()).toEqual(publish);
       } finally {
         vi.stubEnv('DIRECT_MESSAGES_ENABLED', '1');
+        vi.stubEnv('DIRECT_MESSAGES_TIKTOK_ENABLED', '1');
       }
     });
 
@@ -479,12 +483,22 @@ describe.runIf(!!dmDatabase)(
       expect((await deliver(ping, 0, true)).status).toBe(403);
       expect((await deliver(ping)).status).toBe(200);
       vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', 'active-meta-comments');
-      vi.stubEnv('DIRECT_MESSAGES_ENABLED', '0');
-      expect((await deliver(ping)).status).toBe(404);
-      expect(
-        (await request(inbox.base + webhook + '?challenge=4567812')).status
-      ).toBe(403);
-      vi.stubEnv('DIRECT_MESSAGES_ENABLED', '1');
+      vi.stubEnv('DIRECT_MESSAGES_TIKTOK_ENABLED', '0');
+      try {
+        expect((await deliver(ping)).status).toBe(404);
+        expect(
+          (await request(inbox.base + webhook + '?challenge=4567812')).status
+        ).toBe(403);
+        vi.stubEnv('DIRECT_MESSAGES_ENABLED', '0');
+        vi.stubEnv('DIRECT_MESSAGES_TIKTOK_ENABLED', '1');
+        expect((await deliver(ping)).status).toBe(404);
+        expect(
+          (await request(inbox.base + webhook + '?challenge=4567812')).status
+        ).toBe(403);
+      } finally {
+        vi.stubEnv('DIRECT_MESSAGES_ENABLED', '1');
+        vi.stubEnv('DIRECT_MESSAGES_TIKTOK_ENABLED', '1');
+      }
     });
 
     it('acknowledges valid siblings once per eligible workspace, retaining provider time and identity through revocation and reauthorization', async () => {
@@ -751,5 +765,46 @@ describe.runIf(!!dmDatabase)(
         { id, refreshNeeded: false, directMessages: { status: 'unavailable' } },
       ]);
     }, 15000);
+
+    it('isolates TikTok channels from list, API, SSE and webhooks while keeping Meta DMs enabled when DIRECT_MESSAGES_TIKTOK_ENABLED is off', async () => {
+      const tiktokId = await connect();
+      const metaId = await shop.channel('page-' + randomUUID(), 'facebook');
+      vi.stubEnv('DIRECT_MESSAGES_TIKTOK_ENABLED', '0');
+      try {
+        const channels = await list();
+        expect(
+          channels.find((item: any) => item.id === tiktokId)?.directMessages
+        ).toBeUndefined();
+        expect(
+          channels.find((item: any) => item.id === metaId)?.directMessages
+        ).toMatchObject({ status: 'ready' });
+        expect(
+          (
+            await shop.http(
+              '/direct-messages/conversations?integrationId=' + tiktokId
+            )
+          ).status
+        ).toBe(404);
+        expect(
+          (
+            await shop.http(
+              '/direct-messages/events?integrationId=' + tiktokId
+            )
+          ).status
+        ).toBe(404);
+        expect(
+          (
+            await shop.http(
+              '/direct-messages/conversations?integrationId=' + metaId
+            )
+          ).status
+        ).toBe(200);
+        expect((await deliver(incoming('blocked-1', 'Hidden'))).status).toBe(
+          404
+        );
+      } finally {
+        vi.stubEnv('DIRECT_MESSAGES_TIKTOK_ENABLED', '1');
+      }
+    });
   }
 );

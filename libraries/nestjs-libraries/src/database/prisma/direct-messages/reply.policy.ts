@@ -1,5 +1,9 @@
 import { canSend } from './send.permission';
-import { directMessagesAutomationsEnabled } from '@gitroom/helpers/utils/automations.enabled';
+import {
+  directMessagesAutomationsEnabled,
+  isMetaDirectMessageProvider,
+  TIKTOK_DIRECT_MESSAGE_PROVIDER,
+} from '@gitroom/helpers/utils/automations.enabled';
 import { tiktokReplyPolicy } from './tiktok.reply.policy';
 import {
   pendingDispatches,
@@ -26,7 +30,7 @@ export async function replyPolicy(
       ? conversation.syncSeq
       : capability.syncSeq
   );
-  if (conversation.platform === 'tiktok-business')
+  if (conversation.platform === TIKTOK_DIRECT_MESSAGE_PROVIDER)
     return {
       policyVersion,
       ...(await tiktokReplyPolicy(tx, conversation, capability, provider)),
@@ -36,9 +40,7 @@ export async function replyPolicy(
   const reservation = reservationReason(attempt);
   const serverTime = new Date();
   const { latestAction, latestActionAt, platform } = conversation;
-  const meta = ['facebook', 'instagram', 'instagram-standalone'].includes(
-    platform
-  );
+  const meta = isMetaDirectMessageProvider(platform);
   const access = !directMessagesAutomationsEnabled()
     ? 'read_only'
     : !meta

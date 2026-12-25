@@ -13,6 +13,8 @@ import { sendTikTokCommentReply } from '../../../integrations/social/tiktok.repl
 import { replyTextLimit } from '@gitroom/helpers/utils/direct-message.files';
 import {
   directMessagesAutomationsEnabled,
+  directMessagesAutomationsEnabledFor,
+  TIKTOK_DIRECT_MESSAGE_PROVIDER,
   tiktokCommentToMessageEnabled,
 } from '@gitroom/helpers/utils/automations.enabled';
 import { IntegrationManager } from '../../../integrations/integration.manager';
@@ -74,12 +76,14 @@ export class PrivateReplyService {
       throw new ForbiddenException();
     const channel = await this.comments.channel(viewer);
     const login = channel.providerIdentifier;
+    if (!directMessagesAutomationsEnabledFor(login))
+      throw new ForbiddenException();
     const provider = providers.get(login);
     const target = commentCursor<PrivateTarget>(
       channel,
       'private-reply'
     ).decode(parsed.data.target);
-    const tiktok = login === 'tiktok-business';
+    const tiktok = login === TIKTOK_DIRECT_MESSAGE_PROVIDER;
     const validId = tiktok
       ? (id: string) => /^[1-9][0-9]{0,19}$/.test(id)
       : FacebookProvider.isMetaId;

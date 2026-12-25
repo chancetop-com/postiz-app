@@ -107,6 +107,7 @@
   "direct_messages_reconnect_error": "تعذر بدء التفويض. يُرجى المحاولة مرة أخرى.",
   "direct_messages_tiktok_requirements": "يتطلب TikTok صلاحية الوصول المتقدم أو حساب أعمال موثّقًا. يجب ألا يقل عمر صاحب الحساب عن 18 عامًا. تُستثنى الحسابات المسجّلة في المنطقة الاقتصادية الأوروبية أو سويسرا أو المملكة المتحدة. تحتاج الحسابات الأمريكية إلى موافقة إضافية. اسمح بتلقّي الرسائل الخاصة من الجميع في إعدادات TikTok.",
   "direct_messages_no_channel": "اربط صفحة Facebook أو حساب Instagram أو حساب TikTok للأعمال لديه إذن الوصول إلى الرسائل.",
+  "direct_messages_no_channel_meta": "اربط صفحة Facebook أو حساب Instagram لديه إذن الوصول إلى الرسائل.",
   "collaboration_invitations": "دعوات التعاون",
   "collaboration_nav": "التعاون",
   "collaboration_channels_error": "تعذّر تحميل القنوات.",

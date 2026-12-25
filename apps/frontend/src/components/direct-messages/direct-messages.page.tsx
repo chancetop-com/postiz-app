@@ -58,7 +58,7 @@ function Inbox({ target }: Location) {
   const t = useT();
   const [locked, lock] = useState(false);
   const [syncing, setSyncing] = useState<string>();
-  const { directMessagesAutomations } = useVariables();
+  const { directMessagesAutomations, directMessagesTikTok } = useVariables();
   const { active, channels, current, select, isLoading, error, refresh } =
     useInboxChannels<Channel>(
       (channel) =>
@@ -97,10 +97,15 @@ function Inbox({ target }: Location) {
         message={
           example ? (
             <AccessReason channel={example} />
-          ) : (
+          ) : directMessagesTikTok ? (
             t(
               'direct_messages_no_channel',
               'Connect a Facebook Page, Instagram account or TikTok Business account with messaging access.'
+            )
+          ) : (
+            t(
+              'direct_messages_no_channel_meta',
+              'Connect a Facebook Page or Instagram account with messaging access.'
             )
           )
         }

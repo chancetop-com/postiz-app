@@ -32,11 +32,12 @@ import {
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import {
-  directMessagesAutomationsEnabled,
+  directMessagesAutomationsEnabledFor,
   tiktokCommentsEnabled,
   tiktokCommentToMessageEnabled,
   tiktokMentionsEnabled,
   TIKTOK_MENTION_SCOPE,
+  TIKTOK_ACCOUNT_TYPE_SCOPE,
   socialInboxIntakeEnabled,
   TIKTOK_COMMENT_SCOPES,
 } from '@gitroom/helpers/utils/automations.enabled';
@@ -680,7 +681,10 @@ export class TiktokBusinessProvider
       };
     }
     const installed = await subscribe(app_id, callback_url, async () => {
-      if (!directMessagesAutomationsEnabled() || !(await current()))
+      if (
+        !directMessagesAutomationsEnabledFor(this.identifier) ||
+        !(await current())
+      )
         return false;
       const result = await fetch(this.baseUrl + '/business/webhook/update/', {
         method: 'POST',
@@ -712,11 +716,12 @@ export class TiktokBusinessProvider
     }
     if (tiktokMentionsEnabled()) {
       requested.add(TIKTOK_MENTION_SCOPE);
-      requested.add(TIKTOK_MESSAGING_SCOPES.accountType);
+      requested.add(TIKTOK_ACCOUNT_TYPE_SCOPE);
     }
-    if (directMessagesAutomationsEnabled()) {
+    if (directMessagesAutomationsEnabledFor(this.identifier)) {
       for (const scope of Object.values(TIKTOK_MESSAGING_SCOPES))
         requested.add(scope);
+      requested.add(TIKTOK_ACCOUNT_TYPE_SCOPE);
     }
 
     return {

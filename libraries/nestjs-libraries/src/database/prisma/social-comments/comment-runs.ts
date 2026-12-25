@@ -1,6 +1,8 @@
 import { commentCursor } from './cursor';
 import {
-  directMessagesAutomationsEnabled,
+  directMessagesAutomationsEnabledFor,
+  isMetaDirectMessageProvider,
+  TIKTOK_DIRECT_MESSAGE_PROVIDER,
   tiktokCommentToMessageEnabled,
 } from '@gitroom/helpers/utils/automations.enabled';
 import { intentKey, type PrivateTarget } from './private-reply.repository';
@@ -25,14 +27,12 @@ export async function attachRuns(
   >();
   if (!comments.length) return receipts;
   const tiktok =
-    channel.providerIdentifier === 'tiktok-business' &&
+    channel.providerIdentifier === TIKTOK_DIRECT_MESSAGE_PROVIDER &&
     tiktokCommentToMessageEnabled();
   if (
     tiktok ||
-    (directMessagesAutomationsEnabled() &&
-      ['instagram-standalone', 'instagram', 'facebook'].includes(
-        channel.providerIdentifier
-      ))
+    (directMessagesAutomationsEnabledFor(channel.providerIdentifier) &&
+      isMetaDirectMessageProvider(channel.providerIdentifier))
   ) {
     const evidence = tiktok
       ? new Set(

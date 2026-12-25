@@ -1,4 +1,7 @@
-import { TIKTOK_COMMENT_SCOPES } from '@gitroom/helpers/utils/automations.enabled';
+import {
+  TIKTOK_ACCOUNT_TYPE_SCOPE,
+  TIKTOK_COMMENT_SCOPES,
+} from '@gitroom/helpers/utils/automations.enabled';
 import { tiktokReactions } from './direct.reactions';
 import { tiktokMessageContent } from './direct-message-content';
 import { createHmac, timingSafeEqual } from 'node:crypto';
@@ -12,18 +15,18 @@ export function isTikTokThrottle(code: number) {
   return [40016, 40100, 40133].includes(code);
 }
 
-// TikTok Business OAuth scope names. Only the grants confirmed by token_info
-// and the last consent can enable an operation.
+// TikTok Business messaging OAuth scope names (DM-only). Only the grants
+// confirmed by token_info and the last consent can enable an operation.
+// DM reads additionally need the shared TIKTOK_ACCOUNT_TYPE_SCOPE.
 export const TIKTOK_MESSAGING_SCOPES = {
   read: 'message.list.read',
   send: 'message.list.send',
   manage: 'message.list.manage',
-  accountType: 'user.account.type',
 } as const;
 
 export const tiktokPrivateScopes = [
   TIKTOK_COMMENT_SCOPES.read,
-  TIKTOK_MESSAGING_SCOPES.accountType,
+  TIKTOK_ACCOUNT_TYPE_SCOPE,
   TIKTOK_MESSAGING_SCOPES.read,
   TIKTOK_MESSAGING_SCOPES.send,
 ];
@@ -51,10 +54,10 @@ export function scopeNames(value: unknown): string[] | undefined {
 }
 
 export function tiktokPermissions(grants: unknown) {
-  const { read, accountType, send, manage } = TIKTOK_MESSAGING_SCOPES;
+  const { read, send, manage } = TIKTOK_MESSAGING_SCOPES;
   const has = (name: string) => Array.isArray(grants) && grants.includes(name);
   return {
-    read: has(read) && has(accountType),
+    read: has(read) && has(TIKTOK_ACCOUNT_TYPE_SCOPE),
     send: has(send),
     manage: has(manage),
   };

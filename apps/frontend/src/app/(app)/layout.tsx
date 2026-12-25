@@ -23,6 +23,7 @@ import {
   commentAutomationsEnabled,
   socialCommentsEnabled,
   directMessagesEnabled,
+  directMessagesTikTokEnabled,
   directMessagesAutomationsEnabled,
   directMessagesTemplatesEnabled,
 } from '@gitroom/helpers/utils/automations.enabled';
@@ -106,6 +107,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           commentAutomations={commentAutomationsEnabled()}
           socialComments={socialCommentsEnabled()}
           directMessages={directMessagesEnabled()}
+          directMessagesTikTok={directMessagesTikTokEnabled()}
           directMessagesAutomations={directMessagesAutomationsEnabled()}
           directMessagesTemplates={directMessagesTemplatesEnabled()}
           mediaProcessing={

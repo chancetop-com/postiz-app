@@ -33,9 +33,10 @@ import {
   commentAutomationsEnabled,
   tiktokCommentToMessageEnabled,
   commentIntakeEnabled,
-  directMessagesEnabled,
+  directMessagesEnabledFor,
   metaWebhookIntakeEnabled,
   socialInboxIntakeEnabled,
+  TIKTOK_DIRECT_MESSAGE_PROVIDER,
 } from '@gitroom/helpers/utils/automations.enabled';
 import {
   AutomationEvent,
@@ -593,8 +594,8 @@ export class AutomationService {
   // of a group always take the same deliveries.
   private webhookProviders(platform: string) {
     if (
-      platform === 'tiktok-business' &&
-      !directMessagesEnabled() &&
+      platform === TIKTOK_DIRECT_MESSAGE_PROVIDER &&
+      !directMessagesEnabledFor(platform) &&
       !socialInboxIntakeEnabled(platform)
     )
       return [];
@@ -740,7 +741,7 @@ export class AutomationService {
       (p) => !this._integrationManager.isHiddenProvider(p)
     );
     let failed: unknown;
-    if (directMessagesEnabled() && this.directMessages) {
+    if (directMessagesEnabledFor(verifiedProvider) && this.directMessages) {
       const sender = providers.find(
         (provider) => provider.identifier === verifiedProvider
       );
@@ -1416,7 +1417,7 @@ export class AutomationService {
             messageDecidedAt: new Date(),
           });
         }
-        const scope = directMessagesEnabled()
+        const scope = directMessagesEnabledFor(run.platform)
           ? await this.directMessages?.commentScope(
               run.organizationId,
               run.integrationId

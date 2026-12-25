@@ -22,7 +22,7 @@ Use the [deployment contract](social-comment-deployment-and-recovery.md#3-config
 | Meta only | Page and both Instagram logins support Comments and Mentions with effective grants. Verify the extra Page consent, asset field union, direct Page role guidance and optional linked Instagram likes. |
 | TikTok comments only | Both comment scopes are requested together. Missing management keeps authorized reads, intake and a reauthorization prompt. Existing filters and other callback settings survive. |
 | TikTok mentions only | Only eligible caption mentions appear. No comment actions, switcher or comment alerts. The dispatcher can run. |
-| Both TikTok resources | Comment mentions and replies require their actual grants. Verify the selected tab on a saved link. Test high-intent private replies with full messaging and independent bell settings. |
+| Both TikTok resources | Comment mentions and replies require their actual grants. Verify the selected tab on a saved link. Test high-intent private replies with full TikTok messaging (`DIRECT_MESSAGES_ENABLED=true`, `DIRECT_MESSAGES_TIKTOK_ENABLED=true`, `DIRECT_MESSAGES_WEBHOOKS_ONLY=false`) and independent bell settings. |
 
 ## Reproduce offline
 

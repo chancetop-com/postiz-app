@@ -107,6 +107,7 @@
   "direct_messages_reconnect_error": "인증을 시작하지 못했습니다. 다시 시도해 주세요.",
   "direct_messages_tiktok_requirements": "TikTok 고급 액세스 권한 또는 인증된 비즈니스 계정이 필요합니다. 계정 소유자는 만 18세 이상이어야 합니다. 유럽 경제 지역, 스위스 또는 영국에서 등록한 계정은 제외됩니다. 미국 계정에는 추가 승인이 필요합니다. TikTok 설정에서 모든 사람의 다이렉트 메시지를 허용하세요.",
   "direct_messages_no_channel": "메시지 접근 권한이 있는 Facebook 페이지, Instagram 계정 또는 TikTok 비즈니스 계정을 연결하세요.",
+  "direct_messages_no_channel_meta": "메시지 접근 권한이 있는 Facebook 페이지 또는 Instagram 계정을 연결하세요.",
   "collaboration_invitations": "공동 작업 초대",
   "collaboration_nav": "협업 초대",
   "collaboration_channels_error": "채널을 불러오지 못했습니다.",
