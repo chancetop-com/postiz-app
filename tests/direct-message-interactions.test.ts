@@ -291,14 +291,10 @@ describe.skipIf(!dmDatabase)(
     it.each(['before', 'after'])(
       'records one accepted comment reply when its echo arrives %s the send response',
       async (order) => {
-        const { rule, run, send, echo, list, history, integrationId } =
+        const { rule, run, send, echo, list, history } =
           await commentRule(order === 'before' ? '13006' : '13007');
         vi.stubEnv('DIRECT_MESSAGES_WEBHOOKS_ONLY', '0');
         vi.stubEnv('DIRECT_MESSAGES_HUMAN_AGENT_ENABLED', 'true');
-        await inbox.db.directMessageCapability.update({
-          where: { integrationId },
-          data: { humanAgentApproved: true, humanAgentEnabled: true },
-        });
         const { id: runId } = await run('51001');
         const receipt = () => send(echo('m.shop'));
         const { publicReplies, privateReplies } = platform(

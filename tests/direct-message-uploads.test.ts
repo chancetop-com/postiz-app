@@ -669,11 +669,7 @@ describe.skipIf(!dmDatabase)('Private composer uploads', () => {
 
   it('does not use unretained bytes or a stale provider ID and requires support confirmation after an upload crosses windows', async () => {
     vi.stubEnv('DIRECT_MESSAGES_HUMAN_AGENT_ENABLED', '1');
-    const { request, history, upload, integrationId, folder } = await setup();
-    await inbox.db.directMessageCapability.update({
-      where: { integrationId },
-      data: { humanAgentApproved: true, humanAgentEnabled: true },
-    });
+    const { request, history, upload, folder } = await setup();
     const stale = { uploadId: (await (await upload()).json()).uploadId };
     rmSync(join(folder, stale.uploadId));
     expect((await request(stale)).status).toBe(404);

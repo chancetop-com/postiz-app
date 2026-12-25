@@ -624,10 +624,6 @@ describe.skipIf(!dmDatabase)('Message reactions', () => {
   it('never uses a Human Agent extension for a reaction', async () => {
     vi.stubEnv('DIRECT_MESSAGES_HUMAN_AGENT_ENABLED', '1');
     const test = await meta('19010');
-    await inbox.db.directMessageCapability.update({
-      where: { integrationId: test.integrationId },
-      data: { humanAgentApproved: true, humanAgentEnabled: true },
-    });
     vi.setSystemTime(now + 86400000);
     const before = await test.history();
     expect(before.eligibility).toMatchObject({

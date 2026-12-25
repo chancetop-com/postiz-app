@@ -82,6 +82,10 @@ export const directMessagesTemplatesEnabled = () =>
   directMessagesAutomationsEnabled() &&
   switchedOn(process.env.DIRECT_MESSAGES_TEMPLATES_ENABLED);
 
+export const directMessagesHumanAgentEnabled = () =>
+  directMessagesAutomationsEnabled() &&
+  optedIn(process.env.DIRECT_MESSAGES_HUMAN_AGENT_ENABLED);
+
 const metaCommentsEnabled = () => optedIn(process.env.META_COMMENTS_ENABLED);
 
 export const tiktokCommentsEnabled = () =>

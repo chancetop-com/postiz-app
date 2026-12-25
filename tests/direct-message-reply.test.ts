@@ -395,34 +395,23 @@ describe.skipIf(!dmDatabase)('Manual replies', () => {
     clientIdempotencyKey: 'support1',
     inquiryAnswer: true,
   };
-  const approve = async (
-    integrationId: string,
-    flags: Record<string, boolean | null> = {}
-  ) =>
-    inbox.db.directMessageCapability.update({
-      where: { integrationId },
-      data: { humanAgentApproved: true, humanAgentEnabled: true, ...flags },
-    });
 
   it.each(channels)(
     'selects Human Agent only for confirmed support on %s after the regular deadline',
     async (platform, id, grants) => {
-      const { history, request, integrationId, path } = await conversation(
+      const { history, request, path } = await conversation(
         id + '5',
         platform,
         grants
       );
       const before = (await history()).messages;
       vi.setSystemTime(deadline);
-      vi.stubEnv('DIRECT_MESSAGES_HUMAN_AGENT_ENABLED', 'true');
-      expect((await history()).capabilities.humanAgent).toBe(false);
-      await approve(integrationId, { humanAgentApproved: false });
-      expect((await request(answer)).status).toBe(409);
-      await approve(integrationId, { humanAgentEnabled: false });
-      expect((await request(answer)).status).toBe(409);
-      await approve(integrationId);
-      vi.stubEnv('DIRECT_MESSAGES_HUMAN_AGENT_ENABLED', undefined);
-      expect((await request(answer)).status).toBe(409);
+      for (const off of [undefined, 'false', '0']) {
+        vi.stubEnv('DIRECT_MESSAGES_HUMAN_AGENT_ENABLED', off);
+        expect((await history()).capabilities.humanAgent).toBe(false);
+        expect((await request(answer)).status).toBe(409);
+      }
+      expect(graph).not.toHaveBeenCalled();
       vi.stubEnv('DIRECT_MESSAGES_HUMAN_AGENT_ENABLED', '1');
       vi.setSystemTime(deadline - 1);
       expect((await history()).eligibility).toMatchObject({
@@ -493,14 +482,12 @@ describe.skipIf(!dmDatabase)('Manual replies', () => {
     }
   );
 
-  it('latches a Human Agent denial for this channel until explicit re-enablement, without blocking standard replies', async () => {
+  it('records a Human Agent denial and warns without locking the channel or blocking standard replies', async () => {
     vi.stubEnv('DIRECT_MESSAGES_HUMAN_AGENT_ENABLED', 'true');
     vi.setSystemTime(deadline + 1);
     const { history, request, integrationId, incoming, deliver } =
       await conversation('15004');
     const other = await conversation('15005');
-    await approve(integrationId);
-    await approve(other.integrationId);
     graph.mockResolvedValueOnce(
       Response.json(
         {
@@ -522,8 +509,8 @@ describe.skipIf(!dmDatabase)('Manual replies', () => {
           tag: 'HUMAN_AGENT',
           failureReason: 'human_agent_rejected',
         },
-        eligibility: { allowed: false, reason: 'human_agent_rejected' },
-        capabilities: { send: true, humanAgent: false },
+        eligibility: { allowed: true, source: 'human_agent' },
+        capabilities: { send: true, humanAgent: true },
       });
       expect(alert).toHaveBeenCalledWith(
         'direct_messages.human_agent_rejected',
@@ -535,24 +522,15 @@ describe.skipIf(!dmDatabase)('Manual replies', () => {
     } finally {
       alert.mockRestore();
     }
-    const before = (await history()).messages;
+    expect(
+      (
+        await inbox.db.directMessageCapability.findUnique({
+          where: { integrationId },
+          select: { humanAgentRejectedAt: true },
+        })
+      )?.humanAgentRejectedAt
+    ).toBeNull();
     expect((await other.history()).eligibility.allowed).toBe(true);
-    await inbox.db.directMessageCapability.update({
-      where: { integrationId },
-      data: {
-        probeId: 'fresh-probe',
-        probedAt: new Date(),
-        grants: [...channels[0][2]],
-        status: 'ready',
-      },
-    });
-    const next = { ...answer, clientIdempotencyKey: 'support2' };
-    expect(await (await request(next)).json()).toMatchObject({
-      reason: 'human_agent_rejected',
-    });
-    await approve(integrationId);
-    expect((await history()).eligibility.allowed).toBe(false);
-    expect((await history()).messages).toEqual(before);
     expect(graph).toHaveBeenCalledTimes(1);
     await deliver({
       ...incoming,
@@ -565,11 +543,15 @@ describe.skipIf(!dmDatabase)('Manual replies', () => {
       'tag'
     );
     vi.setSystemTime(deadline + day);
-    expect((await history()).eligibility.reason).toBe('human_agent_rejected');
-    await approve(integrationId, { humanAgentRejectedAt: null });
+    const next = { ...answer, clientIdempotencyKey: 'support2' };
     graph.mockResolvedValueOnce(Response.json({ message_id: 'new-reply' }));
     expect(await (await request(next)).json()).toMatchObject({
       message: { tag: 'HUMAN_AGENT', sendState: 'accepted' },
+    });
+    vi.stubEnv('DIRECT_MESSAGES_HUMAN_AGENT_ENABLED', 'false');
+    expect(await history()).toMatchObject({
+      capabilities: { send: true, humanAgent: false },
+      eligibility: { allowed: false, reason: 'expired' },
     });
   });
 
@@ -632,7 +614,7 @@ describe.skipIf(!dmDatabase)('Manual replies', () => {
 
   it('uses a verified CTA for human support, but only the following message anchors the ad window', async () => {
     vi.stubEnv('DIRECT_MESSAGES_HUMAN_AGENT_ENABLED', 'true');
-    const { history, integrationId, incoming, deliver } = await conversation(
+    const { history, incoming, deliver } = await conversation(
       '15007',
       'facebook',
       channels[0][2],
@@ -640,7 +622,6 @@ describe.skipIf(!dmDatabase)('Manual replies', () => {
         postback: { title: 'Get started', payload: 'CTA', referral: ad },
       }
     );
-    await approve(integrationId);
     vi.setSystemTime(deadline + 1);
     expect((await history()).eligibility).toMatchObject({
       source: 'human_agent',

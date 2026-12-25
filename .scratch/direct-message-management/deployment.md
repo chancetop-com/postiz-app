@@ -79,7 +79,7 @@ SELECT tablename, indexname FROM pg_indexes WHERE schemaname = 'public' ORDER BY
 | --- | --- | --- |
 | `DIRECT_MESSAGES_ENABLED` | `"true"` | 默认关。关时菜单隐藏、直接访问回 Launches、列表与事件流返回 404。保留删除处理及独立评论路径 |
 | `DIRECT_MESSAGES_WEBHOOKS_ONLY` | `"true"` | 两个开关都去空格、忽略大小写，未设、空、false、0 为关，其余非空为开。总开关开启后，本项开即只收。仅使用已有授权，查看不推进已读，禁止人工发送、输入提示、反应和写操作。撤除本项会进入完整模式 |
-| `DIRECT_MESSAGES_HUMAN_AGENT_ENABLED` | `"false"` | 默认关，仅去空格后 true（忽略大小写）或 1 开启。API 每次计算资格还检查渠道和拒绝记录 |
+| `DIRECT_MESSAGES_HUMAN_AGENT_ENABLED` | `"false"` | 默认关，仅去空格后 true（忽略大小写）或 1 开启。须同时处于完整私信模式且 Meta 渠道具备发送权限，不再要求逐渠道写库或维护拒绝锁 |
 | `DIRECT_MESSAGES_TEMPLATES_ENABLED` | `"false"` | 控制消息模板管理和聊天输入框的模板入口。未配置时关闭。设为 `true`、启用完整私信模式且所选 Meta 渠道具有发送权限时才显示。此开关仅控制界面，不改变 API 授权。 |
 | `DIRECT_MESSAGES_MEDIA_RETENTION_DAYS` | `"0"` | 未设、空、0、格式错误均不自动清理。正整数 N 从服务端收到或原始上传算起，满 N × 24 小时后，Postiz 附件接口立即拒绝读取。后台清理任务删除文件，保留文字与过期占位。若 Azure 允许匿名读取，持有 Blob 地址的人在对象删除前仍可直接读取。已清除文件不会因延长保留期恢复。未清扫行按当前策略判断 |
 | `DIRECT_MESSAGES_FACEBOOK_PROFILE_ENABLED` | 未加 | API 在入站及资料访问时检查，只有字面量 `true` 生效。另获 BAUPA、确认所有适用 Page 覆盖且在完整模式收到合格发信人消息后，才开放 Messenger 资料读取 |
@@ -148,33 +148,9 @@ SELECT tablename, indexname FROM pg_indexes WHERE schemaname = 'public' ORDER BY
 
 ### 可选的 Human Agent
 
-负责人先核实对应应用与登录路径的功能批准。运维启用实例开关后，在授权的数据库事务中只对审核通过的单个渠道配置能力。普通授权和刷新不会证明已获此功能。下列参数化示例供未来获准操作。本地在一次性 PostgreSQL 17 的只读事务中用 PREPARE 检查过语法与字段，未执行更新。
+负责人先核实 Meta 应用与登录路径的 Human Agent 功能批准（或开发阶段的 App Roles 自测范围）。启用时设置 `DIRECT_MESSAGES_HUMAN_AGENT_ENABLED=true` 并重启服务，须同时满足完整私信模式且渠道具备 Meta 发送权限；无需逐渠道执行 SQL 更新 `DirectMessageCapability`（原有 `humanAgentApproved`、`humanAgentEnabled`、`humanAgentRejectedAt` 列仅为兼容增量 schema 同步保留，运行时不再读取或写入）。
 
-第一步按 `$1` 工作区、`$2` 渠道锁定活动行。第二步绑定已复核的 `$3` 归档代次、`$4` 拒绝时间（首次为 NULL，明确恢复时用读到的原值）、`$5` 登录标识。每步都必须恰好命中一行，身份、凭据版本、审批或时间不符就回滚。两步在同一事务中执行，检查返回结果后才可提交。
-
-```sql
-SELECT id, "providerIdentifier" FROM "Integration"
-WHERE "organizationId" = $1 AND id = $2 AND "deletedAt" IS NULL
-  AND NOT disabled AND NOT "directMessageCleanup" AND NOT "refreshNeeded"
-  AND NOT "inBetweenSteps"
-FOR UPDATE;
-
-UPDATE "DirectMessageCapability" AS c
-SET "humanAgentApproved" = true, "humanAgentEnabled" = true,
-    "humanAgentRejectedAt" = NULL
-FROM "Integration" AS i
-WHERE i."organizationId" = $1 AND i.id = $2
-  AND i.id = c."integrationId" AND i."organizationId" = c."organizationId"
-  AND i."credentialRevision" IS NOT DISTINCT FROM c."credentialRevision"
-  AND i."internalId" = c."internalId" AND i."providerIdentifier" = c."providerIdentifier"
-  AND c."archiveGeneration" = $3 AND NOT c.retired AND c.status = 'ready'
-  AND c."humanAgentRejectedAt" IS NOT DISTINCT FROM $4::timestamp
-  AND c."providerIdentifier" = $5
-  AND c."providerIdentifier" IN ('facebook','instagram','instagram-standalone')
-RETURNING c."integrationId", c."humanAgentEnabled";
-```
-
-重新打开会话，确认常规窗口结束且未满七天时才允许逐条确认客服答复。出现 `direct_messages.human_agent_rejected` 时该渠道被禁用。先核对平台批准与登录路径，禁止自动清除拒绝时间。单渠道降档沿用相同锁与条件，只将 `humanAgentEnabled` 设为 false，保留拒绝时间。审批撤销时也撤回 `humanAgentApproved`。
+重新打开会话，确认常规窗口结束且未满七天时才允许逐条确认客服答复。若 Meta 返回功能拒绝错误，该条消息记录 `human_agent_rejected` 失败原因并打印 `direct_messages.human_agent_rejected` 告警日志，不会在数据库中永久锁定渠道。需要关闭时将 `DIRECT_MESSAGES_HUMAN_AGENT_ENABLED` 设回 `false` 并重启即可。
 
 ## 6. 平台侧核对
 

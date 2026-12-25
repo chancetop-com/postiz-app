@@ -6,6 +6,7 @@ import {
   directMessagesAutomationsEnabledFor,
   directMessagesEnabled,
   directMessagesEnabledFor,
+  directMessagesHumanAgentEnabled,
   directMessagesProviders,
   directMessagesTikTokEnabled,
   META_DIRECT_MESSAGE_PROVIDERS,
@@ -95,6 +96,27 @@ describe('Direct Messages provider switch helpers', () => {
     for (const unknown of [undefined, null, '', 'tiktok', 'youtube']) {
       expect(directMessagesEnabledFor(unknown)).toBe(false);
       expect(directMessagesAutomationsEnabledFor(unknown)).toBe(false);
+    }
+  });
+
+  it('gates Human Agent on full DM mode and an explicit opt-in value', () => {
+    vi.stubEnv('DIRECT_MESSAGES_HUMAN_AGENT_ENABLED', 'true');
+    vi.stubEnv('DIRECT_MESSAGES_ENABLED', '0');
+    vi.stubEnv('DIRECT_MESSAGES_WEBHOOKS_ONLY', '0');
+    expect(directMessagesHumanAgentEnabled()).toBe(false);
+
+    vi.stubEnv('DIRECT_MESSAGES_ENABLED', '1');
+    vi.stubEnv('DIRECT_MESSAGES_WEBHOOKS_ONLY', '1');
+    expect(directMessagesHumanAgentEnabled()).toBe(false);
+
+    vi.stubEnv('DIRECT_MESSAGES_WEBHOOKS_ONLY', '0');
+    for (const off of [undefined, '', '0', 'false', 'yes']) {
+      vi.stubEnv('DIRECT_MESSAGES_HUMAN_AGENT_ENABLED', off);
+      expect(directMessagesHumanAgentEnabled()).toBe(false);
+    }
+    for (const on of ['true', ' TRUE ', '1']) {
+      vi.stubEnv('DIRECT_MESSAGES_HUMAN_AGENT_ENABLED', on);
+      expect(directMessagesHumanAgentEnabled()).toBe(true);
     }
   });
 });

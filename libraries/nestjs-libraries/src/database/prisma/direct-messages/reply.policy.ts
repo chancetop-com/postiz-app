@@ -1,6 +1,7 @@
 import { canSend } from './send.permission';
 import {
   directMessagesAutomationsEnabled,
+  directMessagesHumanAgentEnabled,
   isMetaDirectMessageProvider,
   TIKTOK_DIRECT_MESSAGE_PROVIDER,
 } from '@gitroom/helpers/utils/automations.enabled';
@@ -65,14 +66,7 @@ export async function replyPolicy(
       ? new Date(+conversation.firstAdMessageAt + 7 * 86_400_000)
       : null;
   const regular = ad && ad > standard ? ad : standard;
-  const humanAgent =
-    !access &&
-    !capability.humanAgentRejectedAt &&
-    capability.humanAgentApproved &&
-    capability.humanAgentEnabled &&
-    ['true', '1'].includes(
-      process.env.DIRECT_MESSAGES_HUMAN_AGENT_ENABLED?.trim().toLowerCase()
-    );
+  const humanAgent = !access && directMessagesHumanAgentEnabled();
   const support =
     humanAgent && regular ? new Date(+latestActionAt + 7 * 86_400_000) : null;
   const humanAgentDeadline = support && support > regular ? support : null;
@@ -87,16 +81,13 @@ export async function replyPolicy(
     : 'standard';
   // Access and pending sends take precedence over time estimates.
   // A platform refusal blocks even an apparently open window until a
-  // newer qualifying action. Human Agent denial leaves standard sends intact.
+  // newer qualifying action. Human Agent failures are reported per message
+  // without locking the channel.
   const reason =
     access ??
     reservation ??
     (!deadline
       ? 'unknown_window'
-      : serverTime >= deadline &&
-        capability.humanAgentRejectedAt &&
-        +serverTime < +latestActionAt + 7 * 86_400_000
-      ? 'human_agent_rejected'
       : serverTime >= deadline
       ? 'expired'
       : conversation.windowRejectedThrough &&

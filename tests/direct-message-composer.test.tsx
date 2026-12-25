@@ -388,39 +388,58 @@ it('switches from an ad reply to confirmed support on the server countdown and l
   expect(screen.queryByRole('checkbox')).toBeNull();
 });
 
-it('explains a rejected Human Agent reply in the workspace language and keeps the draft', async () => {
+it('explains a rejected Human Agent reply in the workspace language and stops queued items without locking the composer', async () => {
   const supportPolicy: ReplyPolicy = {
     ...policy,
     eligibility: { ...policy.eligibility, source: 'human_agent' },
   };
-  await openDrawer(
-    async () =>
-      Response.json(
-        {
-          serverTime,
-          eligibility: {
-            allowed: false,
-            reason: 'human_agent_rejected',
-            deadline,
-          },
-        },
-        { status: 409 }
-      ),
-    supportPolicy,
-    { locale: 'zh' }
+  const post = vi.fn(async () =>
+    Response.json({
+      serverTime,
+      eligibility: {
+        allowed: true,
+        reason: null,
+        source: 'human_agent',
+        deadline,
+      },
+      capabilities: { send: true, humanAgent: true },
+      message: {
+        id: 'failed-human-agent',
+        text: '已为您补寄。',
+        tag: 'HUMAN_AGENT',
+        version: '2',
+        occurredAt: serverTime,
+        direction: 'outbound',
+        origin: 'manual',
+        sendState: 'failed',
+        attempt: 1,
+        failureReason: 'human_agent_rejected',
+      },
+    })
   );
+  await openDrawer(post, supportPolicy, { locale: 'zh' });
   expect(screen.getByText(/人工客服 · /)).toBeTruthy();
   const input = screen.getByRole('textbox', {
     name: '回复',
   }) as HTMLTextAreaElement;
   fireEvent.change(input, { target: { value: '已为您补寄。' } });
+  fireEvent.click(screen.getByRole('button', { name: '表情' }));
+  fireEvent.click(screen.getByRole('button', { name: '点赞贴纸' }));
   fireEvent.click(screen.getByRole('checkbox', { name: /咨询.*推广/ }));
   await act(async () =>
     fireEvent.click(screen.getByRole('button', { name: '发送' }))
   );
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(post).toHaveBeenCalledWith({
+    text: '已为您补寄。',
+    inquiryAnswer: true,
+    clientIdempotencyKey: expect.any(String),
+  });
   expect(screen.getByText(/Meta 已拒绝人工客服权限/)).toBeTruthy();
-  expect(input.value).toBe('已为您补寄。');
-  expect(input.disabled).toBe(true);
+  expect(screen.getByRole('button', { name: '重试' })).toBeTruthy();
+  expect(input.value).toBe('');
+  expect(input.disabled).toBe(false);
+  expect(screen.getByRole('button', { name: '移除' })).toBeTruthy();
 });
 
 it('switches a TikTok draft to the additional allowance at expiry without another event', async () => {

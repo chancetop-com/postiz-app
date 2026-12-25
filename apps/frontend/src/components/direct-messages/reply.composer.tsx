@@ -772,7 +772,9 @@ function ReplyDraft({
       );
       onResult(data, data.message?.id ? data.message : undefined);
       proceed.current =
-        data.eligibility.allowed && data.message?.failureReason !== 'throttled';
+        data.eligibility.allowed &&
+        data.message?.failureReason !== 'throttled' &&
+        data.message?.failureReason !== 'human_agent_rejected';
       return !!(response.ok && data.message?.id);
     } catch {
       // A response can be lost after acceptance. Preserve the original key

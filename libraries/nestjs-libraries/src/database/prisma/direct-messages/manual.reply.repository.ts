@@ -393,15 +393,3 @@ export async function declineSendGrant(
   });
   return recheckCapability(tx, cap);
 }
-
-// Unlike a stale token error this survives every new consent probe for
-// the same binding. Only the operator can clear the rejection timestamp.
-export function declineHumanAgent(
-  tx: Tx,
-  { integrationId, archiveGeneration }: DirectMessageCapability
-) {
-  return tx.directMessageCapability.update({
-    where: { integrationId, archiveGeneration },
-    data: { humanAgentEnabled: false, humanAgentRejectedAt: new Date() },
-  });
-}

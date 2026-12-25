@@ -58,7 +58,6 @@ import {
 import {
   confirmationWaitMs,
   declineSendGrant,
-  declineHumanAgent,
   sending,
   recheckCapability,
   lockIntent,
@@ -989,12 +988,7 @@ export class ManualReplyService {
           if (outcome.state === 'failed' && outcome.reason === 'throttled')
             await deferMedia(tx, cap, outcome.until);
           const current =
-            outcome.state === 'failed' &&
-            outcome.reason === 'human_agent_rejected' &&
-            prepared.dispatch.tag === 'HUMAN_AGENT'
-              ? await declineHumanAgent(tx, cap)
-              : outcome.state === 'failed' &&
-                outcome.reason === 'missing_consent'
+            outcome.state === 'failed' && outcome.reason === 'missing_consent'
               ? await declineSendGrant(tx, cap, prepared.probeId)
               : cap;
           const saved = await finishReply(
