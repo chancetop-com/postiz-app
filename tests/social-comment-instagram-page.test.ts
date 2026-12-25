@@ -21,7 +21,7 @@ describe.runIf(!!dmDatabase)('Instagram through Facebook Login', () => {
   beforeEach(() => {
     vi.stubEnv('FACEBOOK_APP_ID', '909');
     vi.stubEnv('FRONTEND_URL', inbox.base);
-    vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', '');
+    vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', '');
     vi.stubEnv('DIRECT_MESSAGES_ENABLED', '0');
     vi.stubEnv('META_COMMENTS_ENABLED', '1');
     vi.stubEnv('INSTAGRAM_COMMENT_LIKES_ENABLED', '');

@@ -48,7 +48,7 @@ describe.runIf(!!dmDatabase)('Comment-triggered rules', () => {
       ],
     });
     jobs = inbox.app.get(AutomationActivity);
-    vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', 'local-only');
+    vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', 'local-only');
     vi.stubEnv('INSTAGRAM_APP_ID', '808');
     vi.stubEnv('INSTAGRAM_APP_SECRET', 'local-rule');
     vi.stubEnv('META_COMMENTS_ENABLED', '1');
@@ -696,7 +696,7 @@ describe.runIf(!!dmDatabase)('Comment-triggered rules', () => {
         return respond({
           app_id: 'test-app',
           event_type: 'COMMENT',
-          callback_url: 'https://inbox.test/public/automations/tiktok-business',
+          callback_url: 'https://inbox.test/public/webhooks/tiktok-business',
         });
       if (pathname.endsWith('/video/list/'))
         return respond({
@@ -754,7 +754,7 @@ describe.runIf(!!dmDatabase)('Comment-triggered rules', () => {
       const signature = createHmac('sha256', secret)
         .update(timestamp + '.' + body)
         .digest('hex');
-      return request(inbox.base + '/public/automations/tiktok-business', {
+      return request(inbox.base + '/public/webhooks/tiktok-business', {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -1131,7 +1131,7 @@ describe.runIf(!!dmDatabase)('Comment-triggered rules', () => {
         .digest('hex');
       expect(
         (
-          await shop.http('/public/automations/tiktok-business', {
+          await shop.http('/public/webhooks/tiktok-business', {
             method: 'POST',
             body,
             headers: {

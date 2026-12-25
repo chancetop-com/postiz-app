@@ -30,7 +30,7 @@ describe.runIf(!!dmDatabase)('Meta mentions', () => {
   beforeAll(async () => {
     inbox = await startComments();
     vi.stubEnv('DIRECT_MESSAGES_ENABLED', '0');
-    vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', '');
+    vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', '');
     vi.stubEnv('INSTAGRAM_APP_ID', '600');
     vi.stubEnv('FACEBOOK_APP_ID', '700');
   });

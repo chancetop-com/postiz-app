@@ -796,7 +796,7 @@ describe.runIf(!!dmDatabase)('Provider privacy callbacks', () => {
   });
 
   it('does not restore a Facebook alias or conversation when erasure completes during the private send', async () => {
-    vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', 'local-verify');
+    vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', 'local-verify');
     const shop = await inbox.workspace();
     const accountId = '89020',
       platform = 'facebook';
@@ -879,7 +879,7 @@ describe.runIf(!!dmDatabase)('Provider privacy callbacks', () => {
       ]);
     } finally {
       vi.unstubAllGlobals();
-      vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', undefined);
+      vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', undefined);
     }
   });
 

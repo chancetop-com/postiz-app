@@ -8,7 +8,7 @@ import {
   AuthTokenDetails,
   AutomationComment,
   AutomationEvent,
-  AutomationWebhookRequest,
+  PlatformWebhookRequest,
   PostDetails,
   PostResponse,
   ReadMarkerTarget,
@@ -50,7 +50,7 @@ export class InstagramStandaloneProvider
   identifier = 'instagram-standalone';
   name = 'Instagram\n(Standalone)';
   // one Instagram webhook callback per Meta app, for both logins
-  automationWebhookGroup = 'instagram';
+  webhookGroup = 'instagram';
   isBetweenSteps = false;
   refreshCron = true;
   scopes = [
@@ -362,7 +362,7 @@ export class InstagramStandaloneProvider
     );
   }
 
-  async automationVerification(request: AutomationWebhookRequest) {
+  async webhookVerification(request: PlatformWebhookRequest) {
     return FacebookProvider.metaWebhookVerification(
       request,
       process.env.INSTAGRAM_APP_SECRET

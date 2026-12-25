@@ -484,7 +484,7 @@ describe.runIf(!!dmDatabase)('Direct message context', () => {
     const signature = createHmac('sha256', 'rich-secret')
       .update(time + '.' + body)
       .digest('hex');
-    const result = await shop.http('/public/automations/tiktok-business', {
+    const result = await shop.http('/public/webhooks/tiktok-business', {
       method: 'POST',
       body,
       headers: {

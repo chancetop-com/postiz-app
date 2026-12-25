@@ -103,7 +103,7 @@ describe.skipIf(!dmDatabase)('TikTok Business inbox media', () => {
       const signature = createHmac('sha256', 'media-secret')
         .update(time + '.' + body)
         .digest('hex');
-      const result = await owner.http('/public/automations/tiktok-business', {
+      const result = await owner.http('/public/webhooks/tiktok-business', {
         method: 'POST',
         body,
         headers: {

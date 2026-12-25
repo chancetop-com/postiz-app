@@ -25,7 +25,7 @@ describe.skipIf(!dmDatabase)(
     });
     afterEach(() => {
       vi.unstubAllGlobals();
-      vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', undefined);
+      vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', undefined);
       vi.stubEnv('DIRECT_MESSAGES_ENABLED', '1');
       vi.stubEnv('DIRECT_MESSAGES_HUMAN_AGENT_ENABLED', undefined);
       vi.stubEnv('DIRECT_MESSAGES_WEBHOOKS_ONLY', '1');
@@ -203,7 +203,7 @@ describe.skipIf(!dmDatabase)(
     });
 
     async function commentRule(pageId: string) {
-      vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', 'local-verify');
+      vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', 'local-verify');
       const account = await page(pageId);
       const { shop, integrationId } = account;
       const organizationId = shop.organization.id;
@@ -387,13 +387,13 @@ describe.skipIf(!dmDatabase)(
         const { publicReplies, privateReplies } = platform();
         const intake = () => {
           vi.stubEnv(
-            'AUTOMATIONS_VERIFY_TOKEN',
+            'META_WEBHOOK_VERIFY_TOKEN',
             mode === 'comment' ? 'local-verify' : undefined
           );
           vi.stubEnv('DIRECT_MESSAGES_ENABLED', mode === 'inbox' ? '1' : '0');
         };
         const process = async (eventId: string) => {
-          vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', 'local-verify');
+          vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', 'local-verify');
           vi.stubEnv('DIRECT_MESSAGES_ENABLED', '1');
           const { id: runId } = await run(eventId);
           await worker.runAutomation({ runId });

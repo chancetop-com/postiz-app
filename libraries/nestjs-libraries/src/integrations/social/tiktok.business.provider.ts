@@ -11,10 +11,13 @@ import {
 } from '../../database/prisma/social-comments/tiktok';
 import type { CommentChannel } from '../../database/prisma/social-comments/social-comment.repository';
 import { AutomationAction } from '../automation.decorator';
-import { verifyTikTokSubscription } from './tiktok.subscription';
+import {
+  tiktokWebhookCallbackUrl,
+  verifyTikTokSubscription,
+} from './tiktok.subscription';
 import {
   AnalyticsData,
-  AutomationWebhookRequest,
+  PlatformWebhookRequest,
   AutomationEvent,
   AutomationComment,
   AuthTokenDetails,
@@ -405,7 +408,7 @@ export class TiktokBusinessProvider
     };
   }
 
-  async automationVerification(request: AutomationWebhookRequest) {
+  async webhookVerification(request: PlatformWebhookRequest) {
     if (
       !process.env.TIKTOK_BUSINESS_CLIENT_ID ||
       !process.env.TIKTOK_BUSINESS_CLIENT_SECRET
@@ -667,8 +670,7 @@ export class TiktokBusinessProvider
     const observation = { grants, tiktokEligible: true, tiktokAppId: app_id };
     if (!secret || !backend || !backend.startsWith('https://'))
       return { ...observation, status: 'unavailable' };
-    const callback_url =
-      backend.replace(/\/+$/, '') + '/public/automations/tiktok-business';
+    const callback_url = tiktokWebhookCallbackUrl(backend);
     if (socialInboxIntakeEnabled(this.identifier)) {
       // With a shared callback, an earlier local installation is insufficient.
       const verified = await verifyTikTokSubscription('DIRECT_MESSAGE', current);

@@ -1,4 +1,4 @@
-import type { AutomationWebhookRequest } from './social.integrations.interface';
+import type { PlatformWebhookRequest } from './social.integrations.interface';
 import { verifyTikTokDelivery } from './tiktok.messaging';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
@@ -118,7 +118,7 @@ const tikTokPrivacy = z.object({
 // Only a separate, signed account-scoped correspondent can narrow deletion.
 export function verifyTikTokPrivacy(
   action: string,
-  req: AutomationWebhookRequest
+  req: PlatformWebhookRequest
 ) {
   if (!verifyTikTokDelivery(req)) return;
   try {

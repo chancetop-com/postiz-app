@@ -15,9 +15,9 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { MiddlewareConsumer, Module, ModuleMetadata } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PrismaClient } from '@prisma/client';
-import { raw } from 'express';
 import { vi } from 'vitest';
 import { PublicController } from '@gitroom/backend/api/routes/public.controller';
+import { registerWebhookRawBody } from '@gitroom/backend/webhook-raw-body';
 import { protectDirectMessages } from '@gitroom/backend/services/auth/direct-messages.access';
 import { AuthMiddleware } from '@gitroom/backend/services/auth/auth.middleware';
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
@@ -119,15 +119,7 @@ export async function startInbox(extra: ModuleMetadata = {}) {
   );
   const app = inboxModule.createNestApplication({ logger: false });
   app.use(compression());
-  app.use(
-    ['/public/automations', '/public/direct-messages/tiktok-business'],
-    (req, res, next) => {
-      raw({ type: '*/*', limit: '5mb' })(req, res, (err?: unknown) => {
-        if (!err && Buffer.isBuffer(req.body)) req.rawBody = req.body;
-        next(err);
-      });
-    }
-  );
+  registerWebhookRawBody(app);
   app.use((req, res, next) => {
     if (req.path.startsWith('/public/')) return next();
     req.cookies = {};
@@ -203,7 +195,7 @@ export async function startInbox(extra: ModuleMetadata = {}) {
   ) {
     const body =
       typeof payload === 'string' ? payload : JSON.stringify(payload, null, 2);
-    return request(base + '/public/automations/' + login, {
+    return request(base + '/public/webhooks/' + login, {
       method: 'POST',
       body,
       headers: {

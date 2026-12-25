@@ -216,7 +216,7 @@ describe.skipIf(!dmDatabase)('Message reactions', () => {
       const signature = createHmac('sha256', 'reactions-secret')
         .update(time + '.' + body)
         .digest('hex');
-      const response = await shop.http('/public/automations/tiktok-business', {
+      const response = await shop.http('/public/webhooks/tiktok-business', {
         method: 'POST',
         body,
         headers: {

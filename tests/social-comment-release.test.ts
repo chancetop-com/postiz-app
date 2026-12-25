@@ -20,7 +20,7 @@ it.runIf(address && dmDatabase)(
     const native = await NativeConnection.connect({ address });
     const inbox = await startComments();
     try {
-      vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', 'fixture');
+      vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', 'fixture');
       vi.stubEnv('COMMENT_AUTOMATIONS_WEBHOOKS_ONLY', 'true');
       vi.stubEnv('INSTAGRAM_APP_ID', '808');
       vi.stubEnv('INSTAGRAM_APP_SECRET', 'local-instagram');
@@ -51,7 +51,7 @@ it.runIf(address && dmDatabase)(
         expect(response.status).toBe(200);
       };
       const challenge = await shop.http(
-        '/public/automations/instagram-standalone?hub.mode=subscribe&hub.verify_token=fixture&hub.challenge=1234'
+        '/public/webhooks/instagram-standalone?hub.mode=subscribe&hub.verify_token=fixture&hub.challenge=1234'
       );
       expect(await challenge.text()).toBe('1234');
       await send('before');

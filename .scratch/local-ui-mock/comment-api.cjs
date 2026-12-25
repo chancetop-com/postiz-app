@@ -325,7 +325,7 @@ const commentMention = {
   comment_create_time: ago(mention.age),
 };
 // In-memory readback only. Never register or contact a callback.
-const callbackUrl = callbackOrigin + '/public/automations/tiktok-business';
+const callbackUrl = callbackOrigin + '/public/webhooks/tiktok-business';
 const subscriptions = new Map([
   ['DIRECT_MESSAGE', callbackUrl],
   ['COMMENT', ''],

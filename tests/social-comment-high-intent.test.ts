@@ -42,7 +42,7 @@ describe.runIf(!!dmDatabase)('TikTok Comment-to-Message', () => {
       ],
     });
     jobs = inbox.app.get(AutomationActivity);
-    vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', 'local-only');
+    vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', 'local-only');
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -119,7 +119,7 @@ describe.runIf(!!dmDatabase)('TikTok Comment-to-Message', () => {
         return respond({
           app_id: 'test-app',
           event_type: 'COMMENT',
-          callback_url: 'https://inbox.test/public/automations/tiktok-business',
+          callback_url: 'https://inbox.test/public/webhooks/tiktok-business',
         });
       if (pathname.endsWith('/video/list/'))
         return respond({
@@ -159,7 +159,7 @@ describe.runIf(!!dmDatabase)('TikTok Comment-to-Message', () => {
         .update(now + '.' + body)
         .digest('hex');
       const response = await request(
-        inbox.base + '/public/automations/tiktok-business',
+        inbox.base + '/public/webhooks/tiktok-business',
         {
           method: 'POST',
           body,

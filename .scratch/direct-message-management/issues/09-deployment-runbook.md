@@ -27,7 +27,7 @@ Blocked by: 05
 2026-12-16 用户确认直接写本体（比照「提审交付标准」票先例，改定取代「coding 后再写」时点）后定版，本票收口：
 
 - **文档本体已写出**：[`deployment.md`](../deployment.md) 按先例骨架＋DM 增节落笔（§0 db push 结论先行（排练后定稿）→ §1 范围与仓库状态→ §2 环境变量四名与两段式序列、读取时机→ §3 数据库分类与 db push 失败单列流程→ §4 发布顺序→ §5 平台后台手工步骤表→ §6 进程与 Temporal、本地验证→ §7 故障定位与停止条件→ §8 手动验证清单→ §9 回滚→ §10 交付后增补清单）。每步标执行人（运维／用户／平台后台），`fbr-env-project` 相关步骤三态分开（已提交≠已推送≠已应用，首次 apply 由用户执行）。
-- **环境变量写实**：四名用「提审交付标准」票已定版名（`DIRECT_MESSAGES_ENABLED`、`DIRECT_MESSAGES_WEBHOOKS_ONLY`、`DIRECT_MESSAGES_HUMAN_AGENT_ENABLED` 默认关、`DIRECT_MESSAGES_MEDIA_RETENTION_DAYS` 默认不删）加前端双标志位；`AUTOMATIONS_VERIFY_TOKEN` 共用同值、单列评论只收开关 `COMMENT_AUTOMATIONS_WEBHOOKS_ONLY` 的升级要求；读取时机（改配置重启生效还是重建镜像）标【必实测】，coding 后以候选镜像实测逐变量定稿。
+- **环境变量写实**：四名用「提审交付标准」票已定版名（`DIRECT_MESSAGES_ENABLED`、`DIRECT_MESSAGES_WEBHOOKS_ONLY`、`DIRECT_MESSAGES_HUMAN_AGENT_ENABLED` 默认关、`DIRECT_MESSAGES_MEDIA_RETENTION_DAYS` 默认不删）加前端双标志位；`META_WEBHOOK_VERIFY_TOKEN` 共用同值、单列评论只收开关 `COMMENT_AUTOMATIONS_WEBHOOKS_ONLY` 的升级要求；读取时机（改配置重启生效还是重建镜像）标【必实测】，coding 后以候选镜像实测逐变量定稿。
 - **与 `permission-requests.md` 分工**：部署侧平台步骤只交叉引用（开关序列 §1.1、BAUPA §5、Human Agent §6、TikTok 双轨 §7、重授权处置），不重复提审申请步骤；Meta 双级订阅（字段终表【规格阶段核实】）、TikTok app 级订阅（`/business/webhook/update/`，商家先开接受所有人私信）只列部署动作与可观察结果。
 - **手动验证独立口径**：§8 真实渠道冒烟骨架清单（外部发信→收件箱 SSE 实时出现→窗口内回复送达原生客户端、TikTok 图片能力检查、欢迎语自动化触发、超窗拦截、握手同值复核）标手动验证、不阻塞验收，coding 后补日志标记并可拆独立 `manual-verification.md`；本地可观察验证留在 §6。
 - **数据库与回滚**：§3.1 按 05 票新表域三分类（纯新增表／既有表加列【规格阶段核实】／禁止回填声明位），`db push` 失败流程含预检、失败三分类、止损红线（禁 `--accept-data-loss`、禁删表删列、禁跳同步直启）、重试幂等与前向修复优先；回滚第 0 档先降开关（子开关→段一→总关），再分 push 前／push 后／验证失败三情形，平台订阅默认保留、取消仅用户决定。

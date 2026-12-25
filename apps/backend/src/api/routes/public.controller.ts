@@ -70,8 +70,8 @@ export class PublicController {
   }
 
   // The platform checks the callback when its webhooks are subscribed
-  @Get('/automations/:platform')
-  async verifyAutomationWebhook(
+  @Get('/webhooks/:platform')
+  async verifyPlatformWebhook(
     @Param('platform') platform: string,
     @Req() req: RawBodyRequest<Request>,
     @Res() res: Response
@@ -88,8 +88,8 @@ export class PublicController {
   }
 
   // Comments and messages of the channels, signed by the platform
-  @Post('/automations/:platform')
-  async automationWebhook(
+  @Post('/webhooks/:platform')
+  async platformWebhook(
     @Param('platform') platform: string,
     @Req() req: RawBodyRequest<Request>,
     @Res() res: Response

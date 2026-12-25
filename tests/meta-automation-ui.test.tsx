@@ -238,13 +238,13 @@ describe('Comment automation settings', () => {
     });
 
     it('redirects disabled and webhook-only visits and opens the enabled page', async () => {
-      vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', undefined);
+      vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', undefined);
       vi.stubEnv('COMMENT_AUTOMATIONS_WEBHOOKS_ONLY', undefined);
       await expect(AutomationsPage()).rejects.toThrow(
         'NEXT_REDIRECT:/launches'
       );
 
-      vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', 'verify-tok');
+      vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', 'verify-tok');
       vi.stubEnv('COMMENT_AUTOMATIONS_WEBHOOKS_ONLY', 'true');
       await expect(AutomationsPage()).rejects.toThrow(
         'NEXT_REDIRECT:/launches'

@@ -472,11 +472,11 @@ export interface SocialProvider
     accessToken: string,
     data: any
   ): Promise<FetchPageInformationResult>;
-  // Automations: the platform webhooks of comments and messages
+  // Platform webhooks: comments and messages (automation delivery)
   grantedScopes?(integration: Integration): Promise<string[] | undefined>; // The permissions the channel's token has now, asked from the platform: fills them for channels connected before they were saved
-  automationWebhookGroup?: string; // Providers with the same group share one webhook callback and take each other's deliveries, so they must read the same payload format (Meta apps have a single Instagram callback for Facebook Login and Instagram Login)
-  automationVerification?(
-    request: AutomationWebhookRequest
+  webhookGroup?: string; // Providers with the same group share one webhook callback and take each other's deliveries, so they must read the same payload format (Meta apps have a single Instagram callback for Facebook Login and Instagram Login)
+  webhookVerification?(
+    request: PlatformWebhookRequest
   ): Promise<string | boolean>; // GET: the challenge to answer or false, POST: whether the signature is valid
   automationEvents?(payload: any): AutomationEvent[]; // Every comment and message of one webhook delivery
   subscribeToAutomations?(integration: Integration): Promise<void>; // Without it the platform sends no webhook for this channel
@@ -486,7 +486,7 @@ export interface SocialProvider
   ): Promise<boolean | { privateReplyUntil: number | null }>;
 }
 
-export interface AutomationWebhookRequest {
+export interface PlatformWebhookRequest {
   method: string;
   query: Record<string, any>;
   headers: Record<string, any>;

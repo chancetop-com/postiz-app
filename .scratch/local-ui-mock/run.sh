@@ -20,7 +20,7 @@ export DIRECT_MESSAGES_WEBHOOKS_ONLY="0"
 export DIRECT_MESSAGES_HUMAN_AGENT_ENABLED="true"
 export TIKTOK_BUSINESS_CLIENT_ID="mock-tiktok-app-id"
 export TIKTOK_BUSINESS_CLIENT_SECRET="local-preview-only"
-export AUTOMATIONS_VERIFY_TOKEN="mock-verify-token"
+export META_WEBHOOK_VERIFY_TOKEN="mock-verify-token"
 export EMAIL_PROVIDER=""
 # Use the in-process TikTok fixture for on-demand reads. No public webhook is needed.
 export FACEBOOK_APP_ID="mock-meta-app"

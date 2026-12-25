@@ -4,7 +4,7 @@ import compression from 'compression';
 
 import { publicPostSchemas } from './public-api/public.post.schemas';
 import { loadSwagger } from '@gitroom/helpers/swagger/load.swagger';
-import { json, raw } from 'express';
+import { json } from 'express';
 import { Runtime } from '@temporalio/worker';
 Runtime.install({ shutdownSignals: [] });
 
@@ -27,6 +27,7 @@ import { HttpExceptionFilter } from '@gitroom/nestjs-libraries/services/exceptio
 import { ConfigurationChecker } from '@gitroom/helpers/configuration/configuration.checker';
 import { startMcp } from '@gitroom/nestjs-libraries/chat/start.mcp';
 import { configureTrustedProxies } from './trusted-proxies';
+import { registerWebhookRawBody } from './webhook-raw-body';
 import { getCorsOptionsDelegate } from '@gitroom/backend/cors.config';
 import { hasMoreArrayItemsThan } from '@gitroom/helpers/utils/array.items.limit';
 
@@ -71,18 +72,7 @@ async function start() {
     next();
   });
 
-  // Meta delivers many comments in one automation webhook: the bytes are
-  // kept as they came, the signature is checked over them and only then they
-  // are parsed. Keep parsers wrapped like the one above: a json or urlencoded
-  // parser registered directly makes Nest skip its global one.
-  app.use(['/public/automations', '/public/direct-messages/tiktok-business'], (req: any, res: any, next: any) => {
-    raw({ type: '*/*', limit: '5mb' })(req, res, (err?: any) => {
-      if (!err && Buffer.isBuffer(req.body)) {
-        req.rawBody = req.body;
-      }
-      next(err);
-    });
-  });
+  registerWebhookRawBody(app);
 
   app.use(cookieParser());
   app.use(compression());

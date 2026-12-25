@@ -311,7 +311,7 @@ describe.runIf(!!dmDatabase)('Signed Instagram inbox', () => {
     }
     beforeEach(async () => {
       vi.stubEnv('DIRECT_MESSAGES_WEBHOOKS_ONLY', '0');
-      vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', '');
+      vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', '');
       shop = await inbox.workspace();
       unexpected.length = 0;
       grants = [...publish, ...extra];
@@ -594,7 +594,7 @@ describe.runIf(!!dmDatabase)('Signed Instagram inbox', () => {
     });
 
     it('renews Instagram comments without replacing existing inbox or third-party subscriptions', async () => {
-      vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', 'comments-only');
+      vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', 'comments-only');
       const { id } = await connect(standalone);
       // The worker scans every workspace. Give this fixture a page after
       // generated UUIDs so other suites' Facebook rules use their own fake.

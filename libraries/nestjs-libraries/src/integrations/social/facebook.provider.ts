@@ -18,7 +18,7 @@ import {
   InboxEvent,
   AutomationComment,
   AutomationEvent,
-  AutomationWebhookRequest,
+  PlatformWebhookRequest,
   PendingCheckResponse,
   PostDetails,
   PostResponse,
@@ -61,7 +61,7 @@ import {
   requestedScopes,
 } from '@gitroom/nestjs-libraries/integrations/automation.decorator';
 import {
-  automationWebhooksEnabled,
+  metaWebhookTokenConfigured,
   commentIntakeEnabled,
   directMessagesAutomationsEnabled,
 } from '@gitroom/helpers/utils/automations.enabled';
@@ -2602,14 +2602,14 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
   // Meta webhooks (Facebook Pages and both Instagram flavors): GET is the
   // subscription handshake, POST is signed with the app secret over the raw body
   static async metaWebhookVerification(
-    request: AutomationWebhookRequest,
+    request: PlatformWebhookRequest,
     secret?: string
   ): Promise<string | boolean> {
     if (request.method === 'GET') {
       return request.query['hub.mode'] === 'subscribe' &&
-        automationWebhooksEnabled() &&
+        metaWebhookTokenConfigured() &&
         request.query['hub.verify_token'] ===
-          process.env.AUTOMATIONS_VERIFY_TOKEN
+          process.env.META_WEBHOOK_VERIFY_TOKEN
         ? String(request.query['hub.challenge'] || '')
         : false;
     }
@@ -2792,7 +2792,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     }
   }
 
-  async automationVerification(request: AutomationWebhookRequest) {
+  async webhookVerification(request: PlatformWebhookRequest) {
     return FacebookProvider.metaWebhookVerification(
       request,
       process.env.FACEBOOK_APP_SECRET

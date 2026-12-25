@@ -95,7 +95,7 @@ SELECT tablename, indexname FROM pg_indexes WHERE schemaname = 'public' ORDER BY
 
 重启只更新运行模式，刷新令牌无法扩大用户同意范围。已连接的渠道缺少私信权限时，由商户在完整模式下对原渠道重新授权。检查 `GET /api/integrations/list` 返回的 `directMessages`。缺读取或账号类型权限时为 `missing_consent`。状态为 `ready` 但 `send=false` 时，先确认是否只收，再检查发送授权和平台拒绝记录。不要用 `manage` 推断能否发送。
 
-**评论独立。** `AUTOMATIONS_VERIFY_TOKEN` 是 Meta 共用握手值。设置该值后，只有 `COMMENT_AUTOMATIONS_WEBHOOKS_ONLY` 控制评论只收模式。未设、空、`false` 或 `0` 均允许执行评论自动化。**升级前**，原先依赖旧开关禁用评论执行的环境必须改用 `COMMENT_AUTOMATIONS_WEBHOOKS_ONLY=true`。仅为私信配置握手值时也要显式设置该项。核对配置来源，勿打印握手值。
+**评论独立。** `META_WEBHOOK_VERIFY_TOKEN` 是 Meta 共用握手值。设置该值后，只有 `COMMENT_AUTOMATIONS_WEBHOOKS_ONLY` 控制评论只收模式。未设、空、`false` 或 `0` 均允许执行评论自动化。**升级前**，原先依赖旧开关禁用评论执行的环境必须改用 `COMMENT_AUTOMATIONS_WEBHOOKS_ONLY=true`。仅为私信配置握手值时也要显式设置该项。核对配置来源，勿打印握手值。
 
 **读取时机证据。** 本地同一构建重启后，收件段 `directMessages=true`、`directMessagesAutomations=false`，完整段两者为 true，关闭时均为 false。第二项只代表人工操作模式。浏览器包里的 `NEXT_PUBLIC_BACKEND_URL` 仍为构建值 `/api`，更改前端公开值必须重建。API 运行期另取同名变量作为外部回调基址，需绝对 HTTPS 地址，不带凭据、查询或片段。相对值在排练中产生配置警告。头像与渠道能力的门控由模拟 HTTP 用例核对。
 
@@ -182,10 +182,10 @@ RETURNING c."integrationId", c."humanAgentEnabled";
 
 | 登录路径和 Webhook | 负责人应查的订阅与应用行为 |
 | --- | --- |
-| `facebook` · `/public/automations/facebook` | 核对 App 的 page 对象和 Page token 对应主页的 `subscribed_apps`。两层均需 `messages`、`messaging_postbacks`。按应用支持合并 `messaging_referrals`、`message_echoes`、`message_reactions`、`message_reads`、`message_deliveries`。保留 `feed` 与其他已有字段 |
-| `instagram` · `/public/automations/instagram` | 核实专业账号关联的 Page、Page token、Connected Tools。应用读取 instagram 对象，再合并到关联 Page。两层必需同上两项。按支持情况核对 `messaging_referral`、`message_reactions`、`messaging_seen` 以及上行的可选字段。单复数以实际读回为准 |
-| `instagram-standalone` · `/public/automations/instagram-standalone` | 负责人在应用后台查消息字段。代码在 `graph.instagram.com` 用 IG 账号凭据核对会话访问和账号订阅，保留 `comments`，合并 `messages`、`messaging_postbacks`、`messaging_referral`、`message_reactions`、`messaging_seen`、`message_echoes`。必需两项仍为消息和回传，无 Page 安装。两种 IG 可共用回调，由签名和接收账号分流，不能靠路径猜测 |
-| `tiktok-business` · `/public/automations/tiktok-business` | 获准且完整模式、授权及资格探测成功后，代码调用 `/business/webhook/update/` 注册 `DIRECT_MESSAGE`。同应用跨工作区共享成功记录，失败重试，只收时复用已有成功登记。负责人须另查门户有效订阅和回调地址，再查 `im_receive_msg` 与 `im_send_msg` 是否到达。成功写入和本地记录不能证明远端仍在投递 |
+| `facebook` · `/public/webhooks/facebook` | 核对 App 的 page 对象和 Page token 对应主页的 `subscribed_apps`。两层均需 `messages`、`messaging_postbacks`。按应用支持合并 `messaging_referrals`、`message_echoes`、`message_reactions`、`message_reads`、`message_deliveries`。保留 `feed` 与其他已有字段 |
+| `instagram` · `/public/webhooks/instagram` | 核实专业账号关联的 Page、Page token、Connected Tools。应用读取 instagram 对象，再合并到关联 Page。两层必需同上两项。按支持情况核对 `messaging_referral`、`message_reactions`、`messaging_seen` 以及上行的可选字段。单复数以实际读回为准 |
+| `instagram-standalone` · `/public/webhooks/instagram-standalone` | 负责人在应用后台查消息字段。代码在 `graph.instagram.com` 用 IG 账号凭据核对会话访问和账号订阅，保留 `comments`，合并 `messages`、`messaging_postbacks`、`messaging_referral`、`message_reactions`、`messaging_seen`、`message_echoes`。必需两项仍为消息和回传，无 Page 安装。两种 IG 可共用回调，由签名和接收账号分流，不能靠路径猜测 |
+| `tiktok-business` · `/public/webhooks/tiktok-business` | 获准且完整模式、授权及资格探测成功后，代码调用 `/business/webhook/update/` 注册 `DIRECT_MESSAGE`。同应用跨工作区共享成功记录，失败重试，只收时复用已有成功登记。负责人须另查门户有效订阅和回调地址，再查 `im_receive_msg` 与 `im_send_msg` 是否到达。成功写入和本地记录不能证明远端仍在投递 |
 
 - **连接与读回**。授权及刷新时探测当前凭据，完整模式才为私信写入缺少的字段，保留其他订阅。运维核对 `GET /api/integrations/list` 的 `directMessages.status`，必要时用受控只读查询按工作区、渠道、代次读取 `DirectMessageCapability` 的 `status`、`probedAt`、`appFields` 和 `accountFields`，与平台读回对照。缺失必需字段、仅有评论或写入后未读回都要暂停升档。直接 IG 的应用层、TikTok 的远端订阅须负责人另验。切勿覆盖商户菜单或问候语。
 - **握手和投递**。GET 成功应原样返回 challenge，失败 403。Meta 核对共用验证值与对应应用的原始字节签名，TikTok 用自己的 challenge 和 `TikTok-Signature`，本地按时间戳与原始正文验签，容差五分钟。POST 正常 200、`received: true`。404 查开关及路径，403 查签名与时间，400 查格式，500 查归档或处理异常。可查 `[automations] rejected an unsigned webhook`（限频）、`[automations] could not process signed webhook`。成功必须再核对正确工作区会话与 SSE，同一事件只出现一次。不得用 200 或仅有日志判断已入库。

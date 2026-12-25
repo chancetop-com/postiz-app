@@ -239,12 +239,12 @@ describe('Backend provider isolation for TikTok DMs', () => {
     const socialComments = { receive: vi.fn(async () => {}) };
     const tiktokProvider = {
       identifier: 'tiktok-business',
-      automationVerification: vi.fn(async () => true),
+      webhookVerification: vi.fn(async () => true),
       directMessageEvents: vi.fn(() => [{ kind: 'message' }]),
     };
     const facebookProvider = {
       identifier: 'facebook',
-      automationVerification: vi.fn(async () => true),
+      webhookVerification: vi.fn(async () => true),
       directMessageEvents: vi.fn(() => [{ kind: 'message' }]),
     };
     const manager = {

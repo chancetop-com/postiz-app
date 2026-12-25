@@ -4,8 +4,8 @@ import {
 } from './social-comments';
 
 // Both features share the Meta verification token. It is never sent to the client.
-export const automationWebhooksEnabled = () =>
-  !!process.env.AUTOMATIONS_VERIFY_TOKEN;
+export const metaWebhookTokenConfigured = () =>
+  !!process.env.META_WEBHOOK_VERIFY_TOKEN;
 
 const switchedOn = (setting?: string) => {
   const value = setting?.trim().toLowerCase();
@@ -17,7 +17,7 @@ const optedIn = (setting?: string) =>
   ['1', 'true'].includes(setting?.trim().toLowerCase() ?? '');
 
 export const commentAutomationsEnabled = () =>
-  automationWebhooksEnabled() &&
+  metaWebhookTokenConfigured() &&
   !switchedOn(process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY);
 
 export const META_DIRECT_MESSAGE_PROVIDERS = [
@@ -65,7 +65,7 @@ export const directMessagesEnabledFor = (
 // GET verification still requires the shared token. Existing signed POST
 // deliveries can carry an opt-out for either feature.
 export const metaWebhookIntakeEnabled = () =>
-  automationWebhooksEnabled() || directMessagesEnabled();
+  metaWebhookTokenConfigured() || directMessagesEnabled();
 
 // Compatibility name for full manual access, never a trigger for DM rules.
 export const directMessagesAutomationsEnabled = () =>

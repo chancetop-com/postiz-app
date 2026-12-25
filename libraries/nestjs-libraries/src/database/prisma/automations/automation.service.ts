@@ -40,7 +40,7 @@ import {
 } from '@gitroom/helpers/utils/automations.enabled';
 import {
   AutomationEvent,
-  AutomationWebhookRequest,
+  PlatformWebhookRequest,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { organizationId } from '@gitroom/nestjs-libraries/temporal/temporal.search.attribute';
 import { timer } from '@gitroom/helpers/utils/timer';
@@ -600,11 +600,11 @@ export class AutomationService {
     )
       return [];
     const provider = this._integrationManager.getSocialIntegration(platform);
-    if (!provider?.automationVerification) {
+    if (!provider?.webhookVerification) {
       return [];
     }
 
-    if (!provider.automationWebhookGroup) {
+    if (!provider.webhookGroup) {
       return [provider];
     }
 
@@ -616,8 +616,8 @@ export class AutomationService {
         .filter(
           (p) =>
             p !== provider &&
-            !!p?.automationVerification &&
-            p.automationWebhookGroup === provider.automationWebhookGroup
+            !!p?.webhookVerification &&
+            p.webhookGroup === provider.webhookGroup
         ),
     ];
   }
@@ -643,9 +643,9 @@ export class AutomationService {
 
   // GET is the platform's subscription handshake, POST must be signed, by
   // the secret of any provider of the route
-  async verifyWebhook(platform: string, request: AutomationWebhookRequest) {
+  async verifyWebhook(platform: string, request: PlatformWebhookRequest) {
     for (const provider of this.webhookProviders(platform)) {
-      const verification = await provider.automationVerification!(request);
+      const verification = await provider.webhookVerification!(request);
       if (verification !== false) {
         return verification === true
           ? { provider: provider.identifier }

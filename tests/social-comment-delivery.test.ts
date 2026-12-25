@@ -29,7 +29,7 @@ describe.runIf(!!dmDatabase)('Instagram Login comment archive', () => {
   beforeAll(async () => {
     inbox = await startComments();
     vi.stubEnv('DIRECT_MESSAGES_ENABLED', '0');
-    vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', '');
+    vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', '');
     vi.stubEnv('INSTAGRAM_APP_ID', '808');
     vi.stubEnv('INSTAGRAM_APP_SECRET', 'local-instagram');
     vi.stubEnv('META_COMMENTS_ENABLED', '1');

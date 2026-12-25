@@ -3,7 +3,7 @@ import {
   privateMediaStore,
   templateImageStore,
 } from '../../../upload/direct-message.storage';
-import type { AutomationWebhookRequest } from '../../../integrations/social/social.integrations.interface';
+import type { PlatformWebhookRequest } from '../../../integrations/social/social.integrations.interface';
 import { createHash } from 'node:crypto';
 import {
   verifyMetaPrivacy,
@@ -27,7 +27,7 @@ export class DirectMessageDeletionService {
   async callback(
     platform: string,
     action: string,
-    req: AutomationWebhookRequest
+    req: PlatformWebhookRequest
   ) {
     if (!['data-deletion', 'deauthorize'].includes(action)) return;
     const tiktok = platform === 'tiktok-business';

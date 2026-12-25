@@ -20,7 +20,7 @@ import {
   AuthTokenDetails,
   AutomationComment,
   AutomationEvent,
-  AutomationWebhookRequest,
+  PlatformWebhookRequest,
   PendingCheckResponse,
   PostDetails,
   PostResponse,
@@ -98,7 +98,7 @@ export class InstagramProvider
   readonly identifier = 'instagram';
   name = 'Instagram\n(Facebook Business)';
   // one Instagram webhook callback per Meta app, for both logins
-  automationWebhookGroup = 'instagram';
+  webhookGroup = 'instagram';
   isBetweenSteps = true;
   multiAdd = true;
   pageRequiredToPost = true;
@@ -2072,8 +2072,8 @@ export class InstagramProvider
     }
   }
 
-  async automationVerification(
-    request: AutomationWebhookRequest,
+  async webhookVerification(
+    request: PlatformWebhookRequest,
     secret = process.env.FACEBOOK_APP_SECRET
   ) {
     return FacebookProvider.metaWebhookVerification(request, secret);

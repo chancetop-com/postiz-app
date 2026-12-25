@@ -39,7 +39,7 @@ describe.runIf(!!dmDatabase)('Import subscribed comment history', () => {
     });
     worker = inbox.app.get(SocialCommentImportActivity);
     vi.stubEnv('DIRECT_MESSAGES_ENABLED', '0');
-    vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', '');
+    vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', '');
     vi.stubEnv('INSTAGRAM_APP_ID', '808');
     vi.stubEnv('INSTAGRAM_APP_SECRET', 'local-instagram');
     vi.stubEnv('META_COMMENTS_ENABLED', '1');
@@ -717,7 +717,7 @@ describe.runIf(!!dmDatabase)('Import subscribed comment history', () => {
         },
       });
     const campaign = await publish('891');
-    vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', 'local-trigger');
+    vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', 'local-trigger');
     try {
       await drain(job);
       const late = await publish('892');
@@ -769,7 +769,7 @@ describe.runIf(!!dmDatabase)('Import subscribed comment history', () => {
         )
       ).toBe(true);
     } finally {
-      vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', '');
+      vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', '');
     }
   });
 

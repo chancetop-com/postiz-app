@@ -16,6 +16,11 @@ vi.mock('../apps/backend/src/app.module', async () => {
     '../apps/backend/src/api/routes/root.controller'
   );
 
+  const rawBodyProbe = (req: { rawBody?: Buffer }) => ({
+    isBuffer: Buffer.isBuffer(req.rawBody),
+    rawLen: req.rawBody?.length ?? 0,
+  });
+
   class ProbeController {
     publicTrack() {
       return { ok: true };
@@ -23,78 +28,49 @@ vi.mock('../apps/backend/src/app.module', async () => {
     copilotChat(body: unknown) {
       return { ok: true, hasBody: Boolean(body) };
     }
-    metaAutomation(req: { rawBody?: Buffer }) {
-      return {
-        isBuffer: Buffer.isBuffer(req.rawBody),
-        rawLen: req.rawBody?.length ?? 0,
-      };
+    metaWebhook(req: { rawBody?: Buffer }) {
+      return rawBodyProbe(req);
     }
-    tiktokDmWebhook(req: { rawBody?: Buffer }) {
+    tiktokPrivacyWebhook(req: { rawBody?: Buffer }) {
+      return rawBodyProbe(req);
+    }
+    facebookPrivacyCallback(req: { body?: unknown }) {
       return {
-        isBuffer: Buffer.isBuffer(req.rawBody),
-        rawLen: req.rawBody?.length ?? 0,
+        isRawBuffer: Buffer.isBuffer(req.body),
+        signedRequest: (req.body as { signed_request?: unknown } | undefined)
+          ?.signed_request,
       };
     }
   }
   Controller()(ProbeController);
-  Post('/public/t')(
-    ProbeController.prototype,
-    'publicTrack',
-    Object.getOwnPropertyDescriptor(ProbeController.prototype, 'publicTrack')!
-  );
-  HttpCode(200)(
-    ProbeController.prototype,
-    'publicTrack',
-    Object.getOwnPropertyDescriptor(ProbeController.prototype, 'publicTrack')!
-  );
 
-  Post('/copilot/chat')(
-    ProbeController.prototype,
-    'copilotChat',
-    Object.getOwnPropertyDescriptor(ProbeController.prototype, 'copilotChat')!
-  );
-  HttpCode(200)(
-    ProbeController.prototype,
-    'copilotChat',
-    Object.getOwnPropertyDescriptor(ProbeController.prototype, 'copilotChat')!
-  );
-  Body()(ProbeController.prototype, 'copilotChat', 0);
+  const registerPost = (
+    method: keyof ProbeController,
+    path: string,
+    param?: ParameterDecorator
+  ) => {
+    const descriptor = Object.getOwnPropertyDescriptor(
+      ProbeController.prototype,
+      method
+    )!;
+    Post(path)(ProbeController.prototype, method, descriptor);
+    HttpCode(200)(ProbeController.prototype, method, descriptor);
+    param?.(ProbeController.prototype, method, 0);
+  };
 
-  Post('/public/automations/meta')(
-    ProbeController.prototype,
-    'metaAutomation',
-    Object.getOwnPropertyDescriptor(
-      ProbeController.prototype,
-      'metaAutomation'
-    )!
+  registerPost('publicTrack', '/public/t');
+  registerPost('copilotChat', '/copilot/chat', Body());
+  registerPost('metaWebhook', '/public/webhooks/meta', Req());
+  registerPost(
+    'tiktokPrivacyWebhook',
+    '/public/direct-messages/tiktok-business/data-deletion',
+    Req()
   );
-  HttpCode(200)(
-    ProbeController.prototype,
-    'metaAutomation',
-    Object.getOwnPropertyDescriptor(
-      ProbeController.prototype,
-      'metaAutomation'
-    )!
+  registerPost(
+    'facebookPrivacyCallback',
+    '/public/direct-messages/facebook/data-deletion',
+    Req()
   );
-  Req()(ProbeController.prototype, 'metaAutomation', 0);
-
-  Post('/public/direct-messages/tiktok-business')(
-    ProbeController.prototype,
-    'tiktokDmWebhook',
-    Object.getOwnPropertyDescriptor(
-      ProbeController.prototype,
-      'tiktokDmWebhook'
-    )!
-  );
-  HttpCode(200)(
-    ProbeController.prototype,
-    'tiktokDmWebhook',
-    Object.getOwnPropertyDescriptor(
-      ProbeController.prototype,
-      'tiktokDmWebhook'
-    )!
-  );
-  Req()(ProbeController.prototype, 'tiktokDmWebhook', 0);
 
   class AppModule {}
   Module({ controllers: [RootController, ProbeController] })(AppModule);
@@ -310,8 +286,8 @@ describe('Copilot array item limit and raw-body webhook preservation (S-31-1)', 
   it('leaves raw-body webhook routes untouched even with > 10,000 JSON array items', async () => {
     const payload = JSON.stringify({ items: new Array(10_001).fill(1) });
     for (const path of [
-      '/public/automations/meta',
-      '/public/direct-messages/tiktok-business',
+      '/public/webhooks/meta',
+      '/public/direct-messages/tiktok-business/data-deletion',
     ]) {
       const res = await fetch(`${baseUrl}${path}`, {
         method: 'POST',
@@ -324,5 +300,42 @@ describe('Copilot array item limit and raw-body webhook preservation (S-31-1)', 
         rawLen: Buffer.byteLength(payload),
       });
     }
+  });
+
+  it('keeps Meta privacy callbacks on Nest body parsers for form and JSON payloads', async () => {
+    const path = '/public/direct-messages/facebook/data-deletion';
+    const formRes = await fetch(`${baseUrl}${path}`, {
+      method: 'POST',
+      body: new URLSearchParams({ signed_request: 'sig.payload' }),
+    });
+    expect(formRes.status).toBe(200);
+    expect(await formRes.json()).toEqual({
+      isRawBuffer: false,
+      signedRequest: 'sig.payload',
+    });
+
+    const dupForm = new URLSearchParams();
+    dupForm.append('signed_request', 'first.payload');
+    dupForm.append('signed_request', 'second.payload');
+    const dupRes = await fetch(`${baseUrl}${path}`, {
+      method: 'POST',
+      body: dupForm,
+    });
+    expect(dupRes.status).toBe(200);
+    expect(await dupRes.json()).toEqual({
+      isRawBuffer: false,
+      signedRequest: ['first.payload', 'second.payload'],
+    });
+
+    const jsonRes = await fetch(`${baseUrl}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ signed_request: 'json.payload' }),
+    });
+    expect(jsonRes.status).toBe(200);
+    expect(await jsonRes.json()).toEqual({
+      isRawBuffer: false,
+      signedRequest: 'json.payload',
+    });
   });
 });

@@ -1603,7 +1603,7 @@ describe.runIf(!!dmDatabase)('TikTok Business owned discussions', () => {
   });
 
   const backend = 'https://inbox.test';
-  const callback_url = backend + '/public/automations/tiktok-business';
+  const callback_url = backend + '/public/webhooks/tiktok-business';
   const configuration = {
     app_id: 'test-app',
     event_type: 'COMMENT',
@@ -1685,7 +1685,7 @@ describe.runIf(!!dmDatabase)('TikTok Business owned discussions', () => {
     const signature = createHmac('sha256', secret)
       .update(t + '.' + body)
       .digest('hex');
-    return request(inbox.base + '/public/automations/tiktok-business', {
+    return request(inbox.base + '/public/webhooks/tiktok-business', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',

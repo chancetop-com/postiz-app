@@ -6,7 +6,7 @@ import { tiktokReactions } from './direct.reactions';
 import { tiktokMessageContent } from './direct-message-content';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type {
-  AutomationWebhookRequest,
+  PlatformWebhookRequest,
   InboxEvent,
 } from './social.integrations.interface';
 import { z } from 'zod';
@@ -67,7 +67,7 @@ export function verifyTikTokDelivery({
   method,
   rawBody,
   headers,
-}: AutomationWebhookRequest): boolean {
+}: PlatformWebhookRequest): boolean {
   const secret = process.env.TIKTOK_BUSINESS_CLIENT_SECRET;
   const signature = headers['tiktok-signature'];
   if (method !== 'POST' || !secret || !rawBody || typeof signature !== 'string')

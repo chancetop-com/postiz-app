@@ -107,7 +107,7 @@ describe.runIf(!!dmDatabase)('TikTok reply allowance', () => {
       const sig = createHmac('sha256', 'tt-secret')
         .update(t + '.' + body)
         .digest('hex');
-      const response = await shop.http('/public/automations/tiktok-business', {
+      const response = await shop.http('/public/webhooks/tiktok-business', {
         method: 'POST',
         body,
         headers: {

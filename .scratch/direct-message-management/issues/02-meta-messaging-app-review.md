@@ -10,7 +10,7 @@ Blocked by:
 私信收件箱＋私信自动化（欢迎语/关键词）在 Meta 三列（Facebook Page、Instagram Facebook Login、Instagram Instagram Login）各需申请哪些权限/功能，审核如何判定通过？以官方一手文档定清：
 
 1. 权限清单与归属：`pages_messaging`、`instagram_manage_messages`、`instagram_business_manage_messages`、`pages_manage_metadata`（现有自动化动作绑定）是否必需；展示发信人资料若需 Business Asset User Profile Access 功能，其申请条件与之关系；
-2. 前置条件：Business Verification、Advanced Access、App 模式与演示资产（App 角色账号、测试 Page/专业账号）要求；结合本仓 12-07 手册（`AUTOMATIONS_VERIFY_TOKEN` 留空时四条消息权限不申请、填上即须再过一轮 App Review；上一轮驳回主因是演示不合格）的现状，指出 coding 交付时须满足的技术前提（环境变量两段式、按已授 scope 门控功能）；
+2. 前置条件：Business Verification、Advanced Access、App 模式与演示资产（App 角色账号、测试 Page/专业账号）要求；结合本仓 12-07 手册（`META_WEBHOOK_VERIFY_TOKEN` 留空时四条消息权限不申请、填上即须再过一轮 App Review；上一轮驳回主因是演示不合格）的现状，指出 coding 交付时须满足的技术前提（环境变量两段式、按已授 scope 门控功能）；
 3. 演示与文案：每条权限的用途说明写法（接口→不做什么→视频看什么）、录屏步骤应覆盖的真实用户旅程（授权→连接→外部发私信→收件箱实时出现→窗口内回复送达；自动化的欢迎/关键词触发演示）；
 4. 数据合规：Data Handling 问卷对私信内容/发信人 ID/媒体须声明的事项、数据删除义务与回调、Human Agent 功能的 App Review 前提与「禁自动化」红线在代码中的强制点。
 

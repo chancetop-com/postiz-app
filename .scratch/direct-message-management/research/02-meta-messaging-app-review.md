@@ -18,7 +18,7 @@
 3. **前置条件（见 §3）**：对外服务（非 App 角色用户点 Connect）⇒ 每条消息权限都要 **Advanced Access（逐条 App Review）**，且 App 必须连到已完成 **Business Verification** 的 Business；缺验证时「其他 Business 的用户无法授予权限、功能全部 inactive」。仅 App 角色自测时只需 Standard Access。上一轮手册里的 Access Verification（Tech Provider）官方已于 2026 年宣布退役，以 Dashboard 现状为准复核。
 4. **演示与文案（见 §4）**：每条权限都要独立可验证；官方对三条消息权限的 Screencast Requirements 高度一致——录「App 发出消息 → 原生 inbox 客户端收到显示」的一镜到底过程并生成 cURL，明确禁止用收信截图代替发送录制。自动化额外要求：录建立自动化体验/自定义收件箱、发起会话、自动回复在 **30 秒内**响应、unsent 消息处理与人工处理路径。
 5. **数据合规（见 §5）**：Advanced Access 触发 Data Handling 问卷（处理器清单、数据控制者、公权力请求应对）且每年 Data Use Checkup；隐私政策必须写明删除请求方式，Data Deletion Callback 必须 HTTPS、回调后启动删除并返回 `{url, confirmation_code}`。Human Agent 是独立可选功能：仅人工客服在 24 小时窗口外、7 天内以 `human_agent` tag 补发，**自动化流程禁用该 tag 是红线**；本仓代码目前没有任何 `HUMAN_AGENT` 用法（已核），收件箱 coding 时须在人工发送路径上做代码级强制（见 §5.4、§6）。
-6. **授权验收前提（见 §6）**。验证回调时，设置共享的 `AUTOMATIONS_VERIFY_TOKEN` 和 `COMMENT_AUTOMATIONS_WEBHOOKS_ONLY=true`，私信关闭或只收。评论自动化或私信任一进入完整模式时，Meta 登录都会申请对应的消息权限。
+6. **授权验收前提（见 §6）**。验证回调时，设置共享的 `META_WEBHOOK_VERIFY_TOKEN` 和 `COMMENT_AUTOMATIONS_WEBHOOKS_ONLY=true`，私信关闭或只收。评论自动化或私信任一进入完整模式时，Meta 登录都会申请对应的消息权限。
 7. **仍存疑（见文末清单）**：BAUPA 对客户 Page（非自有 portfolio）与 IG Login 发信人头像的覆盖范围；`pages_messaging` 在官方权限表中的 Use Case 描述疑似文案误植（写成广告）；Access Verification 退役在 Dashboard 的实际呈现；Data Deletion 回调的 app-scoped ID 与 DM 发信人 PSID/IGSID 的删除映射。
 
 ## 2. 分渠道权限表
@@ -277,7 +277,7 @@
 
 ### 6.1 提审环境切换
 
-1. 验证回调时，设置 `AUTOMATIONS_VERIFY_TOKEN` 和 `COMMENT_AUTOMATIONS_WEBHOOKS_ONLY=true`。开启私信时同时设置 `DIRECT_MESSAGES_WEBHOOKS_ONLY=true`。此时连接仅请求基础权限。
+1. 验证回调时，设置 `META_WEBHOOK_VERIFY_TOKEN` 和 `COMMENT_AUTOMATIONS_WEBHOOKS_ONLY=true`。开启私信时同时设置 `DIRECT_MESSAGES_WEBHOOKS_ONLY=true`。此时连接仅请求基础权限。
 2. 录制私信演示时，在独立审核环境设置 `DIRECT_MESSAGES_ENABLED=true` 和 `DIRECT_MESSAGES_WEBHOOKS_ONLY=false`。保持评论只收即可。三个 Meta 登录方式都通过 `requestedScopes()` 合并基础权限与该登录方式的可选权限。已有渠道需要重新授权才可增加权限。
 3. 录制评论自动化演示时，保留验证令牌并关闭评论只收。向商户开放前按登录方式核实平台审批和渠道实授权限。
 

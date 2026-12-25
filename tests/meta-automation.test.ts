@@ -662,7 +662,7 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
 
   describe('1. Three server-configured modes', () => {
     it('keeps comment execution independent of DM verification and defaults to full comments with a token', async () => {
-      process.env.AUTOMATIONS_VERIFY_TOKEN = 'verify-secret';
+      process.env.META_WEBHOOK_VERIFY_TOKEN = 'verify-secret';
       process.env.DIRECT_MESSAGES_ENABLED = '1';
       process.env.DIRECT_MESSAGES_WEBHOOKS_ONLY = 'yes';
       process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY = 'staging';
@@ -670,7 +670,7 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
 
       expect(await types()).toEqual([]);
       const handshake = await fetch(
-        `${baseUrl}/public/automations/facebook?hub.mode=subscribe&hub.verify_token=verify-secret&hub.challenge=dm`
+        `${baseUrl}/public/webhooks/facebook?hub.mode=subscribe&hub.verify_token=verify-secret&hub.challenge=dm`
       );
       expect(await handshake.text()).toBe('dm');
       expect((await harness.fbProvider.generateAuthUrl()).url).not.toContain('pages_messaging');
@@ -685,8 +685,8 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
 
     it('keeps publishing grants and requests messaging once for either full mode', async () => {
       for (const comments of ['off', 'receive', 'full']) {
-        if (comments === 'off') delete process.env.AUTOMATIONS_VERIFY_TOKEN;
-        else process.env.AUTOMATIONS_VERIFY_TOKEN = 'verify-secret';
+        if (comments === 'off') delete process.env.META_WEBHOOK_VERIFY_TOKEN;
+        else process.env.META_WEBHOOK_VERIFY_TOKEN = 'verify-secret';
         process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY = comments === 'receive' ? '1' : '0';
 
         for (const inbox of ['off', 'receive', 'full']) {
@@ -706,7 +706,7 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
     });
 
     it('(a) Default off: types=[], rule create/toggle 403, webhook GET 403 / POST 404, OAuth base scopes only', async () => {
-      delete process.env.AUTOMATIONS_VERIFY_TOKEN;
+      delete process.env.META_WEBHOOK_VERIFY_TOKEN;
       delete process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY;
 
       const typesRes = await fetch(`${baseUrl}/automations/types`);
@@ -729,11 +729,11 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
       expect(createRes.status).toBe(403);
 
       const getWebhook = await fetch(
-        `${baseUrl}/public/automations/facebook?hub.mode=subscribe&hub.verify_token=any&hub.challenge=ch1`
+        `${baseUrl}/public/webhooks/facebook?hub.mode=subscribe&hub.verify_token=any&hub.challenge=ch1`
       );
       expect(getWebhook.status).toBe(403);
 
-      const postWebhook = await fetch(`${baseUrl}/public/automations/facebook`, {
+      const postWebhook = await fetch(`${baseUrl}/public/webhooks/facebook`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ entry: [] }),
@@ -749,7 +749,7 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
     });
 
     it('(b) Webhook-only: types=[], rule create 403, GET challenge 200, signed STOP persists optOut, regular comment does not trigger', async () => {
-      process.env.AUTOMATIONS_VERIFY_TOKEN = 'verify-secret';
+      process.env.META_WEBHOOK_VERIFY_TOKEN = 'verify-secret';
       process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY = 'true';
 
       harness.integrations.push({
@@ -780,13 +780,13 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
       expect(await typesRes.json()).toEqual([]);
 
       const getWebhook = await fetch(
-        `${baseUrl}/public/automations/facebook?hub.mode=subscribe&hub.verify_token=verify-secret&hub.challenge=chal-ok`
+        `${baseUrl}/public/webhooks/facebook?hub.mode=subscribe&hub.verify_token=verify-secret&hub.challenge=chal-ok`
       );
       expect(getWebhook.status).toBe(200);
       expect(await getWebhook.text()).toBe('chal-ok');
 
       // Unsigned webhook rejected with 403
-      const unsignedPost = await fetch(`${baseUrl}/public/automations/facebook`, {
+      const unsignedPost = await fetch(`${baseUrl}/public/webhooks/facebook`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ entry: [] }),
@@ -804,7 +804,7 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
           },
         ],
       });
-      const stopRes = await fetch(`${baseUrl}/public/automations/facebook`, {
+      const stopRes = await fetch(`${baseUrl}/public/webhooks/facebook`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -840,7 +840,7 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
           },
         ],
       });
-      const commentRes = await fetch(`${baseUrl}/public/automations/facebook`, {
+      const commentRes = await fetch(`${baseUrl}/public/webhooks/facebook`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -854,7 +854,7 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
     });
 
     it('(c) Full enabled: returns automation types and includes optional scopes + auth_type=rerequest on FB/IG-FB', async () => {
-      process.env.AUTOMATIONS_VERIFY_TOKEN = 'verify-secret';
+      process.env.META_WEBHOOK_VERIFY_TOKEN = 'verify-secret';
       process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY = 'false';
 
       const typesRes = await fetch(`${baseUrl}/automations/types`);
@@ -882,7 +882,7 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
 
   describe('2. Legacy 24h scopes probe, standalone IG DM scope, and stale probe protection', () => {
     beforeEach(() => {
-      process.env.AUTOMATIONS_VERIFY_TOKEN = 'verify-secret';
+      process.env.META_WEBHOOK_VERIFY_TOKEN = 'verify-secret';
       process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY = 'false';
     });
 
@@ -1154,7 +1154,7 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
 
   describe('3. Comment triggering, plan/quota/permissions/STOP execution, and member vs admin 402 billing', () => {
     beforeEach(() => {
-      process.env.AUTOMATIONS_VERIFY_TOKEN = 'verify-secret';
+      process.env.META_WEBHOOK_VERIFY_TOKEN = 'verify-secret';
       process.env.COMMENT_AUTOMATIONS_WEBHOOKS_ONLY = 'false';
     });
 
@@ -1256,12 +1256,12 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
 
       const deliverMessages = async (messaging: unknown[]) => {
         if (intake === 'DM') {
-          delete process.env.AUTOMATIONS_VERIFY_TOKEN;
+          delete process.env.META_WEBHOOK_VERIFY_TOKEN;
           process.env.DIRECT_MESSAGES_ENABLED = '1';
           process.env.DIRECT_MESSAGES_WEBHOOKS_ONLY = '1';
         }
         const body = JSON.stringify({ entry: [{ id: '1001', messaging }] });
-        const result = await fetch(`${baseUrl}/public/automations/facebook`, {
+        const result = await fetch(`${baseUrl}/public/webhooks/facebook`, {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
@@ -1270,7 +1270,7 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
           body,
         });
         expect(result.status).toBe(200);
-        process.env.AUTOMATIONS_VERIFY_TOKEN = 'verify-secret';
+        process.env.META_WEBHOOK_VERIFY_TOKEN = 'verify-secret';
       };
       const sender = { id: '4001' };
       await deliverMessages([
@@ -1298,7 +1298,7 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
           },
         ],
       });
-      const deliver = () => fetch(`${baseUrl}/public/automations/facebook`, {
+      const deliver = () => fetch(`${baseUrl}/public/webhooks/facebook`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -1403,7 +1403,7 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
           },
         ],
       });
-      await fetch(`${baseUrl}/public/automations/facebook`, {
+      await fetch(`${baseUrl}/public/webhooks/facebook`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -1508,7 +1508,7 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
           },
         ],
       });
-      const quotaRes = await fetch(`${baseUrl}/public/automations/facebook`, {
+      const quotaRes = await fetch(`${baseUrl}/public/webhooks/facebook`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',

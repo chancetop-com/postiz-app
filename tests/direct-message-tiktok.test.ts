@@ -27,7 +27,7 @@ import { EncryptionService } from '@gitroom/nestjs-libraries/services/encryption
 import { TemporalService } from 'nestjs-temporal-core';
 import { dmDatabase, InboxHarness, startInbox } from './direct-message-harness';
 
-const webhook = '/public/automations/tiktok-business';
+const webhook = '/public/webhooks/tiktok-business';
 const request = globalThis.fetch;
 type Shop = Awaited<ReturnType<InboxHarness['workspace']>>;
 const publish = [
@@ -276,7 +276,7 @@ describe.runIf(!!dmDatabase)(
     it('requests all four messaging scopes only in full DM mode, independently of comments', async () => {
       const scopes = async () => (await login(shop)).get('scope')?.split(',');
       expect(await scopes()).toEqual([...publish, ...Object.values(reviewed)]);
-      vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', 'comment-only');
+      vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', 'comment-only');
       vi.stubEnv('DIRECT_MESSAGES_WEBHOOKS_ONLY', '1');
       expect(await scopes()).toEqual(publish);
       vi.stubEnv('DIRECT_MESSAGES_WEBHOOKS_ONLY', '0');
@@ -387,7 +387,7 @@ describe.runIf(!!dmDatabase)(
           callback_url:
             'https://local.example.test/api/' +
             account +
-            '/public/automations/tiktok-business',
+            '/public/webhooks/tiktok-business',
         },
       };
       vi.stubEnv('DIRECT_MESSAGES_WEBHOOKS_ONLY', '1');
@@ -482,7 +482,7 @@ describe.runIf(!!dmDatabase)(
       expect((await deliver(ping, -301)).status).toBe(403);
       expect((await deliver(ping, 0, true)).status).toBe(403);
       expect((await deliver(ping)).status).toBe(200);
-      vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', 'active-meta-comments');
+      vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', 'active-meta-comments');
       vi.stubEnv('DIRECT_MESSAGES_TIKTOK_ENABLED', '0');
       try {
         expect((await deliver(ping)).status).toBe(404);

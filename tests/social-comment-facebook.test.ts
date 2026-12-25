@@ -36,7 +36,7 @@ describe.runIf(!!dmDatabase)('Facebook Page comments', () => {
     vi.stubEnv('UPLOAD_DIRECTORY', join(uploadRoot, 'public'));
     vi.stubEnv('STORAGE_PROVIDER', 'local');
     inbox = await startComments();
-    vi.stubEnv('AUTOMATIONS_VERIFY_TOKEN', '');
+    vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', '');
     vi.stubEnv('FACEBOOK_APP_ID', prefix);
   });
   beforeEach(() => {

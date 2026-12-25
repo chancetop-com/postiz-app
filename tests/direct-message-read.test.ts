@@ -457,7 +457,7 @@ describe.runIf(!!dmDatabase)('Shared merchant read progress', () => {
       const signature = createHmac('sha256', 'test-tt')
         .update(t + '.' + body)
         .digest('hex');
-      const result = await shop.http('/public/automations/tiktok-business', {
+      const result = await shop.http('/public/webhooks/tiktok-business', {
         method: 'POST',
         body,
         headers: {

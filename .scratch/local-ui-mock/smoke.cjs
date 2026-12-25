@@ -82,7 +82,7 @@ async function get(url, body) {
   assert.equal((await get(tt + 'video/list/')).data.videos.length, 3);
   // Each resource has its own setting, even when they share a destination.
   const callback_url =
-    'https://preview.invalid/public/automations/tiktok-business';
+    'https://preview.invalid/public/webhooks/tiktok-business';
   const app = { app_id: 'mock-tiktok-app-id', secret: 'local-preview-only' };
   const subscription = async (event_type) =>
     (

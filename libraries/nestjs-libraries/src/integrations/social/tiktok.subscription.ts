@@ -24,6 +24,11 @@ export type TikTokSubscription = {
   ready: boolean;
 };
 
+const TIKTOK_WEBHOOK_PATH = '/public/webhooks/tiktok-business';
+
+export const tiktokWebhookCallbackUrl = (backend: string) =>
+  backend.replace(/\/+$/, '') + TIKTOK_WEBHOOK_PATH;
+
 export async function verifyTikTokSubscription(
   event_type: TikTokSubscription['eventType'],
   current: () => Promise<boolean>,
@@ -39,8 +44,7 @@ export async function verifyTikTokSubscription(
   const secret = process.env.TIKTOK_BUSINESS_CLIENT_SECRET;
   const backend = process.env.NEXT_PUBLIC_BACKEND_URL;
   if (!app_id || !secret || !backend?.startsWith('https://')) return false;
-  const callback_url =
-    backend.replace(/\/+$/, '') + '/public/automations/tiktok-business';
+  const callback_url = tiktokWebhookCallbackUrl(backend);
   const params = { app_id, secret, event_type };
   async function call(path: string, init: RequestInit = {}) {
     if (!(await current()) || !enabled()) throw new ForbiddenException();
