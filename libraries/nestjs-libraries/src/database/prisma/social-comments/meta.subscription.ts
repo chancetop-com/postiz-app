@@ -17,11 +17,12 @@ export async function subscribeMetaComments(
   field: 'feed' | 'mention' | 'comments' | 'mentions'
 ) {
   const page = channel.providerIdentifier === 'facebook';
+  const linkedInstagram = channel.providerIdentifier === 'instagram';
   const standalone = channel.providerIdentifier === 'instagram-standalone';
-  const token =
-    channel.providerIdentifier === 'instagram'
-      ? channel.token.split('___')[0]
-      : channel.token;
+  // Linked Instagram checks the app's instagram object fields above, while the
+  // Page's /me/subscribed_apps edge only accepts Page fields (match subscribeToAutomations).
+  const accountField = linkedInstagram ? 'feed' : field;
+  const token = linkedInstagram ? channel.token.split('___')[0] : channel.token;
   if (!standalone) {
     if (!(await current())) throw new ForbiddenException();
     const appFields = await FacebookProvider.appSubscriptionFields(
@@ -66,9 +67,9 @@ export async function subscribeMetaComments(
       standalone ? 'graph.instagram.com' : 'graph.facebook.com',
       token,
       app,
-      [field]
+      [accountField]
     );
-    return fields.includes(field);
+    return fields.includes(accountField);
   } catch (error) {
     if (error instanceof SubscriptionDenied) return false;
     throw error;

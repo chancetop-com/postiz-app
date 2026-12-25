@@ -367,11 +367,24 @@ describe.runIf(!!dmDatabase)('Signed Instagram inbox', () => {
           if (path === '/me/conversations') return conversationAccess();
           if (path === '/me/subscribed_apps') {
             if (options?.method === 'POST') {
-              igFields = url.searchParams.get('subscribed_fields')!.split(',');
+              const requested = url.searchParams
+                .get('subscribed_fields')!
+                .split(',');
+              if (requested.includes('message_echoes'))
+                return Response.json(
+                  { error: { code: 100 } },
+                  { status: 400 }
+                );
+              igFields = requested;
               return Response.json({ success: true });
             }
             return Response.json({
-              data: [{ id: '4011', subscribed_fields: igFields }],
+              data: [
+                {
+                  id: '17869712679695644',
+                  subscribed_fields: igFields,
+                },
+              ],
             });
           }
         }
@@ -438,9 +451,24 @@ describe.runIf(!!dmDatabase)('Signed Instagram inbox', () => {
           case '/me/subscribed_apps':
             if (token !== 'local-page') unexpected.push('subscription token');
             if (options?.method === 'POST') {
-              accountFields = url.searchParams
+              const requested = url.searchParams
                 .get('subscribed_fields')!
                 .split(',');
+              if (
+                requested.some((field) =>
+                  [
+                    'messaging_referral',
+                    'messaging_seen',
+                    'comments',
+                    'mentions',
+                  ].includes(field)
+                )
+              )
+                return Response.json(
+                  { error: { code: 100 } },
+                  { status: 400 }
+                );
+              accountFields = requested;
               return Response.json({ success: true });
             }
             return Response.json({
@@ -609,14 +637,14 @@ describe.runIf(!!dmDatabase)('Signed Instagram inbox', () => {
           data: '{}',
         },
       });
-      igFields = ['live_comments', 'message_echoes', ...fields];
+      igFields = ['live_comments', 'story_insights', ...fields];
       vi.stubEnv('DIRECT_MESSAGES_ENABLED', '0');
       try {
         await inbox.app
           .get(AutomationActivity)
           .resubscribeAutomationChannels({ cursor });
         expect(igFields.sort()).toEqual(
-          ['comments', 'live_comments', 'message_echoes', ...fields].sort()
+          ['comments', 'live_comments', 'story_insights', ...fields].sort()
         );
       } finally {
         vi.stubEnv('DIRECT_MESSAGES_ENABLED', '1');
@@ -630,7 +658,7 @@ describe.runIf(!!dmDatabase)('Signed Instagram inbox', () => {
         { id, identifier: standalone, directMessages: { status: 'ready' } },
       ]);
       expect(igFields.sort()).toEqual(
-        ['comments', 'live_comments', 'message_echoes', ...fields].sort()
+        ['comments', 'live_comments', ...fields].sort()
       );
       expect(
         (
@@ -693,7 +721,16 @@ describe.runIf(!!dmDatabase)('Signed Instagram inbox', () => {
         { id, identifier: linked, directMessages: { status: 'ready' } },
       ]);
       expect(accountFields.sort()).toEqual(
-        ['feed', 'ratings', 'message_deliveries', ...fields].sort()
+        [
+          'feed',
+          'ratings',
+          'message_deliveries',
+          'messages',
+          'messaging_postbacks',
+          'message_reads',
+          'messaging_referrals',
+          'message_reactions',
+        ].sort()
       );
       expect(
         (await inbox.deliver(delivery(account.id, 'Order'), standalone)).status

@@ -563,7 +563,7 @@ describe.runIf(!!dmDatabase)('Instagram through Facebook Login', () => {
     const evidence = graph('4526');
     evidence.scopes.push('pages_manage_metadata');
     evidence.tasks = ['ANALYZE'];
-    let fields = ['feed', 'messages'];
+    let fields = ['messages'];
     evidence.respond = ({ pathname, searchParams }, init) => {
       if (pathname.endsWith('/909/subscriptions'))
         return {
@@ -581,7 +581,19 @@ describe.runIf(!!dmDatabase)('Instagram through Facebook Login', () => {
           'Bearer synthetic-token'
       ) {
         if (init?.method === 'POST') {
-          fields = searchParams.get('subscribed_fields')!.split(',');
+          const requested = searchParams.get('subscribed_fields')!.split(',');
+          if (
+            requested.some((field) =>
+              [
+                'messaging_referral',
+                'messaging_seen',
+                'comments',
+                'mentions',
+              ].includes(field)
+            )
+          )
+            return Response.json({ error: { code: 100 } }, { status: 400 });
+          fields = requested;
           return { success: true };
         }
         return {
@@ -595,7 +607,7 @@ describe.runIf(!!dmDatabase)('Instagram through Facebook Login', () => {
     expect(
       await (await shop.http(shop.path + 'capabilities')).json()
     ).toMatchObject({ mode: 'archive', read: true, manage: false });
-    expect(fields.sort()).toEqual(['comments', 'feed', 'messages']);
+    expect(fields.sort()).toEqual(['feed', 'messages']);
     const timestamp = '2026-01-01T10:00:00.000Z';
     const value = {
       id: '105',
@@ -856,7 +868,7 @@ describe.runIf(!!dmDatabase)('Instagram through Facebook Login', () => {
           data: [{ object: 'instagram', active: true, fields: ['comments'] }],
         };
       if (pathname.endsWith('/me/subscribed_apps'))
-        return { data: [{ id: '909', subscribed_fields: ['comments'] }] };
+        return { data: [{ id: '909', subscribed_fields: ['feed'] }] };
     };
     const path = shop.path + 'capabilities';
     expect(await (await shop.http(path)).json()).toMatchObject({

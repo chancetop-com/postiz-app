@@ -2727,8 +2727,19 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       ).json();
       if (!appId || !Array.isArray(data))
         throw Error('Invalid subscription list');
-      const app = data.find((item) => String(item?.id) === appId);
-      if (!app && (paging?.next || data.some((item) => !item?.id))) {
+      const standalone = host === 'graph.instagram.com';
+      const matched = data.find((item) => String(item?.id) === appId);
+      // Instagram Login returns this app's single subscription under an
+      // Instagram-scoped app id rather than INSTAGRAM_APP_ID.
+      const app =
+        matched ??
+        (standalone && !paging?.next && data.length === 1 ? data[0] : undefined);
+      if (
+        !app &&
+        (paging?.next ||
+          (standalone && data.length > 1) ||
+          data.some((item) => !item?.id))
+      ) {
         throw Error('Incomplete subscription list');
       }
       const current: string[] = app ? app.subscribed_fields : [];

@@ -617,17 +617,33 @@ describe.runIf(!!dmDatabase)('Meta mentions', () => {
             },
           ],
         });
-      if (url.pathname.endsWith('/subscribed_apps'))
+      if (url.pathname.endsWith('/subscribed_apps')) {
+        if (init?.method === 'POST') {
+          const requested =
+            url.searchParams.get('subscribed_fields')?.split(',') ?? [];
+          if (
+            requested.some((field) =>
+              [
+                'messaging_referral',
+                'messaging_seen',
+                'comments',
+                'mentions',
+              ].includes(field)
+            )
+          )
+            return Response.json({ error: { code: 100 } }, { status: 400 });
+        }
         return Response.json({
           data: [
             {
               id: '700',
               subscribed_fields: ig
-                ? ['messages', 'mentions']
+                ? ['feed', 'messages']
                 : ['feed', 'mention'],
             },
           ],
         });
+      }
       const value = await answer(url, credential, init);
       if (value instanceof Response) return value;
       if (value !== undefined) return Response.json(value);

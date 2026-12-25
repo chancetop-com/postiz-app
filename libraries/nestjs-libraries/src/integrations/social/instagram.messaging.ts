@@ -10,6 +10,19 @@ const messaging = [
   'message_reactions',
   'messaging_seen',
 ];
+// Linked Instagram installs on the Facebook Page's subscribed_apps edge, which
+// accepts Page field names rather than Instagram object field names.
+const pageMessagingFields: Record<string, string> = {
+  messages: 'messages',
+  messaging_postbacks: 'messaging_postbacks',
+  message_reactions: 'message_reactions',
+  messaging_referral: 'messaging_referrals',
+  messaging_referrals: 'messaging_referrals',
+  messaging_seen: 'message_reads',
+  message_reads: 'message_reads',
+  message_echoes: 'message_echoes',
+  message_deliveries: 'message_deliveries',
+};
 
 type Current = () => Promise<boolean>;
 
@@ -108,12 +121,12 @@ export async function probeInstagramPage(
     if (!app || !required.every((field) => app.includes(field)))
       return observation;
     const supported = [
-      ...messaging,
-      'message_echoes',
-      'message_deliveries',
-      'message_reads',
-      'messaging_referrals',
-    ].filter((field) => app.includes(field));
+      ...new Set(
+        app
+          .map((field) => pageMessagingFields[field])
+          .filter((field): field is string => Boolean(field))
+      ),
+    ];
     const account = await install(
       host,
       token,
@@ -164,7 +177,9 @@ export async function probeInstagramLogin(
       host,
       channel.token,
       process.env.INSTAGRAM_APP_ID,
-      ['comments', ...messaging, 'message_echoes'],
+      // Instagram message echoes are delivered under messages; graph.instagram.com
+      // rejects a separate message_echoes subscription field.
+      ['comments', ...messaging],
       current
     );
     observation.accountFields = account;
