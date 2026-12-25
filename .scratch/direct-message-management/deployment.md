@@ -148,7 +148,16 @@ SELECT tablename, indexname FROM pg_indexes WHERE schemaname = 'public' ORDER BY
 
 ### 可选的 Human Agent
 
-负责人先核实 Meta 应用与登录路径的 Human Agent 功能批准（或开发阶段的 App Roles 自测范围）。启用时设置 `DIRECT_MESSAGES_HUMAN_AGENT_ENABLED=true` 并重启服务，须同时满足完整私信模式且渠道具备 Meta 发送权限；无需逐渠道执行 SQL 更新 `DirectMessageCapability`（原有 `humanAgentApproved`、`humanAgentEnabled`、`humanAgentRejectedAt` 列仅为兼容增量 schema 同步保留，运行时不再读取或写入）。
+负责人先核实 Meta 应用与登录路径的 Human Agent 功能批准（或开发阶段的 App Roles 自测范围）。启用时设置 `DIRECT_MESSAGES_HUMAN_AGENT_ENABLED=true` 并重启服务，须同时满足完整私信模式且渠道具备 Meta 发送权限；无需逐渠道执行 SQL 更新 `DirectMessageCapability`。
+
+> 升级提示：旧列 `humanAgentApproved`、`humanAgentEnabled`、`humanAgentRejectedAt` 已从 `schema.prisma` 移除。发布该镜像到 `DirectMessageCapability` 已有数据的环境前，先停掉 Postiz（`kubectl -n <ns> scale deploy/postiz --replicas=0`）并执行以下 SQL，避免启动时 `prisma db push` 因数据丢失警告退出（不要给启动入口加 `--accept-data-loss`）：
+>
+> ```sql
+> ALTER TABLE "DirectMessageCapability"
+>   DROP COLUMN IF EXISTS "humanAgentApproved",
+>   DROP COLUMN IF EXISTS "humanAgentEnabled",
+>   DROP COLUMN IF EXISTS "humanAgentRejectedAt";
+> ```
 
 重新打开会话，确认常规窗口结束且未满七天时才允许逐条确认客服答复。若 Meta 返回功能拒绝错误，该条消息记录 `human_agent_rejected` 失败原因并打印 `direct_messages.human_agent_rejected` 告警日志，不会在数据库中永久锁定渠道。需要关闭时将 `DIRECT_MESSAGES_HUMAN_AGENT_ENABLED` 设回 `false` 并重启即可。
 

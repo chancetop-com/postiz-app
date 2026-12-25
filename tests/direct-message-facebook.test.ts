@@ -428,15 +428,6 @@ describe.runIf(!!dbUrl)('Facebook Page messaging via workspace OAuth', () => {
       const deliver = () => inbox.deliver(payload, 'facebook', 'local-app');
       expect((await deliver()).status).toBe(200);
       vi.stubEnv('DIRECT_MESSAGES_HUMAN_AGENT_ENABLED', 'true');
-      // Legacy DB Human Agent fields must no longer block env-enabled access.
-      await db.directMessageCapability.update({
-        where: { integrationId: previous },
-        data: {
-          humanAgentApproved: false,
-          humanAgentEnabled: false,
-          humanAgentRejectedAt: new Date(),
-        },
-      });
       await connect('101');
       const [retained] = await conversations(previous);
       expect(retained.preview).toBe('Prior binding');

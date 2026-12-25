@@ -522,14 +522,6 @@ describe.skipIf(!dmDatabase)('Manual replies', () => {
     } finally {
       alert.mockRestore();
     }
-    expect(
-      (
-        await inbox.db.directMessageCapability.findUnique({
-          where: { integrationId },
-          select: { humanAgentRejectedAt: true },
-        })
-      )?.humanAgentRejectedAt
-    ).toBeNull();
     expect((await other.history()).eligibility.allowed).toBe(true);
     expect(graph).toHaveBeenCalledTimes(1);
     await deliver({

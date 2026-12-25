@@ -522,11 +522,6 @@ model DirectMessageCapability {
   // temporarily unverifiable. This flag never authorizes archive access.
   retryIntake          Boolean             @default(false)
   sendDeniedProbeId    String?
-  // Retained for additive schema compatibility; Human Agent is gated by
-  // DIRECT_MESSAGES_HUMAN_AGENT_ENABLED.
-  humanAgentApproved   Boolean             @default(false)
-  humanAgentEnabled    Boolean             @default(false)
-  humanAgentRejectedAt DateTime?
   probeId              String
   probedAt             DateTime?
   grants               Json?
