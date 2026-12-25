@@ -69,6 +69,7 @@ type InstagramPendingData = {
   message?: string;
   madeWithAi?: boolean;
   isAiGenerated?: boolean;
+  paidPartnership?: boolean;
   locationId?: string;
   carouselId?: string;
   collaborators?: string[];
@@ -189,6 +190,13 @@ export class InstagramProvider
         value: string;
       }
     | undefined {
+    if (body.indexOf('2207099') > -1) {
+      return {
+        type: 'bad-body' as const,
+        value:
+          'Instagram does not accept an audio volume of 0, please raise the audio volume or remove the audio',
+      };
+    }
     if (body.indexOf('INSTAGRAM_PLATFORM_API__INVALID_LOCATION_ID') > -1) {
       return {
         type: 'bad-body' as const,
@@ -926,6 +934,44 @@ export class InstagramProvider
     );
   }
 
+  // Log only: whether a media published in the last 15 minutes carries the
+  // caption we sent, to learn if a rejected media_publish went live anyway.
+  private async igLogRecentMediaMatch(
+    containerId: string,
+    igId: string,
+    caption: string,
+    checkToken: string,
+    type: string
+  ) {
+    try {
+      const { data } = await (
+        await this.fetch(
+          `https://${type}/${META_GRAPH_API_VERSION}/${igId}/media?fields=id,caption,timestamp&limit=5&access_token=${checkToken}`,
+          undefined,
+          '',
+          0,
+          true
+        )
+      ).json();
+      const since = Date.now() - 15 * 60 * 1000;
+      const recent = (data || []).filter(
+        (m: { timestamp?: string }) =>
+          new Date(m.timestamp || 0).getTime() >= since
+      );
+      const match = recent.find(
+        (m: { caption?: string }) =>
+          (m.caption || '').trim() === caption.trim()
+      );
+      console.log(
+        `Instagram blocked media_publish for container ${containerId}: recent media ${recent.length}, caption match ${match?.id || 'none'}`
+      );
+    } catch (e) {
+      console.error(
+        `Instagram blocked media_publish for container ${containerId}: recent media read failed (${scrubInstagramLog(e, checkToken)})`
+      );
+    }
+  }
+
   // After a media_publish rejected with 2207032: whether Instagram reports
   // the container as published anyway.
   private async isPublishedAfterPublishError(
@@ -1015,6 +1061,10 @@ export class InstagramProvider
     const madeWithAi = isMadeWithAi(
       firstPost.settings as InstagramDto & { is_ai_generated?: boolean }
     );
+    // is_paid_partnership is only available with Facebook Login
+    const paidPartnership =
+      type === 'graph.facebook.com' &&
+      this.assetBoolean(firstPost.settings.paid_partnership);
     // location_id is a Facebook Page ID: Facebook Login only. A single media
     // container carries it; a carousel sends it once on the parent container
     // (see the pendingData handoff below), never on the children.
@@ -1045,6 +1095,8 @@ export class InstagramProvider
           (firstPost?.media?.length || 0) > 1 && !isStory
             ? `&is_carousel_item=true`
             : ``;
+        const itemPaidPartnership =
+          paidPartnership && !isCarousel ? `&is_paid_partnership=true` : ``;
         const mediaUrl = encodeURIComponent(m.path);
         const mediaType = hasExtension(m.path, 'mp4')
           ? firstPost?.media?.length === 1
@@ -1111,7 +1163,7 @@ export class InstagramProvider
             : ``;
 
         return this.createContainer(
-          `https://${type}/${META_GRAPH_API_VERSION}/${id}/media?${mediaType}${aiGeneratedParams}${locationParam}${altText}${isCarousel}${itemCollaborators}${trialParams}${audioConfiguration}&access_token=${accessToken}${caption}`
+          `https://${type}/${META_GRAPH_API_VERSION}/${id}/media?${mediaType}${aiGeneratedParams}${locationParam}${itemPaidPartnership}${altText}${isCarousel}${itemCollaborators}${trialParams}${audioConfiguration}&access_token=${accessToken}${caption}`
         );
       }) || []
     );
@@ -1130,6 +1182,7 @@ export class InstagramProvider
       containers: medias,
       message: firstPost?.message || '',
       madeWithAi,
+      ...(paidPartnership ? { paidPartnership } : {}),
       ...(locationId ? { locationId } : {}),
       ...(collaborators
         ? {
@@ -1299,6 +1352,11 @@ export class InstagramProvider
           pendingData.type === 'graph.facebook.com' && pendingData.locationId
             ? `&location_id=${encodeURIComponent(pendingData.locationId)}`
             : ``
+        }${
+          pendingData.type === 'graph.facebook.com' &&
+          pendingData.paidPartnership
+            ? `&is_paid_partnership=true`
+            : ``
         }&access_token=${accessToken}`
       );
 
@@ -1344,6 +1402,14 @@ export class InstagramProvider
       if (!(err instanceof BadBody) || !err.message.includes('blocked')) {
         throw err;
       }
+
+      await this.igLogRecentMediaMatch(
+        creationId!,
+        igId,
+        pendingData.message || '',
+        checkToken,
+        pendingData.type
+      );
 
       const status = await this.igContainerStatus(
         creationId!,
@@ -2230,6 +2296,66 @@ export class InstagramProvider
     );
     return data;
   }
+
+  @Tool({
+    description:
+      'Find an Instagram Business or Creator account to tag by its exact username. Tag it in the post content with <span data-mention-id="{id}" data-mention-label="{label}">@{label}</span>, published as @username in the caption of a post, carousel or Reel, or in a comment. Mentions are not supported in Stories. Returns an empty list for personal accounts, for usernames that do not exist, and on channels connected by someone whose access to the Facebook Page comes through Business Manager; tell the user the account could not be found from this channel. A plain @username written in the text is published as typed, without this check',
+    dataSchema: [
+      { key: 'query', type: 'string', description: 'Exact Instagram username' },
+    ],
+  })
+  override async mention(token: string, data: { query: string }, id: string) {
+    const [accessToken] = token.split('___');
+    try {
+      const { business_discovery } = await (
+        await fetch(
+          `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${id}?fields=business_discovery.username(${encodeURIComponent(
+            data.query.replace('@', '')
+          )}){username,name,profile_picture_url}&access_token=${accessToken}`
+        )
+      ).json();
+
+      if (!business_discovery?.username) {
+        return [];
+      }
+
+      return [
+        {
+          id: business_discovery.username,
+          label: business_discovery.name || business_discovery.username,
+          image: business_discovery.profile_picture_url || '',
+          doNotCache: true,
+        },
+      ];
+    } catch (err) {
+      console.error(
+        `Instagram mention lookup failed (${scrubInstagramLog(err, accessToken)})`
+      );
+    }
+    return [];
+  }
+
+  mentionFormat(idOrHandle: string, name: string) {
+    return `@${idOrHandle}`;
+  }
+}
+
+function scrubInstagramLog(err: unknown, secret?: string): string {
+  let message =
+    err instanceof Error
+      ? err.message
+      : typeof err === 'string'
+      ? err
+      : 'unknown error';
+  if (secret) {
+    message = message.split(secret).join('[redacted]');
+  }
+  return message
+    .replace(/(https?:\/\/[^\s?#]+)\?[^\s#]*/gi, '$1?[redacted]')
+    .replace(
+      /([?&"']?access_token["']?\s*[:=]\s*["']?)[^&"'\s,}]+/gi,
+      '$1[redacted]'
+    );
 }
 
 // Keep the signed playback URL distinct from its poster. This edge only

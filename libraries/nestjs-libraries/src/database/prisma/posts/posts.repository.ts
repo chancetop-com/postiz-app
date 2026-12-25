@@ -295,7 +295,11 @@ export class PostsRepository {
     }
   }
 
-  async getPosts(orgId: string, query: GetPostsDto) {
+  async getPosts(
+    orgId: string,
+    query: GetPostsDto,
+    includeAttachments = false
+  ) {
     // Use the provided start and end dates directly
     const startDate = dayjs.utc(query.startDate).toDate();
     const endDate = dayjs.utc(query.endDate).toDate();
@@ -364,6 +368,7 @@ export class PostsRepository {
         releaseId: true,
         state: true,
         error: true,
+        note: true,
         browserWorkflowId: true,
         browserDueAt: true,
         browserOccurrences: {
@@ -375,6 +380,7 @@ export class PostsRepository {
         group: true,
         creationMethod: true,
         settings: true,
+        ...(includeAttachments ? { image: true } : {}),
         tags: {
           where: {
             tag: {
@@ -1145,6 +1151,51 @@ export class PostsRepository {
     });
   }
 
+  async channelHasOtherNote(id: string) {
+    const post = await this._post.model.post.findUnique({
+      where: {
+        id,
+      },
+      select: {
+        integrationId: true,
+      },
+    });
+
+    if (!post?.integrationId) {
+      return false;
+    }
+
+    return !!(await this._post.model.post.findFirst({
+      where: {
+        integrationId: post.integrationId,
+        id: {
+          not: id,
+        },
+        note: {
+          not: null,
+        },
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+      },
+    }));
+  }
+
+  setNote(id: string, note: string) {
+    return this._post.model.post.update({
+      where: {
+        id,
+      },
+      data: {
+        note,
+      },
+      select: {
+        id: true,
+      },
+    });
+  }
+
   updateReleaseId(
     id: string,
     orgId: string,
@@ -1202,6 +1253,7 @@ export class PostsRepository {
         where: { id },
         data: {
           state,
+          ...(state === 'QUEUE' && { note: null }),
           ...(supportsInvitations(post.integration?.providerIdentifier) && {
             settings: rescheduledSettings(
               post,
@@ -1462,6 +1514,7 @@ export class PostsRepository {
                 releaseId: null,
                 releaseURL: null,
                 publishedAt: null,
+                note: null,
               }
             : {}),
         },
@@ -1732,7 +1785,12 @@ export class PostsRepository {
               state:
                 state === 'draft' ? ('DRAFT' as const) : ('QUEUE' as const),
               ...(type === 'update' && (state === 'schedule' || state === 'now')
-                ? { releaseId: null, releaseURL: null, publishedAt: null }
+                ? {
+                    releaseId: null,
+                    releaseURL: null,
+                    publishedAt: null,
+                    note: null,
+                  }
                 : {}),
             }),
         image: JSON.stringify(value.image),
@@ -2206,6 +2264,7 @@ export class PostsRepository {
       publishDate: true,
       releaseURL: true,
       state: true,
+      note: true,
       integration: {
         select: {
           id: true,

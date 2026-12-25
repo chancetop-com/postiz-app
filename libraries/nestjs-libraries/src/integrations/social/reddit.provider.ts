@@ -5,6 +5,7 @@ import {
   PendingCheckResponse,
   PostDetails,
   PostResponse,
+  ProviderFeature,
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
@@ -15,6 +16,7 @@ import {
   Disconnect,
   RefreshToken,
   SocialAbstract,
+  stripQuery,
   ValidityMedia,
 } from '@gitroom/nestjs-libraries/integrations/social.abstract';
 import { lookup } from 'mime-types';
@@ -35,7 +37,7 @@ type RedditPendingData = {
   mediaPath?: string;
   mediaThumbnail?: string;
   cursor: number;
-  results: { postId: string; releaseURL: string }[];
+  results: { postId: string; releaseURL: string; note?: string }[];
   armed?: {
     sr: string;
     title: string;
@@ -61,12 +63,52 @@ export class RedditProvider extends SocialAbstract implements SocialProvider {
   identifier = 'reddit';
   name = 'Reddit';
   isBetweenSteps = false;
-  scopes = ['read', 'identity', 'submit', 'flair'];
+  scopes = ['read', 'identity', 'submit', 'flair', 'history'];
+  linkPreviewUrl = (settings?: any) =>
+    settings?.subreddit?.find((p: any) => p?.value?.type === 'link')?.value?.url;
+  features: ProviderFeature[] = [
+    {
+      key: 'media_post_links',
+      title: 'Links and comments for image and video posts',
+      description:
+        'Postiz now needs one more Reddit permission to find the link of image and video posts. Without it they link to the subreddit and their comments are not posted.',
+      scopes: ['history'],
+      pages: ['calendar'],
+    },
+  ];
   editor = 'normal' as const;
   dto = RedditSettingsDto;
 
   maxLength() {
     return 10000;
+  }
+
+  override handleErrors(
+    body: string,
+    status: number,
+    url?: string
+  ): { type: 'retry'; value: string } | undefined {
+    const safeUrl = url ? stripQuery(url) : '';
+    // Reddit can answer with a large HTML page: keep only its visible text.
+    console.error(
+      `Reddit request failed (${status}):`,
+      String(body)
+        .replace(/<(style|script)[\s\S]*?<\/\1>/gi, ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 2000),
+      safeUrl ? `(${safeUrl})` : ''
+    );
+
+    if (body.indexOf('blocked by network security') > -1) {
+      return {
+        type: 'retry' as const,
+        value: 'Reddit blocked the request, please try again',
+      };
+    }
+
+    return undefined;
   }
 
   override async checkValidity(
@@ -79,6 +121,15 @@ export class RedditProvider extends SocialAbstract implements SocialProvider {
       )
     ) {
       return 'When posting a media post, you must attached exactly one media file.';
+    }
+
+    if (
+      posts?.[0]?.length &&
+      settings?.subreddit?.some(
+        (p: any) => p?.value?.type === 'self' || p?.value?.type === 'link'
+      )
+    ) {
+      return 'To attach media, set the post type of every subreddit to Media.';
     }
 
     if (
@@ -184,15 +235,13 @@ export class RedditProvider extends SocialAbstract implements SocialProvider {
       expiresIn,
       picture: icon_img?.split?.('?')?.[0] || '',
       username: name,
+      scopes: String(scope || '').split(' ').filter(Boolean),
     };
   }
 
   private async uploadFileToReddit(accessToken: string, path: string) {
     const filename = getMediaFilename(path);
     const mimeType = lookup(filename);
-    const formData = new FormData();
-    formData.append('filepath', filename);
-    formData.append('mimetype', mimeType || 'application/octet-stream');
 
     const {
       args: { action, fields },
@@ -203,8 +252,12 @@ export class RedditProvider extends SocialAbstract implements SocialProvider {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/x-www-form-urlencoded',
           },
-          body: formData,
+          body: new URLSearchParams({
+            filepath: filename,
+            mimetype: mimeType || 'application/octet-stream',
+          }),
         },
         'reddit',
         0,
@@ -318,6 +371,7 @@ export class RedditProvider extends SocialAbstract implements SocialProvider {
         .map((p) => p.releaseURL)
         .filter(Boolean)
         .join(','),
+      note: results.find((p) => p.note)?.note,
     };
   }
 
@@ -407,6 +461,7 @@ export class RedditProvider extends SocialAbstract implements SocialProvider {
           {
             postId: '',
             releaseURL: `https://www.reddit.com/r/${data.armed.sr}`,
+            note: 'Reddit published this post but did not tell us its link, so it links to the subreddit and any comments were not posted.',
           },
         ];
         data.cursor += 1;

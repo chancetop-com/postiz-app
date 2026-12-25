@@ -506,4 +506,26 @@ describe('tab session and request identity over HTTP', () => {
     expect(otherBody.orgId).toBe('org-b');
     expect(otherBody.impersonate).toBe(true);
   });
+
+  it('fails SsoService.verifyToken when SSO_SERVER_URL is unset or merchant fields are incomplete', async () => {
+    const prevUrl = process.env.SSO_SERVER_URL;
+    const sso = new SsoService();
+    try {
+      delete process.env.SSO_SERVER_URL;
+      await expect(sso.verifyToken('code')).rejects.toThrow(/SSO_SERVER_URL/);
+
+      process.env.SSO_SERVER_URL = 'https://sso.example.invalid/exchange';
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () =>
+          Response.json({ merchant_id: 'm-1' }, { status: 200 })
+        )
+      );
+      await expect(sso.verifyToken('code')).rejects.toThrow(/incomplete/);
+    } finally {
+      vi.unstubAllGlobals();
+      if (prevUrl === undefined) delete process.env.SSO_SERVER_URL;
+      else process.env.SSO_SERVER_URL = prevUrl;
+    }
+  });
 });

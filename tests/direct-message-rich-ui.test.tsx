@@ -285,7 +285,7 @@ it('copies only the original message text including newlines, with feedback for 
     .mockResolvedValueOnce(undefined)
     .mockRejectedValueOnce(new Error('denied'));
   vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
-  const text = 'One\\nhttps://shop.test/sizes';
+  const text = 'One\nhttps://shop.test/sizes';
   const dialog = await openDrawer({ platform: 'facebook' }, [
     { text, quote: { text: 'Do not copy' } },
     { type: 'image', text: 'Photo' },

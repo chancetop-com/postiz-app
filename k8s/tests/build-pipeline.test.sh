@@ -94,7 +94,7 @@ if PROV="$FIXTURE_K8S/BUILD_PROVENANCE.json" HEAD_FULL="$HEAD_FULL" HEAD_SHORT="
     [p.cacheLayers?.base?.image === `postiz-base:${process.env.BASE_TAG}-linux-arm64` && p.cacheLayers?.base?.cacheStatus === "built", "cacheLayers.base recorded as built"],
     [p.cacheLayers?.deps?.image === `postiz-deps:${process.env.DEPS_HASH}-linux-arm64` && p.cacheLayers?.deps?.cacheStatus === "built", "cacheLayers.deps recorded as built"],
     [p.cacheLayers?.runtimeDeps?.image.startsWith(`postiz-runtime-deps:${process.env.DEPS_HASH}-`) && p.cacheLayers?.runtimeDeps?.cacheStatus === "built", "cacheLayers.runtimeDeps recorded as built"],
-    [p.toolchain?.node === "22.23.4" && p.toolchain?.pnpm === "10.6.1" && p.toolchain?.prisma === "6.5.0", "toolchain versions recorded"],
+    [p.toolchain?.node === "22.24.0" && p.toolchain?.pnpm === "10.6.1" && p.toolchain?.prisma === "6.5.0", "toolchain versions recorded"],
     [typeof p.inputs?.lockfile?.sha256 === "string" && p.inputs.lockfile.sha256.length === 64, "inputs.lockfile sha256 recorded"],
     [/^[0-9a-f]{64}$/.test(p.inputs?.dockerfile?.sha256), "shared Dockerfile digest recorded"],
   ];
@@ -657,7 +657,7 @@ for entry in build-local build-postiz; do
   fi
   assert_eq "$entry sends updated pins to both public-base builds" "$(grep -c -- '--build-arg NODE_VERSION=22.23.5 --build-arg PNPM_PACKAGE=pnpm@10.7.0' "$CALLS")" 2
 done
-for invalid in 'node:>=22' 'node:22' 'node:022.23.4' 'pnpm:pnpm@latest' 'pnpm:pnpm@10.6' 'pnpm:pnpm@10.06.1'; do
+for invalid in 'node:>=22' 'node:22' 'node:022.24.0' 'pnpm:pnpm@latest' 'pnpm:pnpm@10.6' 'pnpm:pnpm@10.06.1'; do
   field="${invalid%%:*}"
   value="${invalid#*:}"
   git -C "$FIXTURE_PHYS" show "$HEAD_FULL:package.json" > "$FIXTURE_PHYS/package.json"

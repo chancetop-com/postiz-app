@@ -1,0 +1,2 @@
+Organization	autoLinkPreview	boolean	NO	false	bool	NULL	NULL	NULL	NULL
+Post	note	text	YES	NULL	text	NULL	NULL	NULL	NULL

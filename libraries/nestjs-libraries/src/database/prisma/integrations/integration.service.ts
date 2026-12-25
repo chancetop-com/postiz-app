@@ -400,7 +400,8 @@ export class IntegrationService {
 
   // The permissions a channel has: the ones it was connected with, or for
   // channels connected before they were saved, the required ones (a connect
-  // without them fails)
+  // without them fails) except those a reconnect feature needs: these were
+  // added after it was connected
   getGrantedScopes(
     integration: Pick<Integration, 'scopes' | 'providerIdentifier'>
   ) {
@@ -413,11 +414,63 @@ export class IntegrationService {
       /** saved before **/
     }
 
-    return (
-      this._integrationManager.getSocialIntegration(
-        integration.providerIdentifier
-      )?.scopes || []
+    const provider = this._integrationManager.getSocialIntegration(
+      integration.providerIdentifier
     );
+    return (provider?.scopes || []).filter(
+      (scope) =>
+        !(provider?.features || []).some(
+          (feature) => feature.pages?.length && feature.scopes.includes(scope)
+        )
+    );
+  }
+
+  // A channel that works but would gain features from reauthorization
+  reconnectSuggested(
+    integration: Pick<
+      Integration,
+      | 'scopes'
+      | 'providerIdentifier'
+      | 'disabled'
+      | 'refreshNeeded'
+      | 'inBetweenSteps'
+      | 'internalId'
+      | 'rootInternalId'
+    >
+  ) {
+    return (
+      !integration.disabled &&
+      !integration.refreshNeeded &&
+      !this.needsPageSelection(
+        integration,
+        this._integrationManager.getSocialIntegration(
+          integration.providerIdentifier
+        )
+      ) &&
+      !!this.missingFeatures(integration).length
+    );
+  }
+
+  // The features reauthorization would add to a channel
+  missingFeatures(
+    integration: Pick<Integration, 'scopes' | 'providerIdentifier'>
+  ) {
+    const granted = this.getGrantedScopes(integration);
+    const provider = this._integrationManager.getSocialIntegration(
+      integration.providerIdentifier
+    );
+    return (provider?.features || [])
+      .filter(
+        (feature) =>
+          feature.pages?.length &&
+          !feature.scopes.every((s) => granted.includes(s))
+      )
+      .map(({ key, title, description, pages }) => ({
+        key,
+        title,
+        description,
+        pages,
+      }));
   }
 
   updateIntegrationGroup(org: string, id: string, group: string) {
@@ -706,14 +759,19 @@ export class IntegrationService {
         oldInternalId
       );
 
+    if (!existing) {
+      throw new NotEnoughScopes(
+        'Please refresh the channel that needs to be refreshed'
+      );
+    }
+
     if (
-      !existing ||
       this._integrationManager.getMigrationTarget(
         existing.providerIdentifier
       ) !== newProvider
     ) {
       throw new NotEnoughScopes(
-        'Please refresh the channel that needs to be refreshed'
+        `Please connect the same account (@${existing.profile}) that needs to be refreshed`
       );
     }
 
@@ -1161,6 +1219,18 @@ export class IntegrationService {
     return { url: `${process.env.FRONTEND_URL}/integrations/connect/${token}` };
   }
 
+  validateConnectRedirectUrl(redirectUrl: string) {
+    return this.connectLinkRedirectHost(redirectUrl);
+  }
+
+  validateDashboardRedirectUrl(redirectUrl: string) {
+    if (redirectUrl === 'postiz://integrations') {
+      return redirectUrl;
+    }
+    this.connectLinkRedirectHost(redirectUrl);
+    return redirectUrl;
+  }
+
   // The browser is sent to this URL with the result added to its query string,
   // and the page shows its host: it has to be http(s), parse the way a browser
   // reads it and carry no fragment
@@ -1195,6 +1265,14 @@ export class IntegrationService {
       verifier,
       options
     );
+  }
+
+  peekConnectAuthorization(state: string, provider: string) {
+    return this.connectLinks.peekAuthorization(state, provider);
+  }
+
+  readConnectBrowser(state: string) {
+    return this.connectLinks.readCallbackField(state, 'browser');
   }
 
   claimConnectAuthorization(state: string, provider: string) {
@@ -1301,6 +1379,7 @@ export class IntegrationService {
     return Promise.all([
       webhookUrl && this.connectLinks.clearCallbackFields(state, 'webhookUrl'),
       returnURL && this.connectLinks.clearCallbackFields(state, 'redirect'),
+      this.connectLinks.clearCallbackFields(state, 'browser'),
     ]);
   }
 
@@ -1354,7 +1433,7 @@ export class IntegrationService {
   // The person agreed: from here it is the same flow as connecting from the
   // dashboard, the platform sends them back to /integrations/social/:provider.
   // The link stays valid until it expires, so they can come back and try again
-  async startConnectLink(token: string) {
+  async startConnectLink(token: string, browser?: string) {
     const { integration } = await this.connectLinks.loadLink(token);
     const provider = this._integrationManager.getSocialIntegration(integration);
 
@@ -1365,7 +1444,8 @@ export class IntegrationService {
         state,
         token,
         codeVerifier,
-        integration
+        integration,
+        browser
       );
 
       return { url };

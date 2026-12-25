@@ -1,0 +1,624 @@
+568a64294f7650c9792c323a90844a7734936260
+v22.24.0
+10.6.1
+127.0.0.1:5432 - accepting connections
+SERVING
+Prisma schema loaded from ../../../../../../var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/tmp.3V4pTaE0Pf/before.prisma
+Datasource "db": PostgreSQL database "baseline", schema "public" at "127.0.0.1:57470"
+
+🚀  Your database is now in sync with your Prisma schema. Done in 518ms
+
+baseline|postgres|public|f|t|t|t|f
+AutomationRun|postgres|t
+Integration|postgres|t
+t
+DirectAttachmentState|postgres|t|{pending,retryable,stored,sourceExpired,retentionExpired,storyRemoval}
+0
+1|1|1|1|1|1|1|1
+[startup-sync] database schema is in sync; starting: touch /var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/tmp.3V4pTaE0Pf/fresh.ok
+No difference detected.
+
+[startup-sync] database schema is in sync; starting: touch /var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/tmp.3V4pTaE0Pf/upgraded.ok
+No difference detected.
+
+Denied exit 1
+Error: ERROR: must be owner of type "DirectAttachmentState"
+[startup-sync] refusing to start: touch /var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/tmp.3V4pTaE0Pf/denied.ok
+denied|viewer|t|f|postgres
+denied|viewer|public|f|t|t|f|
+AutomationRun|postgres|f
+Integration|postgres|f
+f
+DirectAttachmentState|postgres|f|{pending,retryable,stored,sourceExpired,retentionExpired,storyRemoval}
+0
+1|1|1|1|1|1|1|1
+
+[+] Added tables
+  - TikTokAppSubscription
+  - SocialCommentArchive
+  - SocialCommentCheckpoint
+  - SocialCommentPost
+  - SocialComment
+  - SocialCommentDelivery
+  - SocialCommentTemplate
+  - SocialCommentMute
+  - SocialCommentBlock
+  - TikTokHighIntent
+  - SocialCommentUpload
+  - SocialCommentWrite
+  - SocialCommentQuota
+  - SocialCommentLookup
+  - SocialCommentCutoff
+  - SocialMentionAction
+  - SocialMention
+  - SocialMentionResponse
+
+[*] Changed the `DirectAttachmentState` enum
+  [+] Added variant `remote`
+
+[*] Changed the `AutomationRun` table
+  [+] Added column `messageDecidedAt`
+  [+] Added column `messageReason`
+  [+] Added column `messageState`
+  [+] Added column `replyDecidedAt`
+  [+] Added column `replyReason`
+  [+] Added column `replyState`
+  [+] Added column `ruleName`
+  [+] Added index on columns (integrationId, replyId)
+
+[*] Changed the `Organization` table
+  [+] Added column `autoLinkPreview`
+
+[*] Changed the `Post` table
+  [+] Added column `note`
+
+[*] Changed the `SocialComment` table
+  [+] Added index on columns (generation, rootId, publishedAt)
+  [+] Added index on columns (generation, unhandledSince)
+  [+] Added index on columns (socialPostId, parentId)
+  [+] Added index on columns (generation, authorId)
+  [+] Added unique index on columns (integrationId, platformCommentId)
+  [+] Added foreign key on columns (socialPostId)
+
+[*] Changed the `SocialCommentArchive` table
+  [+] Added unique index on columns (generation)
+  [+] Added index on columns (providerIdentifier, internalId)
+  [+] Added index on columns (organizationId)
+  [+] Added foreign key on columns (integrationId)
+
+[*] Changed the `SocialCommentBlock` table
+  [+] Added foreign key on columns (integrationId)
+
+[*] Changed the `SocialCommentCheckpoint` table
+  [+] Added index on columns (generation, complete, priority, createdAt)
+  [+] Added foreign key on columns (generation)
+
+[*] Changed the `SocialCommentDelivery` table
+  [+] Added foreign key on columns (generation)
+
+[*] Changed the `SocialCommentLookup` table
+  [+] Added foreign key on columns (generation)
+
+[*] Changed the `SocialCommentMute` table
+  [+] Added foreign key on columns (integrationId)
+
+[*] Changed the `SocialCommentPost` table
+  [+] Added index on columns (generation, publishedAt)
+  [+] Added index on columns (postId)
+  [+] Added unique index on columns (integrationId, platformPostId)
+  [+] Added foreign key on columns (generation)
+
+[*] Changed the `SocialCommentTemplate` table
+  [+] Added index on columns (integrationId)
+  [+] Added foreign key on columns (integrationId)
+
+[*] Changed the `SocialCommentUpload` table
+  [+] Added index on columns (expiresAt, id)
+
+[*] Changed the `SocialCommentWrite` table
+  [+] Added index on columns (integrationId, privateReceipt)
+  [+] Added index on columns (integrationId, fingerprint)
+  [+] Added foreign key on columns (integrationId)
+
+[*] Changed the `SocialMention` table
+  [+] Added index on columns (generation, publishedAt, id)
+  [+] Added unique index on columns (generation, type, postId, commentId)
+  [+] Added foreign key on columns (generation)
+
+[*] Changed the `SocialMentionAction` table
+  [+] Added foreign key on columns (generation)
+
+[*] Changed the `SocialMentionResponse` table
+  [+] Added foreign key on columns (mentionId)
+
+[*] Changed the `TikTokHighIntent` table
+  [+] Added foreign key on columns (integrationId)
+[startup-sync] database schema is in sync; starting: touch /var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/tmp.3V4pTaE0Pf/repaired.ok
+No difference detected.
+
+[startup-sync] database schema is in sync; starting: touch /var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/tmp.3V4pTaE0Pf/repeated.ok
+The database is already in sync with the Prisma schema.
+No difference detected.
+
+upgraded|postgres|public|f|t|t|t|f
+AutomationRun|postgres|t
+Integration|postgres|t
+SocialCommentArchive|postgres|t
+SocialCommentUpload|postgres|t
+t
+DirectAttachmentState|postgres|t|{pending,retryable,stored,sourceExpired,retentionExpired,storyRemoval,remote}
+0
+SocialComment
+SocialCommentArchive
+SocialCommentBlock
+SocialCommentCheckpoint
+SocialCommentCutoff
+SocialCommentDelivery
+SocialCommentLookup
+SocialCommentMute
+SocialCommentPost
+SocialCommentQuota
+SocialCommentTemplate
+SocialCommentUpload
+SocialCommentWrite
+SocialMention
+SocialMentionAction
+SocialMentionResponse
+TikTokAppSubscription
+TikTokHighIntent
+messageDecidedAt|timestamp without time zone|YES
+messageReason|text|YES
+messageState|text|YES
+replyDecidedAt|timestamp without time zone|YES
+replyReason|text|YES
+replyState|text|YES
+ruleName|text|YES
+AutomationRun_integrationId_replyId_idx|t|f
+id|text|NO
+organizationId|text|NO
+integrationId|text|NO
+userId|text|NO
+providerIdentifier|text|NO
+internalId|text|NO
+mimeType|text|NO
+byteSize|integer|NO
+digest|text|NO
+expiresAt|timestamp without time zone|NO
+SocialCommentUpload_expiresAt_id_idx|t|f|CREATE INDEX "SocialCommentUpload_expiresAt_id_idx" ON public."SocialCommentUpload" USING btree ("expiresAt", id)
+SocialCommentUpload_pkey|t|t|CREATE UNIQUE INDEX "SocialCommentUpload_pkey" ON public."SocialCommentUpload" USING btree (id)
+1|1|1|1|1|1|1|1
+upgraded preserved all eight old rows and left legacy outcomes unset
+denied|postgres|public|f|t|t|t|f
+AutomationRun|postgres|t
+Integration|postgres|t
+SocialCommentArchive|postgres|t
+SocialCommentUpload|postgres|t
+t
+DirectAttachmentState|postgres|t|{pending,retryable,stored,sourceExpired,retentionExpired,storyRemoval,remote}
+0
+SocialComment
+SocialCommentArchive
+SocialCommentBlock
+SocialCommentCheckpoint
+SocialCommentCutoff
+SocialCommentDelivery
+SocialCommentLookup
+SocialCommentMute
+SocialCommentPost
+SocialCommentQuota
+SocialCommentTemplate
+SocialCommentUpload
+SocialCommentWrite
+SocialMention
+SocialMentionAction
+SocialMentionResponse
+TikTokAppSubscription
+TikTokHighIntent
+messageDecidedAt|timestamp without time zone|YES
+messageReason|text|YES
+messageState|text|YES
+replyDecidedAt|timestamp without time zone|YES
+replyReason|text|YES
+replyState|text|YES
+ruleName|text|YES
+AutomationRun_integrationId_replyId_idx|t|f
+id|text|NO
+organizationId|text|NO
+integrationId|text|NO
+userId|text|NO
+providerIdentifier|text|NO
+internalId|text|NO
+mimeType|text|NO
+byteSize|integer|NO
+digest|text|NO
+expiresAt|timestamp without time zone|NO
+SocialCommentUpload_expiresAt_id_idx|t|f|CREATE INDEX "SocialCommentUpload_expiresAt_id_idx" ON public."SocialCommentUpload" USING btree ("expiresAt", id)
+SocialCommentUpload_pkey|t|t|CREATE UNIQUE INDEX "SocialCommentUpload_pkey" ON public."SocialCommentUpload" USING btree (id)
+1|1|1|1|1|1|1|1
+denied preserved all eight old rows and left legacy outcomes unset
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/_gate2-tmp[39m
+
+[90mstdout[2m | tests/social-comment-release.test.ts[2m > [22m[2mimports through the main queue after upgrade and keeps signed messages working through subscription setup and rollback
+[22m[39mEncryption provider: local
+
+2026-12-24T15:32:46.013Z [INFO] asset workflow-bundle-a26f333c76f059aa8e36.js 3.73 MiB [emitted] [immutable] (name: main)
+runtime modules 1.25 KiB 6 modules
+modules by path ./node_modules/ 950 KiB 89 modules
+modules by path ./apps/orchestrator/src/ 336 KiB
+  modules by path ./apps/orchestrator/src/workflows/*.ts 54.8 KiB 23 modules
+  modules by path ./apps/orchestrator/src/workflows/post-workflows/*.ts 280 KiB 14 modules
+  modules by path ./apps/orchestrator/src/signals/*.ts 656 bytes 2 modules
+  + 1 module
+modules by path ./libraries/ 1.45 KiB
+  modules by path ./libraries/nestjs-libraries/src/temporal/*.ts 988 bytes 2 modules
+  ./libraries/nestjs-libraries/src/services/make.is.ts 284 bytes [built] [code generated]
+  ./libraries/helpers/src/utils/collaboration.ts 215 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 2146 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-24T15:32:46.019Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '3.73MB' }
+2026-12-24T15:32:46.217Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-24T15:32:46.218Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-24T15:32:56.689Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-24T15:32:56.690Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-24T15:32:56.692Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-24T15:32:56.692Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ [32m✓[39m tests/social-comment-release.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 15381[2mms[22m[39m
+   [33m[2m✓[22m[39m imports through the main queue after upgrade and keeps signed messages working through subscription setup and rollback [33m 15380[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m   Start at [22m 23:32:32
+[2m   Duration [22m 24.16s[2m (transform 1.03s, setup 0ms, import 8.66s, tests 15.38s, environment 0ms)[22m
+
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/_gate2-tmp[39m
+
+[90mstdout[2m | tests/social-comment-tiktok.test.ts[2m > [22m[2mTikTok Business owned discussions
+[22m[39mEncryption provider: local
+
+[90mstderr[2m | tests/social-comment-tiktok.test.ts[2m > [22m[2mTikTok Business owned discussions[2m > [22m[2mroutes late signed mention deliveries to the referenced business and requests only missing authorized details
+[22m[39m[automations] rejected an unsigned webhook
+
+ [32m✓[39m tests/social-comment-tiktok.test.ts [2m([22m[2m75 tests[22m[2m)[22m[33m 30062[2mms[22m[39m
+     [33m[2m✓[22m[39m merges mention events before or after a one-time subscribed import, retains old rows and never polls for late notifications [33m 321[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps mention consent independent when a shared callback is ambiguous or unavailable and installs only after a verified empty setting [33m 380[2mms[22m[39m
+     [33m[2m✓[22m[39m follows a TikTok reply to a reply on the same video [33m 343[2mms[22m[39m
+     [33m[2m✓[22m[39m archives only signed, covered comments with messaging off, preserving audience and publication through replays and deletion [33m 419[2mms[22m[39m
+     [33m[2m✓[22m[39m coalesces incomplete events by channel and video and never infers deletion from missing details [33m 1509[2mms[22m[39m
+     [33m[2m✓[22m[39m hides a signed keyword reply on a covered video only when its visitor identity agrees with the lookup [33m 395[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps a TikTok root hidden until restoration is verified and reloads replies with the real audience [33m 718[2mms[22m[39m
+     [33m[2m✓[22m[39m verifies TikTok likes on an eligible reply, checks a lost response before retry and preserves reads on management denial [33m 509[2mms[22m[39m
+     [33m[2m✓[22m[39m rechecks the child and every ancestor before replying with the original audience and direct parent [33m 506[2mms[22m[39m
+     [33m[2m✓[22m[39m sends only eligible images, retries definite failures and keeps one confirmed image-only reply on replay [33m 663[2mms[22m[39m
+     [33m[2m✓[22m[39m offers same-channel reauthorization in both the banner and By post action area with read access alone [33m 9366[2mms[22m[39m
+     [33m[2m✓[22m[39m recovers the original image reply in the browser through a 40001, cancellation, reauthorization and uncertain delivery [33m 3354[2mms[22m[39m
+     [33m[2m✓[22m[39m follows native order through the first 500 results and discards repeated IDs on later pages without stopping early [33m 434[2mms[22m[39m
+     [33m[2m✓[22m[39m offers native reads for uncovered videos without extending saved coverage [33m 302[2mms[22m[39m
+     [33m[2m✓[22m[39m holds the 41st call for one account and endpoint over a rolling minute without charging a retry [33m 1652[2mms[22m[39m
+     [33m[2m✓[22m[39m coalesces TikTok 40100 event detail retries per covered video and waits out the QPM window [33m 582[2mms[22m[39m
+     [33m[2m✓[22m[39m applies endpoint reset guidance to writes and never schedules an uncertain send as a read retry [33m 379[2mms[22m[39m
+     [33m[2m✓[22m[39m queues one immediate incremental check on confirmed reauthorization without needing an inbox visit and respects video coverage [33m 558[2mms[22m[39m
+[90mstdout[2m | tests/social-comment-facebook.test.ts[2m > [22m[2mFacebook Page comments
+[22m[39mEncryption provider: local
+
+ [32m✓[39m tests/social-comment-facebook.test.ts [2m([22m[2m53 tests[22m[2m)[22m[33m 33446[2mms[22m[39m
+     [33m[2m✓[22m[39m merges feed with existing subscriptions for a read-only Page and falls back to authorized native reads when subscription access changes [33m 1595[2mms[22m[39m
+     [33m[2m✓[22m[39m counts a signed Page follow-up once when a parent lookup links it to an existing root [33m 348[2mms[22m[39m
+     [33m[2m✓[22m[39m blocks only the verified Page visitor, checks current authority and records only confirmed decisions [33m 836[2mms[22m[39m
+     [33m[2m✓[22m[39m recovers a blocked visitor across two posts without losing an independent hide [33m 1003[2mms[22m[39m
+     [33m[2m✓[22m[39m confirms a Page block, preserves drafts in Manage rules and unblocks on narrow screens [33m 5536[2mms[22m[39m
+     [33m[2m✓[22m[39m rechecks known Page blocks and MODERATE at bulk confirmation and before later writes [33m 317[2mms[22m[39m
+     [33m[2m✓[22m[39m rechecks Page moderation authority before hiding, restoring or deleting a specific visitor reply [33m 417[2mms[22m[39m
+     [33m[2m✓[22m[39m recovers a hidden reply in By post, restores it, and confirms deletion of only that reply [33m 3051[2mms[22m[39m
+     [33m[2m✓[22m[39m answers a child as the Page with just a photo, preserving parent, handling and one confirmed image across replays [33m 305[2mms[22m[39m
+     [33m[2m✓[22m[39m checks the Page role, binding, target and photo anew on every send and only posts a first comment once [33m 379[2mms[22m[39m
+     [33m[2m✓[22m[39m enlarges received and draft pictures and keeps the selected child through a failed image-only send [33m 2686[2mms[22m[39m
+     [33m[2m✓[22m[39m addresses a Page child in a quick reply and preserves the image, root draft and handling [33m 1850[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps an image draft under Needs reply, then clears only that draft when the same visitor follows up [33m 2193[2mms[22m[39m
+     [33m[2m✓[22m[39m quotes an expanded reply until deletion when a reply page remains (muted false) [33m 1879[2mms[22m[39m
+     [33m[2m✓[22m[39m quotes an expanded reply until deletion when a reply page remains (muted true) [33m 1831[2mms[22m[39m
+     [33m[2m✓[22m[39m recovers only post-handling visitors whose Page parents are on a later daily stream page [33m 1245[2mms[22m[39m
+     [33m[2m✓[22m[39m imports the embedded Page stream for a read-only subscriber and resumes mixed replies without rereading completed pages [33m 554[2mms[22m[39m
+     [33m[2m✓[22m[39m ignores stale embedded first pages repeated by the directory after a signed edit [33m 311[2mms[22m[39m
+     [33m[2m✓[22m[39m reuses only current Page expansions and finds the same messages as separate reads at unchanged totals [33m 1278[2mms[22m[39m
+[90mstdout[2m | tests/social-comment-workspace.test.tsx
+[22m[39m🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+[90mstderr[2m | tests/social-comment-workspace.test.tsx[2m > [22m[2mpreserves each of 25 discussions once when moderation shifts a page boundary and is undone
+[22m[39mAccessing element.ref was removed in React 19. ref is now a regular prop. It will be removed from the JSX Element type in a future release.
+
+ [32m✓[39m tests/social-comment-workspace.test.tsx [2m([22m[2m46 tests[22m[2m)[22m[33m 6950[2mms[22m[39m
+   [33m[2m✓[22m[39m keeps only the moderated discussion in place when the last page moves into the first one [33m 351[2mms[22m[39m
+   [33m[2m✓[22m[39m preserves each of 21 discussions once when moderation shifts a page boundary and is undone [33m 501[2mms[22m[39m
+   [33m[2m✓[22m[39m preserves each of 22 discussions once when moderation shifts a page boundary and is undone [33m 519[2mms[22m[39m
+   [33m[2m✓[22m[39m preserves each of 25 discussions once when moderation shifts a page boundary and is undone [33m 814[2mms[22m[39m
+   [33m[2m✓[22m[39m preserves each of 26 discussions once when moderation shifts a page boundary and is undone [33m 779[2mms[22m[39m
+   [33m[2m✓[22m[39m keeps a hidden reply beside live follow-ups and updated reply pages in By post [33m 351[2mms[22m[39m
+   [33m[2m✓[22m[39m refreshes an unchanged native continuation after moderation in List [33m 349[2mms[22m[39m
+   [33m[2m✓[22m[39m refreshes an unchanged native continuation after moderation in By post [33m 345[2mms[22m[39m
+[90mstdout[2m | tests/social-comment-import.test.ts[2m > [22m[2mImport subscribed comment history
+[22m[39mEncryption provider: local
+
+[90mstderr[2m | tests/social-comment-import.test.ts[2m > [22m[2mImport subscribed comment history[2m > [22m[2mrecovers a failed webhook lookup after import without another delivery or directory scan
+[22m[39m[automations] could not process signed webhook
+
+[90mstdout[2m | tests/social-comment-import.test.ts[2m > [22m[2mImport subscribed comment history[2m > [22m[2mkeeps the last committed page through a failed continuation and resumes only that cursor after a restart
+[22m[39mEncryption provider: local
+
+[90mstdout[2m | tests/social-comment-import.test.ts[2m > [22m[2mImport subscribed comment history[2m > [22m[2mends the run after four rate-limited calls with 1, 2, 4 minute gaps even across restart
+[22m[39mEncryption provider: local
+
+[90mstderr[2m | tests/social-comment-import.test.ts[2m > [22m[2mImport subscribed comment history[2m > [22m[2mputs a due lookup ahead of another channel’s long import in the same app
+[22m[39m[automations] could not process signed webhook
+
+[90mstdout[2m | tests/social-comment-import.test.ts[2m > [22m[2mImport subscribed comment history[2m > [22m[2mresumes a delayed directory cursor after 06:00 and checks the newly discovered post without replaying history
+[22m[39mEncryption provider: local
+
+ [32m✓[39m tests/social-comment-import.test.ts [2m([22m[2m35 tests[22m[2m)[22m[33m 28855[2mms[22m[39m
+     [33m[2m✓[22m[39m prioritizes an expanded discussion and a newly active one over other unfinished chains [33m 381[2mms[22m[39m
+     [33m[2m✓[22m[39m saves a full expanded Instagram page even when it spans many local batches [33m 14859[2mms[22m[39m
+     [33m[2m✓[22m[39m links late receipts and keeps active automation quiet through import and recovery of expired access [33m 747[2mms[22m[39m
+     [33m[2m✓[22m[39m skips an explicitly inaccessible release while continuing unrelated history [33m 319[2mms[22m[39m
+     [33m[2m✓[22m[39m resumes an exhausted continuation on restored consent alongside a distinct fresh directory [33m 437[2mms[22m[39m
+     [33m[2m✓[22m[39m refreshes from page one for routine during an unfinished import and keeps the old cursor [33m 1391[2mms[22m[39m
+     [33m[2m✓[22m[39m refreshes from page one for restored access during an unfinished import and keeps the old cursor [33m 658[2mms[22m[39m
+     [33m[2m✓[22m[39m starts one daily check across each Los Angeles clock change and continues after 06:00 [33m 1803[2mms[22m[39m
+     [33m[2m✓[22m[39m reconciles recent owned posts at exactly 30 days, including empty and omitted releases, independent of later activity [33m 301[2mms[22m[39m
+     [33m[2m✓[22m[39m reopens only for a later-page visitor reply published strictly after handling and ignores duplicates after completion [33m 756[2mms[22m[39m
+     [33m[2m✓[22m[39m resolves missing visitor or publication evidence once and rechecks handling after the lookup [33m 499[2mms[22m[39m
+     [33m[2m✓[22m[39m refreshes the directory on day two after a rate-limited daily continuation [33m 333[2mms[22m[39m
+     [33m[2m✓[22m[39m compares full pages when an addition and a removal keep the count constant [33m 690[2mms[22m[39m
+     [33m[2m✓[22m[39m recovers a missing ancestor of an older post after initial backfill [33m 301[2mms[22m[39m
+     [33m[2m✓[22m[39m does not let a rejected continuation block the next daily first page or a visibility change [33m 823[2mms[22m[39m
+     [33m[2m✓[22m[39m resumes a delayed directory cursor after 06:00 and checks the newly discovered post without replaying history [33m 570[2mms[22m[39m
+[90mstdout[2m | tests/social-comment-handling.test.ts[2m > [22m[2mShared discussion handling
+[22m[39mEncryption provider: local
+
+ [32m✓[39m tests/social-comment-handling.test.ts [2m([22m[2m25 tests[22m[2m)[22m[33m 27714[2mms[22m[39m
+     [33m[2m✓[22m[39m continues when the previous page boundary is handled by a teammate [33m 440[2mms[22m[39m
+     [33m[2m✓[22m[39m filters archive pages before pagination and revalidates membership without platform requests [33m 341[2mms[22m[39m
+     [33m[2m✓[22m[39m rechecks access after opening and rejects a foreign channel, a collaborator and a revoked member [33m 336[2mms[22m[39m
+     [33m[2m✓[22m[39m updates both members’ filtered lists in real time and explains a raced completion [33m 4963[2mms[22m[39m
+     [33m[2m✓[22m[39m refreshes the rest of an expanded thread after handling without a provider call [33m 448[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps individual choices across pages and live updates until reselected [33m 2387[2mms[22m[39m
+     [33m[2m✓[22m[39m selects only roots in a narrow post, restores its draft and resets selection on a sort [33m 2165[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps a shrinking Unhandled list manual and drops completed choices from its count [33m 2045[2mms[22m[39m
+     [33m[2m✓[22m[39m changes current distinct matches across every page except exclusions without reading the platform [33m 410[2mms[22m[39m
+     [33m[2m✓[22m[39m distinguishes 11 manual choices from all minus one, including individually checking every match [33m 6512[2mms[22m[39m
+     [33m[2m✓[22m[39m confirms across pages even with one left, respects live exclusions and forgets a fully cleared selection [33m 4078[2mms[22m[39m
+     [33m[2m✓[22m[39m promotes one of one within the chosen post and filter, including a follow-up at submission [33m 1828[2mms[22m[39m
+[90mstdout[2m | tests/social-comment-query.test.ts[2m > [22m[2mFind discussions in the synchronized channel
+[22m[39mEncryption provider: local
+
+ [32m✓[39m tests/social-comment-query.test.ts [2m([22m[2m22 tests[22m[2m)[22m[33m 25045[2mms[22m[39m
+     [33m[2m✓[22m[39m mutes locally, keeps collecting and restores a muted empty post in By post [33m 625[2mms[22m[39m
+     [33m[2m✓[22m[39m confirms mute and finds a zero-comment post under Muted only [33m 4198[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps visibility across separate list and post reply pages [33m 310[2mms[22m[39m
+     [33m[2m✓[22m[39m finds the latest same-message match beyond page one and separates its time from last activity [33m 831[2mms[22m[39m
+     [33m[2m✓[22m[39m orders hidden results by the whole-post visible count on each card [33m 487[2mms[22m[39m
+     [33m[2m✓[22m[39m orders all results by the whole-post visible count on each card [33m 381[2mms[22m[39m
+     [33m[2m✓[22m[39m reuses the search in By post, counts every visible message and includes caption-only posts until a discussion condition applies [33m 892[2mms[22m[39m
+     [33m[2m✓[22m[39m prioritizes only replyable unhandled questions, timing the first unanswered visitor after the latest channel response [33m 647[2mms[22m[39m
+     [33m[2m✓[22m[39m matches both confirmed public origins without counting a private delivery or unlinked channel reply [33m 500[2mms[22m[39m
+     [33m[2m✓[22m[39m sorts by visible activity before paging, resolving ties and including both date endpoints [33m 761[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps a later reply and its context across views, distinguishing the match and last activity with independent sorts [33m 3913[2mms[22m[39m
+     [33m[2m✓[22m[39m filters by a namesake and their post from the comment actions [33m 2103[2mms[22m[39m
+     [33m[2m✓[22m[39m combines filters, rejects a reversed range and lets members remove conditions from empty results [33m 3808[2mms[22m[39m
+     [33m[2m✓[22m[39m previews the cover and opens the discussion from the post title in an Arabic search [33m 2688[2mms[22m[39m
+     [33m[2m✓[22m[39m offers only visitor restoration on a hidden Instagram reply in the on-demand inbox [33m 1614[2mms[22m[39m
+[90mstdout[2m | tests/social-mentions.test.ts[2m > [22m[2mMeta mentions
+[22m[39mEncryption provider: local
+
+[90mstderr[2m | tests/social-mentions.test.ts[2m > [22m[2mMeta mentions[2m > [22m[2mseparates signed caption and comment references from live tags on one Instagram media item
+[22m[39m[automations] rejected an unsigned webhook
+
+ [32m✓[39m tests/social-mentions.test.ts [2m([22m[2m21 tests[22m[2m)[22m[33m 3651[2mms[22m[39m
+     [33m[2m✓[22m[39m rechecks Instagram via Facebook consent and addresses likes, unlikes and replies independently of tag reply rights [33m 357[2mms[22m[39m
+     [33m[2m✓[22m[39m queries saved mentions and confirmed responses before paging, retaining the original identity and time [33m 578[2mms[22m[39m
+[90mstdout[2m | tests/social-comment-automation.test.ts[2m > [22m[2mComment-triggered rules
+[22m[39mEncryption provider: local
+
+ [32m✓[39m tests/social-comment-automation.test.ts [2m([22m[2m34 tests[22m[2m)[22m[33m 17924[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps saved comments on incomplete Instagram identity checks and revokes them for a different account [33m 321[2mms[22m[39m
+     [33m[2m✓[22m[39m does no provider work for a locally used private-only rule [33m 328[2mms[22m[39m
+     [33m[2m✓[22m[39m does no provider work for a locally permission private-only rule [33m 429[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps public and private drafts separate through consent and a refused send, with translated guidance [33m 6948[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the public receipt separate from a rejected private action after replay [33m 410[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the permission decision even though the public reply succeeded and filters independently in both views [33m 744[2mms[22m[39m
+     [33m[2m✓[22m[39m never treats editing or restoring a previously archived Instagram comment as a new trigger [33m 398[2mms[22m[39m
+     [33m[2m✓[22m[39m enables only public TikTok Business rules and sends once on a verified top-level visitor insert [33m 413[2mms[22m[39m
+     [33m[2m✓[22m[39m only links the confirmed outbound message under the current grant and keeps private content and unread state in Messages [33m 593[2mms[22m[39m
+     [33m[2m✓[22m[39m permits a manual reply while queued and only attributes public sends with matching receipts [33m 472[2mms[22m[39m
+     [33m[2m✓[22m[39m renders a translated action filter and the completed decision next to the original in both views [33m 2418[2mms[22m[39m
+[90mstdout[2m | tests/social-comment-send.test.ts[2m > [22m[2mPublishing public Instagram comments
+[22m[39mEncryption provider: local
+
+ [32m✓[39m tests/social-comment-send.test.ts [2m([22m[2m27 tests[22m[2m)[22m[33m 26583[2mms[22m[39m
+     [33m[2m✓[22m[39m sends once and skips completion when the same visitor asks again at the conditional update [33m 2702[2mms[22m[39m
+     [33m[2m✓[22m[39m advances across pages in the pre-send order, skipping a teammate’s completion and new arrivals [33m 1996[2mms[22m[39m
+     [33m[2m✓[22m[39m retains the first template’s visitor across navigation, relaxing only Needs reply on conflict [33m 3361[2mms[22m[39m
+     [33m[2m✓[22m[39m advances replies in the post only and announces the end without wrapping to another post [33m 2235[2mms[22m[39m
+     [33m[2m✓[22m[39m uses List arrows for work needing replies and respects the editor, composition, dialogs, selection and tabs [33m 2103[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps an explicitly targeted visitor through failed and unconfirmed sends and checks delivery without replay [33m 2168[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the typed draft’s original visitor when another question arrives during provider dispatch [33m 1801[2mms[22m[39m
+     [33m[2m✓[22m[39m reopens on a new question immediately after completion without replaying the sent reply [33m 1833[2mms[22m[39m
+     [33m[2m✓[22m[39m reports an interrupted completion after a confirmed send even if the reply leaves Needs reply [33m 2154[2mms[22m[39m
+     [33m[2m✓[22m[39m does not override a newer selection when completion is delayed [33m 1695[2mms[22m[39m
+     [33m[2m✓[22m[39m uses Instagram publication time for an ID-only receipt preceding a new question [33m 441[2mms[22m[39m
+     [33m[2m✓[22m[39m uses the delayed timestamp from a signed echo when the receipt lookup was unavailable [33m 381[2mms[22m[39m
+     [33m[2m✓[22m[39m rejects a child, hidden root, wrong media, collaborator, closed media, invalid text or missing grant at execution [33m 457[2mms[22m[39m
+     [33m[2m✓[22m[39m pauses and restores owned comments, retaining archived discussions and deduplicating a replayed switch [33m 527[2mms[22m[39m
+[90mstdout[2m | tests/social-comment-posts.test.ts[2m > [22m[2mBrowse comments by post
+[22m[39mEncryption provider: local
+
+ [32m✓[39m tests/social-comment-posts.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 30889[2mms[22m[39m
+     [33m[2m✓[22m[39m pages a saved post, roots and visible replies independently without provider reads [33m 623[2mms[22m[39m
+     [33m[2m✓[22m[39m preserves a first-comment draft through closing and reopening and displays one published comment [33m 2973[2mms[22m[39m
+     [33m[2m✓[22m[39m shows one then eleven then twelve replies and retries just the failed continuation without losing keyboard focus [33m 2316[2mms[22m[39m
+     [33m[2m✓[22m[39m links both detail titles to the original and pauses gallery video on navigation and close [33m 4207[2mms[22m[39m
+     [33m[2m✓[22m[39m translates gallery names, quantities and fallback text in the narrow view [33m 1961[2mms[22m[39m
+     [33m[2m✓[22m[39m jumps directly from the last reply into its post and focuses the target beyond the first batch [33m 1865[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps both panel positions and reply expansion while the directory prefetches and the post retries only the failed page [33m 2340[2mms[22m[39m
+     [33m[2m✓[22m[39m distinguishes a post with hidden discussions from a post awaiting its first comment [33m 1707[2mms[22m[39m
+     [33m[2m✓[22m[39m creates a shared quick reply from an editable draft with a required title and body [33m 2003[2mms[22m[39m
+     [33m[2m✓[22m[39m finds quick replies by title or text and lets members cancel edits and confirm deletion [33m 2318[2mms[22m[39m
+     [33m[2m✓[22m[39m inserts personalized quick replies at the caret, replaces selections and returns focus without sending [33m 2313[2mms[22m[39m
+     [33m[2m✓[22m[39m refuses an overlong quick reply after expanding names, while allowing a replacement at the exact character limit [33m 2136[2mms[22m[39m
+     [33m[2m✓[22m[39m withdraws quick replies if access is revoked in the picker and preserves the original draft [33m 1838[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps {Nickname} unchanged when editing in Chinese and localizes the unknown visitor greeting [33m 1961[2mms[22m[39m
+[90mstdout[2m | tests/social-mentions-workspace.test.tsx
+[22m[39m🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ [32m✓[39m tests/social-mentions-workspace.test.tsx [2m([22m[2m31 tests[22m[2m)[22m[33m 3447[2mms[22m[39m
+   [33m[2m✓[22m[39m keeps Comments and Mentions independent, preserving the post view and resetting mention filters when switching channels [33m 491[2mms[22m[39m
+   [33m[2m✓[22m[39m shows the TikTok window and notification delay only in the coverage tooltip [33m 432[2mms[22m[39m
+   [33m[2m✓[22m[39m explains the public TikTok window in Chinese for missing consent, ineligibility and empty results [33m 751[2mms[22m[39m
+[90mstdout[2m | tests/social-comment-instagram-page.test.ts[2m > [22m[2mInstagram through Facebook Login
+[22m[39mEncryption provider: local
+
+ [32m✓[39m tests/social-comment-instagram-page.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 7101[2mms[22m[39m
+     [33m[2m✓[22m[39m likes only an eligible Instagram child using the granted user credential and keeps ambiguous writes guarded [33m 322[2mms[22m[39m
+     [33m[2m✓[22m[39m shares the Instagram likes burst limit between adding and removing likes without blocking comments [33m 3305[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps feed and messaging fields when subscribing the linked Page and archives both verified Instagram event shapes for a read-only member [33m 1323[2mms[22m[39m
+[90mstdout[2m | tests/social-comment-navigation.test.ts[2m > [22m[2mNavigate synchronized comments
+[22m[39mEncryption provider: local
+
+ [32m✓[39m tests/social-comment-navigation.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 23901[2mms[22m[39m
+     [33m[2m✓[22m[39m closes stored links, native reads and writes when Meta is disabled and restores the same archive when re-enabled [33m 374[2mms[22m[39m
+     [33m[2m✓[22m[39m links public profiles separately from keyboard-accessible history for each visitor [33m 3859[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the original search, order, both scroll positions and unsent draft across history and same-post jumps [33m 3650[2mms[22m[39m
+     [33m[2m✓[22m[39m restores expanded post replies and reply target on narrow Back and switching to the original view [33m 1975[2mms[22m[39m
+     [33m[2m✓[22m[39m reveals an older root on page two and preserves the draft when returning from By post [33m 2821[2mms[22m[39m
+     [33m[2m✓[22m[39m opens a shared reply past both continuations in List and ignores unrelated query parameters [33m 1793[2mms[22m[39m
+     [33m[2m✓[22m[39m explains filtered and missing targets while keeping a foreign channel inaccessible [33m 1863[2mms[22m[39m
+     [33m[2m✓[22m[39m restores the prior target even after changing destination on the same discussion, without reviving sent drafts [33m 2687[2mms[22m[39m
+     [33m[2m✓[22m[39m leaves multi-select when a post reply opens a temporary visitor query [33m 2022[2mms[22m[39m
+     [33m[2m✓[22m[39m discards a deleted post reply target while away and never moves its text to another destination [33m 2152[2mms[22m[39m
+[90mstdout[2m | tests/social-comment-high-intent.test.ts[2m > [22m[2mTikTok Comment-to-Message
+[22m[39mEncryption provider: local
+
+ [32m✓[39m tests/social-comment-high-intent.test.ts [2m([22m[2m19 tests[22m[2m)[22m[33m 6723[2mms[22m[39m
+     [33m[2m✓[22m[39m offers the action only for a matching signed high-intent root on this channel, without any rule [33m 308[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the draft retryable after a provider refusal and reserves an ambiguous retry indefinitely [33m 322[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the translated 48-hour deadline and preserves both drafts on a message grant denial [33m 3160[2mms[22m[39m
+[90mstdout[2m | tests/social-comment-delivery.test.ts[2m > [22m[2mInstagram Login comment archive
+[22m[39mEncryption provider: local
+
+[90mstderr[2m | tests/social-comment-delivery.test.ts[2m > [22m[2mInstagram Login comment archive[2m > [22m[2monly accepts the signed login and verified account, once per channel, with messaging and rules off
+[22m[39m[automations] rejected an unsigned webhook
+
+ [32m✓[39m tests/social-comment-delivery.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 16832[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps existing subscriptions and only archives after reading comments back on our own app [33m 865[2mms[22m[39m
+     [33m[2m✓[22m[39m pages the local archive independently and rejects a stale reply continuation after withdrawal [33m 850[2mms[22m[39m
+     [33m[2m✓[22m[39m falls back to authorized on-demand reads and stops intake when only subscription access is denied [33m 13007[2mms[22m[39m
+[90mstdout[2m | tests/social-comment-bulk-hide.test.ts[2m > [22m[2mBulk hide
+[22m[39mEncryption provider: local
+
+ [32m✓[39m tests/social-comment-bulk-hide.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 18519[2mms[22m[39m
+     [33m[2m✓[22m[39m hides 42 of 50 manual choices across loaded pages after eight independent hides, with no target lookups or retries [33m 1341[2mms[22m[39m
+     [33m[2m✓[22m[39m rechecks the visitor, exact matching target and previewed content just before every write [33m 307[2mms[22m[39m
+     [33m[2m✓[22m[39m retains deliberate selections through a narrow preview, including promotion after a follow-up [33m 5197[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps cross-page Select all ineligible and stops counting a hidden exclusion with pages still unloaded [33m 2546[2mms[22m[39m
+     [33m[2m✓[22m[39m shows an empty By post preview for a channel match and the image placeholder for a visitor [33m 2090[2mms[22m[39m
+     [33m[2m✓[22m[39m confirms 50 manual choices from three loaded pages and reports the eight newly hidden targets separately [33m 5508[2mms[22m[39m
+[90mstdout[2m | tests/social-comment-alerts.test.ts[2m > [22m[2mSocial comment bell
+[22m[39mEncryption provider: local
+
+ [32m✓[39m tests/social-comment-alerts.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 7801[2mms[22m[39m
+     [33m[2m✓[22m[39m retires both entries on completion and starts a fresh interval on reopening, including manual restoration [33m 345[2mms[22m[39m
+     [33m[2m✓[22m[39m removes hidden and muted work from both counts and never replays it on restoration [33m 375[2mms[22m[39m
+     [33m[2m✓[22m[39m opens an authorized alert in the channel’s Unhandled list with previous filters cleared [33m 3830[2mms[22m[39m
+     [33m[2m✓[22m[39m rechecks the open bell on focus and refuses navigation after a message disappears [33m 2071[2mms[22m[39m
+[90mstdout[2m | tests/social-comment-keywords.test.ts[2m > [22m[2mKeyword hiding
+[22m[39mEncryption provider: local
+
+ [32m✓[39m tests/social-comment-keywords.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 5743[2mms[22m[39m
+     [33m[2m✓[22m[39m manages keywords without losing a draft and recovers the hidden message with its original phrases [33m 4223[2mms[22m[39m
+     [33m[2m✓[22m[39m does not apply one channel’s list to another, earlier messages, edits, channel speech or unknown authors [33m 392[2mms[22m[39m
+[90mstdout[2m | tests/social-comment-instagram.test.ts[2m > [22m[2mInstagram Login public comments
+[22m[39mEncryption provider: local
+
+ [32m✓[39m tests/social-comment-instagram.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 634[2mms[22m[39m
+[90mstdout[2m | tests/social-mentions-browser.test.ts[2m > [22m[2mkeeps a verified original and queue position after a preview expires, including a read-only tag without a link
+[22m[39mEncryption provider: local
+
+[90mstdout[2m | tests/social-mentions-browser.test.ts[2m > [22m[2mpreserves position and verified originals when only TikTok captions have consent
+[22m[39mEncryption provider: local
+
+ [32m✓[39m tests/social-mentions-browser.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 5427[2mms[22m[39m
+   [33m[2m✓[22m[39m keeps a verified original and queue position after a preview expires, including a read-only tag without a link [33m 3683[2mms[22m[39m
+   [33m[2m✓[22m[39m preserves position and verified originals when only TikTok captions have consent [33m 1743[2mms[22m[39m
+[90mstdout[2m | tests/social-comment-browser.test.ts[2m > [22m[2mopens a collaborator discussion from the narrow list, reads replies and returns to the same row
+[22m[39mEncryption provider: local
+
+[90mstdout[2m | tests/social-comment-browser.test.ts[2m > [22m[2mshows signed activity in the open inbox and withdraws the selected thread without a reload
+[22m[39mEncryption provider: local
+
+ [32m✓[39m tests/social-comment-browser.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 5117[2mms[22m[39m
+   [33m[2m✓[22m[39m opens a collaborator discussion from the narrow list, reads replies and returns to the same row [33m 2909[2mms[22m[39m
+   [33m[2m✓[22m[39m shows signed activity in the open inbox and withdraws the selected thread without a reload [33m 2207[2mms[22m[39m
+[90mstdout[2m | tests/social-comment-templates.test.ts[2m > [22m[2mPublic quick replies
+[22m[39mEncryption provider: local
+
+ [32m✓[39m tests/social-comment-templates.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 628[2mms[22m[39m
+ [32m✓[39m tests/i18n-locales-union.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 446[2mms[22m[39m
+ [32m✓[39m tests/social-comment-query-locales.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m24 passed[39m[22m[90m (24)[39m
+[2m      Tests [22m [1m[32m529 passed[39m[22m[90m (529)[39m
+[2m   Start at [22m 23:32:57
+[2m   Duration [22m 413.03s[2m (transform 2.08s, setup 0ms, import 75.93s, tests 333.46s, environment 626ms)[22m
+
+  ok   Node pin matches package.json
+  ok   pnpm pin matches package.json
+  ok   builder dependency stage uses full Node
+  ok   runtime base uses slim Node
+  ok   dependencies use the lockfile
+  ok   pruning uses installed dependencies
+  ok   pruning uses the local pnpm store
+  ok   app compilation shares the install
+  ok   runtime inherits the checked production dependencies
+  ok   cloud uses in-file parent BASE_IMAGE=base
+  ok   cloud uses in-file parent DEPS_IMAGE=deps
+  ok   cloud uses in-file parent RUNTIME_DEPS_IMAGE=runtime-deps
+  ok   Dockerfile runtime does not re-copy builder node_modules
+  ok   Dockerfile builds workspace with pnpm run build
+  ok   Dockerfile copies compiled backend dist
+  ok   Dockerfile copies compiled orchestrator dist
+  ok   Dockerfile copies Prisma schema for startup sync
+  ok   Dockerfile copies startup entrypoint
+  ok   Dockerfile copies nginx config
+  ok   Dockerfile copies PM2 ecosystem config
+  ok   Dockerfile exposes port 5000
+  ok   Dockerfile uses startup schema-sync entrypoint
+  ok   Dockerfile starts nginx and pm2-runtime
+  ok   the install and runtime stages include the pixel downloader
+  ok   the pruned runtime loads the Azure Blob SDK
+healthcheck
+  ok   HEALTHCHECK hits /api/
+runtime configuration
+  ok   Dockerfile declares no NEXT_PUBLIC_* build args
+  ok   Dockerfile sets no NEXT_PUBLIC_* env values
+  ok   build-local.sh passes no NEXT_PUBLIC_* build args
+  ok   build-postiz.sh passes no NEXT_PUBLIC_* build args
+  ok   client modules do not read NEXT_PUBLIC_* from process.env
+next output
+  ok   Dockerfile keeps the complete .next output
+  ok   release strips private maps from the whole Next output
+  ok   Dockerfile keeps the frontend public directory
+  ok   Dockerfile keeps the frontend package.json
+  ok   Dockerfile keeps the frontend next.config.js
+pm2 process set
+ok   three apps: backend, frontend, orchestrator
+ok   backend runs the real Nest output path
+ok   orchestrator runs the real Nest output path
+ok   frontend PM2 cwd is explicit
+ok   frontend runs the hoisted Next entry
+ok   frontend starts with next start on 4200
+
+runtime-contract: 42 passed, 0 failed

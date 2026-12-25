@@ -1,0 +1,48 @@
+Organization	allowTrial	boolean	NO	false	bool	NULL	NULL	NULL	NULL
+Organization	apiKey	text	YES	NULL	text	NULL	NULL	NULL	NULL
+Organization	autoLinkPreview	boolean	NO	false	bool	NULL	NULL	NULL	NULL
+Organization	createdAt	timestamp without time zone	NO	CURRENT_TIMESTAMP	timestamp	NULL	NULL	NULL	3
+Organization	deletedAt	timestamp without time zone	YES	NULL	timestamp	NULL	NULL	NULL	3
+Organization	description	text	YES	NULL	text	NULL	NULL	NULL	NULL
+Organization	id	text	NO	NULL	text	NULL	NULL	NULL	NULL
+Organization	isTrailing	boolean	NO	false	bool	NULL	NULL	NULL	NULL
+Organization	name	text	NO	NULL	text	NULL	NULL	NULL	NULL
+Organization	paymentId	text	YES	NULL	text	NULL	NULL	NULL	NULL
+Organization	shortlink	USER-DEFINED	NO	'ASK'::"ShortLinkPreference"	ShortLinkPreference	NULL	NULL	NULL	NULL
+Organization	streakSince	timestamp without time zone	YES	NULL	timestamp	NULL	NULL	NULL	3
+Organization	updatedAt	timestamp without time zone	NO	NULL	timestamp	NULL	NULL	NULL	3
+Post	approvedSubmitForOrder	USER-DEFINED	NO	'NO'::"APPROVED_SUBMIT_FOR_ORDER"	APPROVED_SUBMIT_FOR_ORDER	NULL	NULL	NULL	NULL
+Post	automationId	text	YES	NULL	text	NULL	NULL	NULL	NULL
+Post	batchId	text	YES	NULL	text	NULL	NULL	NULL	NULL
+Post	browserClaimDeadlineAt	timestamp without time zone	YES	NULL	timestamp	NULL	NULL	NULL	3
+Post	browserDraftEditor	text	YES	NULL	text	NULL	NULL	NULL	NULL
+Post	browserDueAt	timestamp without time zone	YES	NULL	timestamp	NULL	NULL	NULL	3
+Post	browserImmediate	boolean	NO	false	bool	NULL	NULL	NULL	NULL
+Post	browserLocked	boolean	NO	false	bool	NULL	NULL	NULL	NULL
+Post	browserWorkflowId	text	YES	NULL	text	NULL	NULL	NULL	NULL
+Post	content	text	NO	NULL	text	NULL	NULL	NULL	NULL
+Post	createdAt	timestamp without time zone	NO	CURRENT_TIMESTAMP	timestamp	NULL	NULL	NULL	3
+Post	creationMethod	USER-DEFINED	NO	'UNKNOWN'::"CreationMethod"	CreationMethod	NULL	NULL	NULL	NULL
+Post	delay	integer	NO	0	int4	NULL	32	0	NULL
+Post	deletedAt	timestamp without time zone	YES	NULL	timestamp	NULL	NULL	NULL	3
+Post	description	text	YES	NULL	text	NULL	NULL	NULL	NULL
+Post	error	text	YES	NULL	text	NULL	NULL	NULL	NULL
+Post	group	text	NO	NULL	text	NULL	NULL	NULL	NULL
+Post	id	text	NO	NULL	text	NULL	NULL	NULL	NULL
+Post	image	text	YES	NULL	text	NULL	NULL	NULL	NULL
+Post	integrationId	text	NO	NULL	text	NULL	NULL	NULL	NULL
+Post	intervalInDays	integer	YES	NULL	int4	NULL	32	0	NULL
+Post	lastMessageId	text	YES	NULL	text	NULL	NULL	NULL	NULL
+Post	note	text	YES	NULL	text	NULL	NULL	NULL	NULL
+Post	organizationId	text	NO	NULL	text	NULL	NULL	NULL	NULL
+Post	parentPostId	text	YES	NULL	text	NULL	NULL	NULL	NULL
+Post	publishDate	timestamp without time zone	NO	NULL	timestamp	NULL	NULL	NULL	3
+Post	publishedAt	timestamp without time zone	YES	NULL	timestamp	NULL	NULL	NULL	3
+Post	releaseId	text	YES	NULL	text	NULL	NULL	NULL	NULL
+Post	releaseURL	text	YES	NULL	text	NULL	NULL	NULL	NULL
+Post	settings	text	YES	NULL	text	NULL	NULL	NULL	NULL
+Post	state	USER-DEFINED	NO	'QUEUE'::"State"	State	NULL	NULL	NULL	NULL
+Post	submittedForOrderId	text	YES	NULL	text	NULL	NULL	NULL	NULL
+Post	submittedForOrganizationId	text	YES	NULL	text	NULL	NULL	NULL	NULL
+Post	title	text	YES	NULL	text	NULL	NULL	NULL	NULL
+Post	updatedAt	timestamp without time zone	NO	NULL	timestamp	NULL	NULL	NULL	3

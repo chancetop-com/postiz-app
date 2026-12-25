@@ -50,6 +50,11 @@ const stubPlatform = (business: boolean) => {
         });
       }
 
+      // TikTok Business photo drafts always request a random commercial track.
+      if (url.includes('/discovery/cml/trending_list/')) {
+        return json({ code: 0, data: { list: [] } });
+      }
+
       calls.push({
         url,
         method,

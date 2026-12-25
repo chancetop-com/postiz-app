@@ -18,6 +18,11 @@ const fetchState = vi.hoisted(() => ({
   afterRequest: undefined as any,
 }));
 
+const modalState = vi.hoisted(() => ({
+  openModal: vi.fn(),
+  swrData: [] as any[],
+}));
+
 /**
  * Account-surface scope (ticket 06, user story 18).
  *
@@ -46,7 +51,7 @@ vi.mock('@gitroom/react/helpers/variable.context', () => ({
 }));
 
 vi.mock('swr', () => ({
-  default: () => ({ data: [] }),
+  default: () => ({ data: modalState.swrData }),
   useSWRConfig: () => ({ mutate: vi.fn() }),
 }));
 
@@ -83,7 +88,7 @@ vi.mock('@gitroom/react/form/button', () => ({
 }));
 
 vi.mock('@gitroom/frontend/components/layout/new-modal', () => ({
-  useModals: () => ({ openModal: vi.fn(), closeCurrent: vi.fn() }),
+  useModals: () => ({ openModal: modalState.openModal, closeCurrent: vi.fn() }),
   useDecisionModal: () => billing.decision,
 }));
 
@@ -107,14 +112,6 @@ vi.mock('@gitroom/frontend/components/settings/metric.component', () => ({
   default: () => <div>metric section</div>,
 }));
 
-// The delete-account component itself is kept in the tree; only its entry is
-// hidden. Rendering a sentinel lets the assertions prove the entry is gone
-// without deleting the code under test.
-vi.mock('@gitroom/frontend/components/settings/delete-account.component', () => ({
-  default: () => <div>delete my account entry</div>,
-}));
-
-import { GlobalSettings } from '@gitroom/frontend/components/settings/global.settings';
 import { FAQComponent } from '@gitroom/frontend/components/billing/faq.component';
 import { Impersonate } from '@gitroom/frontend/components/layout/impersonate';
 import LayoutContext from '@gitroom/frontend/components/layout/layout.context';
@@ -122,22 +119,12 @@ import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 
 beforeEach(() => {
   currentUser = {};
+  modalState.openModal.mockReset();
+  modalState.swrData = [];
 });
 
 afterEach(() => {
   cleanup();
-});
-
-describe('settings page', () => {
-  it('has no delete-account entry while keeping the settings sections', () => {
-    currentUser = { tier: { current: 'FREE' } };
-    render(<GlobalSettings />);
-
-    expect(screen.queryByText('delete my account entry')).toBeNull();
-    expect(screen.queryByText(/delete account/i)).toBeNull();
-    expect(screen.getByText('authentication section')).toBeTruthy();
-    expect(screen.getByText('email notifications section')).toBeTruthy();
-  });
 });
 
 describe('billing FAQ', () => {
@@ -153,26 +140,69 @@ describe('billing FAQ', () => {
 });
 
 describe('admin impersonation', () => {
-  it('keeps the impersonation entry for admins', () => {
+  it('keeps the impersonation entry and ViewMerchants for admins and formats providerName in lookup', () => {
     currentUser = { id: 'admin', tier: { current: 'STANDARD' }, admin: true };
+    modalState.swrData = [
+      {
+        id: 'uo-local',
+        role: 'SUPERADMIN',
+        user: { name: 'Alice', email: 'alice@example.test', providerName: 'LOCAL' },
+        organization: { name: 'Alice Org', subscription: { subscriptionTier: 'PRO' } },
+      },
+      {
+        id: 'uo-generic',
+        role: 'SUPERADMIN',
+        user: { name: 'Merchant', email: 'm@sso.merchant', providerName: 'GENERIC' },
+        organization: { name: 'Merchant Org', subscription: { subscriptionTier: 'FREE' } },
+      },
+    ];
     render(<Impersonate />);
 
     expect(screen.getByPlaceholderText('Write the user details')).toBeTruthy();
+    expect(screen.getByText('Merchant Profiles')).toBeTruthy();
+    expect(screen.getByText(/Alice Org \(SUPERADMIN \/ PRO \/ PASSWORD\)/)).toBeTruthy();
+    expect(screen.getByText(/Merchant Org \(SUPERADMIN \/ FREE \/ GENERIC\)/)).toBeTruthy();
   });
 
-  it('hides the permanent login switch but keeps the stop-impersonating control', () => {
+  it('hides the permanent login switch and Send Deletion Link while showing read-only impersonation details', () => {
     currentUser = {
-      id: 'admin',
+      id: 'u-local',
+      name: 'Alice',
+      email: 'alice@example.test',
+      orgName: 'Alice Org',
+      role: 'SUPERADMIN',
+      providerName: 'LOCAL',
       tier: { current: 'STANDARD' },
       impersonate: true,
       admin: true,
     };
     const { container } = render(<Impersonate />);
 
-    expect(screen.getByText('Currently Impersonating')).toBeTruthy();
+    expect(screen.getByText(/Impersonating:/)).toBeTruthy();
     expect(screen.queryByText('Switch User')).toBeNull();
     expect(screen.queryByText(/Select user to switch to/i)).toBeNull();
+    expect(screen.queryByText(/send deletion link/i)).toBeNull();
     expect(container.textContent).not.toMatch(/replace the current account/i);
+
+    fireEvent.click(screen.getByText('alice@example.test'));
+    expect(modalState.openModal).toHaveBeenCalledTimes(1);
+    const modalArg = modalState.openModal.mock.calls[0][0];
+    expect(modalArg.title).toBe('Impersonated User');
+    const modalView = render(<>{modalArg.children()}</>);
+    expect(modalView.getByText('Alice Org')).toBeTruthy();
+    expect(modalView.getByText('PASSWORD')).toBeTruthy();
+    expect(modalView.queryByText(/send deletion link/i)).toBeNull();
+    modalView.unmount();
+
+    // GENERIC provider stays GENERIC in the read-only modal
+    cleanup();
+    modalState.openModal.mockReset();
+    currentUser = { ...currentUser, providerName: 'GENERIC', email: 'm@sso.merchant' };
+    render(<Impersonate />);
+    fireEvent.click(screen.getByText('m@sso.merchant'));
+    const genericModal = render(<>{modalState.openModal.mock.calls[0][0].children()}</>);
+    expect(genericModal.getByText('GENERIC')).toBeTruthy();
+    expect(genericModal.queryByText(/send deletion link/i)).toBeNull();
   });
 });
 

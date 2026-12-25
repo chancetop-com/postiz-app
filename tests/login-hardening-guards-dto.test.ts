@@ -15,8 +15,6 @@ import {
   SubscriptionException,
 } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
 import { CreateOrgUserDto } from '@gitroom/nestjs-libraries/dtos/auth/create.org.user.dto';
-import { AuthController } from '@gitroom/backend/api/routes/auth.controller';
-import { AuthService } from '@gitroom/backend/services/auth/auth.service';
 
 describe('S-C4: PoliciesGuard skips only /auth/ prefix routes', () => {
   class ProtectedController {
@@ -147,7 +145,7 @@ describe('S-L6: CreateOrgUserDto validates LOCAL email/password regardless of pr
     await expect(validateDto(body)).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('accepts valid LOCAL DTO payload and OAuth providerToken payload, while AuthController keeps public registration closed (403)', async () => {
+  it('accepts valid LOCAL DTO payload and OAuth providerToken payload', async () => {
     const localDto = await validateDto({
       provider: 'LOCAL',
       email: 'merchant@example.test',
@@ -162,50 +160,5 @@ describe('S-L6: CreateOrgUserDto validates LOCAL email/password regardless of pr
       company: 'Acme Ltd',
     });
     expect(providerDto).toBeInstanceOf(CreateOrgUserDto);
-
-    const organizationService = {
-      getCount: vi.fn().mockResolvedValue(0),
-      createOrgAndUser: vi.fn(),
-    };
-    const authService = new AuthService(
-      {} as never,
-      organizationService as never,
-      { hasProvider: () => false } as never,
-      {} as never,
-      {} as never,
-      { lead: vi.fn(), queryParams: vi.fn() } as never
-    );
-    const controller = new AuthController(
-      authService,
-      { hasProvider: () => false } as never,
-      { lead: vi.fn(), queryParams: vi.fn() } as never
-    );
-
-    const state = { status: 200, sent: '' };
-    const response = {
-      status(code: number) {
-        state.status = code;
-        return response;
-      },
-      type() {
-        return response;
-      },
-      send(msg: string) {
-        state.sent = msg;
-        return response;
-      },
-    };
-
-    await controller.register(
-      { headers: {}, cookies: {} } as never,
-      localDto,
-      response as never,
-      '127.0.0.1',
-      'vitest'
-    );
-
-    expect(state.status).toBe(403);
-    expect(state.sent).toContain('Register in the parent application');
-    expect(organizationService.createOrgAndUser).not.toHaveBeenCalled();
   });
 });

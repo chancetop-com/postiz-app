@@ -311,45 +311,55 @@ describe('parent-managed registration', () => {
   );
 
   it('refuses a new provider account at login and during the OAuth exchange', async () => {
-    redis.store.set('providerToken:GENERIC:token', { value: 'raw-oauth-token' });
-    const { controller, organizationService } = build({
-      providerManager: {
-        getProvider: () => ({
-          getToken: async () => 'token',
-          getUser: async () => ({ id: 'new-provider-user' }),
-        }),
-      },
-    });
-    const body = await localLogin({
-      email: 'new@example.test',
-      provider: 'GENERIC',
-      providerToken: 'token',
-    });
-    const { response, headers, state } = recordedResponse();
-    await controller.login(
-      { headers: {} } as never,
-      body,
-      response as never,
-      '203.0.113.7',
-      'test'
-    );
-    expect(state.status).toBe(403);
-    expect(state.contentType).toBe('text/plain');
-    await expect(
-      controller.oauthExists(
-        {
-          headers: { 'content-type': 'application/json' },
-          get: () => undefined,
-        } as never,
-        'code',
-        'postiz://callback',
-        undefined,
-        'GENERIC',
-        response as never
-      )
-    ).rejects.toMatchObject({ status: 403 });
-    expect(headers).toEqual({});
-    expect(organizationService.createOrgAndUser).not.toHaveBeenCalled();
+    process.env.BACKEND_URL = 'https://api.example.test';
+    try {
+      redis.store.set('providerToken:GENERIC:token', { value: 'raw-oauth-token' });
+      const { service, controller, organizationService } = build({
+        providerManager: {
+          getProvider: () => ({
+            getToken: async () => 'token',
+            getUser: async () => ({ id: 'new-provider-user' }),
+          }),
+        },
+      });
+      const body = await localLogin({
+        email: 'new@example.test',
+        provider: 'GENERIC',
+        providerToken: 'token',
+      });
+      const { response, headers, state } = recordedResponse();
+      await controller.login(
+        { headers: {} } as never,
+        body,
+        response as never,
+        '203.0.113.7',
+        'test'
+      );
+      expect(state.status).toBe(403);
+      expect(state.contentType).toBe('text/plain');
+      const proof = service.createOAuthStateToken('GENERIC', 'generic-state');
+      await expect(
+        controller.oauthExists(
+          {
+            headers: {
+              'content-type': 'application/json',
+              'oauth-state-token': proof,
+            },
+            get: (name: string) =>
+              name.toLowerCase() === 'oauth-state-token' ? proof : undefined,
+          } as never,
+          'code',
+          undefined,
+          'generic-state',
+          'GENERIC',
+          response as never
+        )
+      ).rejects.toMatchObject({ status: 403 });
+      expect(headers).toEqual({});
+      expect(organizationService.createOrgAndUser).not.toHaveBeenCalled();
+    } finally {
+      delete process.env.BACKEND_URL;
+    }
   });
 
   it('rejects a provider login whose Redis handoff token is missing or expired', async () => {

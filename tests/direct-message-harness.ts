@@ -21,6 +21,7 @@ import { PublicController } from '@gitroom/backend/api/routes/public.controller'
 import { protectDirectMessages } from '@gitroom/backend/services/auth/direct-messages.access';
 import { AuthMiddleware } from '@gitroom/backend/services/auth/auth.middleware';
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
+import { ThrottlerRealIpGuard } from '@gitroom/nestjs-libraries/throttler/throttler.provider';
 import { AutomationRepository } from '@gitroom/nestjs-libraries/database/prisma/automations/automation.repository';
 import { AutomationService } from '@gitroom/nestjs-libraries/database/prisma/automations/automation.service';
 import { IntegrationRepository } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.repository';
@@ -100,6 +101,8 @@ export async function startInbox(extra: ModuleMetadata = {}) {
   }
   const inboxModule = await Test.createTestingModule({ imports: [InboxModule] })
     .useMocker(() => ({}))
+    .overrideGuard(ThrottlerRealIpGuard)
+    .useValue({ canActivate: () => true })
     .compile();
   const auth = new AuthMiddleware(
     {

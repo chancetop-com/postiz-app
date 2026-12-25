@@ -55,14 +55,15 @@ describe('Ticket 05: YouTube 0-channel OAuth', () => {
       'createOrUpdateIntegration'
     );
 
-    await authController.getIntegrationUrl('youtube', '', '', '', '', orgA as any);
+    let tok1 = '';
+    await authController.getIntegrationUrl('youtube', '', '', '', '', orgA as any, undefined, { setHeader: (k: string, v: string) => { if (k.toLowerCase() === 'connect-browser-token') tok1 = v; } } as any);
 
     await expect(
       callbackController.connectSocialMedia('youtube', {
         state: 'yt-state-1',
         code: 'google-code-1',
         timezone: '0',
-      } as any)
+      } as any, { headers: { 'connect-browser-token': tok1 } } as any)
     ).rejects.toThrow(
       'This Google account has no YouTube channel, please create one or connect the Google account that owns your channel'
     );
@@ -77,13 +78,14 @@ describe('Ticket 05: YouTube 0-channel OAuth', () => {
       codeVerifier: 'yt-verifier-2',
       state: 'yt-state-2',
     });
-    await authController.getIntegrationUrl('youtube', '', '', '', '', orgA as any);
+    let tok2 = '';
+    await authController.getIntegrationUrl('youtube', '', '', '', '', orgA as any, undefined, { setHeader: (k: string, v: string) => { if (k.toLowerCase() === 'connect-browser-token') tok2 = v; } } as any);
 
     const res = await callbackController.connectSocialMedia('youtube', {
       state: 'yt-state-2',
       code: 'google-code-2',
       timezone: '0',
-    } as any);
+    } as any, { headers: { 'connect-browser-token': tok2 } } as any);
 
     expect(store.rows).toHaveLength(1);
     expect(store.rows[0].organizationId).toBe('org-a');
@@ -151,13 +153,16 @@ describe('Ticket 05: Dashboard OAuth for all seven channels preserves initiating
       });
 
       // Org A initiates OAuth
+      let tok1 = '';
       const { url } = await authController.getIntegrationUrl(
         id,
         '',
         '',
         '',
         '',
-        orgA as any
+        orgA as any,
+        undefined,
+        { setHeader: (k: string, v: string) => { if (k.toLowerCase() === 'connect-browser-token') tok1 = v; } } as any
       );
       expect(url).toContain(state);
 
@@ -169,7 +174,7 @@ describe('Ticket 05: Dashboard OAuth for all seven channels preserves initiating
         state,
         code: `code-${id}`,
         timezone: '0',
-      } as any);
+      } as any, { headers: { 'connect-browser-token': tok1 } } as any);
 
       expect(saved.organizationId).toBe('org-a');
       const listA = await authController.getIntegrationList(orgA as any);
@@ -184,10 +189,11 @@ describe('Ticket 05: Dashboard OAuth for all seven channels preserves initiating
       }
       token = 'reconnected-access';
       state = `reconnect-${id}`;
-      await authController.getIntegrationUrl(id, channelId, '', '', '', orgA as any);
+      let tok2 = '';
+      await authController.getIntegrationUrl(id, channelId, '', '', '', orgA as any, undefined, { setHeader: (k: string, v: string) => { if (k.toLowerCase() === 'connect-browser-token') tok2 = v; } } as any);
       const reconnected = await callbackController.connectSocialMedia(id, {
         state, code: 'second-grant', timezone: '0',
-      } as any);
+      } as any, { headers: { 'connect-browser-token': tok2 } } as any);
       expect(reconnected.id).toBe(saved.id);
       expect(store.rows.filter(row => !row.deletedAt)).toHaveLength(1);
       expect(store.rows[0]).toMatchObject({
@@ -297,20 +303,23 @@ describe('Ticket 05: Reconnect preserves ID/posts and wins over interleaved stal
     const inflightRefresh = refreshService.refresh(staleSnapshot as any);
 
     // 2. User initiates & completes fresh reconnect in org-a
+    let tok = '';
     await authController.getIntegrationUrl(
       'instagram',
       'page-1',
       '',
       '',
       '',
-      orgA as any
+      orgA as any,
+      undefined,
+      { setHeader: (k: string, v: string) => { if (k.toLowerCase() === 'connect-browser-token') tok = v; } } as any
     );
     await callbackController.connectSocialMedia('instagram', {
       state: 'reconn-1',
       code: 'fresh-code',
       refresh: 'page-1',
       timezone: '0',
-    } as any);
+    } as any, { headers: { 'connect-browser-token': tok } } as any);
 
     // 3. Stale refresh finally resolves with old tokens
     resolveStaleRefresh({

@@ -720,6 +720,7 @@ describe('provider-specific credential reads', () => {
 
   it('reports an already published Instagram container with an unknown media ID for manual verification', async () => {
     const provider = new InstagramProvider();
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const platform = vi
       .spyOn(provider as any, 'fetch')
       .mockImplementation(async (url) => {
@@ -744,7 +745,16 @@ describe('provider-specific credential reads', () => {
       nonRetryable: true,
       message: expect.stringContaining('could not be confirmed'),
     });
-    expect(platform).toHaveBeenCalledTimes(2);
+    expect(platform).toHaveBeenCalledTimes(3);
+    const urls = platform.mock.calls.map(([url]) => String(url));
+    expect(urls.filter((url) => url.includes('media_publish?'))).toHaveLength(1);
+    expect(urls[0]).toContain('media_publish?');
+    expect(urls[1]).toContain('/media?fields=id,caption,timestamp&limit=5&');
+    expect(platform.mock.calls[1][1]).toBeUndefined();
+    expect(urls[2]).toContain('/container-A?');
+    const logged = errSpy.mock.calls.flat().map(String).join(' ');
+    expect(logged).not.toContain('test-token');
+    expect(logged).not.toContain('access_token=');
   });
 
   it('classifies a successful publish response without a media ID as unconfirmed', async () => {
@@ -1037,6 +1047,8 @@ describe('reconnect persistence', () => {
         ),
         {
           claimConnectAuthorization: async () => undefined,
+          peekConnectAuthorization: async () => undefined,
+          readConnectBrowser: async () => 'browser-tok',
           createOrUpdateIntegration,
           checkPreviousConnections: vi.fn(async () => false),
           getIntegrationByInternalId: vi.fn(async () => ({
@@ -1068,6 +1080,7 @@ describe('reconnect persistence', () => {
     ioRedis.set(`login:${value}`, 'verifier');
     ioRedis.set(`organization:${value}`, 'org-1');
     ioRedis.set(`refresh:${value}`, 'page-2');
+    ioRedis.set(`browser:${value}`, 'browser-tok');
     return value;
   };
 
@@ -1076,6 +1089,7 @@ describe('reconnect persistence', () => {
     code: 'authorization-code',
     timezone: '0',
     refresh: 'page-2',
+    confirmed: true,
   });
 
   it('stores the freshly authenticated refresh token and expiration', async () => {
@@ -1961,6 +1975,7 @@ databaseSuite('real PostgreSQL credential matrix', () => {
       code: 'synthetic-authorization-code',
       timezone: '0',
       refresh: 'synthetic-instagram-page-one',
+      confirmed: true,
     } as any);
 
     const page = await raw(ids.instagramPageOne);

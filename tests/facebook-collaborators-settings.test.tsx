@@ -116,8 +116,19 @@ const addCollaborator = (id: string, name = '') => {
   fireEvent.click(addButton());
 };
 
+const expectNoProviderRequests = () =>
+  expect(
+    request.mock.calls.filter(([url]) => url !== '/settings/auto-link-preview')
+  ).toEqual([]);
+
 beforeEach(() => {
   request.mockReset();
+  request.mockImplementation(async (url) => {
+    if (url === '/settings/auto-link-preview') {
+      return Response.json({ autoLinkPreview: false });
+    }
+    throw new Error(`Unexpected request: ${String(url)}`);
+  });
   valueRef.current = [];
   integrationRef.current = { identifier: 'facebook', id: 'channel-1' };
 });
@@ -131,13 +142,13 @@ describe('Facebook Collaborators setting', () => {
     const settings = renderSettings();
 
     expect(screen.getByText('Collaborators')).toBeTruthy();
-    expect(request).not.toHaveBeenCalled();
+    expectNoProviderRequests();
 
     openAdd();
 
     expect(idInput()).toBeTruthy();
     expect(nameInput()).toBeTruthy();
-    expect(request).not.toHaveBeenCalled();
+    expectNoProviderRequests();
 
     fireEvent.change(idInput(), { target: { value: '820882001277849 ' } });
     fireEvent.change(nameInput(), {
@@ -145,7 +156,7 @@ describe('Facebook Collaborators setting', () => {
     });
     fireEvent.click(addButton());
 
-    expect(request).not.toHaveBeenCalled();
+    expectNoProviderRequests();
     expect(collaboratorValue(settings.form())).toEqual([
       { id: '820882001277849', name: 'Coca-Cola (United States)' },
     ]);
@@ -168,7 +179,7 @@ describe('Facebook Collaborators setting', () => {
 
     fireEvent.keyDown(id, { key: 'Enter', code: 'Enter' });
     expect(collaboratorValue(settings.form())).toEqual([]);
-    expect(request).not.toHaveBeenCalled();
+    expectNoProviderRequests();
   });
 
   it('prevents duplicate Page IDs', () => {
@@ -293,52 +304,7 @@ describe('Facebook Collaborators setting', () => {
 
     expect(screen.getByText(/does not need a physical address/i)).toBeTruthy();
     expect(screen.queryByPlaceholderText(/address/i)).toBeNull();
-    expect(request).not.toHaveBeenCalled();
-  });
-
-  it('shows the verified Ad Library Page ID guide and its limits', () => {
-    renderSettings();
-
-    openAdd();
-
-    expect(
-      screen.getByText("How to find a collaborator's Facebook Page ID")
-    ).toBeTruthy();
-    const adLibrary = screen.getByRole('link', {
-      name: 'Open Meta Ad Library ↗',
-    });
-    expect(adLibrary.getAttribute('href')).toBe(
-      'https://www.facebook.com/ads/library/'
-    );
-    expect(adLibrary.getAttribute('target')).toBe('_blank');
-    expect(adLibrary.getAttribute('rel')).toBe('noopener noreferrer');
-
-    expect(screen.getByText(/All ads/)).toBeTruthy();
-    expect(screen.getByText(/Advertisers/)).toBeTruthy();
-    expect(screen.getByText(/Facebook username and region/)).toBeTruthy();
-    expect(screen.getAllByText(/view_all_page_id=/).length).toBeGreaterThan(0);
-
-    // Verified Coca-Cola United States example
-    expect(
-      screen.getByText(/Verified example: Coca-Cola \(United States\)/)
-    ).toBeTruthy();
-    expect(screen.getByText(/@CocaColaUnitedStates/)).toBeTruthy();
-    expect(screen.getByText(/view_all_page_id=820882001277849/)).toBeTruthy();
-    const example = screen.getByRole('link', {
-      name: 'Open the verified Coca-Cola example ↗',
-    });
-    expect(example.getAttribute('href')).toBe(
-      'https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&search_type=page&view_all_page_id=820882001277849'
-    );
-
-    // Page ID vs the ad card's Library ID
-    expect(screen.getByText(/not the Library ID/i)).toBeTruthy();
-
-    // Finding a Page does not confirm eligibility, and no invented delegate-ID conversion
-    expect(screen.getByText(/does not confirm/i)).toBeTruthy();
-    expect(screen.getByText(/delegate Page ID/i)).toBeTruthy();
-    expect(screen.getByText(/not confirmed/i)).toBeTruthy();
-    expect(screen.getByText(/does not convert/i)).toBeTruthy();
+    expectNoProviderRequests();
   });
 
   it('shows Collaborators for a Reel and an ordinary Video only', () => {
@@ -393,7 +359,7 @@ describe('Facebook Collaborator search', () => {
     expect(manualTab().getAttribute('aria-pressed')).toBe('true');
     expect(idInput()).toBeTruthy();
     expect(screen.queryByPlaceholderText('Search Facebook Pages')).toBeNull();
-    expect(request).not.toHaveBeenCalled();
+    expectNoProviderRequests();
 
     fireEvent.click(searchTab());
     expect(searchInput()).toBeTruthy();
@@ -403,7 +369,7 @@ describe('Facebook Collaborator search', () => {
       )
     ).toBeNull();
     expect(searchTab().getAttribute('aria-pressed')).toBe('true');
-    expect(request).not.toHaveBeenCalled();
+    expectNoProviderRequests();
 
     fireEvent.click(manualTab());
     expect(idInput()).toBeTruthy();

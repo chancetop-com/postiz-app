@@ -1,0 +1,4 @@
+Filesystem     1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s1s1   482797652  12346740  19911872    39%  458732 199118720    0%   /
+Filesystem        Size    Used   Avail Capacity iused ifree %iused  Mounted on
+/dev/disk3s1s1   460Gi    12Gi    19Gi    39%    459k  199M    0%   /

@@ -1,0 +1,19 @@
+{
+  "deliverySha": "568a64294f7650c9792c323a90844a7734936260",
+  "treeSha": "182a09c0340fb18965b261242520634b5214c78f",
+  "parents": [
+    "65881861134bee5c27fa083ca3d5f7e568f67709",
+    "fac8de3eda2c79babfba1e962f0e4730479120e7"
+  ],
+  "sourceTicket12Commit": "1726a6824a5e53dcb41dd9bd0f3204f5b66542c7",
+  "integrationSha": "278ba9180f2f7e87da10d408b2b003f5f378d4ed",
+  "stageRefSha": "dad69e9ffc307568c62e380a4e6b837af7e7a7ab",
+  "mainRefSha": "65881861134bee5c27fa083ca3d5f7e568f67709",
+  "superseded": [
+    "0fd679af2c06bedcab4767f0f86c11fccf0187e7",
+    "d98800cba7bd46ba48840fe971dc53c8b01ab75b"
+  ],
+  "supersededReason": "ticket-12a test-harness fixes (80c06dc8b) and ticket-12b social-comment-release worker fixture isolation (278ba9180)",
+  "nodeVersion": "v22.24.0",
+  "pnpmVersion": "10.6.1"
+}

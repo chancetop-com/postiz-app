@@ -1,10 +1,17 @@
-import { sign, SignOptions, verify } from 'jsonwebtoken';
+import { sign, SignOptions, verify, VerifyOptions } from 'jsonwebtoken';
 import { hashSync, compareSync } from 'bcrypt';
 import crypto from 'crypto';
 // @ts-ignore
 import EVP_BytesToKey from 'evp_bytestokey';
 const algorithm = 'aes-256-cbc';
 const { keyLength, ivLength } = crypto.getCipherInfo(algorithm);
+
+const CROSS_PURPOSE_JWT_CLAIMS = [
+  'expires',
+  'timeLimit',
+  'purpose',
+  'type',
+] as const;
 
 function deriveLegacyKeyIv(secret: string) {
   const { keyLength, ivLength } = crypto.getCipherInfo(algorithm); // 32, 16
@@ -42,8 +49,8 @@ export class AuthService {
   static signJWT(value: object, options?: SignOptions) {
     return sign(value, process.env.JWT_SECRET!, options);
   }
-  static verifyJWT(token: string) {
-    return verify(token, process.env.JWT_SECRET!);
+  static verifyJWT(token: string, options?: VerifyOptions) {
+    return verify(token, process.env.JWT_SECRET!, options);
   }
   // A token signed before the date (a user's sessionsValidAfter) is no
   // longer accepted. iat is in seconds
@@ -54,6 +61,19 @@ export class AuthService {
 
     const iat = (payload as { iat?: unknown } | null)?.iat;
     return typeof iat !== 'number' || iat < Math.floor(date.getTime() / 1000);
+  }
+
+  static hasCrossPurposeClaims(
+    payload: unknown,
+    extraForbidden: readonly string[] = []
+  ): boolean {
+    if (!payload || typeof payload !== 'object') {
+      return true;
+    }
+    return (
+      CROSS_PURPOSE_JWT_CLAIMS.some((claim) => claim in payload) ||
+      extraForbidden.some((claim) => claim in payload)
+    );
   }
 
   static verifySessionJWT(token: string): { id: string; iat?: number } {
@@ -71,9 +91,7 @@ export class AuthService {
       typeof payload.email !== 'string' ||
       typeof payload.providerName !== 'string' ||
       payload.activated !== true ||
-      'expires' in payload ||
-      'timeLimit' in payload ||
-      'purpose' in payload
+      this.hasCrossPurposeClaims(payload)
     ) {
       throw new Error('Invalid session token');
     }
@@ -137,6 +155,63 @@ export class AuthService {
       id: payload.sub,
       iat: payload.iat,
       resetVersion: payload.resetVersion,
+    };
+  }
+
+  private static deleteAccountKey() {
+    const secret = process.env.JWT_SECRET;
+    if (!secret?.trim()) {
+      throw new Error('JWT_SECRET is required for account deletion');
+    }
+    return crypto
+      .createHmac('sha256', secret)
+      .update('postiz:user-auth:v1:delete-account')
+      .digest();
+  }
+
+  static signDeleteAccountToken(userId: string, validAfter: Date | null = null) {
+    const claims = {
+      purpose: 'delete-account',
+      deleteVersion: validAfter?.getTime() ?? null,
+    };
+    return sign(claims, this.deleteAccountKey(), {
+      algorithm: 'HS256',
+      issuer: 'postiz',
+      audience: 'delete-account',
+      subject: userId,
+      expiresIn: 20 * 60,
+    });
+  }
+
+  static verifyDeleteAccountToken(token: string): {
+    id: string;
+    iat: number;
+    exp: number;
+    deleteVersion: number | null;
+  } {
+    const payload = verify(token, this.deleteAccountKey(), {
+      algorithms: ['HS256'],
+      issuer: 'postiz',
+      audience: 'delete-account',
+    });
+    if (
+      typeof payload === 'string' ||
+      payload.purpose !== 'delete-account' ||
+      typeof payload.iat !== 'number' ||
+      !Number.isSafeInteger(payload.iat) ||
+      (payload.deleteVersion !== null && !Number.isSafeInteger(payload.deleteVersion)) ||
+      typeof payload.sub !== 'string' ||
+      !payload.sub ||
+      typeof payload.exp !== 'number' ||
+      !Number.isFinite(payload.exp)
+    ) {
+      throw new Error('Invalid delete account token');
+    }
+    return {
+      id: payload.sub,
+      iat: payload.iat,
+      exp: payload.exp,
+      deleteVersion: payload.deleteVersion,
     };
   }
 

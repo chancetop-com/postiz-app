@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Post, Res } from '@nestjs/common';
+import { Body, Controller, HttpException, Param, Post, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
@@ -18,12 +18,7 @@ export class EnterpriseController {
 
   private verifyEnterpriseToken<T extends object>(params: string): T {
     const payload = AuthService.verifyJWT(params) as any;
-    if (
-      !payload || typeof payload !== 'object' ||
-      'providerName' in payload || // login token (full User row)
-      'orgId' in payload || // team invite token
-      'expires' in payload // password reset token
-    ) {
+    if (AuthService.hasCrossPurposeClaims(payload, ['providerName', 'orgId'])) {
       throw new Error('Invalid enterprise token');
     }
 
@@ -73,12 +68,15 @@ export class EnterpriseController {
       if (
         !load ||
         !load.redirectUrl ||
+        typeof load.redirectUrl !== 'string' ||
         !load.apiKey ||
         typeof load.apiKey !== 'string' ||
         !load.provider
       ) {
         return;
       }
+
+      this._integrationService.validateConnectRedirectUrl(load.redirectUrl);
 
       const org = await this._organizationService.getOrgByApiKey(load.apiKey);
 
@@ -114,7 +112,11 @@ export class EnterpriseController {
       );
 
       return url;
-    } catch (err) {}
+    } catch (err) {
+      if (err instanceof HttpException) {
+        throw err;
+      }
+    }
   }
 
   @Post('/delete-channel')

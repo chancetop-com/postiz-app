@@ -1,0 +1,6 @@
+# Node 22.23.4 zero-residue scan on DELIVERY_SHA=568a64294f7650c9792c323a90844a7734936260
+# Excluded: tests/replay/fixtures/provenance.json, docs/social-comment-acceptance.md, .scratch/, node_modules/, .git/
+SCAN_RESULT=PASS (0 matches)
+# Documented historical exclusions (read-only confirmation):
+tests/replay/fixtures/provenance.json:30:    "node": "v22.23.4",
+docs/social-comment-acceptance.md:29:Use a clean disposable checkout of the release and its parent, a private generated Prisma client, existing project dependencies, cached Corepack pnpm 10.6.1 and an installed Chromium executable. Do not use developer env files or inherited service settings. Use the local Docker socket `/var/run/docker.sock` with cached `postgres:17-alpine`, `redis:7-alpine` and `temporalio/admin-tools:1.28.1-tctl-1.18.4-cli-1.4.1` images. The historical run at `f32e36d32` used Node 22.22.3, below the 22.23.4 image pin, Prisma 6.5.0, Vitest 4.1.12 and local Chrome. The Node mismatch emitted a warning. No packages or images were downloaded.

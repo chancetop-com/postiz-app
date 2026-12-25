@@ -86,7 +86,12 @@ export function Register() {
         clearOrgInvite();
       }
     } catch {
-      setError('Sign-in could not be completed. Please sign in again.');
+      setError(
+        t(
+          'sign_in_failed_try_again',
+          'We could not sign you in. The sign-in may have expired or continued in another browser. Please try again.'
+        )
+      );
     }
   }, [provider, code, state, fetch, t]);
   useEffect(() => {

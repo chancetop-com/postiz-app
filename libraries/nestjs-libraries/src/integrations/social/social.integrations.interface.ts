@@ -275,12 +275,26 @@ export interface ISocialMediaIntegration {
   ): Promise<PostResponse[]>; // Schedules a new post
 }
 
+export type ProviderFeaturePage = 'calendar' | 'analytics' | 'automations';
+
+export type ProviderFeature = {
+  key: string;
+  title: string;
+  description: string;
+  scopes: string[];
+  // the pages that suggest a reauthorization to a channel missing this feature
+  // (the calendar suggests every feature); none for a feature every channel was
+  // connected with
+  pages?: ProviderFeaturePage[];
+};
+
 export type PostResponse = {
   id: string; // The db internal id of the post
   postId: string; // The ID of the scheduled post returned by the platform
   releaseURL: string; // The URL of the post on the platform
   status: string; // Status of the operation or initial post status, 'pending' means the workflow must poll checkPostStatus
   pendingData?: any; // Opaque provider state used by checkPostStatus / finalizePost, never inspected by generic code
+  note?: string; // Something the user should know about a published post, saved on it
 };
 
 // Returned by checkPostStatus / finalizePost:
@@ -297,7 +311,7 @@ export type PostResponse = {
 export type PendingCheckResponse =
   | { status: 'pending'; pendingData: any }
   | { status: 'ready'; pendingData: any }
-  | { status: 'completed'; postId: string; releaseURL: string };
+  | { status: 'completed'; postId: string; releaseURL: string; note?: string };
 
 export type PostDetails<T = any> = {
   id: string;
@@ -345,6 +359,11 @@ export interface SocialProvider
   refreshRepeat?: boolean;
   prepareTikTokPhotos?: boolean;
   stripLinks?: (settings?: any) => boolean;
+  // posts without media publish settings.url as a link preview card, so the
+  // organization's automatic link preview fills it from the post text
+  autoLinkPreview?: boolean;
+  // the link a post without autoLinkPreview still publishes as a card
+  linkPreviewUrl?: (settings?: any) => string | undefined;
   refreshCron?: boolean;
   // The token is never refreshed before an analytics / missing call: it
   // cannot be refreshed and does not expire on its stored expiration date,
@@ -399,6 +418,9 @@ export interface SocialProvider
   // Meta grants for comment rules or full inbox access (see requestedScopes),
   // never required: a connect without them still works
   optionalScopes?: string[];
+  // What a channel connected without a feature's scopes misses: it keeps
+  // working and is offered reauthorization (see IntegrationService.missingFeatures)
+  features?: ProviderFeature[];
   markDirectMessageRead?(target: ReadMarkerTarget): Promise<void>;
   directMessagePermissions?(grants: unknown): {
     read: boolean;

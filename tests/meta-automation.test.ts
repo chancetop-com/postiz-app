@@ -8,6 +8,7 @@ import { Test } from '@nestjs/testing';
 import express from 'express';
 import dayjs from 'dayjs';
 import { AutomationsController } from '@gitroom/backend/api/routes/automations.controller';
+import { AuthService } from '@gitroom/backend/services/auth/auth.service';
 import { UsersService } from '@gitroom/nestjs-libraries/database/prisma/users/users.service';
 import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
 import { PublicController } from '@gitroom/backend/api/routes/public.controller';
@@ -587,6 +588,7 @@ describe('Ticket 13: Meta Comment Automation & Legacy Channel Permissions', () =
         },
         { provide: PostsService, useValue: {} },
         { provide: UsersService, useValue: {} },
+        { provide: AuthService, useValue: {} },
         { provide: OrganizationService, useValue: { getOrgById: async (id: string) => ({ id, name: 'Org A' }) } },
         { provide: PermissionsService, useValue: { channelLimit: async () => 10 } },
         { provide: TrackService, useValue: { track: vi.fn(async () => {}) } },

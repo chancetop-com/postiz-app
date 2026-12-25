@@ -483,7 +483,12 @@ describe('PSA-2026-6DAJ4T: Workspace tags cross-org update isolation', () => {
     );
     const service = Object.create(PostsService.prototype) as PostsService;
     (service as any)._postRepository = repo;
-    const controller = new PostsController(service, {} as any, {} as any);
+    const controller = new PostsController(
+      service,
+      {} as any,
+      {} as any,
+      {} as any
+    );
 
     // Org A edits Org A's tag -> succeeds
     const updated = await controller.editTag(

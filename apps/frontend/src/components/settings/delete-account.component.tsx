@@ -5,8 +5,10 @@ import useSWR from 'swr';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { Button } from '@gitroom/react/form/button';
-import { useVariables } from '@gitroom/react/helpers/variable.context';
-import { setCookie } from '@gitroom/frontend/components/layout/layout.context';
+import {
+  clearSessionAuth,
+  useLegacySession,
+} from '@gitroom/frontend/components/layout/layout.context';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { TrashIcon } from '@gitroom/frontend/components/ui/icons';
@@ -33,16 +35,11 @@ export const useDeleteAccountInfo = () => {
   });
 };
 
-const DeleteAccountComponent: FC<{ isLink?: boolean }> = ({ isLink }) => {
+// The page of a deletion link has the info without signing in
+export const useDeleteAccountConfirm = () => {
   const t = useT();
-  const fetch = useFetch();
-  const toaster = useToaster();
-  const { isSecured } = useVariables();
-  const [loading, setLoading] = useState(false);
-  const { mutate } = useDeleteAccountInfo();
 
-  const deleteAccount = useCallback(async () => {
-    const info = await mutate();
+  return useCallback((info?: Partial<DeleteAccountInfo>) => {
     const message =
       info?.hasSubscription && info?.hasAdditionalMembers
         ? t(
@@ -64,12 +61,30 @@ const DeleteAccountComponent: FC<{ isLink?: boolean }> = ({ isLink }) => {
             'Your account, organizations, channels and posts will be deleted. This action cannot be undone, are you sure?'
           );
 
-    if (
-      !(await deleteDialog(
-        message,
-        t('yes_delete_my_account', 'Yes, delete my account')
-      ))
-    ) {
+    return deleteDialog(
+      message,
+      t('yes_delete_my_account', 'Yes, delete my account')
+    );
+  }, []);
+};
+
+export const useConfirmDeleteAccount = () => {
+  const { mutate } = useDeleteAccountInfo();
+  const confirm = useDeleteAccountConfirm();
+
+  return useCallback(async () => confirm(await mutate()), [confirm]);
+};
+
+const DeleteAccountComponent: FC<{ isLink?: boolean }> = ({ isLink }) => {
+  const t = useT();
+  const fetch = useFetch();
+  const toaster = useToaster();
+  const hasLegacySession = useLegacySession();
+  const [loading, setLoading] = useState(false);
+  const confirmDelete = useConfirmDeleteAccount();
+
+  const deleteAccount = useCallback(async () => {
+    if (!(await confirmDelete())) {
       return;
     }
 
@@ -91,14 +106,12 @@ const DeleteAccountComponent: FC<{ isLink?: boolean }> = ({ isLink }) => {
         return;
       }
 
-      if (!isSecured) {
-        setCookie('auth', '', -10);
-      }
-      window.location.href = '/';
+      clearSessionAuth();
+      window.location.href = hasLegacySession ? '/auth/logout' : '/auth/login';
     } finally {
       setLoading(false);
     }
-  }, [isSecured]);
+  }, [hasLegacySession]);
 
   const loadingOverlay = loading && (
     <div className="text-textColor fixed start-0 top-0 bg-primary/80 z-[500] w-full h-full animate-fade flex flex-col items-center justify-center gap-[24px]">

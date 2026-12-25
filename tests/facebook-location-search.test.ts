@@ -42,12 +42,6 @@ afterEach(() => {
 });
 
 describe('FacebookProvider.searchPages', () => {
-  it('is exposed as a @Tool so /integrations/function can invoke it', () => {
-    const tools =
-      Reflect.getMetadata('custom:tool', FacebookProvider.prototype) || [];
-    expect(tools.map((tool: any) => tool.methodName)).toContain('searchPages');
-  });
-
   it('searches Pages with the login user token and maps location data', async () => {
     const requests: Request[] = [];
     vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {

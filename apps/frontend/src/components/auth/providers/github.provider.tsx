@@ -1,13 +1,8 @@
-import { useCallback } from 'react';
-import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { useOAuthLogin } from '@gitroom/frontend/components/auth/providers/use.oauth.login';
 export const GithubProvider = () => {
-  const fetch = useFetch();
   const t = useT();
-  const gotoLogin = useCallback(async () => {
-    const link = await (await fetch('/auth/oauth/GITHUB')).text();
-    window.location.href = link;
-  }, []);
+  const gotoLogin = useOAuthLogin('GITHUB');
   return (
     <div
       onClick={gotoLogin}

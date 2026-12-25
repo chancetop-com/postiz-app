@@ -131,7 +131,7 @@ beforeEach(() => {
       'channel-1': [{ id: 'page-1', name: 'Coffee Corner', address: '2 Side St' }],
       'channel-2': [{ id: 'page-2', name: 'Second Cafe' }],
     };
-    return Response.json(places[id] ?? []);
+    return Response.json({ status: 'ok', data: places[id] ?? [] });
   });
 });
 

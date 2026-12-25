@@ -3,6 +3,7 @@ import type { Discussion } from '@gitroom/helpers/utils/social-comments';
 import { AutomationsController } from '@gitroom/backend/api/routes/automations.controller';
 import { expandPosts } from '@gitroom/helpers/utils/posts.list.minify';
 import { PostsController } from '@gitroom/backend/api/routes/posts.controller';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import { PostsRepository } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.repository';
 import {
@@ -32,6 +33,7 @@ describe.runIf(!!dmDatabase)('Import subscribed comment history', () => {
 
   beforeAll(async () => {
     inbox = await startComments({
+      imports: [ThrottlerModule.forRoot([{ ttl: 3600000, limit: 1000 }])],
       controllers: [PostsController, AutomationsController],
       providers: [PostsService, PostsRepository],
     });

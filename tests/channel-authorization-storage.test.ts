@@ -161,33 +161,51 @@ describe.skipIf(!databaseUrl)(
     const submitState = (
       platform: string,
       state: string,
-      credential: string
+      credential: string,
+      opts: { browserToken?: string; confirmed?: boolean } = {}
     ) => {
       return fetch(http + '/integrations/social-connect/' + platform, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(opts.browserToken
+            ? { 'connect-browser-token': opts.browserToken }
+            : {}),
+        },
         body: JSON.stringify({
           state,
           timezone: '0',
           code: Buffer.from(credential).toString('base64'),
+          ...(opts.confirmed ? { confirmed: true } : {}),
         }),
       });
     };
 
-    const submit = async (platform: string, credential: string) => {
+    const issueDashboard = async (platform: string) => {
+      let browserToken = '';
       const { url } = await dashboard.getIntegrationUrl(
         platform,
         '',
         '',
         '',
         '',
-        org
+        org,
+        undefined,
+        {
+          setHeader: (k: string, v: string) => {
+            if (k.toLowerCase() === 'connect-browser-token') browserToken = v;
+          },
+        } as any
       );
-      return submitState(
-        platform,
-        new URL(url!).searchParams.get('state')!,
-        credential
-      );
+      return {
+        state: new URL(url!).searchParams.get('state')!,
+        browserToken,
+      };
+    };
+
+    const submit = async (platform: string, credential: string) => {
+      const { state, browserToken } = await issueDashboard(platform);
+      return submitState(platform, state, credential, { browserToken });
     };
 
     it.each(['public API', 'enterprise'])(
@@ -210,7 +228,8 @@ describe.skipIf(!databaseUrl)(
         const response = await submitState(
           'wordpress',
           state,
-          'synthetic-issued'
+          'synthetic-issued',
+          { confirmed: true }
         );
         expect(response.status).toBe(201);
         expect(await response.json()).toMatchObject({
@@ -234,6 +253,7 @@ describe.skipIf(!databaseUrl)(
           { method: 'POST' }
         );
         expect(start.status).toBe(201);
+        const browserToken = start.headers.get('connect-browser-token') || '';
         const state = new URL((await start.json()).url).searchParams.get(
           'state'
         )!;
@@ -242,7 +262,8 @@ describe.skipIf(!databaseUrl)(
         const callback = await submitState(
           'youtube',
           state,
-          'synthetic-consent'
+          'synthetic-consent',
+          { browserToken }
         );
         expect(callback.status).toBe(201);
         const selection = await callback.json();
@@ -282,51 +303,42 @@ describe.skipIf(!databaseUrl)(
       expect(
         (await submitState('wordpress', randomUUID(), 'synthetic')).status
       ).toBe(400);
-      const { url } = await dashboard.getIntegrationUrl(
-        'wordpress',
-        '',
-        '',
-        '',
-        '',
-        org
-      );
-      const state = new URL(url!).searchParams.get('state')!;
+      const { state, browserToken } = await issueDashboard('wordpress');
       if (process.env.REDIS_URL) {
         const ttl = await ioRedis.ttl(`login:${state}`);
         expect(ttl).toBeGreaterThanOrEqual(3599);
         expect(ttl).toBeLessThanOrEqual(3600);
       }
-      expect((await submitState('devto', state, 'synthetic')).status).toBe(400);
-      expect((await submitState('wordpress', state, 'synthetic')).status).toBe(
-        201
-      );
+      expect(
+        (await submitState('devto', state, 'synthetic', { browserToken }))
+          .status
+      ).toBe(400);
+      expect(
+        (await submitState('wordpress', state, 'synthetic', { browserToken }))
+          .status
+      ).toBe(201);
     });
 
     it('allows the same custom-fields receipt to retry a rejected save once', async () => {
       identity = randomUUID();
-      const { url } = await dashboard.getIntegrationUrl(
-        'wordpress',
-        '',
-        '',
-        '',
-        '',
-        org
-      );
-      const state = new URL(url!).searchParams.get('state')!;
+      const { state, browserToken } = await issueDashboard('wordpress');
       channelLimit = 0;
       try {
         expect(
-          (await submitState('wordpress', state, 'synthetic')).status
+          (await submitState('wordpress', state, 'synthetic', { browserToken }))
+            .status
         ).toBe(400);
       } finally {
         channelLimit = undefined;
       }
-      expect((await submitState('wordpress', state, 'synthetic')).status).toBe(
-        201
-      );
-      expect((await submitState('wordpress', state, 'synthetic')).status).toBe(
-        400
-      );
+      expect(
+        (await submitState('wordpress', state, 'synthetic', { browserToken }))
+          .status
+      ).toBe(201);
+      expect(
+        (await submitState('wordpress', state, 'synthetic', { browserToken }))
+          .status
+      ).toBe(400);
       expect(
         await db.integration.count({
           where: { organizationId: org.id, internalId: identity },

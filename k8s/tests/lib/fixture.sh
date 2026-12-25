@@ -65,7 +65,7 @@ setup_test_fixture_repo() {
 {
   "name": "fixture",
   "engines": {
-    "node": "22.23.4"
+    "node": "22.24.0"
   },
   "packageManager": "pnpm@10.6.1",
   "dependencies": {

@@ -15,6 +15,7 @@ import {
   notifyChannelPopupOpener,
 } from '@gitroom/frontend/components/launches/channel.popup';
 import { ToolTip } from '@gitroom/frontend/components/layout/top.tip';
+import { Row } from '@gitroom/frontend/components/launches/connect.link';
 import useSWR from 'swr';
 import {
   pickerChannels,
@@ -41,6 +42,17 @@ interface BatchReceiptState {
   message: string;
   status: 'success' | 'warning';
 }
+
+// This browser did not ask for the connection: where the channel goes
+interface ConfirmState {
+  platform: string;
+  workspace: string;
+}
+
+const failedReturnURL = (returnURL: string, provider: string, msg: string) =>
+  `${returnURL}${
+    returnURL.includes('?') ? '&' : '?'
+  }failed=${provider}&msg=${encodeURIComponent(msg)}`;
 
 const ConnectionScreen = ({ children }: { children: ReactNode }) => (
   <div className="flex flex-1 w-full items-center justify-center text-white relative overflow-hidden">
@@ -99,9 +111,11 @@ export const ContinueIntegration: FC<{
   const { extensionId, backendUrl } = useVariables();
   const [error, setError] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorReturnURL, setErrorReturnURL] = useState<string | null>(null);
   const [twoStepState, setTwoStepState] = useState<TwoStepState | null>(null);
   const [twoStepError, setTwoStepError] = useState<string | null>(null);
   const [successState, setSuccessState] = useState<SuccessState | null>(null);
+  const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const logged = typeof window !== 'undefined' && !!window.sessionStorage.getItem('auth');
   const showQuota = logged && !!twoStepState?.multiAdd && !twoStepState.publicSelection;
@@ -139,6 +153,31 @@ export const ContinueIntegration: FC<{
     },
     [provider, push]
   );
+
+  // Non-popup failures with returnURL show the 3s error screen and redirect to
+  // failed=<provider>&msg=<reason>; popup mode notifies the opener and closes.
+  const showOrReturnError = useCallback(
+    (message: string, returnURL?: string) => {
+      if (returnURL) {
+        if (isChannelPopup()) {
+          navigateOrShow(
+            `/launches?msg=${encodeURIComponent(message)}`,
+            returnURL,
+            message,
+            true
+          );
+          return;
+        }
+        setErrorMessage(message);
+        setErrorReturnURL(failedReturnURL(returnURL, provider, message));
+        setError(true);
+        return;
+      }
+      setErrorMessage(message);
+      setError(true);
+    },
+    [navigateOrShow, provider]
+  );
   const modifiedParams = useMemo(() => {
     if (provider === 'mewe') {
       return {
@@ -149,8 +188,13 @@ export const ContinueIntegration: FC<{
     }
     if (provider === 'x') {
       return {
-        state: searchParams.oauth_token || searchParams.denied || '',
-        code: searchParams.oauth_verifier || '',
+        // a sign-in cancelled on X comes back with only `denied`, the oauth_token
+        state:
+          searchParams.oauth_token ||
+          searchParams.denied ||
+          searchParams.state ||
+          '',
+        code: searchParams.oauth_verifier || searchParams.code || '',
         refresh: searchParams.refresh || '',
       };
     }
@@ -188,14 +232,15 @@ export const ContinueIntegration: FC<{
     return { ...searchParams, code: searchParams.code || '' };
   }, []);
 
-  useEffect(() => {
+  const connect = useCallback((confirmed: boolean) => {
     (async () => {
       const timezone = String(newDayjs().utcOffset());
 
       // Try public endpoint first (handles both public and fallback scenarios)
       let data = await fetch(`/integrations/social-connect/${provider}`, {
         method: 'POST',
-        body: JSON.stringify({ ...modifiedParams, timezone }),
+        // after the page's parameters: only the button below confirms
+        body: JSON.stringify({ ...modifiedParams, timezone, confirmed }),
       });
       // A 400 body is read once to decide whether this was a public flow at
       // all; keep it so a genuine provider refusal can still be shown.
@@ -212,24 +257,44 @@ export const ContinueIntegration: FC<{
           errorData = null;
           data = await fetch(`/integrations/social-connect/${provider}`, {
             method: 'POST',
-            body: JSON.stringify({ ...modifiedParams, timezone }),
+            // after the page's parameters: only the button below confirms
+            body: JSON.stringify({ ...modifiedParams, timezone, confirmed }),
           });
         }
+      }
+
+      if (data.status === HttpStatusCode.PreconditionRequired) {
+        const { confirm } = await data.json().catch(() => ({}));
+        setConfirmState({
+          platform: confirm?.platform || provider,
+          workspace: confirm?.workspace || '',
+        });
+        return;
       }
 
       if (data.status === HttpStatusCode.PreconditionFailed) {
         const { returnURL } = await data.json().catch(() => ({}));
         navigateOrShow(
-          '/launches?precondition=true', returnURL,
-          t('channel_connection_refused', 'This channel could not be connected to the workspace.'), true
+          '/launches?precondition=true',
+          returnURL,
+          t(
+            'channel_connection_refused',
+            'This channel could not be connected to the workspace.'
+          ),
+          true
         );
         return;
       }
 
       if (data.status === HttpStatusCode.NotAcceptable) {
-        const { msg, message, returnURL } = await data.json();
+        const { msg, message, returnURL } = await data.json().catch(() => ({}));
         const reason = msg || message || 'Could not add provider';
-        navigateOrShow(`/launches?msg=${encodeURIComponent(reason)}`, returnURL, reason, true);
+        navigateOrShow(
+          `/launches?msg=${encodeURIComponent(reason)}`,
+          returnURL,
+          reason,
+          true
+        );
         return;
       }
 
@@ -240,16 +305,7 @@ export const ContinueIntegration: FC<{
         errorData = errorData || (await data.json().catch(() => ({})));
         const message =
           errorData.message || errorData.msg || 'Could not add provider';
-        if (errorData.returnURL) {
-          navigateOrShow(
-            `/launches?msg=${encodeURIComponent(message)}`,
-            errorData.returnURL,
-            message
-          );
-          return;
-        }
-        setErrorMessage(message);
-        setError(true);
+        showOrReturnError(message, errorData.returnURL);
         return;
       }
 
@@ -318,6 +374,10 @@ export const ContinueIntegration: FC<{
     })();
   }, []);
 
+  useEffect(() => {
+    connect(false);
+  }, []);
+
   const onSave = useCallback(
     async (data: any) => {
       if (!twoStepState) return;
@@ -375,11 +435,7 @@ export const ContinueIntegration: FC<{
           if (twoStepState.publicSelection && twoStepState.returnURL) {
             const message =
               errorData.message || 'Could not complete channel selection';
-            navigateOrShow(
-              `/launches?msg=${encodeURIComponent(message)}`,
-              twoStepState.returnURL,
-              message
-            );
+            showOrReturnError(message, twoStepState.returnURL);
             return;
           }
           setTwoStepError(
@@ -396,6 +452,10 @@ export const ContinueIntegration: FC<{
           const result = await response.json();
           const message = pageSelectionMessage(result, data.pages, twoStepState.pages);
           if (!result.saved.length) {
+            if (twoStepState.publicSelection && twoStepState.returnURL) {
+              showOrReturnError(message, twoStepState.returnURL);
+              return;
+            }
             setTwoStepError(message);
           } else {
             setBatchReceipt({
@@ -414,7 +474,7 @@ export const ContinueIntegration: FC<{
         setIsSaving(false);
       }
     },
-    [twoStepState, fetch, modifiedParams, provider, navigateOrShow, t]
+    [twoStepState, fetch, modifiedParams, provider, navigateOrShow, showOrReturnError, t]
   );
 
   // Several pages when the provider supports it, in the app and through
@@ -473,6 +533,77 @@ export const ContinueIntegration: FC<{
     return names[provider] || provider;
   }, [provider]);
 
+  // The platform sent back a browser that did not ask for the connection
+  if (confirmState) {
+    const values = {
+      platform: confirmState.platform,
+      workspace: confirmState.workspace,
+      interpolation: { escapeValue: false },
+    };
+    return (
+      <ConnectionScreen>
+        <div className="relative z-10 w-full max-w-[550px] mx-auto px-[20px]">
+          <div className="bg-[#1A1919] rounded-[16px] p-[32px] flex flex-col gap-[24px]">
+            <h1 className="text-[24px] leading-[32px] font-semibold text-center">
+              {t(
+                'connect_confirm_title',
+                'Connect your {{platform}} to the Postiz workspace "{{workspace}}"?',
+                values
+              )}
+            </h1>
+
+            <div className="border border-[#2A2929] rounded-[12px] p-[16px] flex flex-col gap-[14px] text-[14px]">
+              <Row
+                icon={
+                  <path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" />
+                }
+              >
+                {t(
+                  'connect_confirm_trust',
+                  'Only continue if you started this connection yourself, or you trust whoever sent you the link'
+                )}
+              </Row>
+              <Row
+                icon={
+                  <>
+                    <rect x="4" y="4" width="16" height="6" rx="1.5" />
+                    <rect x="4" y="14" width="16" height="6" rx="1.5" />
+                    <path d="M8 7h.01M8 17h.01" />
+                  </>
+                }
+              >
+                {t(
+                  'connect_confirm_workspace',
+                  'Whoever manages the workspace "{{workspace}}" will be able to schedule and publish posts from your {{platform}} account',
+                  values
+                )}
+              </Row>
+            </div>
+
+            <div className="flex flex-col gap-[12px]">
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmState(null);
+                  connect(true);
+                }}
+                className="bg-[#612BD3] hover:bg-[#7B3FF2] text-white rounded-[8px] py-[12px] px-[16px] text-[14px] font-semibold transition-colors"
+              >
+                {t('connect_confirm_continue', 'Yes, connect my account')}
+              </button>
+              <div className="text-[12px] text-[#9C9C9C] text-center">
+                {t(
+                  'connect_link_close',
+                  'Not what you expected? Close this page and nothing will be connected.'
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </ConnectionScreen>
+    );
+  }
+
   if (successState || error) {
     // Without a return URL an anonymous recipient stays here after Done.
     const status = successState ? batchReceipt?.status ?? 'success' : 'error';
@@ -504,9 +635,15 @@ export const ContinueIntegration: FC<{
             {message}
           </div>
           {status === 'error' &&
-            typeof window !== 'undefined' &&
-            window.sessionStorage.getItem('auth') &&
-            !isChannelPopup() && <Redirect url="/launches" delay={3000} />}
+            !isChannelPopup() &&
+            (errorReturnURL ? (
+              <Redirect url={errorReturnURL} delay={3000} />
+            ) : (
+              typeof window !== 'undefined' &&
+              window.sessionStorage.getItem('auth') && (
+                <Redirect url="/launches" delay={3000} />
+              )
+            ))}
         </div>
       </ConnectionScreen>
     );
@@ -620,7 +757,9 @@ export const ContinueIntegration: FC<{
                   logged || twoStepState.returnURL
                     ? () =>
                         navigateOrShow(
-                          '/launches',
+                          twoStepState.returnURL
+                            ? `/launches?failed=${provider}&msg=Channel setup cancelled`
+                            : '/launches',
                           twoStepState.returnURL,
                           'Channel setup cancelled'
                         )

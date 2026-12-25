@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'crypto';
 import {
   Body,
   Controller,
@@ -5,10 +6,14 @@ import {
   HttpException,
   Param,
   Post,
+  Req,
+  Res,
   UseFilters,
   UseGuards,
 } from '@nestjs/common';
+import { Request, Response } from 'express';
 import { Throttle } from '@nestjs/throttler';
+import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
 import { ConnectIntegrationDto } from '@gitroom/nestjs-libraries/dtos/integrations/connect.integration.dto';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
@@ -27,6 +32,15 @@ import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/o
 import { getSsrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
 import { ThrottlerRealIpGuard } from '@gitroom/nestjs-libraries/throttler/throttler.provider';
 import { PermissionsService } from '@gitroom/backend/services/auth/permissions/permissions.service';
+
+const browserTokensEqual = (expected: string, actual: string): boolean => {
+  const expectedBuf = Buffer.from(expected);
+  const actualBuf = Buffer.from(actual);
+  return (
+    expectedBuf.length === actualBuf.length &&
+    timingSafeEqual(expectedBuf, actualBuf)
+  );
+};
 
 @ApiTags('Integrations')
 @Controller('/integrations')
@@ -49,17 +63,107 @@ export class NoAuthIntegrationsController {
   @UseFilters(new NotEnoughScopesFilter())
   async connectSocialMedia(
     @Param('integration') integration: string,
-    @Body() body: ConnectIntegrationDto
+    @Body() body: ConnectIntegrationDto,
+    @Req() req?: Request
   ) {
-    const link = await this._integrationService.claimConnectAuthorization(
+    if (
+      !this._integrationManager
+        .getAllowedSocialsIntegrations()
+        .includes(integration)
+    ) {
+      throw new HttpException('Integration not allowed', 400);
+    }
+
+    const integrationProvider =
+      this._integrationManager.getSocialIntegration(integration);
+
+    // Read-only authorization lookup and cross-browser confirmation happen
+    // strictly before claiming/consuming state, before beginCallback(), and
+    // outside any link.redirectUrl error-wrapping catch.
+    const peekedLink = await this._integrationService.peekConnectAuthorization(
       body.state,
       integration
     );
-    if (!link) return this.finishOAuth(integration, body);
+    const authorization = await this._integrationService.callbackAuthorization(
+      body.state,
+      integration,
+      peekedLink
+    );
+    const org = await this._organizationService.getOrgById(
+      authorization.organization
+    );
+    if (!org || org.deletedAt)
+      throw new HttpException('Organization not found', 404);
+
+    // Dashboard and Connect Link flows mint a tab-scoped connect-browser-token
+    // header instead of cookies; Public API and Enterprise links mint none and
+    // therefore require explicit confirmation on callback (no NOT_SECURED skip).
+    const expectedBrowser = await this._integrationService.readConnectBrowser(
+      body.state
+    );
+    const rawBrowserHeader = req?.headers?.['connect-browser-token'];
+    const clientBrowser = Array.isArray(rawBrowserHeader)
+      ? rawBrowserHeader[0]
+      : rawBrowserHeader;
+    if (
+      !body.confirmed &&
+      (!expectedBrowser ||
+        !clientBrowser ||
+        !browserTokensEqual(expectedBrowser, clientBrowser))
+    ) {
+      throw new HttpException(
+        {
+          confirm: {
+            platform: integrationProvider.name,
+            workspace: org.name,
+          },
+        },
+        428
+      );
+    }
+
+    const link = peekedLink
+      ? await this._integrationService.claimConnectAuthorization(
+          body.state,
+          integration
+        )
+      : undefined;
+    if (peekedLink && !link) {
+      throw new HttpException(
+        'This connection link expired or was already used, please connect the channel again',
+        400
+      );
+    }
+
+    if (!link) {
+      try {
+        return await this.finishOAuth(
+          integration,
+          body,
+          undefined,
+          authorization,
+          org
+        );
+      } catch (err) {
+        if (err instanceof NotEnoughScopes) {
+          const { returnURL } =
+            await this._integrationService.callbackDestinations(body.state);
+          throw new NotEnoughScopes(err.message, returnURL || undefined);
+        }
+        throw err;
+      }
+    }
+
     try {
       if (!body.code)
         throw new HttpException('Authorization was cancelled', 400);
-      return await this.finishOAuth(integration, body, link);
+      return await this.finishOAuth(
+        integration,
+        body,
+        link,
+        authorization,
+        org
+      );
     } catch (err) {
       if (!link.redirectUrl) throw err;
       const status =
@@ -79,38 +183,29 @@ export class NoAuthIntegrationsController {
   private async finishOAuth(
     integration: string,
     body: ConnectIntegrationDto,
-    link?: {
-      org: string;
-      token: string;
-      codeVerifier: string;
-      redirectUrl?: string;
-      allowMultiple?: boolean;
-    }
+    link:
+      | {
+          org: string;
+          token: string;
+          codeVerifier: string;
+          redirectUrl?: string;
+          allowMultiple?: boolean;
+        }
+      | undefined,
+    authorization: {
+      verifier: string;
+      organization: string;
+      dashboardTelegram: Awaited<
+        ReturnType<IntegrationService['telegramCallbackState']>
+      >;
+    },
+    org: any
   ) {
-    if (
-      !this._integrationManager
-        .getAllowedSocialsIntegrations()
-        .includes(integration)
-    ) {
-      throw new HttpException('Integration not allowed', 400);
-    }
-
     const integrationProvider =
       this._integrationManager.getSocialIntegration(integration);
 
     const telegram = integration === 'telegram';
-    const {
-      verifier: storedVerifier,
-      organization,
-      dashboardTelegram,
-    } = await this._integrationService.callbackAuthorization(
-      body.state,
-      integration,
-      link
-    );
-    const org = await this._organizationService.getOrgById(organization);
-    if (!org || org.deletedAt)
-      throw new HttpException('Organization not found', 404);
+    const { verifier: storedVerifier, dashboardTelegram } = authorization;
 
     const retryable = !link && !!integrationProvider.customFields;
     const { details, refresh, onboarding } =
@@ -124,6 +219,14 @@ export class NoAuthIntegrationsController {
         },
         dashboardTelegram
       );
+
+    // a sign-in cancelled or denied on the platform comes back without a code
+    if (!telegram && !body.code) {
+      console.log(
+        `Connect rejected for ${integration} in organization ${org.id}: no code in the callback`
+      );
+      throw new NotEnoughScopes('Authentication failed');
+    }
 
     // the login that did a reconnect, the channel's root moves to it
     let reconnectedBy: string | undefined;
@@ -563,7 +666,10 @@ export class NoAuthIntegrationsController {
   @UseGuards(ThrottlerRealIpGuard)
   @Throttle({ default: { limit: 30, ttl: 3600000 } })
   @Post('/public/connect/:token')
-  async startConnectLink(@Param('token') token: string) {
+  async startConnectLink(
+    @Param('token') token: string,
+    @Res({ passthrough: true }) response?: Response
+  ) {
     // There is no org on the request for @CheckPolicies, and the link can be
     // older than the last channel the plan allows (or come from the MCP)
     const org = await this._organizationService.getOrgById(
@@ -589,7 +695,13 @@ export class NoAuthIntegrationsController {
       );
     }
 
-    return this._integrationService.startConnectLink(token);
+    const browser = makeSecureId(32);
+    const result = await this._integrationService.startConnectLink(
+      token,
+      browser
+    );
+    response?.setHeader('connect-browser-token', browser);
+    return result;
   }
 
   @Post('/extension-refresh')
@@ -613,8 +725,7 @@ export class NoAuthIntegrationsController {
       typeof internalId !== 'string' ||
       !provider ||
       typeof provider !== 'string' ||
-      'timeLimit' in payload || // team invite token
-      'expires' in payload // password reset token
+      AuthService.hasCrossPurposeClaims(payload)
     ) {
       throw new HttpException('Invalid token payload', 400);
     }

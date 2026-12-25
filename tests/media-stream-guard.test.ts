@@ -9,6 +9,7 @@ import { Readable } from 'node:stream';
 import { gzipSync } from 'node:zlib';
 import { BlockBlobClient } from '@azure/storage-blob';
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { Test } from '@nestjs/testing';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { streamDependency } from './fixtures/public-stream';
@@ -356,6 +357,11 @@ describe('S-M5 + S-V9: PublicController /public/stream guard and upstream HTTP b
     });
 
     const moduleRef = await Test.createTestingModule({
+      imports: [
+        ThrottlerModule.forRoot({
+          throttlers: [{ ttl: 3600000, limit: 1000 }],
+        }),
+      ],
       controllers: [PublicController],
       providers: (
         Reflect.getMetadata('design:paramtypes', PublicController) || []

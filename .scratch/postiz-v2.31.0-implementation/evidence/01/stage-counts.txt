@@ -1,0 +1,26 @@
+stage_commit: dad69e9ffc307568c62e380a4e6b837af7e7a7ab
+stage_tree: 8c8ded2e10f2969966232381b43ece1ced42c27d
+first_parent_M: 65881861134bee5c27fa083ca3d5f7e568f67709 (refs/heads/main)
+second_parent_U: fac8de3eda2c79babfba1e962f0e4730479120e7 (refs/tags/v2.31.0, annotated tag 12da913ee708b418f63043d4ea5850cded767225)
+projection_base_B: 2174aebd2a17663f7617c6e84d481e81a67130d0 (refs/tags/v2.26.4, annotated tag ad6d020ee7182fa63edd406ed7d2dd42183438e2)
+archived_docs_branch: archive/v2.31.0-frozen-baseline -> 70bc7d74d386623ea779af9944b1172d154654f6 (29 planning docs atop 658818611; non-.scratch diff exit=0)
+recessed_natural_ancestor_unused: 0b554e684483932d394e703208fe21648e7acd6f
+
+ort_merge_rc: 1 (expected conflicts)
+porcelain_status: M=74, A=16, UU=54, AU=1, DU=1
+b_to_u_total: 145
+both_sides_intersection: 89
+  content_conflicts_UU: 54
+  distinct_types_CLAUDE_md_AU: 1 (shadow DU removed: CLAUDE.md~fac8de3eda2c79babfba1e962f0e4730479120e7)
+  auto_merged_differing_from_both_parents: 34
+upstream_only_onlyU: 56 (40 M + 16 A)
+non_both_staged_M: 0
+non_onlyU_staged_A: 0
+both_minus_uu_au_automerged: 0
+unmerged_after_scaffolding: 0
+uu_conflict_marker_hits: 0
+git_diff_check_M_to_STAGE_rc: 0 (no conflict markers)
+non_scratch_diff_M_to_STAGE_paths: 90 (34 auto-merged + 56 onlyU)
+restored_scratch_planning_files: 29
+claude_md_mode_and_target: 120000 -> AGENTS.md
+claude_md_shadow_files_remaining: 0

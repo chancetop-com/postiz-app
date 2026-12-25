@@ -1,0 +1,7 @@
+Filesystem        Size    Used   Avail Capacity iused ifree %iused  Mounted on
+/dev/disk3s1s1   460Gi    12Gi    31Gi    28%    459k  328M    0%   /
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          7         7         3.767GB   0B (0%)
+Containers      12        7         190.7MB   190.6MB (99%)
+Local Volumes   39        6         2.414GB   1.72GB (71%)
+Build Cache     5         0         393.2kB   393.2kB

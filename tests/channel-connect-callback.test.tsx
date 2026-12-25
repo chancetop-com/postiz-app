@@ -26,6 +26,13 @@ vi.mock('@gitroom/react/translation/get.transation.service.client', () => ({
   useT: () => (key: string, fallback?: string) => fallback || key,
 }));
 
+vi.mock('@gitroom/frontend/components/layout/redirect', () => ({
+  Redirect: ({ url, delay }: { url: string; delay: number }) => (
+    <div data-testid="redirect" data-delay={delay}>
+      {url}
+    </div>
+  ),
+}));
 import { ContinueIntegration } from '@gitroom/frontend/components/launches/continue.integration';
 import ChannelCallbackPage from '@gitroom/frontend/app/(app)/integrations/social/[provider]/page';
 
@@ -303,11 +310,12 @@ describe('the two-step callback keeps the link destination', () => {
     fireEvent.click(await view.findByText('Brand page'));
     fireEvent.click(view.getByText('Save'));
 
-    await waitFor(() =>
-      expect(push).toHaveBeenCalledWith(
-        `${returnURL}&msg=This%20workspace%20has%20reached%20its%20channel%20limit`
-      )
+    const redirect = await view.findByTestId('redirect');
+    expect(redirect.textContent).toBe(
+      `${returnURL}&failed=facebook&msg=This%20workspace%20has%20reached%20its%20channel%20limit`
     );
+    expect(redirect.getAttribute('data-delay')).toBe('3000');
+    expect(push).not.toHaveBeenCalled();
     expect(window.sessionStorage.getItem('auth')).toBe('jwt-b');
     expect(window.sessionStorage.getItem('showorg')).toBe('org-b');
   });
@@ -386,12 +394,13 @@ describe('the callback in an ordinary window', () => {
       'fetch',
       respond(409, { returnURL, message: 'Missing read & write' })
     );
-    renderContinue();
-    await waitFor(() =>
-      expect(push).toHaveBeenCalledWith(
-        returnURL + '&msg=Missing%20read%20%26%20write'
-      )
+    const view = renderContinue();
+    const redirect = await view.findByTestId('redirect');
+    expect(redirect.textContent).toBe(
+      returnURL + '&failed=tiktok&msg=Missing%20read%20%26%20write'
     );
+    expect(redirect.getAttribute('data-delay')).toBe('3000');
+    expect(push).not.toHaveBeenCalled();
   });
 
   it('honours a returnURL without leaving a popup behind', async () => {
@@ -435,5 +444,33 @@ describe('the callback in an ordinary window', () => {
       )
     );
     expect(view.queryByText('Channel Updated')).toBeNull();
+  });
+
+  it('sends the stored merchant timezoneName offset in the connect payload on cold callback load', async () => {
+    const fetchMock = respond(200, { id: 'integration-1' });
+    vi.stubGlobal('fetch', fetchMock);
+    window.localStorage.setItem('timezoneName', 'Asia/Tokyo');
+    vi.resetModules();
+    try {
+      const { ContinueIntegration: ColdContinueIntegration } = await import(
+        '@gitroom/frontend/components/launches/continue.integration'
+      );
+      render(
+        <ColdContinueIntegration
+          provider="linkedin"
+          searchParams={{ code: 'code-1', state: 'state-1' }}
+        />
+      );
+
+      await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+      const [, init] = fetchMock.mock.calls[0] as any;
+      const body = JSON.parse(init.body);
+      expect(body.timezone).toBe('540');
+      expect(body.code).toBe('code-1');
+      expect(body.state).toBe('state-1');
+    } finally {
+      window.localStorage.removeItem('timezoneName');
+      vi.resetModules();
+    }
   });
 });

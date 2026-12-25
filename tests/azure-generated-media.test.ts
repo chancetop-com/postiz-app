@@ -316,7 +316,22 @@ it('keeps copied channel avatars under the connected organization during login a
     {
       model: {
         $transaction: async function (work) {
-          return work({ integration: this.integration, $queryRaw: async () => [{ id: data.organizationId }] });
+          return work({
+            integration: this.integration,
+            $queryRaw: async () => [{ id: data.organizationId }],
+            socialCommentTemplate: {
+              deleteMany: vi.fn(async () => ({ count: 0 })),
+            },
+            tikTokHighIntent: { deleteMany: vi.fn(async () => ({ count: 0 })) },
+            socialCommentMute: { deleteMany: vi.fn(async () => ({ count: 0 })) },
+            socialCommentBlock: {
+              deleteMany: vi.fn(async () => ({ count: 0 })),
+            },
+            socialCommentWrite: {
+              deleteMany: vi.fn(async () => ({ count: 0 })),
+            },
+            socialCommentArchive: { findFirst: vi.fn(async () => null) },
+          });
         },
         integration: {
           findFirst: async ({ where }: any) =>

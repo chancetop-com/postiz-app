@@ -9,11 +9,12 @@ type CallbackField =
   | 'refresh'
   | 'onboarding'
   | 'webhookUrl'
-  | 'redirect';
+  | 'redirect'
+  | 'browser';
 
 export type ChannelAuthorizationOptions = Partial<
   Record<
-    'external' | 'refresh' | 'onboarding' | 'webhookUrl' | 'redirect',
+    'external' | 'refresh' | 'onboarding' | 'webhookUrl' | 'redirect' | 'browser',
     string
   >
 >;
@@ -81,9 +82,13 @@ export class ConnectLinkRepository {
     state: string,
     token: string,
     codeVerifier: string,
-    provider: string
+    provider: string,
+    browser?: string
   ) {
     await ioRedis.set(`provider:${state}`, provider, 'EX', lifetime);
+    if (browser) {
+      await ioRedis.set(`browser:${state}`, browser, 'EX', lifetime);
+    }
     return ioRedis.set(
       `connectOAuth:${state}`,
       JSON.stringify({ token, codeVerifier }),
@@ -92,7 +97,7 @@ export class ConnectLinkRepository {
     );
   }
 
-  async claimAuthorization(state: string, provider: string) {
+  private async loadAuthorization(state: string, provider: string) {
     const key = `connectOAuth:${state}`;
     const value = await ioRedis.get(key);
     if (!value) return undefined;
@@ -101,13 +106,29 @@ export class ConnectLinkRepository {
       codeVerifier: string;
     };
     const link = await this.loadLink(token, 400);
-    if (link.integration !== provider || !(await ioRedis.del(key))) {
+    if (link.integration !== provider) {
       throw new HttpException(
         'Invalid connection state for this provider',
         400
       );
     }
-    return { ...link, token, codeVerifier };
+    return { key, data: { ...link, token, codeVerifier } };
+  }
+
+  async peekAuthorization(state: string, provider: string) {
+    return (await this.loadAuthorization(state, provider))?.data;
+  }
+
+  async claimAuthorization(state: string, provider: string) {
+    const auth = await this.loadAuthorization(state, provider);
+    if (!auth) return undefined;
+    if (!(await ioRedis.del(auth.key))) {
+      throw new HttpException(
+        'Invalid connection state for this provider',
+        400
+      );
+    }
+    return auth.data;
   }
 
   async saveWithCustomFieldsState<T>(

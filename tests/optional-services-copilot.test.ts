@@ -249,18 +249,23 @@ describe('no OpenAI key', () => {
     }
   );
 
-  it('keeps the subscription policy ahead of the AI check on /copilot/agent', async () => {
+  it('keeps the subscription policy ahead of the AI check on /copilot/chat and /copilot/agent', async () => {
     process.env.STRIPE_PUBLISHABLE_KEY = 'pk_test_ticket_12';
 
-    const response = await copilot('/copilot/agent');
-    const body = await response.json();
+    for (const path of ['/copilot/chat', '/copilot/agent'] as const) {
+      const response = await copilot(path);
+      const body = await response.json();
 
-    expect(response.status).toBe(402);
-    expect(body.statusCode).toBe(402);
-    expect(body.url).toBe('http://localhost:4200/billing');
-    expect(body.error).toBeUndefined();
-    // a plain member cannot manage billing from the UI
-    expect(body.canManageBillingUi).toBe(false);
+      expect(response.status).toBe(402);
+      expect(body.statusCode).toBe(402);
+      expect(body.message).toBe(
+        'AI is not included in your subscription. Please upgrade your subscription to use AI.'
+      );
+      expect(body.url).toBe('http://localhost:4200/billing');
+      expect(body.error).toBeUndefined();
+      // a plain member cannot manage billing from the UI
+      expect(body.canManageBillingUi).toBe(false);
+    }
     expect(runtime.nodeOptions).toHaveLength(0);
     expect(mastraService.mastra).not.toHaveBeenCalled();
     expect(warnSpy).not.toHaveBeenCalled();
@@ -291,6 +296,7 @@ describe('OpenAI key configured', () => {
     'passes credentials=$credentials to the chat handler',
     async ({ notSecured, credentials }) => {
       vi.stubEnv('NOT_SECURED', notSecured);
+      vi.stubEnv('MAIN_URL', 'https://marketing.example.test');
       process.env.OPENAI_API_KEY = 'sk-ticket-12';
 
       const response = await copilot('/copilot/chat');
@@ -302,11 +308,27 @@ describe('OpenAI key configured', () => {
       expect(runtime.nodeOptions[0].cors.origin).toContain(
         'http://localhost:4200'
       );
+      expect(runtime.nodeOptions[0].cors.origin).not.toContain(
+        'https://marketing.example.test'
+      );
       expect(runtime.nodeOptions[0].cors.credentials).toBe(credentials);
       expect(runtime.adapterOptions).toEqual([{ model: 'gpt-6.2-sol' }]);
       expect(mastraService.mastra).not.toHaveBeenCalled();
     }
   );
+
+  it('normalizes trailing slashes on FRONTEND_URL in copilotCors', async () => {
+    vi.stubEnv('FRONTEND_URL', 'https://app.example.test///');
+    process.env.OPENAI_API_KEY = 'sk-ticket-12';
+
+    const response = await copilot('/copilot/chat');
+
+    expect(response.status).toBe(204);
+    expect(runtime.nodeOptions[0].cors.origin).toEqual([
+      'https://app.example.test',
+      'http://localhost:6274',
+    ]);
+  });
 
   it('keeps the agent runtime behind the same policy when configured', async () => {
     process.env.OPENAI_API_KEY = 'sk-ticket-12';

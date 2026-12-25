@@ -10,7 +10,10 @@ import {
   Post,
   Put,
   Query,
+  Res,
 } from '@nestjs/common';
+import { Response } from 'express';
+import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
@@ -183,6 +186,8 @@ export class IntegrationsController {
             additionalSettings: p.additionalSettings || '[]',
             // the automation actions this channel's permissions allow
             automations: this._automationService.channelActions(p),
+            // what reauthorization would add to this channel
+            missingFeatures: this._integrationService.missingFeatures(p),
             ...(p.providerIdentifier === 'tiktok-business' &&
               !p.browserBindingId &&
               socialInboxIntakeEnabled(p.providerIdentifier) && {
@@ -271,7 +276,8 @@ export class IntegrationsController {
     @Query('redirectUrl') redirectUrl: string,
     @Query('onboarding') onboarding: string,
     @GetOrgFromRequest() org: Organization,
-    @Query('purpose') purpose?: string
+    @Query('purpose') purpose?: string,
+    @Res({ passthrough: true }) response?: Response
   ) {
     if (
       !this._integrationManager
@@ -279,6 +285,10 @@ export class IntegrationsController {
         .includes(integration)
     ) {
       throw new Error('Integration not allowed');
+    }
+
+    if (redirectUrl) {
+      this._integrationService.validateDashboardRedirectUrl(redirectUrl);
     }
 
     // A provider migrated via MIGRATE_PROVIDERS reconnects through its target
@@ -314,6 +324,8 @@ export class IntegrationsController {
       const { codeVerifier, state, url } =
         await integrationProvider.generateAuthUrl(getExternalUrl);
 
+      const browser = makeSecureId(32);
+
       await this._integrationService.storeChannelAuthorization(
         state,
         org.id,
@@ -324,8 +336,11 @@ export class IntegrationsController {
           onboarding: onboarding === 'true' ? 'true' : undefined,
           redirect: redirectUrl || undefined,
           external: JSON.stringify(getExternalUrl),
+          browser,
         }
       );
+
+      response?.setHeader('connect-browser-token', browser);
 
       if (commentConsent && integration === 'instagram-standalone') {
         const prompt = new URL(url);

@@ -543,14 +543,15 @@ describe('Ticket 08 Slice 3: NoAuthIntegrationsController connection-failure log
 
     // 2. Connect rejected (provider returns error string) during reconnect
     logs.length = 0;
-    await h.authController.getIntegrationUrl('x', 'acct-old-1', '', '', '', h.orgA as any);
+    let tok2 = '';
+    await h.authController.getIntegrationUrl('x', 'acct-old-1', '', '', '', h.orgA as any, undefined, { setHeader: (k: string, v: string) => { if (k.toLowerCase() === 'connect-browser-token') tok2 = v; } } as any);
     provider.authenticate.mockResolvedValueOnce('Insufficient permissions granted' as any);
     await expect(
       h.callbackController.connectSocialMedia('x', {
         state: 'secret-state-123',
         code: 'code-2',
         timezone: '0',
-      } as any)
+      } as any, { headers: { 'connect-browser-token': tok2 } } as any)
     ).rejects.toBeInstanceOf(NotEnoughScopes);
     expect(
       logs.some((l) =>
@@ -567,13 +568,14 @@ describe('Ticket 08 Slice 3: NoAuthIntegrationsController connection-failure log
       codeVerifier: 'secret-verifier-999',
       state: 'secret-state-999',
     });
-    await h.authController.getIntegrationUrl('x', 'acct-old-1', '', '', '', h.orgA as any);
+    let tok3 = '';
+    await h.authController.getIntegrationUrl('x', 'acct-old-1', '', '', '', h.orgA as any, undefined, { setHeader: (k: string, v: string) => { if (k.toLowerCase() === 'connect-browser-token') tok3 = v; } } as any);
     await expect(
       h.callbackController.connectSocialMedia('x', {
         state: 'secret-state-999',
         code: 'code-3',
         timezone: '0',
-      } as any)
+      } as any, { headers: { 'connect-browser-token': tok3 } } as any)
     ).rejects.toMatchObject({
       message: 'Please refresh the channel that needs to be refreshed',
     });

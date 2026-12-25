@@ -76,10 +76,10 @@ describe.runIf(!!dbUrl)('Facebook Page messaging via workspace OAuth', () => {
     return { org: organization, auth: AuthService.signJWT(member) };
   }
 
-  async function request(path: string, body?: unknown) {
+  async function request(path: string, body?: unknown, extraHeaders: Record<string, string> = {}) {
     const response = await http(base + '/integrations/' + path, {
       method: body ? 'POST' : 'GET',
-      headers: { auth, showorg: org.id, 'content-type': 'application/json' },
+      headers: { auth, showorg: org.id, 'content-type': 'application/json', ...extraHeaders },
       body: body ? JSON.stringify(body) : undefined,
     });
     expect(response.status).toBe(body ? 201 : 200);
@@ -88,16 +88,24 @@ describe.runIf(!!dbUrl)('Facebook Page messaging via workspace OAuth', () => {
   const list = async () => (await request('list')).integrations;
 
   async function connect(refresh?: string) {
-    const { url } = await request(
-      'social/facebook' + (refresh ? '?refresh=' + refresh : '')
+    const authStart = await http(
+      base + '/integrations/social/facebook' + (refresh ? '?refresh=' + refresh : ''),
+      { headers: { auth, showorg: org.id, 'content-type': 'application/json' } }
     );
+    expect(authStart.status).toBe(200);
+    const browserToken = authStart.headers.get('connect-browser-token') || '';
+    const { url } = await authStart.json();
     const state = new URL(url).searchParams.get('state');
-    const result = await request('social-connect/facebook', {
-      state,
-      code: 'synthetic-login',
-      timezone: '0',
-      refresh,
-    });
+    const result = await request(
+      'social-connect/facebook',
+      {
+        state,
+        code: 'synthetic-login',
+        timezone: '0',
+        refresh,
+      },
+      browserToken ? { 'connect-browser-token': browserToken } : {}
+    );
     if (!refresh)
       await request('provider/' + result.id + '/connect', { page: pageId });
     return result.id;

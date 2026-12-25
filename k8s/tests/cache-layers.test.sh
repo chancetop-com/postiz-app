@@ -55,7 +55,7 @@ if [ -f "$BUILD_CACHE_HELPER" ]; then
   assert_eq "base-tag exits 0 on valid fixture" "$base_tag_rc" "0"
   assert_eq "base-tag is deterministic across repeated calls" "$base_tag_1" "$base_tag_2"
 
-  if [[ "$base_tag_1" =~ ^node22\.23\.4-pnpm10\.6\.1-[0-9a-f]{12}$ ]]; then
+  if [[ "$base_tag_1" =~ ^node22\.24\.0-pnpm10\.6\.1-[0-9a-f]{12}$ ]]; then
     ok "base-tag incorporates Node version, pnpm version, and 12-hex Dockerfile digest ($base_tag_1)"
   else
     no "base-tag format matches node<ver>-pnpm<ver>-<12-hex> (got [$base_tag_1])"
@@ -63,9 +63,9 @@ if [ -f "$BUILD_CACHE_HELPER" ]; then
 
   # Mutating Node version changes base-tag
   cp "$FIXTURE/package.json" "$WORK/package.json.orig"
-  sed 's/"22\.23\.4"/"22.24.0"/' "$WORK/package.json.orig" > "$FIXTURE/package.json"
+  sed 's/"22\.24\.0"/"22.24.1"/' "$WORK/package.json.orig" > "$FIXTURE/package.json"
   base_tag_node="$("$BUILD_CACHE_HELPER" base-tag --repo "$FIXTURE" 2>&1)"
-  if [ "$base_tag_node" != "$base_tag_1" ] && [[ "$base_tag_node" == node22.24.0-* ]]; then
+  if [ "$base_tag_node" != "$base_tag_1" ] && [[ "$base_tag_node" == node22.24.1-* ]]; then
     ok "mutating pinned Node version changes base-tag"
   else
     no "mutating pinned Node version changes base-tag (orig=[$base_tag_1], mutated=[$base_tag_node])"
@@ -178,7 +178,7 @@ if [ -f "$BUILD_CACHE_HELPER" ]; then
   fi
   cp "$WORK/Dockerfile.orig" "$FIXTURE/k8s/Dockerfile"
 
-  deps_hash_override="$("$BUILD_CACHE_HELPER" deps-hash --repo "$FIXTURE" --base-tag "node22.23.4-pnpm10.6.1-000000000000" 2>&1)"
+  deps_hash_override="$("$BUILD_CACHE_HELPER" deps-hash --repo "$FIXTURE" --base-tag "node22.24.0-pnpm10.6.1-000000000000" 2>&1)"
   if [ "$deps_hash_override" != "$deps_hash_1" ]; then
     ok "passing a different --base-tag changes deps-hash"
   else

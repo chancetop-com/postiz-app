@@ -214,14 +214,18 @@ describe.runIf(!!dmDatabase)('Signed Instagram inbox', () => {
       access_token: 'local-page',
     };
 
-    async function request(path: string, body?: unknown) {
+    async function request(
+      path: string,
+      body?: unknown,
+      extraHeaders: Record<string, string> = {}
+    ) {
       const result = await shop.http(
         '/integrations/' + path,
         body
           ? {
               method: 'POST',
               body: JSON.stringify(body),
-              headers: { 'content-type': 'application/json' },
+              headers: { 'content-type': 'application/json', ...extraHeaders },
             }
           : undefined
       );
@@ -231,16 +235,23 @@ describe.runIf(!!dmDatabase)('Signed Instagram inbox', () => {
     const list = async () => (await request('list')).integrations;
     async function connect(login: string, refresh?: string) {
       provider = login;
-      const { url } = await request(
-        'social/' + login + (refresh ? '?refresh=' + refresh : '')
+      const start = await shop.http(
+        '/integrations/social/' + login + (refresh ? '?refresh=' + refresh : '')
       );
+      expect(start.status).toBe(200);
+      const browserToken = start.headers.get('connect-browser-token') || '';
+      const { url } = await start.json();
       const oauth = new URL(url);
-      const callback = await request('social-connect/' + login, {
-        code: 'login',
-        state: oauth.searchParams.get('state'),
-        refresh,
-        timezone: '0',
-      });
+      const callback = await request(
+        'social-connect/' + login,
+        {
+          code: 'login',
+          state: oauth.searchParams.get('state'),
+          refresh,
+          timezone: '0',
+        },
+        browserToken ? { 'connect-browser-token': browserToken } : {}
+      );
       if (login === linked && !refresh) {
         expect(callback.pages).toMatchObject([
           { id: account.id, pageId: page.id },

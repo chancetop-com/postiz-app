@@ -13,6 +13,7 @@ import { PrismaClient } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { expandPosts } from '@gitroom/helpers/utils/posts.list.minify';
 import { PostsController } from '@gitroom/backend/api/routes/posts.controller';
+import { ThrottlerRealIpGuard } from '@gitroom/nestjs-libraries/throttler/throttler.provider';
 import { AuthMiddleware } from '@gitroom/backend/services/auth/auth.middleware';
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
@@ -132,6 +133,8 @@ describe.runIf(databaseUrl)('Calendar thread search', () => {
         { provide: PrismaRepository, useValue: { model: db } },
       ],
     })
+      .overrideGuard(ThrottlerRealIpGuard)
+      .useValue({ canActivate: () => true })
       .useMocker(() => ({}))
       .compile();
     app = mod.createNestApplication({ logger: false });

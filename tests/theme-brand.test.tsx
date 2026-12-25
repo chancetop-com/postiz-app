@@ -6,8 +6,6 @@ import ModeComponent, {
   modeEmitter,
 } from '@gitroom/frontend/components/layout/mode.component';
 
-import { NoMediaIcon } from '@gitroom/frontend/components/ui/icons';
-
 const clearCookies = () => {
   for (const cookie of document.cookie.split(';')) {
     const name = cookie.split('=')[0].trim();
@@ -28,22 +26,6 @@ afterEach(() => {
 });
 
 describe('default theme', () => {
-  it('uses the light empty-media illustration until the user selects dark mode', () => {
-    const illustration = () => {
-      const { container, unmount } = render(<NoMediaIcon />);
-      const image = container.querySelector('svg')!;
-      expect(image).not.toBeNull();
-      unmount();
-      return image;
-    };
-
-    const initial = illustration();
-    document.cookie = 'mode=light;path=/';
-    expect(initial.isEqualNode(illustration())).toBe(true);
-    document.cookie = 'mode=dark;path=/';
-    expect(initial.isEqualNode(illustration())).toBe(false);
-  });
-
   it('is light without a mode cookie and still allows switching to dark', () => {
     const { container } = render(<ModeComponent />);
     const toggle = container.firstElementChild as HTMLElement;

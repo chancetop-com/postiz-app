@@ -56,6 +56,15 @@ export const customFetch = (
         ? window.sessionStorage.getItem(oauthStateKey)
         : null;
 
+    const connectBrowserMintRoute =
+      /^\/integrations\/(?:social|public\/connect)\/[^/?]+(?:\?|$)/.test(url);
+    const connectBrowserCallbackRoute =
+      /^\/integrations\/social-connect\/[^/?]+(?:\?|$)/.test(url);
+    const connectBrowserToken =
+      connectBrowserCallbackRoute && typeof window !== 'undefined'
+        ? window.sessionStorage.getItem('connect_browser_token')
+        : null;
+
     const requestInit: RequestInit = {
       ...(newRequestObject || options),
       headers: {
@@ -65,6 +74,9 @@ export const customFetch = (
           : { 'Content-Type': 'application/json' }),
         Accept: 'application/json',
         ...(loggedAuth ? { auth: loggedAuth } : {}),
+        ...(connectBrowserToken
+          ? { 'connect-browser-token': connectBrowserToken }
+          : {}),
         ...options?.headers,
         ...(auth ? { auth } : sessionAuth ? { auth: sessionAuth } : {}),
         ...(sessionImpersonate ? { impersonate: sessionImpersonate } : {}),
@@ -86,6 +98,17 @@ export const customFetch = (
         if (stateToken) {
           window.sessionStorage.setItem(oauthStateKey, stateToken);
         }
+      }
+    }
+
+    if (typeof window !== 'undefined' && fetchRequest.ok) {
+      if (connectBrowserMintRoute) {
+        const browserToken = fetchRequest.headers.get('connect-browser-token');
+        if (browserToken) {
+          window.sessionStorage.setItem('connect_browser_token', browserToken);
+        }
+      } else if (connectBrowserCallbackRoute) {
+        window.sessionStorage.removeItem('connect_browser_token');
       }
     }
 

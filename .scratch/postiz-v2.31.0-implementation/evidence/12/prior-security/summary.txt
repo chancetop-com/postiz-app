@@ -1,0 +1,9 @@
+product=568a64294f7650c9792c323a90844a7734936260
+test_source=product
+test_branch=1726a6824a5e53dcb41dd9bd0f3204f5b66542c7
+dependencies=/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules
+v22.24.0
+10.6.1
+v2262=0
+legacy=0
+browser=0

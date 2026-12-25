@@ -1,0 +1,2070 @@
+
+> gitroom@1.0.0 test /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12
+> vitest run -- --maxWorkers\=1
+
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12
+
+stdout | tests/social-comment-workspace.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | tests/browser-batch-editor.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stderr | tests/social-comment-workspace.test.tsx > preserves each of 25 discussions once when moderation shifts a page boundary and is undone
+Accessing element.ref was removed in React 19. ref is now a regular prop. It will be removed from the JSX Element type in a future release.
+
+stdout | tests/channel-credentials.test.ts > rotating credentials of already-bound channels > keeps refreshing the remaining channels when one refresh fails
+Encryption provider: no provider
+
+stdout | tests/security/browser.test.ts
+Backend started successfully on port 0
+
+stdout | tests/channel-credentials.test.ts > rotating credentials of already-bound channels > treats an empty refreshed token as a failure, never as success
+Encryption provider: no provider
+
+ ↓ tests/social-comment-release.test.ts (1 test | 1 skipped)
+time=2026-12-24T23:29:43.532 level=WARN msg="Cluster Id in Cluster Metadata config is not a valid uuid. Generating a new Cluster Id" component=metadata-initializer
+ ✓ tests/startup-sync.test.ts (6 tests) 6841ms
+     ✓ runs the official root sync before starting the application  1675ms
+     ✓ stops the container without starting the application when the sync fails  713ms
+     ✓ serves the deployed GTM script and clears stale assets on failure or disablement  1668ms
+     ✓ prepares the configured pixel scripts before the frontend starts  1312ms
+     ✓ passes the exit code of the application command through  1103ms
+     ✓ refuses to run without a command instead of exiting zero  368ms
+stdout | tests/channel-credentials.test.ts > rotating credentials of already-bound channels > rotates LinkedIn credentials only for live siblings in the same organization
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > concurrent refresh of one channel > renews a pending page without completing selection or reconnecting a disconnected sibling
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > concurrent refresh of one channel > keeps the winning credentials when a batch refresh races a single refresh
+Encryption provider: no provider
+
+stdout | tests/security/browser.test.ts
+Headless Chromium 159.0.8154.113
+
+stdout | tests/channel-credentials.test.ts > concurrent refresh of one channel > notifies only the attempt that first flags a broken channel
+Encryption provider: no provider
+
+Temporal CLI 1.11.0 (Server 1.33.0, UI 2.61.0)
+
+Temporal Server:      localhost:57139
+Temporal Persistence: in-memory
+Temporal Metrics:     http://localhost:57140/metrics
+stdout | tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+mp4 {
+  status: 200,
+  type: 'video/mp4',
+  sniff: 'nosniff',
+  policy: "default-src 'none'; sandbox",
+  body: '0123456789'
+}
+
+stdout | tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+mov {
+  status: 200,
+  type: 'video/mp4',
+  sniff: 'nosniff',
+  policy: "default-src 'none'; sandbox",
+  body: '0123456789'
+}
+
+stdout | tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+m4v {
+  status: 200,
+  type: 'video/mp4',
+  sniff: 'nosniff',
+  policy: "default-src 'none'; sandbox",
+  body: '0123456789'
+}
+
+stdout | tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+webm {
+  status: 200,
+  type: 'video/mp4',
+  sniff: 'nosniff',
+  policy: "default-src 'none'; sandbox",
+  body: '0123456789'
+}
+
+stdout | tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+bytes=2-5 [ 206, 'bytes 2-5/10', '2345' ]
+
+stdout | tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+bytes=20- [ 416, 'bytes */10', '' ]
+
+stdout | tests/security/browser.test.ts > 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium
+Browser document type video/mp4
+
+stdout | tests/azure-generated-media.test.ts > keeps copied channel avatars under the connected organization during login and page selection
+Encryption provider: no provider
+
+ ✓ tests/azure-generated-media.test.ts (8 tests) 7774ms
+   ✓ imports an uncompressed TIFF and serves its complete original bytes  1895ms
+stdout | tests/security/browser.test.ts > 04 plays a complete synthetic mp4 clip through the public stream
+Complete playback mp4 { ended: true, time: 0.5, duration: 0.5, width: 32, height: 24 }
+
+2026-12-24T15:29:45.410Z [INFO] asset workflow-bundle-f0c8e8819f47fcec3ef5.js 3.73 MiB [emitted] [immutable] (name: main)
+runtime modules 1.25 KiB 6 modules
+modules by path ./node_modules/ 950 KiB 89 modules
+modules by path ./apps/orchestrator/src/ 336 KiB
+  modules by path ./apps/orchestrator/src/workflows/*.ts 54.8 KiB 23 modules
+  modules by path ./apps/orchestrator/src/workflows/post-workflows/*.ts 280 KiB 14 modules
+  modules by path ./apps/orchestrator/src/signals/*.ts 656 bytes 2 modules
+  + 1 module
+modules by path ./libraries/ 1.45 KiB
+  modules by path ./libraries/nestjs-libraries/src/temporal/*.ts 988 bytes 2 modules
+  ./libraries/nestjs-libraries/src/services/make.is.ts 284 bytes [built] [code generated]
+  ./libraries/helpers/src/utils/collaboration.ts 215 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 1091 ms
+2026-12-24T15:29:45.419Z [INFO] Workflow bundle created { size: '3.73MB' }
+2026-12-24T15:29:45.612Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-true-1798126185422',
+  state: 'RUNNING'
+}
+2026-12-24T15:29:45.613Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-true-1798126185422'
+}
+stdout | tests/security/browser.test.ts > 04 plays a complete synthetic mov clip through the public stream
+Complete playback mov { ended: true, time: 0.5, duration: 0.5, width: 32, height: 24 }
+
+2026-12-24T15:29:45.914Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-true-1798126185422',
+  state: 'STOPPING'
+}
+2026-12-24T15:29:45.914Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-true-1798126185422',
+  state: 'DRAINING'
+}
+2026-12-24T15:29:45.918Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-true-1798126185422',
+  state: 'DRAINED'
+}
+2026-12-24T15:29:45.919Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-true-1798126185422',
+  state: 'STOPPED'
+}
+2026-12-24T15:29:46.116Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-false-1798126185940',
+  state: 'RUNNING'
+}
+2026-12-24T15:29:46.117Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-false-1798126185940'
+}
+2026-12-24T15:29:46.233Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-false-1798126185940',
+  state: 'STOPPING'
+}
+2026-12-24T15:29:46.233Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-false-1798126185940',
+  state: 'DRAINING'
+}
+2026-12-24T15:29:46.234Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-false-1798126185940',
+  state: 'DRAINED'
+}
+2026-12-24T15:29:46.234Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-false-1798126185940',
+  state: 'STOPPED'
+}
+stdout | tests/security/browser.test.ts > 04 plays a complete synthetic m4v clip through the public stream
+Complete playback m4v { ended: true, time: 0.5, duration: 0.5, width: 32, height: 24 }
+
+2026-12-24T15:29:46.432Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-pending-note-1798126186243',
+  state: 'RUNNING'
+}
+2026-12-24T15:29:46.433Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-pending-note-1798126186243'
+}
+2026-12-24T15:29:46.585Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-pending-note-1798126186243',
+  state: 'STOPPING'
+}
+2026-12-24T15:29:46.585Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-pending-note-1798126186243',
+  state: 'DRAINING'
+}
+2026-12-24T15:29:46.586Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-pending-note-1798126186243',
+  state: 'DRAINED'
+}
+2026-12-24T15:29:46.586Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-pending-note-1798126186243',
+  state: 'STOPPED'
+}
+2026-12-24T15:29:46.749Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-repeat-1798126186591',
+  state: 'RUNNING'
+}
+2026-12-24T15:29:46.749Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'tq-v113-repeat-1798126186591' }
+stderr | tests/channel-credentials.test.ts > concurrent refresh of one channel > notifies only the attempt that first flags a broken channel
+Could not refresh facebook integration integration-1 revoked
+
+stderr | tests/channel-credentials.test.ts > concurrent refresh of one channel > notifies only the attempt that first flags a broken channel
+Could not refresh facebook integration integration-1 revoked
+
+stdout | tests/channel-credentials.test.ts > pages and shared accounts keep their exact associations > refreshes a root and two pages of one account without mixing their tokens
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > pages and shared accounts keep their exact associations > refreshing one organization leaves the same account in another byte-identical
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > encryption provider configuration > keeps synthetic legacy tokens in their original form through a write and read
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > refresh with grouped pages of the same account > flags the channel when the token refresh itself fails
+Encryption provider: no provider
+
+stdout | tests/security/browser.test.ts > 04 plays a complete synthetic webm clip through the public stream
+Complete playback webm { ended: true, time: 0.5, duration: 0.5, width: 32, height: 24 }
+
+stdout | tests/security/browser.test.ts > 05 Chromium receives 415 for plain text and preflights a supported JSON request from the configured frontend
+Copilot {
+  plain: 415,
+  json: 201,
+  methods: [ 'POST', 'OPTIONS', 'POST' ],
+  messages: [ { message: 'local' } ]
+}
+
+ ✓ tests/security/browser.test.ts (6 tests) 4928ms
+   ✓ 04 serves the four video extensions, fixed headers, partial bytes and an unsatisfiable range to Chromium  520ms
+   ✓ 04 plays a complete synthetic mp4 clip through the public stream  708ms
+   ✓ 04 plays a complete synthetic mov clip through the public stream  652ms
+   ✓ 04 plays a complete synthetic m4v clip through the public stream  683ms
+   ✓ 04 plays a complete synthetic webm clip through the public stream  655ms
+stdout | tests/direct-message-workspace.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+2026-12-24T15:29:48.022Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-repeat-1798126186591',
+  state: 'STOPPING'
+}
+2026-12-24T15:29:48.023Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-repeat-1798126186591',
+  state: 'DRAINING'
+}
+2026-12-24T15:29:48.026Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-repeat-1798126186591',
+  state: 'DRAINED'
+}
+2026-12-24T15:29:48.026Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-repeat-1798126186591',
+  state: 'STOPPED'
+}
+2026-12-24T15:29:48.181Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-browser-1798126188030',
+  state: 'RUNNING'
+}
+2026-12-24T15:29:48.182Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'tq-v113-browser-1798126188030' }
+2026-12-24T15:29:48.245Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-browser-1798126188030',
+  state: 'STOPPING'
+}
+2026-12-24T15:29:48.245Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-browser-1798126188030',
+  state: 'DRAINING'
+}
+2026-12-24T15:29:48.246Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-browser-1798126188030',
+  state: 'DRAINED'
+}
+2026-12-24T15:29:48.246Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-browser-1798126188030',
+  state: 'STOPPED'
+}
+2026-12-24T15:29:48.395Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-fb-1798126188253',
+  state: 'RUNNING'
+}
+2026-12-24T15:29:48.395Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'tq-v113-fb-1798126188253' }
+2026-12-24T15:29:48.463Z [WARN] Activity failed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-fb-1798126188253',
+  isLocal: false,
+  attempt: 1,
+  namespace: 'default',
+  taskToken: 'CiQwMWEyYThhYy0yNDViLTczMzAtYjZjNC01OThmN2E5OTA5ZDcSGnBvc3RfdjExM19mYl8xNzk4MTI2MTg4Mzk1GiQwMWEyYThhYy0zNzZjLTc4NzctYmZmYy1jNmZiZThhNTIxZjEgHygBMgE1QgxmaW5hbGl6ZVBvc3RKCAgBEN6GQBgB',
+  workflowId: 'post_v113_fb_1798126188395',
+  workflowRunId: '01a2a8ac-376c-7877-bffc-c6fbe8a521f1',
+  workflowType: 'postWorkflowV113',
+  activityId: '5',
+  activityType: 'finalizePost',
+  error: ApplicationFailure: AI label failed
+      at ApplicationFailure.nonRetryable (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/common/lib/failure.js:207:16)
+      at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/tests/workflow-v113-post-note.test.ts:324:28
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20 {
+    cause: undefined,
+    failure: undefined,
+    type: 'bad_body',
+    nonRetryable: true,
+    details: [ [Object] ],
+    nextRetryDelay: undefined,
+    category: undefined
+  },
+  durationMs: 0
+}
+2026-12-24T15:29:48.486Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-fb-1798126188253',
+  state: 'STOPPING'
+}
+2026-12-24T15:29:48.486Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-fb-1798126188253',
+  state: 'DRAINING'
+}
+2026-12-24T15:29:48.486Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-fb-1798126188253',
+  state: 'DRAINED'
+}
+2026-12-24T15:29:48.486Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-fb-1798126188253',
+  state: 'STOPPED'
+}
+Error: Not implemented: HTMLMediaElement.prototype.pause
+    at module.exports (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at HTMLVideoElementImpl.pause (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/lib/jsdom/living/nodes/HTMLMediaElement-impl.js:121:5)
+    at HTMLVideoElement.pause (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/lib/jsdom/living/generated/HTMLMediaElement.js:162:34)
+    at move (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/apps/frontend/src/components/ui/media.viewer.tsx:121:47)
+    at onKeyDown (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/apps/frontend/src/components/ui/media.viewer.tsx:141:60)
+    at executeDispatch (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/react-dom/cjs/react-dom-client.development.js:19116:9)
+    at runWithFiberInDEV (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/react-dom/cjs/react-dom-client.development.js:874:13)
+    at processDispatchQueue (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/react-dom/cjs/react-dom-client.development.js:19166:19)
+    at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/react-dom/cjs/react-dom-client.development.js:19767:9
+    at batchedUpdates$1 (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/react-dom/cjs/react-dom-client.development.js:3255:40) undefined
+2026-12-24T15:29:48.623Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-legacy-fb-1798126188491',
+  state: 'RUNNING'
+}
+2026-12-24T15:29:48.624Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-legacy-fb-1798126188491'
+}
+Error: Not implemented: HTMLMediaElement.prototype.pause
+    at module.exports (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at HTMLVideoElementImpl.pause (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/lib/jsdom/living/nodes/HTMLMediaElement-impl.js:121:5)
+    at HTMLVideoElement.pause (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/lib/jsdom/living/generated/HTMLMediaElement.js:162:34)
+    at move (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/apps/frontend/src/components/ui/media.viewer.tsx:121:47)
+    at onClick (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/apps/frontend/src/components/ui/media.viewer.tsx:241:30)
+    at executeDispatch (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/react-dom/cjs/react-dom-client.development.js:19116:9)
+    at runWithFiberInDEV (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/react-dom/cjs/react-dom-client.development.js:874:13)
+    at processDispatchQueue (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/react-dom/cjs/react-dom-client.development.js:19166:19)
+    at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/react-dom/cjs/react-dom-client.development.js:19767:9
+    at batchedUpdates$1 (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/react-dom/cjs/react-dom-client.development.js:3255:40) undefined
+2026-12-24T15:29:48.683Z [WARN] Activity failed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-legacy-fb-1798126188491',
+  isLocal: false,
+  attempt: 1,
+  namespace: 'default',
+  taskToken: 'CiQwMWEyYThhYy0yNDViLTczMzAtYjZjNC01OThmN2E5OTA5ZDcSIXBvc3RfdjExM19sZWdhY3lfZmJfMTc5ODEyNjE4ODYyNBokMDFhMmE4YWMtMzg1MS03M2VmLTlkNTEtODllMmRhOWI1MTk2IB8oATIBNUIMZmluYWxpemVQb3N0SggIARDeh0AYAQ==',
+  workflowId: 'post_v113_legacy_fb_1798126188624',
+  workflowRunId: '01a2a8ac-3851-73ef-9d51-89e2da9b5196',
+  workflowType: 'postWorkflowV113',
+  activityId: '5',
+  activityType: 'finalizePost',
+  error: ApplicationFailure: fb finalize unconfirmed
+      at ApplicationFailure.nonRetryable (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/common/lib/failure.js:207:16)
+      at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/tests/workflow-v113-post-note.test.ts:424:28
+      at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+      at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+      at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+      at new Promise (<anonymous>)
+      at runWithCancel (file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+      at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+      at new Promise (<anonymous>)
+      at runWithTimeout (file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10) {
+    cause: undefined,
+    failure: undefined,
+    type: 'bad_body',
+    nonRetryable: true,
+    details: [ [Object] ],
+    nextRetryDelay: undefined,
+    category: undefined
+  },
+  durationMs: 0
+}
+2026-12-24T15:29:48.712Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-legacy-fb-1798126188491',
+  state: 'STOPPING'
+}
+2026-12-24T15:29:48.712Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-legacy-fb-1798126188491',
+  state: 'DRAINING'
+}
+2026-12-24T15:29:48.712Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-legacy-fb-1798126188491',
+  state: 'DRAINED'
+}
+2026-12-24T15:29:48.712Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-legacy-fb-1798126188491',
+  state: 'STOPPED'
+}
+2026-12-24T15:29:48.848Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-li-article-1798126188719',
+  state: 'RUNNING'
+}
+2026-12-24T15:29:48.849Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-li-article-1798126188719'
+}
+2026-12-24T15:29:48.987Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-li-article-1798126188719',
+  state: 'STOPPING'
+}
+2026-12-24T15:29:48.987Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-li-article-1798126188719',
+  state: 'DRAINING'
+}
+2026-12-24T15:29:48.989Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-li-article-1798126188719',
+  state: 'DRAINED'
+}
+2026-12-24T15:29:48.989Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-li-article-1798126188719',
+  state: 'STOPPED'
+}
+2026-12-24T15:29:49.151Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-sched-1798126188998',
+  state: 'RUNNING'
+}
+2026-12-24T15:29:49.151Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'tq-v113-sched-1798126188998' }
+ ✓ tests/browser-batch-editor.test.tsx (28 tests) 9044ms
+   ✓ sends shared follow-ups only to the supported channel on schedule  1145ms
+   ✓ sends shared follow-ups only to the supported channel on draft  925ms
+   ✓ restores a mixed draft with a legacy Bluesky sibling and keeps its saved IDs  569ms
+   ✓ restores a mixed draft with a inherited Bluesky sibling and keeps its saved IDs  646ms
+   ✓ restores a mixed draft with a customized Bluesky sibling and keeps its saved IDs  746ms
+   ✓ preserves reply IDs after a middle insertion (inherited, undo=false) when the Web sibling is gone  648ms
+   ✓ preserves reply IDs after a middle insertion (customized, undo=false) when the Web sibling is gone  436ms
+   ✓ preserves reply IDs after a middle insertion (inherited, undo=true) when the Web sibling is gone  438ms
+   ✓ preserves reply IDs after a middle insertion (customized, undo=true) when the Web sibling is gone  369ms
+   ✓ keeps every saved row when updating a legacy Pinterest draft (mixed=true)  617ms
+   ✓ reopens two named TikTok accounts and lets the author change their shared content or customize one  347ms
+   ✓ keeps both copies when reopening a mixed Set after reconnect (hidden first=true)  323ms
+stderr | tests/channel-credentials.test.ts > refresh with grouped pages of the same account > flags the channel when the token refresh itself fails
+Could not refresh paged-provider integration integration-1 invalid grant
+
+stdout | tests/channel-credentials.test.ts > reconnect persistence > stores the freshly authenticated refresh token and expiration
+reconnect
+
+stdout | tests/channel-credentials.test.ts > reconnect persistence > does not persist anything when the reauthorised account is rejected
+reconnect
+
+stdout | tests/channel-credentials.test.ts > reconnect persistence > does not persist anything when the reauthorised account is rejected
+Connect rejected for instagram in organization org-1, reconnect of channel page-2: Please connect the same account
+
+stdout | tests/channel-credentials.test.ts > old root lookup > still finds a root id that a deleted account stored as md5
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > old root lookup > still finds a root id that a deleted account stored as md5
+Encryption provider: no provider
+
+stdout | tests/channel-credentials.test.ts > old root lookup > does not invent an underscore-suffixed root id
+Encryption provider: no provider
+
+ ✓ tests/channel-credentials.test.ts (33 tests | 9 skipped) 7806ms
+     ✓ keeps refreshing the remaining channels when one refresh fails  760ms
+     ✓ treats an empty refreshed token as a failure, never as success  756ms
+     ✓ notifies only the attempt that first flags a broken channel  3004ms
+     ✓ flags the channel when the token refresh itself fails  3005ms
+stdout | tests/facebook-collaborators-settings.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+2026-12-24T15:29:50.407Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-sched-1798126188998',
+  state: 'STOPPING'
+}
+2026-12-24T15:29:50.407Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-sched-1798126188998',
+  state: 'DRAINING'
+}
+2026-12-24T15:29:50.408Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-sched-1798126188998',
+  state: 'DRAINED'
+}
+2026-12-24T15:29:50.408Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-sched-1798126188998',
+  state: 'STOPPED'
+}
+ ✓ tests/workflow-v113-post-note.test.ts (6 tests) 6957ms
+     ✓ saves Post.note on direct success, skips comments when postId is empty, sends fallback webhook ID, and emails only first channel note (true)  519ms
+     ✓ saves Post.note on direct success, skips comments when postId is empty, sends fallback webhook ID, and emails only first channel note (false)  303ms
+     ✓ propagates note from resolvePending completed status  348ms
+     ✓ spawns repeat-post child as postWorkflowV113  1439ms
+     ✓ retains custom V112 grafts: browser handoff, collaborator receipts, FB video pending shapes, and anti-republish  461ms
+     ✓ handles legacy fieldless FB video pendingData, LinkedIn article pending shape, and postScheduleChanged reschedule  1922ms
+stdout | tests/social-mentions-workspace.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/social-comment-workspace.test.tsx (46 tests) 11644ms
+   ✓ keeps only the moderated discussion in place when the last page moves into the first one  646ms
+   ✓ preserves each of 21 discussions once when moderation shifts a page boundary and is undone  938ms
+   ✓ preserves each of 22 discussions once when moderation shifts a page boundary and is undone  803ms
+   ✓ preserves each of 25 discussions once when moderation shifts a page boundary and is undone  1680ms
+   ✓ preserves each of 26 discussions once when moderation shifts a page boundary and is undone  2081ms
+   ✓ keeps a hidden reply beside live follow-ups and updated reply pages in List  408ms
+   ✓ keeps a hidden reply beside live follow-ups and updated reply pages in By post  593ms
+   ✓ refreshes an unchanged native continuation after moderation in List  505ms
+   ✓ refreshes an unchanged native continuation after moderation in By post  517ms
+ ✓ tests/collaboration-page.test.tsx (53 tests) 4753ms
+   ✓ restores custom dates and loads the first matching post and its status without reusing old cursors  341ms
+   ✓ combines caption and preset filters using whole days in the user timezone across daylight saving  390ms
+   ✓ lets a user pick and clear either date in their locale, including the full last day  332ms
+stdout | tests/facebook-location-settings.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/azure-narrated-slides.test.ts (3 tests) 5027ms
+     ✓ preserves Cloudflare + RunPod image-text-slides generation when configured  5018ms
+stderr | tests/facebook-collaborators-settings.test.tsx
+Lit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information.
+
+stderr | tests/facebook-location-settings.test.tsx
+Lit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information.
+
+stdout | tests/instagram-location-settings.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/direct-message-workspace.test.tsx (54 tests) 5284ms
+   ✓ opens at the newest message, anchors history and restores the focused row and scroll position on each dismissal  351ms
+   ✓ restarts each filtered list, clears an empty match and drops all filters when switching to a channel without folders  465ms
+   ✓ edits workspace labels and toggles membership from the drawer while the stream is offline  467ms
+   ✓ previews, validates, creates, edits and deletes templates from the channel drawer  540ms
+   ✓ selects only a saved template in the composer, renders the sent copy and keeps the library available on expiry  410ms
+ ✓ tests/direct-message-viewer-browser.test.ts (1 test) 2978ms
+   ✓ keeps the zoom target under the pointer, bounds panning and resets before pinching the next photo  2978ms
+stderr | tests/instagram-location-settings.test.tsx
+Lit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information.
+
+ ✓ tests/social-mentions-workspace.test.tsx (31 tests) 4269ms
+   ✓ keeps Comments and Mentions independent, preserving the post view and resetting mention filters when switching channels  532ms
+   ✓ shows the TikTok window and notification delay only in the coverage tooltip  481ms
+   ✓ explains the public TikTok window in Chinese for missing consent, ineligibility and empty results  711ms
+stdout | tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 1: Deleted-channel rejection at postingIntegration > rejects deleted official and browser channels on create, validate, mapTypeToPost, and browser reschedule while keeping the deleted official record readable
+Encryption provider: no provider
+
+stdout | tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 2: X article vs ordinary post stripLinks, short-linking, and formatted links > preserves X article links and <img src> under STRIP_LINKS_FROM_X_POSTS while skipping short-linking and stripping ordinary X posts before short-linking
+Encryption provider: no provider
+
+stdout | tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 4: Stopped-post curatedError reasons & IG session-expiry rewrite > returns platform- and channel-named stopped-post reasons for Refresh channel needed, Channel disabled, and workflow refresh_token failures
+Encryption provider: no provider
+
+ ✓ tests/azure-public-api-upload.test.ts (12 tests | 1 skipped) 3630ms
+ ✓ tests/facebook-collaborators-settings.test.tsx (20 tests) 5085ms
+     ✓ requests collaborator results without the location address filter  522ms
+     ✓ adds a searched Page with the same shape as manual entry  531ms
+     ✓ shows identifying information that tells same-name Pages apart  518ms
+     ✓ does not add a result that is already a collaborator  535ms
+     ✓ explains missing public Page metadata approval without asking to reconnect and keeps manual entry usable  538ms
+     ✓ reports a failed search separately from an empty result  538ms
+     ✓ reports a controller failure (false) as a request failure, not an empty result  520ms
+     ✓ reports an empty result without claiming the Page does not exist  606ms
+ ✓ tests/facebook-location-settings.test.tsx (22 tests) 4294ms
+     ✓ stores a searched Page with the same Location shape as manual entry  533ms
+     ✓ shows identifying information that tells same-name Pages apart  527ms
+     ✓ scopes cached search results to the selected channel  549ms
+     ✓ explains missing public Page metadata approval without asking to reconnect  538ms
+     ✓ reports a failed search separately from an empty result  545ms
+     ✓ reports a controller failure (false) as a request failure, not an empty result  528ms
+     ✓ reports an empty result without claiming the Page does not exist  561ms
+time=2026-12-24T23:29:57.978 level=WARN msg="Cluster Id in Cluster Metadata config is not a valid uuid. Generating a new Cluster Id" component=metadata-initializer
+ ✓ tests/channel-multistep-selection.test.tsx (30 tests) 2338ms
+     ✓ centers the receipt without clipping unbroken page names or failure reasons  1888ms
+stdout | tests/direct-message-live.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+Temporal CLI 1.11.0 (Server 1.33.0, UI 2.61.0)
+
+Temporal Server:      localhost:57175
+Temporal Persistence: in-memory
+Temporal Metrics:     http://localhost:57176/metrics
+ ✓ tests/instagram-location-settings.test.tsx (16 tests) 4077ms
+     ✓ stores the location picked from the search results  592ms
+     ✓ does not show a manual ID subtitle for a searched location without an address  527ms
+     ✓ refreshes the same search when the active channel changes  535ms
+     ✓ shows the request-failure message when the search fails  528ms
+     ✓ explains missing public Page metadata approval without claiming there is no match  547ms
+     ✓ shows the empty-result message that is distinct from a failure  560ms
+     ✓ resets manual inputs on Cancel and returns to default manual mode after cancelling search  563ms
+ ✓ tests/mcp-tools-v2310.test.ts (7 tests) 4527ms
+     ✓ AppModule.onModuleInit wires PostDateTool to PermissionsService POSTS_PER_MONTH policy  4510ms
+stdout | tests/editor-mov-import.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+2026-12-24T15:29:59.117Z [INFO] asset workflow-bundle-f0c8e8819f47fcec3ef5.js 3.73 MiB [emitted] [immutable] (name: main)
+runtime modules 1.25 KiB 6 modules
+modules by path ./node_modules/ 950 KiB 89 modules
+modules by path ./apps/orchestrator/src/ 336 KiB
+  modules by path ./apps/orchestrator/src/workflows/*.ts 54.8 KiB 23 modules
+  modules by path ./apps/orchestrator/src/workflows/post-workflows/*.ts 280 KiB 14 modules
+  modules by path ./apps/orchestrator/src/signals/*.ts 656 bytes 2 modules
+  + 1 module
+modules by path ./libraries/ 1.45 KiB
+  modules by path ./libraries/nestjs-libraries/src/temporal/*.ts 988 bytes 2 modules
+  ./libraries/nestjs-libraries/src/services/make.is.ts 284 bytes [built] [code generated]
+  ./libraries/helpers/src/utils/collaboration.ts 215 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 768 ms
+2026-12-24T15:29:59.123Z [INFO] Workflow bundle created { size: '3.73MB' }
+stderr | tests/editor-mov-import.test.tsx > rejects MOV in the media picker without starting an upload when processing is disabled
+[Uppy] [23:29:59] File type "video/quicktime" is not allowed for file "clip.mov". Allowed types: video/mp4
+
+stderr | tests/editor-mov-import.test.tsx > rejects MOV in the media picker without starting an upload when processing is disabled
+[Uppy] [23:29:59] Error: File type "video/quicktime" is not allowed for file "clip.mov". Allowed types: video/mp4
+    at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/apps/frontend/src/components/media/new.uploader.tsx:128:29
+    at new Promise (<anonymous>)
+    at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/apps/frontend/src/components/media/new.uploader.tsx:80:14
+    at #runUpload (file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@uppy/core/lib/Uppy.js:1405:23)
+    at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@uppy/core/lib/Uppy.js:1525:49
+
+stdout | tests/editor-mov-import.test.tsx > selects an uploaded MP4 together with an existing Transloadit video without re-uploading it
+{
+  successful: [
+    {
+      source: '',
+      id: 'uppy-clip/mp4-1e-video/mp4-16-1798126199212',
+      name: 'clip.mp4',
+      extension: 'mp4',
+      meta: [Object],
+      type: 'video/mp4',
+      data: File {},
+      progress: [Object],
+      size: 16,
+      isGhost: false,
+      isRemote: false,
+      remote: undefined,
+      preview: undefined,
+      s3Multipart: [Object],
+      response: [Object],
+      uploadURL: 'https://cdn.example.invalid/r2-ef2d33d8-cba0-4f05-a995-e31cd1ad5504.mp4',
+      isPaused: false
+    }
+  ],
+  failed: [],
+  uploadID: 'TULBFdV1dOQKODtz1aZkf'
+}
+
+stdout | tests/composer-strip-links-and-picker.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+2026-12-24T15:29:59.306Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-success-1798126199124',
+  state: 'RUNNING'
+}
+2026-12-24T15:29:59.307Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-success-1798126199124'
+}
+2026-12-24T15:29:59.448Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-success-1798126199124',
+  state: 'STOPPING'
+}
+2026-12-24T15:29:59.448Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-success-1798126199124',
+  state: 'DRAINING'
+}
+2026-12-24T15:29:59.450Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-success-1798126199124',
+  state: 'DRAINED'
+}
+2026-12-24T15:29:59.450Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-success-1798126199124',
+  state: 'STOPPED'
+}
+2026-12-24T15:29:59.619Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-failure-1798126199459',
+  state: 'RUNNING'
+}
+2026-12-24T15:29:59.619Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-failure-1798126199459'
+}
+2026-12-24T15:29:59.690Z [WARN] Activity failed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-failure-1798126199459',
+  isLocal: false,
+  attempt: 1,
+  namespace: 'default',
+  taskToken: 'CiQwMWEyYThhYy01Y2Q0LTc3NzYtYjhlNS0xZDAwYTc5NTA0ODQSK3Bvc3Rfb3V0Y29tZV9leHBsaWNpdC1mYWlsdXJlXzE3OTgxMjYxOTk2MjAaJDAxYTJhOGFjLTYzNDYtNzRjYS04ZWU3LWVmZmQyMTM1YjBkOCARKAEyATNCEXBvc3RTb2NpYWxQZW5kaW5nSggIARC9gUAYAQ==',
+  workflowId: 'post_outcome_explicit-failure_1798126199620',
+  workflowRunId: '01a2a8ac-6346-74ca-8ee7-effd2135b0d8',
+  workflowType: 'postWorkflowV112',
+  activityId: '3',
+  activityType: 'postSocialPending',
+  error: ApplicationFailure: Invalid media
+      at ApplicationFailure.nonRetryable (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/common/lib/failure.js:207:16)
+      at postSocialPending (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/tests/inflight-workflow-receipts.test.ts:83:38)
+      at executeNextHandler (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:99:54)
+      at Activity.execute (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:101:26)
+      at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:149:29
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:91:14)
+      at NativeConnection.withAbortSignal (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/connection.js:172:46)
+      at Client.withAbortSignal (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/client/lib/base-client.js:65:38)
+      at Activity.executeWithClient (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:148:33)
+      at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:161:43 {
+    cause: undefined,
+    failure: undefined,
+    type: 'bad_body',
+    nonRetryable: true,
+    details: [ '{}' ],
+    nextRetryDelay: undefined,
+    category: undefined
+  },
+  durationMs: 0
+}
+2026-12-24T15:29:59.739Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-failure-1798126199459',
+  state: 'STOPPING'
+}
+2026-12-24T15:29:59.739Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-failure-1798126199459',
+  state: 'DRAINING'
+}
+2026-12-24T15:29:59.740Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-failure-1798126199459',
+  state: 'DRAINED'
+}
+2026-12-24T15:29:59.740Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-explicit-failure-1798126199459',
+  state: 'STOPPED'
+}
+2026-12-24T15:29:59.929Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-unknown-outcome-1798126199747',
+  state: 'RUNNING'
+}
+2026-12-24T15:29:59.930Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-unknown-outcome-1798126199747'
+}
+stderr | tests/channel-lifecycle-and-providers.test.ts > Ticket 08 Slice 6: GMB, LinkedIn, and OpenAI providers > uses gpt-image-2.6-sunburst in OpenaiService.generateImage and preserves MediaService.generateImage credit reserve/refund
+AI generation failed: OpenAI failure
+
+ ✓ tests/channel-lifecycle-and-providers.test.ts (9 tests) 3385ms
+     ✓ sends LinkedIn comments and page auto-plug comments as plain text while main posts preserve fixText escaping  2004ms
+     ✓ uses gpt-image-2.6-sunburst in OpenaiService.generateImage and preserves MediaService.generateImage credit reserve/refund  1279ms
+2026-12-24T15:29:59.995Z [WARN] Activity failed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-unknown-outcome-1798126199747',
+  isLocal: false,
+  attempt: 1,
+  namespace: 'default',
+  taskToken: 'CiQwMWEyYThhYy01Y2Q0LTc3NzYtYjhlNS0xZDAwYTc5NTA0ODQSKnBvc3Rfb3V0Y29tZV91bmtub3duLW91dGNvbWVfMTc5ODEyNjE5OTkzMBokMDFhMmE4YWMtNjQ3Yy03ZTlhLWI1ZTQtMDUxMGI0MWUwODA5IBEoATIBM0IRcG9zdFNvY2lhbFBlbmRpbmdKCAgBEJmCQBgB',
+  workflowId: 'post_outcome_unknown-outcome_1798126199930',
+  workflowRunId: '01a2a8ac-647c-7e9a-b5e4-0510b41e0809',
+  workflowType: 'postWorkflowV112',
+  activityId: '3',
+  activityType: 'postSocialPending',
+  error: ApplicationFailure: Post outcome unconfirmed
+      at ApplicationFailure.nonRetryable (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/common/lib/failure.js:207:16)
+      at postSocialPending (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/tests/inflight-workflow-receipts.test.ts:90:38)
+      at executeNextHandler (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:99:54)
+      at Activity.execute (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:101:26)
+      at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:149:29
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:91:14)
+      at NativeConnection.withAbortSignal (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/connection.js:172:46)
+      at Client.withAbortSignal (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/client/lib/base-client.js:65:38)
+      at Activity.executeWithClient (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:148:33)
+      at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:161:43 {
+    cause: undefined,
+    failure: undefined,
+    type: 'bad_body',
+    nonRetryable: true,
+    details: [ [Object] ],
+    nextRetryDelay: undefined,
+    category: undefined
+  },
+  durationMs: 0
+}
+2026-12-24T15:30:00.054Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-unknown-outcome-1798126199747',
+  state: 'STOPPING'
+}
+2026-12-24T15:30:00.054Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-unknown-outcome-1798126199747',
+  state: 'DRAINING'
+}
+2026-12-24T15:30:00.056Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-unknown-outcome-1798126199747',
+  state: 'DRAINED'
+}
+2026-12-24T15:30:00.056Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-unknown-outcome-1798126199747',
+  state: 'STOPPED'
+}
+stderr | tests/media-api-upload.test.ts > POST /media/upload-server > rejects an image over the 10 MB cap before saving it
+Error streaming file to Local Storage: BadRequestException: File is too large.
+    at Transform.transform [as _transform] (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/libraries/nestjs-libraries/src/upload/custom.upload.validation.ts:34:25)
+    at Transform._write (node:internal/streams/transform:171:8)
+    at writeOrBuffer (node:internal/streams/writable:572:12)
+    at _write (node:internal/streams/writable:501:10)
+    at Writable.write (node:internal/streams/writable:510:10)
+    at Readable.ondata (node:internal/streams/readable:1009:22)
+    at Readable.emit (node:events:519:28)
+    at Readable.read (node:internal/streams/readable:782:10)
+    at flow (node:internal/streams/readable:1283:53)
+    at resume_ (node:internal/streams/readable:1262:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:89:21) {
+  response: {
+    message: 'File is too large.',
+    error: 'Bad Request',
+    statusCode: 400
+  },
+  status: 400,
+  options: {}
+}
+
+ ✓ tests/media-api-upload.test.ts (5 tests) 2431ms
+2026-12-24T15:30:00.255Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-writeback-failed-after-accept-1798126200061',
+  state: 'RUNNING'
+}
+2026-12-24T15:30:00.255Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-writeback-failed-after-accept-1798126200061'
+}
+2026-12-24T15:30:00.323Z [WARN] Activity failed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-writeback-failed-after-accept-1798126200061',
+  isLocal: false,
+  attempt: 1,
+  namespace: 'default',
+  taskToken: 'CiQwMWEyYThhYy01Y2Q0LTc3NzYtYjhlNS0xZDAwYTc5NTA0ODQSOHBvc3Rfb3V0Y29tZV93cml0ZWJhY2stZmFpbGVkLWFmdGVyLWFjY2VwdF8xNzk4MTI2MjAwMjU1GiQwMWEyYThhYy02NWMxLTdlNTMtOWFhOS0yOTI0MzE5MmUxOGUgFygBMgE0Qgp1cGRhdGVQb3N0SggIARCHg0AYAQ==',
+  workflowId: 'post_outcome_writeback-failed-after-accept_1798126200255',
+  workflowRunId: '01a2a8ac-65c1-7e53-9aa9-29243192e18e',
+  workflowType: 'postWorkflowV112',
+  activityId: '4',
+  activityType: 'updatePost',
+  error: ApplicationFailure: DB connection lost during writeback
+      at ApplicationFailure.nonRetryable (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/common/lib/failure.js:207:16)
+      at updatePost (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/tests/inflight-workflow-receipts.test.ts:107:38)
+      at executeNextHandler (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:99:54)
+      at Activity.execute (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:101:26)
+      at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:149:29
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:91:14)
+      at NativeConnection.withAbortSignal (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/connection.js:172:46)
+      at Client.withAbortSignal (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/client/lib/base-client.js:65:38)
+      at Activity.executeWithClient (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:148:33)
+      at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:161:43 {
+    cause: undefined,
+    failure: undefined,
+    type: 'writeback_error',
+    nonRetryable: true,
+    details: [],
+    nextRetryDelay: undefined,
+    category: undefined
+  },
+  durationMs: 0
+}
+2026-12-24T15:30:00.364Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-writeback-failed-after-accept-1798126200061',
+  state: 'STOPPING'
+}
+2026-12-24T15:30:00.365Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-writeback-failed-after-accept-1798126200061',
+  state: 'DRAINING'
+}
+2026-12-24T15:30:00.365Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-writeback-failed-after-accept-1798126200061',
+  state: 'DRAINED'
+}
+2026-12-24T15:30:00.365Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-outcome-writeback-failed-after-accept-1798126200061',
+  state: 'STOPPED'
+}
+ ✓ tests/inflight-workflow-receipts.test.ts (4 tests) 2455ms
+     ✓ handles normal API outcome: explicit-success without duplicate platform submissions  335ms
+     ✓ handles normal API outcome: unknown-outcome without duplicate platform submissions  314ms
+     ✓ handles normal API outcome: writeback-failed-after-accept without duplicate platform submissions  310ms
+ ✓ tests/direct-message-live.test.tsx (33 tests) 2156ms
+stdout | tests/editor-mov-import.test.tsx > waits for the MOV conversion and inserts the ready MP4 when processing is enabled
+{
+  successful: [
+    {
+      source: '',
+      id: 'uppy-clip/mov-1e-video/quicktime-16-1798126199251',
+      name: 'clip.mov',
+      extension: 'mov',
+      meta: [Object],
+      type: 'video/quicktime',
+      data: File {},
+      progress: [Object],
+      size: 16,
+      isGhost: false,
+      isRemote: false,
+      remote: undefined,
+      preview: undefined,
+      s3Multipart: [Object],
+      response: [Object],
+      uploadURL: 'https://cdn.example.invalid/r2-ef2d33d8-cba0-4f05-a995-e31cd1ad5504.mov',
+      isPaused: false
+    }
+  ],
+  failed: [],
+  uploadID: '6qoyjiyIFn3cm3Vr0Rxid'
+}
+
+ ✓ tests/editor-mov-import.test.tsx (3 tests) 2152ms
+   ✓ waits for the MOV conversion and inserts the ready MP4 when processing is enabled  2040ms
+stdout | tests/channel-authorization-upgrade.test.ts > commits a submitted custom-fields form only once when its save overlaps a duplicate submission
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/channel-authorization-upgrade.test.ts > honors the remaining lifetime of a pre-upgrade authorization without a provider marker
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/session-copilot-headers.test.tsx > main layout Copilot > passes auth/showorg headers and leaves impersonate to the request fetch
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+2026-12-24T15:30:02.127Z [INFO] asset workflow-bundle-f0c8e8819f47fcec3ef5.js 3.73 MiB [emitted] [immutable] (name: main)
+runtime modules 1.25 KiB 6 modules
+modules by path ./node_modules/ 950 KiB 89 modules
+modules by path ./apps/orchestrator/src/ 336 KiB
+  modules by path ./apps/orchestrator/src/workflows/*.ts 54.8 KiB 23 modules
+  modules by path ./apps/orchestrator/src/workflows/post-workflows/*.ts 280 KiB 14 modules
+  modules by path ./apps/orchestrator/src/signals/*.ts 656 bytes 2 modules
+  + 1 module
+modules by path ./libraries/ 1.45 KiB
+  modules by path ./libraries/nestjs-libraries/src/temporal/*.ts 988 bytes 2 modules
+  ./libraries/nestjs-libraries/src/services/make.is.ts 284 bytes [built] [code generated]
+  ./libraries/helpers/src/utils/collaboration.ts 215 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 957 ms
+2026-12-24T15:30:02.139Z [INFO] Workflow bundle created { size: '3.73MB' }
+stdout | tests/backend-bootstrap-security.test.ts
+Backend started successfully on port 0
+
+ ✓ tests/backend-bootstrap-security.test.ts (6 tests) 1858ms
+2026-12-24T15:30:02.369Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-24T15:30:02.370Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+stdout | tests/channel-authorization-upgrade.test.ts > honors the remaining lifetime of a pre-upgrade authorization without a provider marker
+Connect link expired or already used for wordpress in organization undefined
+
+stdout | tests/channel-authorization-upgrade.test.ts > preserves the original expiry and reconnect context after an unsuccessful save
+Encryption provider: no provider
+Encryption provider: no provider
+
+2026-12-24T15:30:02.578Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-24T15:30:02.579Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-24T15:30:02.580Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-24T15:30:02.581Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+2026-12-24T15:30:02.634Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'fake_replay_queue-0',
+  state: 'RUNNING'
+}
+stdout | tests/optional-services-mcp.test.ts > continues to serve the health route when MCP startup rejects
+Backend started successfully on port 0
+
+ ✓ tests/optional-services-mcp.test.ts (1 test) 1726ms
+   ✓ continues to serve the health route when MCP startup rejects  1725ms
+2026-12-24T15:30:02.726Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'fake_replay_queue-0',
+  state: 'DRAINED'
+}
+2026-12-24T15:30:02.727Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'fake_replay_queue-0',
+  state: 'STOPPED'
+}
+2026-12-24T15:30:02.883Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-24T15:30:02.883Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+ ✓ tests/composer-strip-links-and-picker.test.tsx (11 tests) 2274ms
+     ✓ warns and skips shortlink check for ordinary X posts, and toggles warning live when switching post_type  498ms
+     ✓ tracks per-channel stripLinks independently across two X channels and preserves settings when opening an existing X article  669ms
+2026-12-24T15:30:02.950Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-24T15:30:02.951Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-24T15:30:02.952Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-24T15:30:02.952Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+stdout | tests/fault-recovery.test.ts > stops after three mail provider failures and lets the caller continue
+Email service provider: no provider
+
+stdout | tests/fault-recovery.test.ts > stops after three mail provider failures and lets the caller continue
+Email attempt 1/3 failed: Error: provider outage
+    at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/tests/fault-recovery.test.ts:12:47
+    at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+    at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+    at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2956:64
+
+2026-12-24T15:30:03.109Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-24T15:30:03.111Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+stdout | tests/auth-standard-routes.test.ts > account activation > answers showorg when the activation tab presents the accepted invitation
+Could have registered to newsletter: merchant@example.test
+
+stdout | tests/auth-standard-routes.test.ts > account activation > restores only an active accepted membership in a fresh activation tab (active=true)
+Could have registered to newsletter: merchant@example.test
+
+stdout | tests/auth-standard-routes.test.ts > account activation > restores only an active accepted membership in a fresh activation tab (active=false)
+Could have registered to newsletter: merchant@example.test
+
+stdout | tests/auth-standard-routes.test.ts > account activation > lets an upgraded account choose among active legacy memberships when the invite has no stored target
+Could have registered to newsletter: merchant@example.test
+
+stdout | tests/auth-standard-routes.test.ts > account activation > does not emit showorg on activation for another recipient
+Could have registered to newsletter: other@example.test
+
+ ✓ tests/session-copilot-headers.test.tsx (3 tests) 1337ms
+     ✓ passes auth/showorg headers and leaves impersonate to the request fetch  1219ms
+2026-12-24T15:30:03.211Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-24T15:30:03.211Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-24T15:30:03.212Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-24T15:30:03.212Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+stdout | tests/browser-publishing-editor.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+2026-12-24T15:30:03.380Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-24T15:30:03.380Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-24T15:30:03.452Z [WARN] Activity failed {
+  sdkComponent: 'worker',
+  taskQueue: 'main',
+  isLocal: false,
+  attempt: 1,
+  namespace: 'default',
+  taskToken: 'AAdkZWZhdWx0ABdjbGlwcGluZ19jbGlwX3YxLWNsaXAtMQAkYTM4MjQwMzEtMjNkOC00NTJjLWE1NzctZWJmY2U1NmY3MTNlAAAAAAAAAAUAAAAB',
+  workflowId: 'clipping_clip_v1-clip-1',
+  workflowRunId: 'a3824031-23d8-452c-a577-ebfce56f713e',
+  workflowType: 'clippingClipWorkflow',
+  activityId: '1',
+  activityType: 'submitClipFetch',
+  error: ApplicationFailure: Only videos from your media library can be clipped, upload the video first and use the url of the uploaded file
+      at ApplicationFailure.nonRetryable (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/common/lib/failure.js:207:16)
+      at submitClipFetch (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/tests/clipping-workflows.test.ts:232:53)
+      at executeNextHandler (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:99:54)
+      at Activity.execute (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:101:26)
+      at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:149:29
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:91:14)
+      at NativeConnection.withAbortSignal (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/connection.js:172:46)
+      at Client.withAbortSignal (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/client/lib/base-client.js:65:38)
+      at Activity.executeWithClient (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:148:33)
+      at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:161:43 {
+    cause: undefined,
+    failure: undefined,
+    type: 'clipping_stop',
+    nonRetryable: true,
+    details: [],
+    nextRetryDelay: undefined,
+    category: undefined
+  },
+  durationMs: 0
+}
+2026-12-24T15:30:03.479Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-24T15:30:03.479Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-24T15:30:03.480Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-24T15:30:03.480Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+2026-12-24T15:30:03.523Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'fake_replay_queue-1',
+  state: 'RUNNING'
+}
+stdout | tests/channel-authorization-upgrade.test.ts > preserves the original expiry and reconnect context after an unsuccessful save
+Connect link expired or already used for wordpress in organization org-a
+
+ ✓ tests/clipping-workflows.test.ts (4 tests) 2832ms
+     ✓ runs clippingWorkflowV2 polling, retry, and replay deterministically without v1 activities  557ms
+     ✓ fails clippingWorkflowV2 on analyse failure and keeps drafts/finish on render exhaustion  519ms
+     ✓ drains and replays read-only v1 clippingWorkflow cleanly when submitClipFetch stops  334ms
+stdout | tests/channel-authorization-upgrade.test.ts > publishes the callback verifier only after its provider binding has been stored
+Encryption provider: no provider
+Encryption provider: no provider
+
+2026-12-24T15:30:03.558Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'fake_replay_queue-1',
+  state: 'STOPPING'
+}
+2026-12-24T15:30:03.558Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'fake_replay_queue-1',
+  state: 'DRAINING'
+}
+2026-12-24T15:30:03.558Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'fake_replay_queue-1',
+  state: 'DRAINED'
+}
+2026-12-24T15:30:03.558Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'fake_replay_queue-1',
+  state: 'STOPPED'
+}
+ ✓ tests/channel-authorization-upgrade.test.ts (4 tests) 2219ms
+   ✓ honors the remaining lifetime of a pre-upgrade authorization without a provider marker  1105ms
+   ✓ preserves the original expiry and reconnect context after an unsuccessful save  1105ms
+stdout | tests/fault-recovery.test.ts > stops after three mail provider failures and lets the caller continue
+Email attempt 2/3 failed: Error: provider outage
+    at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/tests/fault-recovery.test.ts:12:47
+    at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+    at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+    at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2956:64
+
+stdout | tests/direct-message-composer.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | tests/preview-auth.test.tsx > main layout user check > keeps the rejected /user/self redirect that the preview must not copy
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | tests/fault-recovery.test.ts > stops after three mail provider failures and lets the caller continue
+Email attempt 3/3 failed: Error: provider outage
+    at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/tests/fault-recovery.test.ts:12:47
+    at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+    at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+    at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2956:64
+Email to somebody@synthetic.invalid failed after 3 attempts: Error: provider outage
+    at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/tests/fault-recovery.test.ts:12:47
+    at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+    at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+    at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2956:64
+
+ ✓ tests/fault-recovery.test.ts (1 test) 1410ms
+   ✓ stops after three mail provider failures and lets the caller continue  1408ms
+ ✓ tests/auth-standard-routes.test.ts (33 tests) 1962ms
+stderr | tests/browser-publishing-editor.test.tsx
+Lit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information.
+
+ ✓ tests/direct-message-composer.test.tsx (23 tests) 1271ms
+ ✓ tests/linkedin-bluesky-media.test.ts (24 tests) 948ms
+ ✓ tests/preview-auth.test.tsx (5 tests) 1296ms
+     ✓ keeps the rejected /user/self redirect that the preview must not copy  1077ms
+stdout | tests/direct-message-rich-ui.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/admin-merchant-binding-save.test.tsx (9 tests) 877ms
+ ✓ tests/azure-direct-upload.test.ts (9 tests | 4 skipped) 1294ms
+ ✓ tests/mastodon-delivery.test.ts (38 tests) 605ms
+stdout | tests/link-previews-ui.test.tsx > S-F-2: /p/[id] share cards (index 0 only, XSS escaping, http(s) guards) > overlays link preview card only on post index 0 while preserving per-post channel headers
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | tests/link-previews-ui.test.tsx > S-F-2: /p/[id] share cards (index 0 only, XSS escaping, http(s) guards) > escapes XSS titles/descriptions via JSX with zero script elements
+2026-11-01T10:00:00.000Z
+
+stdout | tests/link-previews-ui.test.tsx > S-F-2: /p/[id] share cards (index 0 only, XSS escaping, http(s) guards) > suppresses cards with javascript:/data:/file: href and strips non-http(s) card images
+2026-11-01T10:00:00.000Z
+
+stdout | tests/link-previews-ui.test.tsx > S-F-2: /p/[id] share cards (index 0 only, XSS escaping, http(s) guards) > suppresses cards with javascript:/data:/file: href and strips non-http(s) card images
+2026-11-01T10:00:00.000Z
+
+stdout | tests/direct-message-media-viewer.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | tests/direct-message-picker.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/link-previews-ui.test.tsx (7 tests) 904ms
+     ✓ overlays link preview card only on post index 0 while preserving per-post channel headers  753ms
+ ✓ tests/browser-publishing-editor.test.tsx (6 tests) 1249ms
+   ✓ shows an original link only on official calendar cards and allows removing a published browser record  960ms
+ ✓ tests/direct-message-rich-ui.test.tsx (17 tests) 1104ms
+Error: Not implemented: HTMLMediaElement.prototype.pause
+    at module.exports (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at HTMLVideoElementImpl.pause (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/lib/jsdom/living/nodes/HTMLMediaElement-impl.js:121:5)
+    at HTMLVideoElement.pause (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/lib/jsdom/living/generated/HTMLMediaElement.js:162:34)
+    at move (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/apps/frontend/src/components/ui/media.viewer.tsx:121:47)
+    at onClick (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/apps/frontend/src/components/ui/media.viewer.tsx:171:30)
+    at executeDispatch (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/react-dom/cjs/react-dom-client.development.js:19116:9)
+    at runWithFiberInDEV (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/react-dom/cjs/react-dom-client.development.js:874:13)
+    at processDispatchQueue (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/react-dom/cjs/react-dom-client.development.js:19166:19)
+    at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/react-dom/cjs/react-dom-client.development.js:19767:9
+    at batchedUpdates$1 (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/react-dom/cjs/react-dom-client.development.js:3255:40) undefined
+ ✓ tests/i18n-locales-union.test.ts (17 tests) 853ms
+stdout | tests/direct-message-reactions-ui.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/direct-message-media-viewer.test.tsx (8 tests) 805ms
+ ✓ tests/direct-message-picker.test.tsx (18 tests) 1088ms
+stdout | tests/security/policies.test.ts > 07 privileged organization API > checks membership role USER for the public user directory
+User directory USER 403
+
+stderr | tests/azure-youtube-reddit-pinterest.test.ts > retains the live YouTube video ID and URL if the platform rejects its cover
+YouTube thumbnail set failed: already-live 400 {"error":{"message":"imageFormatUnsupported"}}
+
+stdout | tests/security/policies.test.ts > 07 privileged organization API > checks membership role ADMIN for the public user directory
+User directory ADMIN 403
+
+stdout | tests/security/policies.test.ts > 07 privileged organization API > checks membership role SUPERADMIN for the public user directory
+User directory SUPERADMIN 200
+
+stdout | tests/security-psa-v2261-ui.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/azure-youtube-reddit-pinterest.test.ts (21 tests) 811ms
+ ✓ tests/direct-message-reactions-ui.test.tsx (9 tests) 718ms
+stdout | tests/public-preview-route.test.tsx > public preview route > renders the posts returned for the requested preview in order
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | tests/public-preview-route.test.tsx > public preview route > renders the inline comment panel of a valid preview
+2026-11-01T10:00:00.000Z
+
+stdout | tests/public-preview-route.test.tsx > public preview route > renders the media of a valid preview
+2026-11-01T10:00:00.000Z
+
+stdout | tests/public-preview-route.test.tsx > public preview route > sanitises the post content the backend returned
+2026-11-01T10:00:00.000Z
+
+ ✓ tests/public-preview-route.test.tsx (9 tests) 848ms
+     ✓ renders the posts returned for the requested preview in order  783ms
+stdout | tests/security/policies.test.ts > 09 resolves the fixed ws from the root and each overridden consumer
+Installed ws engine.io-client 8.23.2
+Installed ws viem 8.23.2
+Installed ws @copilotkit/runtime 8.23.2
+
+ ✓ tests/security/policies.test.ts (9 tests) 857ms
+   ✓ 09 resolves the fixed ws from the root and each overridden consumer  740ms
+ ✓ tests/security-psa-v2261-ui.test.tsx (8 tests) 684ms
+     ✓ strips arbitrary data-editor-note, script, and data: img while preserving mention attrs, links, formatting, and media  600ms
+ ✓ tests/schema-upgrade-contract.test.ts (18 tests) 708ms
+ ✓ tests/admin-merchant-revocation.test.tsx (7 tests) 565ms
+stderr | tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > uses the signed link state for a signed-in recipient
+An empty string ("") was passed to the src attribute. This may cause the browser to download the whole page again over the network. To fix this, either do not render the element at all or pass null to src instead of an empty string.
+
+stderr | tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > keeps the chooser open with page feedback on last-slot rejection and preserves Org B session on retry
+An empty string ("") was passed to the src attribute. This may cause the browser to download the whole page again over the network. To fix this, either do not render the element at all or pass null to src instead of an empty string.
+An empty string ("") was passed to the src attribute. This may cause the browser to download the whole page again over the network. To fix this, either do not render the element at all or pass null to src instead of an empty string.
+
+stderr | tests/channel-connect-callback.test.tsx > the two-step callback keeps the link destination > redirects to returnURL with the rejection message and keeps Org B session intact
+An empty string ("") was passed to the src attribute. This may cause the browser to download the whole page again over the network. To fix this, either do not render the element at all or pass null to src instead of an empty string.
+
+ ✓ tests/channel-connect-callback.test.tsx (15 tests) 617ms
+ ✓ tests/build-config.test.ts (8 tests) 458ms
+ ✓ tests/oauth-providers-wallet.test.tsx (6 tests) 621ms
+ ✓ tests/password-reset-token.test.ts (48 tests) 620ms
+ ✓ tests/admin-merchant-candidate-picker.test.tsx (4 tests) 404ms
+ ✓ tests/azure-channel-attachments.test.ts (13 tests) 498ms
+stdout | tests/media-library.test.tsx > media library uploads and deletes > uploads through the real local uploader and selects the saved record
+{
+  successful: [
+    {
+      source: '',
+      id: 'uppy-fresh/png-1e-image/png-5-1798126212778',
+      name: 'fresh.png',
+      extension: 'png',
+      meta: [Object],
+      type: 'image/png',
+      data: File {},
+      progress: [Object],
+      size: 5,
+      isGhost: false,
+      isRemote: false,
+      remote: undefined,
+      preview: undefined,
+      response: [Object],
+      uploadURL: undefined,
+      isPaused: false
+    }
+  ],
+  failed: [],
+  uploadID: 'Fcpe_KBuoR-UR_8MvdWYe'
+}
+
+ ✓ tests/meta-automation-ui.test.tsx (7 tests) 445ms
+ ✓ tests/media-library.test.tsx (8 tests) 237ms
+ ✓ tests/link-previews-security.test.ts (12 tests) 653ms
+     ✓ mounts GET /posts/link-preview before /:id and throttles at 300/hour/IP (429 on 301st)  474ms
+ ✓ tests/session-org-invite.test.tsx (9 tests) 421ms
+stdout | tests/meta-automation.test.ts > Ticket 13: Meta Comment Automation & Legacy Channel Permissions
+Encryption provider: no provider
+
+stderr | tests/meta-automation.test.ts > Ticket 13: Meta Comment Automation & Legacy Channel Permissions > 1. Three server-configured modes > (b) Webhook-only: types=[], rule create 403, GET challenge 200, signed STOP persists optOut, regular comment does not trigger
+[automations] rejected an unsigned webhook
+
+stderr | tests/meta-automation.test.ts > Ticket 13: Meta Comment Automation & Legacy Channel Permissions > 3. Comment triggering, plan/quota/permissions/STOP execution, and member vs admin 402 billing > runs comment rules and respects genuine STOP delivered via comments intake
+[automations] could not process signed webhook
+
+stderr | tests/meta-automation.test.ts > Ticket 13: Meta Comment Automation & Legacy Channel Permissions > 3. Comment triggering, plan/quota/permissions/STOP execution, and member vs admin 402 billing > runs comment rules and respects genuine STOP delivered via DM intake
+[automations] could not process signed webhook
+
+ ✓ tests/meta-automation.test.ts (11 tests) 274ms
+ ✓ tests/analytics-surface.test.tsx (4 tests) 407ms
+ ✓ tests/azure-message-media.test.ts (13 tests) 482ms
+stdout | tests/tiktok-ai-settings.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/post-note-and-public-scheduling.test.ts (9 tests) 430ms
+ ✓ tests/channel-add-flow.test.tsx (6 tests) 406ms
+ ✓ tests/autopost-preview-comments-ui.test.tsx (4 tests) 275ms
+ ✓ tests/publish-options-public-api.test.ts (74 tests) 355ms
+ ✓ tests/admin-merchant-profiles.test.tsx (5 tests) 277ms
+stderr | tests/tiktok-ai-settings.test.tsx
+Lit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information.
+
+stdout | tests/credit-usage-context.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | tests/facebook-reel-settings.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/channel-connect-consent.test.tsx (6 tests) 268ms
+ ✓ tests/credit-usage-context.test.tsx (2 tests) 217ms
+ ✓ tests/tiktok-ai-settings.test.tsx (10 tests) 401ms
+ ✓ tests/account-deletion-ui.test.tsx (6 tests) 223ms
+stderr | tests/facebook-reel-settings.test.tsx
+Lit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information.
+
+stdout | tests/tiktok-azure-publish.test.ts > records TikTok Business inbox receipt with missing releaseId and keeps resolveReleaseId safe when later FAILED without public ID
+TikTok inbox upload v_inbox_1 failed later: {"code":0,"data":{"status":"FAILED","reason":"user_cancelled_inbox"}}
+
+ ✓ tests/tiktok-azure-publish.test.ts (25 tests) 278ms
+ ✓ tests/facebook-reel-settings.test.tsx (6 tests) 325ms
+ ✓ tests/collaboration-nav-and-select.test.tsx (8 tests) 224ms
+ ✓ tests/media-stream-guard.test.ts (7 tests) 405ms
+stdout | tests/oauth-register-session.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/direct-message-shared.test.ts (12 tests) 148ms
+ ✓ tests/azure-blob-origin.test.ts (4 tests) 135ms
+stderr | tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > reports each outcome when the facebook receiver rejects
+Facebook pixel rejected Purchase: {"error":"test rejection"}
+
+stderr | tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > reports each outcome when the x receiver rejects
+X pixel rejected Purchase: 503 {"error":"test rejection"}
+
+ ✓ tests/oauth-register-session.test.tsx (10 tests) 277ms
+stderr | tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > reports each outcome when the linkedin receiver rejects
+LinkedIn pixel rejected Purchase: 503 {"error":"test rejection"}
+
+stderr | tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > sends WonClient once across a redelivery (initial pixel outcome=rejected)
+Facebook pixel rejected Purchase: {"error":"test rejection"}
+
+stderr | tests/first-payment-attribution.test.ts > Ticket 15: LeadJourney first-payment attribution via Stripe webhook > sends WonClient once across a redelivery (initial pixel outcome=x-rejected)
+X pixel rejected Purchase: 503 {"error":"test rejection"}
+
+ ✓ tests/first-payment-attribution.test.ts (17 tests) 327ms
+ ✓ tests/session-lifecycle.test.tsx (10 tests) 235ms
+stdout | tests/media-editor.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stderr | tests/media-editor.test.tsx > single media field > only captures the decoded frame at the selected video time
+Received `true` for a non-boolean attribute `jsx`.
+
+If you want to write it to the DOM, pass a string instead: jsx="true" or jsx={value.toString()}.
+
+ ✓ tests/media-editor.test.tsx (7 tests) 227ms
+stdout | tests/auth-session-hardening.test.ts > S-30-2 activation hardening > re-signs the session JWT from the queried DB row and ignores tampered claims
+Could have registered to newsletter: u1@example.test
+
+ ✓ tests/channel-lifecycle-and-providers-ui.test.tsx (10 tests) 222ms
+stdout | tests/channel-reauthorization.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | tests/security-psa-v2261.test.ts > PSA-2026-AD91TP: WordPress post type validation on PostActivity -> WordpressProvider > publishes when the declared WordPress post type is present on the connected site
+Uploading image to WordPress https://fixtureaccount.blob.core.windows.net/postiz/dev/org-1/cover.png
+
+stdout | tests/security-psa-v2261.test.ts > PSA-2026-X4710P & PSA-2026-6B4FK5: Auth plain-text errors, Redis OAuth handoff ref, and merchant SSO > PSA-2026-6B4FK5: enforces server-side Redis handoff ref (rejects raw/expired/cross-provider tokens) and keeps production self-registration closed
+Could have registered to newsletter: oauth@example.test
+
+ ✓ tests/auth-session-hardening.test.ts (26 tests) 199ms
+stderr | tests/security-psa-v2261.test.ts > PSA-2026-AE19ST: AI image monthly quota concurrency across Dashboard & MCP > allows only the first request (Dashboard) when Dashboard and MCP race for the last credit, refunds on error, and isolates org B
+AI generation failed: OpenAI 500
+
+stderr | tests/security-psa-v2261.test.ts > PSA-2026-AE19ST: AI image monthly quota concurrency across Dashboard & MCP > allows only the first request (MCP) when Dashboard and MCP race for the last credit, refunds on error, and isolates org B
+AI generation failed: OpenAI 500
+
+ ✓ tests/security-psa-v2261.test.ts (8 tests) 175ms
+ ✓ tests/channel-reauthorization.test.tsx (4 tests) 261ms
+stdout | tests/instagram-ai-settings.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/direct-message-access.test.ts (1 test) 206ms
+stdout | tests/publish-options-preview.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/x-publish-image-processing.test.ts (17 tests) 244ms
+ ✓ tests/sso-light-theme.test.tsx (4 tests) 217ms
+stdout | tests/browser-tiktok-instagram-editor.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stderr | tests/publish-options-preview.test.tsx
+Lit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information.
+
+stderr | tests/instagram-ai-settings.test.tsx
+Lit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information.
+
+ ✓ tests/instagram-ai-settings.test.tsx (3 tests) 162ms
+ ✓ tests/merchant-sso-http.test.ts (15 tests) 309ms
+ ✓ tests/publish-options-preview.test.tsx (4 tests) 140ms
+stderr | tests/browser-tiktok-instagram-editor.test.tsx
+Lit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information.
+
+stdout | tests/account-deletion-link.test.ts > AuthService deletion-link lifecycle and shared billing-cancellation helper (S-F-3) > deletes once after cancelling billing, rejects replay and GENERIC tokens, and fails closed without PaymentService
+Error: Payment service is not configured
+    at cancelBillingAndDeleteAccount (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/apps/backend/src/services/auth/auth.service.ts:60:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+ ✓ tests/account-deletion-link.test.ts (11 tests) 276ms
+stderr | tests/azure-meta-google-media.test.ts > Facebook Page Blob media > keeps the background-preset fallback and still sends place on the retry
+Facebook rejected text_format_preset_id — dropping the background and publishing as plain text {
+  preset: '106018623298955',
+  facebook: '{"error":{"code":100,"message":"Invalid text_format_preset_id"}}',
+  message: 'Unknown Error'
+}
+
+ ✓ tests/azure-meta-google-media.test.ts (90 tests) 77ms
+ ✓ tests/browser-tiktok-instagram-editor.test.tsx (2 tests) 155ms
+ ✓ tests/auth-dual-credentials.test.ts (6 tests) 157ms
+ ✓ tests/forgot-return.test.tsx (2 tests) 105ms
+ ✓ tests/dashboard-channel-ui.test.tsx (1 test) 144ms
+ ✓ tests/channel-connect-confirm-ui.test.tsx (4 tests) 158ms
+ ✓ tests/replace-scheduled-attachments.test.ts (6 tests) 160ms
+stderr | tests/ai-gates-billing-widgets-security.test.ts > Ticket 10 Slice 3: AI gates (S-27-4..7), dub/Stripe (S-F-11), widget XSS sandboxing, firstLink, and Sentry > S-F-11: widget HTML escapes </script> as \u003c, applies #app padding, and blocks XSS / bad schemes / unauthorized CSS vars in sandbox DOM
+Error: Could not parse CSS stylesheet
+    at exports.createStylesheet (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/lib/jsdom/living/helpers/stylesheets.js:37:21)
+    at HTMLStyleElementImpl._updateAStyleBlock (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/lib/jsdom/living/nodes/HTMLStyleElement-impl.js:68:5)
+    at HTMLStyleElementImpl._poppedOffStackOfOpenElements (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/lib/jsdom/living/nodes/HTMLStyleElement-impl.js:42:10)
+    at JSDOMParse5Adapter.onItemPop (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/lib/jsdom/browser/parser/html.js:175:43)
+    at Parser.onItemPop (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/node_modules/parse5/dist/cjs/parser/index.js:176:90)
+    at OpenElementStack.pop (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/node_modules/parse5/dist/cjs/parser/open-element-stack.js:83:22)
+    at endTagInText (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/node_modules/parse5/dist/cjs/parser/index.js:2353:20)
+    at Parser._endTagOutsideForeignContent (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/node_modules/parse5/dist/cjs/parser/index.js:992:17)
+    at Parser.onEndTag (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/node_modules/parse5/dist/cjs/parser/index.js:957:18)
+    at Tokenizer.emitCurrentTagToken (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/node_modules/parse5/dist/cjs/tokenizer/index.js:385:26)
+    at Tokenizer.handleSpecialEndTag (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/node_modules/parse5/dist/cjs/tokenizer/index.js:1060:22)
+    at Tokenizer._stateRawtextEndTagName (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/node_modules/parse5/dist/cjs/tokenizer/index.js:1106:18)
+    at Tokenizer._stateRawtextEndTagOpen (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/node_modules/parse5/dist/cjs/tokenizer/index.js:1095:18)
+    at Tokenizer._callState (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/node_modules/parse5/dist/cjs/tokenizer/index.js:544:22)
+    at Tokenizer._runParsingLoop (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/node_modules/parse5/dist/cjs/tokenizer/index.js:216:22)
+    at Tokenizer.write (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/node_modules/parse5/dist/cjs/tokenizer/index.js:241:14)
+    at Parser.parse (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/node_modules/parse5/dist/cjs/parser/index.js:116:26)
+    at Object.parse (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/node_modules/parse5/dist/cjs/index.js:43:30)
+    at parseIntoDocument (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/lib/jsdom/browser/parser/html.js:202:17)
+    at parseIntoDocument (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/lib/jsdom/browser/parser/index.js:31:10)
+    at new JSDOM (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/jsdom/lib/api.js:42:5)
+    at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/tests/ai-gates-billing-widgets-security.test.ts:296:22 
+  /* the host's theme variables (MCP Apps hostContext.styles) first, Postiz
+     colors when the host sends none. data-theme comes from hostContext.theme */
+  :root { color-scheme: light; --fg: var(--color-text-primary, #0e0e0e); --muted: var(--color-text-secondary, #5d5d5d); --tile: var(--color-background-secondary, #f5f7f9); --line: var(--color-border-tertiary, #e7e9eb); --bad: var(--color-text-danger, #dc2626); --brand: #612bd3; --radius: var(--border-radius-xl, 12px); --font: var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif); --hover: color-mix(in srgb, var(--fg) 6%, transparent); --ring: color-mix(in srgb, var(--fg) 60%, transparent); }
+  :root[data-theme="dark"] { color-scheme: dark; --fg: var(--color-text-primary, #ffffff); --muted: var(--color-text-secondary, #999999); --tile: var(--color-background-secondary, #1e1d1d); --line: var(--color-border-tertiary, #2b2b2b); --bad: var(--color-text-danger, #f87171); }
+  * { box-sizing: border-box; }
+  /* the padding is on #app, not on body: ChatGPT sizes the frame to the body's
+     content, so a body padding is cut off at the top and the bottom */
+  html, body { margin: 0; background: transparent; }
+  body { color: var(--fg); font: 14px/20px var(--font); }
+  #app { container-type: inline-size; padding: 24px; }
+  #head:empty, #filters:empty, #foot:empty, #empty:empty, #error:empty { display: none; }
+  .title { font-size: 16px; line-height: 24px; font-weight: 600; }
+  .meta { margin-top: 4px; font-size: 13px; color: var(--muted); }
+  .meta .bad { color: var(--bad); font-weight: 600; }
+  #filters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+  .tile { margin-top: 16px; padding: 6px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--tile); }
+  .dayhead { display: flex; align-items: center; gap: 6px; padding: 14px 8px 6px; font-size: 13px; font-weight: 600; }
+  .dayhead .date, .dayhead .count { font-weight: 400; color: var(--muted); }
+  .dayhead .count { margin-left: auto; font-size: 12px; }
+  .dayhead svg { width: 14px; height: 14px; color: var(--bad); }
+  .fullscreen .dayhead { position: sticky; top: 0; z-index: 1; background: var(--tile); }
+  .item + .item { border-top: 1px solid var(--line); }
+  .row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "time top side" "body body side"; column-gap: 12px; row-gap: 12px; width: 100%; min-height: 44px; margin: 0; padding: 16px 8px; border: 0; border-radius: 8px; text-align: start; font: inherit; color: inherit; background: none; }
+  button.row, button.sub { cursor: pointer; }
+  button.row:hover, button.sub:hover, .action:hover, .seg:hover { background: var(--hover); }
+  button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .time { grid-area: time; font-size: 13px; line-height: 32px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* on a narrow screen the state goes to a second line instead of out of the row */
+  .top { grid-area: top; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; min-height: 32px; font-size: 13px; }
+  /* a narrow row wraps its avatars instead of pushing them out of the tile */
+  .avatars { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; min-width: 0; padding-right: 6px; }
+  /* the state and the arrow stay together at the end of the line */
+  .tail { display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0; margin-left: auto; }
+  .avatars .more { font-size: 12px; color: var(--muted); }
+  /* the channel's picture with its platform on the corner, like the channel
+     list of the app */
+  .avatar { position: relative; display: block; flex-shrink: 0; width: 32px; height: 32px; }
+  .avatar .pic { display: block; width: 32px; height: 32px; border-radius: 8px; object-fit: cover; background: var(--hover); }
+  .avatar .platform { position: absolute; right: -5px; bottom: -4px; width: 16px; height: 16px; border-radius: 5px; box-shadow: 0 0 0 2px var(--tile); }
+  /* a brand mark (MARKS) keeps its own shape and size, never rounded or
+     covered: on a solid background, its padding outside its size */
+  .avatar .mark { position: absolute; right: -9px; bottom: -6px; box-sizing: content-box; padding: 1px; border-radius: 3px; background: var(--tile); }
+  .channel { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .muted { flex-shrink: 0; color: var(--muted); white-space: nowrap; }
+  .grow { flex: 1; }
+  .status { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .status.bad { color: var(--bad); font-weight: 600; }
+  .status svg { width: 14px; height: 14px; }
+  .badge { flex-shrink: 0; height: 20px; padding: 0 8px; border-radius: 6px; font-size: 12px; line-height: 20px; font-weight: 600; color: #ffffff; background: var(--brand); white-space: nowrap; }
+  .end { flex-shrink: 0; width: 16px; height: 16px; color: var(--muted); transition: transform 0.15s; }
+  .row[aria-expanded="true"] .end { transform: rotate(180deg); }
+  .body { grid-area: body; display: block; min-width: 0; }
+  .text { display: -webkit-box; line-height: 22px; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .fullscreen .text { -webkit-line-clamp: 3; }
+  .draft .text { color: var(--muted); }
+  .text:empty { display: none; }
+  .error { display: block; margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--bad); overflow-wrap: anywhere; }
+  .thumb { grid-area: side; align-self: center; position: relative; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 8px; overflow: hidden; font-size: 11px; color: var(--muted); background: var(--hover); }
+  .thumb img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+  .subs { padding: 0 0 12px; }
+  .sub { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; margin: 0; padding: 8px 8px; border: 0; border-radius: 8px; text-align: start; font: inherit; font-size: 13px; color: inherit; background: none; }
+  @container (min-width: 600px) {
+    .row { grid-template-columns: 64px minmax(0, 1fr) auto; grid-template-areas: "time top side" "time body side"; column-gap: 20px; }
+    .thumb { width: 56px; height: 56px; }
+    .subs { padding-left: 92px; }
+    .avatars { flex-wrap: nowrap; flex-shrink: 0; column-gap: 16px; }
+  }
+  #foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 20px; }
+  .action, .seg { height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13px; font-weight: 500; color: var(--fg); background: none; cursor: pointer; }
+  .seg { color: var(--muted); }
+  .seg[aria-pressed="true"] { color: var(--fg); border-color: var(--ring); }
+  @media (pointer: coarse) { .action, .seg, .sub { min-height: 44px; } }
+  .skeleton { display: grid; gap: 10px; padding: 14px 8px; }
+  .bone { display: block; height: 12px; border-radius: 6px; background: var(--hover); animation: pulse 1.4s ease-in-out infinite; }
+  .bone.a { width: 35%; } .bone.b { width: 90%; } .bone.c { width: 60%; }
+  @keyframes pulse { 50% { opacity: 0.5; } }
+  @media (prefers-reduced-motion: reduce) { .bone, .end { animation: none; transition: none; } }
+  #empty { padding: 24px 0; text-align: center; color: var(--muted); }
+  #error { margin-top: 8px; color: var(--bad); }
+
+
+ ✓ tests/ai-gates-billing-widgets-security.test.ts (7 tests) 175ms
+ ✓ tests/merchant-sso-entry.test.tsx (9 tests) 132ms
+ ✓ tests/optional-services-copilot.test.ts (11 tests) 136ms
+stdout | tests/channel-list-refresh.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+stdout | tests/channel-status-email-settings.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/channel-status-email-settings.test.tsx (2 tests) 91ms
+ ✓ tests/channel-list-refresh.test.tsx (1 test) 115ms
+ ✓ tests/oauth-authorize-session.test.tsx (3 tests) 150ms
+ ✓ tests/automation-picker-failure.test.tsx (3 tests) 142ms
+stdout | tests/third-party-function-gate.test.ts > S-L1: ThirdPartyController /third-party/function @DashboardFunction gate > allows all 4 @DashboardFunction methods (HeyGen generateVoice/voices/avatars and ReelFarm listMedia)
+{
+  videos: [
+    {
+      id: 'rf-1',
+      video_url: 'https://cdn.reel.farm/video.mp4',
+      thumbnail_url: 'https://cdn.reel.farm/thumb.jpg'
+    }
+  ]
+}
+
+stdout | tests/third-party-function-gate.test.ts > S-L1: ThirdPartyController /third-party/function @DashboardFunction gate > allows all 4 @DashboardFunction methods (HeyGen generateVoice/voices/avatars and ReelFarm listMedia)
+{
+  videos: [
+    {
+      id: 'rf-1',
+      video_url: 'https://cdn.reel.farm/video.mp4',
+      thumbnail_url: 'https://cdn.reel.farm/thumb.jpg'
+    }
+  ]
+}
+[
+  {
+    id: 'rf-1',
+    video_url: 'https://cdn.reel.farm/video.mp4',
+    thumbnail_url: 'https://cdn.reel.farm/thumb.jpg',
+    _video_type: 'ugc'
+  },
+  {
+    id: 'rf-1',
+    video_url: 'https://cdn.reel.farm/video.mp4',
+    thumbnail_url: 'https://cdn.reel.farm/thumb.jpg',
+    _video_type: 'greenscreen'
+  }
+]
+
+ ✓ tests/third-party-function-gate.test.ts (4 tests | 1 skipped) 139ms
+ ✓ tests/agent-chat-and-text-conversion.test.tsx (4 tests) 94ms
+stdout | tests/ticket-07-social-providers-ui.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/merchant-sso-session.test.tsx (5 tests) 108ms
+ ✓ tests/account-surfaces.test.tsx (6 tests) 139ms
+ ✓ tests/optional-services-core-flows.test.ts (7 tests) 205ms
+ ✓ tests/published-post-reschedule.test.ts (4 tests) 173ms
+stdout | tests/generated-media-retry.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/generated-media-retry.test.tsx (1 test) 141ms
+ ✓ tests/agents-dev-settings.test.tsx (3 tests) 108ms
+ ✓ tests/analytics-and-automation-history.test.tsx (2 tests) 91ms
+stderr | tests/ticket-07-social-providers-ui.test.tsx
+Lit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information.
+
+ ✓ tests/ticket-07-social-providers.test.ts (17 tests) 89ms
+ ✓ tests/ticket-07-social-providers-ui.test.tsx (2 tests) 122ms
+(node:43291) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/collaboration-receipts.test.ts (39 tests) 103ms
+ ✓ tests/channel-connect-timezone.test.tsx (1 test) 83ms
+ ✓ tests/media-upload-route.test.ts (5 tests) 46ms
+stdout | tests/team-settings.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/team-settings.test.tsx (1 test) 138ms
+ ✓ tests/channel-add-entries.test.tsx (7 tests) 54ms
+ ✓ tests/wallet-provider.test.ts (4 tests) 64ms
+ ✓ tests/social-comment-query-locales.test.ts (15 tests) 49ms
+ ✓ tests/media-routes-security.test.ts (2 tests) 100ms
+ ✓ tests/azure-community-attachments.test.ts (18 tests) 87ms
+ ✓ tests/copilot-ai-gates-mcp-widgets-billing.test.ts (5 tests) 127ms
+stderr | tests/collaboration-invitations.test.ts > still prompts to reconnect without resending a decision when the notification fails
+Failed to send reconnect notification for channel channel
+
+(node:43321) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/collaboration-invitations.test.ts (50 tests) 112ms
+ ✓ tests/session-recovery.test.tsx (9 tests) 44ms
+ ✓ tests/theme-brand.test.tsx (3 tests) 60ms
+ ✓ tests/sau-review-and-uncertain-outcome.test.ts (2 tests) 88ms
+stdout | tests/channel-status-email-switch.test.ts > Ticket 11: channel-status email switch (HTTP DTO, NotificationService, SAU & digest invariants)
+Email service provider: no provider
+
+ ✓ tests/channel-status-email-switch.test.ts (4 tests | 1 skipped) 225ms
+ ✓ tests/media-processing.test.ts (5 tests) 39ms
+ ✓ tests/runtime-sentry.test.tsx (4 tests) 46ms
+ ✓ tests/internal-service-ports.test.ts (2 tests) 25ms
+stderr | tests/instagram-2207032-graft.test.ts > Instagram 2207032 media_publish no-resend & probe graft > preserves 2207051 probe, checkPostStatus anti-republish, and updated session-invalidated wording
+Instagram blocked media_publish for container single-c1: recent media read failed (Unexpected request: https://graph.facebook.com/v27.0/ig-1/media?[redacted])
+
+ ✓ tests/instagram-2207032-graft.test.ts (15 tests) 30ms
+ ✓ tests/session-popup.test.tsx (3 tests) 45ms
+ ✓ tests/review-ask-banner.test.tsx (1 test) 60ms
+ ✓ tests/media-upload-server.test.ts (2 tests) 29ms
+ ✓ tests/sso-cookie-gate.test.ts (19 tests) 21ms
+ ✓ tests/instagram-location.test.ts (29 tests) 19ms
+stdout | tests/azure-article-email-text.test.ts > publishes a WordPress article with a Blob image in HTML and the uploaded featured image ID
+Uploading image to WordPress https://fixtureaccount.blob.core.windows.net/postiz/dev/org-1/cover.png
+
+stdout | tests/azure-article-email-text.test.ts > stops before creating the WordPress article when the featured image upload is refused
+Uploading image to WordPress https://fixtureaccount.blob.core.windows.net/postiz/dev/org-1/cover.png
+
+ ✓ tests/azure-article-email-text.test.ts (18 tests) 80ms
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: YouTube 0-channel OAuth > rejects 0-channel YouTube OAuth without creating a row or consuming a slot, then succeeds on retry when channel exists
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: YouTube 0-channel OAuth > rejects 0-channel YouTube OAuth without creating a row or consuming a slot, then succeeds on retry when channel exists
+Failed to fetch pages: NotEnoughScopes {
+  message: 'This Google account has no YouTube channel, please create one or connect the Google account that owns your channel',
+  returnURL: undefined
+}
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'youtube' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'youtube' callback to initiating org-a even after switching to org-b mid-flow
+reconnect
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'linkedin' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'tiktok' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'tiktok-business' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'facebook' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'facebook' callback to initiating org-a even after switching to org-b mid-flow
+reconnect
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'instagram' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'instagram' callback to initiating org-a even after switching to org-b mid-flow
+reconnect
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Dashboard OAuth for all seven channels preserves initiating org > attributes 'instagram-standalone' callback to initiating org-a even after switching to org-b mid-flow
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-old during an in-flight refresh
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-old during an in-flight refresh
+reconnect
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-new during an in-flight refresh
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Reconnect preserves ID/posts and wins over interleaved stale refresh > preserves the reconnect to root-new during an in-flight refresh
+reconnect
+
+stdout | tests/dashboard-channel-reconnect.test.ts > Ticket 05: Historical YouTube pending-selection rows > classifies legacy YouTube inBetweenSteps=true row as non-pending while preserving name, picture, id, and refreshNeeded
+Encryption provider: no provider
+Encryption provider: no provider
+
+ ✓ tests/dashboard-channel-reconnect.test.ts (11 tests) 19ms
+ ✓ tests/merchant-account-org.test.ts (3 tests) 14ms
+stdout | tests/channel-public-connect-link.test.ts > the provider callback > rejects a state that was never issued or already used
+Connect link expired or already used for tiktok in organization null
+
+ ✓ tests/channel-public-connect-link.test.ts (21 tests) 34ms
+ ✓ tests/login-session-hardening.test.tsx (9 tests) 27ms
+stdout | tests/billing-theme.test.tsx
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/billing-theme.test.tsx (2 tests) 23ms
+ ✓ tests/facebook-video-ai-graft.test.ts (9 tests) 36ms
+stdout | tests/browser-notification-workflow.test.ts > uses failure preferences and plain subjects for a fail browser failure
+Email service provider: no provider
+
+stdout | tests/browser-notification-workflow.test.ts > uses failure preferences and plain subjects for a fail browser failure
+undefined
+
+stdout | tests/browser-notification-workflow.test.ts > uses failure preferences and plain subjects for a info browser failure
+Email service provider: no provider
+
+stdout | tests/browser-notification-workflow.test.ts > uses failure preferences and plain subjects for a info browser failure
+undefined
+
+ ✓ tests/browser-notification-workflow.test.ts (5 tests | 1 skipped) 29ms
+ ✓ tests/tiktok-ai-disclosure.test.ts (21 tests) 40ms
+stdout | tests/channel-connect-browser-token.test.ts > S-28-6 zero-cookie connect-browser-token confirmation > mints connect-browser-token on dashboard OAuth start without setting cookies and accepts matching callback even when NOT_SECURED is true
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/channel-connect-browser-token.test.ts > S-28-6 zero-cookie connect-browser-token confirmation > returns 428 before consuming state on missing/mismatched token even under NOT_SECURED=true, then completes on confirmed retry
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/channel-connect-browser-token.test.ts > S-28-6 zero-cookie connect-browser-token confirmation > mints connect-browser-token on Connect Link start and preserves 428 payload outside link.redirectUrl error wrapping
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/channel-connect-browser-token.test.ts > S-28-6 zero-cookie connect-browser-token confirmation > mints no browser token for Public API and Enterprise links so their callbacks require confirmation
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/channel-connect-browser-token.test.ts > S-28-6 zero-cookie connect-browser-token confirmation > returns 400 (never 428) for an expired or unknown state
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/channel-connect-browser-token.test.ts > S-28-6 zero-cookie connect-browser-token confirmation > returns 400 (never 428) for an expired or unknown state
+Connect link expired or already used for x in organization undefined
+
+stdout | tests/channel-connect-browser-token.test.ts > S-F-4 redirectUrl validation, NotEnoughScopes.returnURL, !body.code, and extensionRefreshCookies > enforces fragment-free http(s) on Connect Link and Enterprise, and additionally exact postiz://integrations on dashboard
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/channel-connect-browser-token.test.ts > S-F-4 redirectUrl validation, NotEnoughScopes.returnURL, !body.code, and extensionRefreshCookies > propagates returnURL on dashboard NotEnoughScopes and rejects missing body.code early
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/channel-connect-browser-token.test.ts > S-F-4 redirectUrl validation, NotEnoughScopes.returnURL, !body.code, and extensionRefreshCookies > propagates returnURL on dashboard NotEnoughScopes and rejects missing body.code early
+Connect rejected for x in organization org-a: no code in the callback
+
+stdout | tests/channel-connect-browser-token.test.ts > S-F-4 redirectUrl validation, NotEnoughScopes.returnURL, !body.code, and extensionRefreshCookies > rejects cross-purpose tokens carrying purpose or type in extensionRefreshCookies
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/channel-connect-browser-token.test.ts > reauthorization helpers and findReconnectMigration > deducts feature scopes from fallback getGrantedScopes and skips disabled/refreshNeeded/inBetweenSteps channels
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/channel-connect-browser-token.test.ts > reauthorization helpers and findReconnectMigration > splits !existing vs mismatched migration target naming @profile in findReconnectMigration
+Encryption provider: no provider
+Encryption provider: no provider
+
+ ✓ tests/channel-connect-browser-token.test.ts (10 tests) 33ms
+ ✓ tests/instagram-ai-disclosure.test.ts (15 tests) 15ms
+ ✓ tests/oauth-session-roundtrip.test.ts (4 tests) 14ms
+ ✓ tests/checkout-pixels.test.tsx (1 test) 17ms
+stdout | tests/channel-multistep-binding.test.ts > YouTube > binds the picked channel instead of the first one in the list
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Facebook Page > binds the picked page with that page token
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Facebook Page > leaves a different existing binding in the same organisation alone
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Facebook Page > reuses the existing row when the same page is bound again
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Instagram (Facebook Business) > binds the picked Instagram account on top of its page token
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > Instagram (Facebook Business) > does not write another organisation’s row
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects a selection for another organisation
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects an integration that is already bound
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects an unknown integration
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > rejects a provider that cannot resolve a page, and writes nothing
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a newer grant when an older dashboard page lookup finishes late
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a separately reconnected target page when the source login has not changed
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a disconnected pending channel inactive (already disconnected: true)
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > keeps a disconnected pending channel inactive (already disconnected: false)
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > preserves a change to source.disabled during page lookup
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > preserves a change to target.disabled during page lookup
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > preserves a change to target.refreshNeeded during page lookup
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > the save refuses anything that is not a pending selection > propagates a platform refusal without touching the row
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > dashboard page batches > rejects a batch of length 0 before contacting the provider
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > dashboard page batches > rejects a batch of length 101 before contacting the provider
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > dashboard page batches > reports original indices, ignores duplicates and binds the first confirmed page to the login
+Encryption provider: no provider
+
+stdout | tests/channel-multistep-binding.test.ts > keeps the Google Business login pending when the returned location no longer matches the selection
+Encryption provider: no provider
+
+ ✓ tests/channel-multistep-binding.test.ts (22 tests) 24ms
+ ✓ tests/recurring-maintenance-workers.test.ts (6 tests) 12ms
+ ✓ tests/runtime-deps-and-schema.test.ts (3 tests) 14ms
+ ✓ tests/session-org-flow.test.ts (15 tests) 15ms
+ ✓ tests/app-shell.test.tsx (3 tests) 12ms
+ ✓ tests/anti-framing-headers.test.ts (16 tests) 23ms
+ ✓ tests/r2-multipart-security.test.ts (3 tests) 12ms
+ ✓ tests/session-oauth-state.test.ts (15 tests) 14ms
+stdout | tests/security/channel-authorization.test.ts > 01 accepts the selected provider and rejects a mismatched callback before the provider is contacted
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 01 accepts the selected provider and rejects a mismatched callback before the provider is contacted
+Connect link expired or already used for mastodon in organization org-a
+
+stdout | tests/security/channel-authorization.test.ts > 02 retains a custom-fields state after a storage failure and consumes it after a successful retry
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 02 retains a custom-fields state after a storage failure and consumes it after a successful retry
+Connect link expired or already used for wordpress in organization org-a
+
+stdout | tests/security/channel-authorization.test.ts > 03 allows a same-provider reconnect and rejects a conflicting provider before a credential write
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when dashboard issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when public API issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when enterprise issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+stdout | tests/security/channel-authorization.test.ts > 08 binds the provider when Connect Link issues a normal authorization
+Encryption provider: no provider
+Encryption provider: no provider
+
+ ✓ tests/security/channel-authorization.test.ts (7 tests) 34ms
+ ✓ tests/webhooks-ownership.test.ts (3 tests) 5ms
+ ✓ tests/instagram-account-lookup.test.ts (4 tests) 8ms
+ ✓ tests/session-upload-headers.test.ts (4 tests) 8ms
+ ✓ tests/clipping-security.test.ts (4 tests) 22ms
+ ✓ tests/facebook-location-search.test.ts (12 tests) 14ms
+ ✓ tests/browser-media-schedule.test.ts (4 tests) 9ms
+ ✓ tests/ticket-07-telegram-provider.test.ts (2 tests) 6ms
+ ✓ tests/direct-message-retention-schedule.test.ts (1 test) 6ms
+ ✓ tests/digest-review-invitations.test.ts (9 tests | 1 skipped) 16ms
+ ✓ tests/impersonation-precedence.test.ts (5 tests) 19ms
+ ✓ tests/temporal-continuity.test.ts (2 tests) 5ms
+ ✓ tests/login-hardening-guards-dto.test.ts (12 tests) 17ms
+ ✓ tests/temporal-fault-recovery.test.ts (1 test) 7ms
+ ✓ tests/channel-popup-contract.test.tsx (4 tests) 6ms
+ ✓ tests/telegram-pairing-repository.test.ts (3 tests) 5ms
+ ✓ tests/sso-exchange.test.ts (4 tests) 7ms
+stdout | tests/custom-upgrade-continuity.test.ts
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ ✓ tests/custom-upgrade-continuity.test.ts (13 tests | 5 skipped) 9ms
+ ↓ tests/accepted-invitations.test.ts (2 tests | 2 skipped)
+ ↓ tests/automation-payment-reservations.test.ts (2 tests | 2 skipped)
+ ✓ tests/facebook-story-release.test.ts (2 tests) 9ms
+ ✓ tests/analytics-org-switching.test.ts (2 tests) 9ms
+ ↓ tests/admin-merchant-profiles.test.ts (5 tests | 5 skipped)
+ ↓ tests/channel-authorization-storage.test.ts (8 tests | 8 skipped)
+ ↓ tests/browser-publishing-http.test.ts (35 tests | 35 skipped)
+ ↓ tests/calendar-thread-search.test.ts (6 tests | 6 skipped)
+ ↓ tests/connect-link-page-batch.test.ts (13 tests | 13 skipped)
+ ↓ tests/dashboard-page-quota.test.ts (2 tests | 2 skipped)
+ ✓ tests/api-module-merchant-routes.test.ts (1 test) 5ms
+ ↓ tests/designer-azure-credits.test.ts (2 tests | 2 skipped)
+ ↓ tests/direct-message-archive.test.ts (8 tests | 8 skipped)
+ ↓ tests/direct-message-deletion.test.ts (11 tests | 11 skipped)
+ ↓ tests/direct-message-events.test.ts (10 tests | 10 skipped)
+ ↓ tests/direct-message-facebook.test.ts (14 tests | 14 skipped)
+ ↓ tests/direct-message-instagram.test.ts (12 tests | 12 skipped)
+ ↓ tests/direct-message-interactions.test.ts (16 tests | 16 skipped)
+ ↓ tests/direct-message-labels.test.ts (5 tests | 5 skipped)
+ ↓ tests/direct-message-media.test.ts (32 tests | 32 skipped)
+ ↓ tests/direct-message-privacy.test.ts (19 tests | 19 skipped)
+ ↓ tests/direct-message-reactions.test.ts (13 tests | 13 skipped)
+ ↓ tests/direct-message-read.test.ts (11 tests | 11 skipped)
+ ↓ tests/direct-message-recovery.test.ts (11 tests | 11 skipped)
+ ↓ tests/direct-message-reply.test.ts (42 tests | 42 skipped)
+ ↓ tests/direct-message-rich.test.ts (13 tests | 13 skipped)
+ ↓ tests/direct-message-templates.test.ts (12 tests | 12 skipped)
+ ↓ tests/direct-message-tiktok-recovery.test.ts (10 tests | 10 skipped)
+ ↓ tests/direct-message-tiktok-media.test.ts (6 tests | 6 skipped)
+ ↓ tests/generated-media-credits.test.ts (12 tests | 12 skipped)
+ ↓ tests/direct-message-tiktok-replies.test.ts (24 tests | 24 skipped)
+ ↓ tests/direct-message-tiktok.test.ts (13 tests | 13 skipped)
+ ↓ tests/direct-message-uploads.test.ts (21 tests | 21 skipped)
+ ↓ tests/merchant-binding-revocation.test.ts (3 tests | 3 skipped)
+ ↓ tests/merchant-binding-save.test.ts (13 tests | 13 skipped)
+ ↓ tests/merchant-candidate-windows.test.ts (7 tests | 7 skipped)
+ ↓ tests/merchant-posting-access.test.ts (7 tests | 7 skipped)
+ ↓ tests/merchant-oauth-delegation.test.ts (3 tests | 3 skipped)
+ ↓ tests/oauth-org-permissions.test.ts (6 tests | 6 skipped)
+ ↓ tests/selected-channel-posts.test.ts (7 tests | 7 skipped)
+ ↓ tests/session-revocation-db.test.ts (7 tests | 7 skipped)
+ ↓ tests/public-scheduling-db.test.ts (1 test | 1 skipped)
+ ↓ tests/organization-credit-usage.test.ts (2 tests | 2 skipped)
+ ↓ tests/social-comment-alerts.test.ts (10 tests | 10 skipped)
+ ↓ tests/social-comment-automation.test.ts (34 tests | 34 skipped)
+ ↓ tests/social-comment-browser.test.ts (2 tests | 2 skipped)
+ ↓ tests/social-comment-delivery.test.ts (14 tests | 14 skipped)
+ ↓ tests/social-comment-bulk-hide.test.ts (14 tests | 14 skipped)
+ ↓ tests/social-comment-handling.test.ts (25 tests | 25 skipped)
+ ↓ tests/social-comment-facebook.test.ts (53 tests | 53 skipped)
+ ↓ tests/social-comment-high-intent.test.ts (19 tests | 19 skipped)
+ ↓ tests/social-comment-import.test.ts (35 tests | 35 skipped)
+ ↓ tests/social-comment-instagram-page.test.ts (16 tests | 16 skipped)
+ ↓ tests/social-comment-instagram.test.ts (10 tests | 10 skipped)
+ ↓ tests/social-comment-keywords.test.ts (8 tests | 8 skipped)
+ ↓ tests/social-comment-navigation.test.ts (13 tests | 13 skipped)
+ ↓ tests/social-comment-posts.test.ts (16 tests | 16 skipped)
+ ↓ tests/users-email-lookup.test.ts (5 tests | 5 skipped)
+ ↓ tests/social-comment-query.test.ts (22 tests | 22 skipped)
+ ↓ tests/social-comment-send.test.ts (27 tests | 27 skipped)
+ ↓ tests/social-comment-templates.test.ts (4 tests | 4 skipped)
+ ↓ tests/social-comment-tiktok.test.ts (75 tests | 75 skipped)
+ ↓ tests/social-mentions-browser.test.ts (2 tests | 2 skipped)
+ ↓ tests/social-mentions.test.ts (21 tests | 21 skipped)
+
+ Test Files  184 passed | 62 skipped (246)
+      Tests  1985 passed | 895 skipped (2880)
+   Start at  23:29:36
+   Duration  112.76s (transform 20.07s, setup 0ms, import 547.78s, tests 166.65s, environment 23.61s)
+

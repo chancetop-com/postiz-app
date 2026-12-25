@@ -12,12 +12,15 @@ import {
 } from '@nestjs/common';
 import { GetUserFromRequest } from '@gitroom/nestjs-libraries/user/user.from.request';
 import { sign } from 'jsonwebtoken';
-import { Organization, User } from '@prisma/client';
+import { Organization, Provider, User } from '@prisma/client';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
 import { PaymentService } from '@gitroom/nestjs-libraries/services/payment/payment.service';
 import { Response, Request } from 'express';
-import { AuthService } from '@gitroom/backend/services/auth/auth.service';
+import {
+  AuthService,
+  cancelBillingAndDeleteAccount,
+} from '@gitroom/backend/services/auth/auth.service';
 import { resolveRequestSessionAuth } from '@gitroom/backend/services/auth/auth.middleware';
 import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
 import { CheckPolicies } from '@gitroom/backend/services/auth/permissions/permissions.ability';
@@ -31,6 +34,7 @@ import { TimezoneDto } from '@gitroom/nestjs-libraries/dtos/users/timezone.dto';
 import { ReviewAskDto } from '@gitroom/nestjs-libraries/dtos/users/review-ask.dto';
 import { HttpForbiddenException } from '@gitroom/nestjs-libraries/services/exception.filter';
 import { RealIP } from 'nestjs-real-ip';
+import { isEmail } from 'class-validator';
 import { UserAgent } from '@gitroom/nestjs-libraries/user/user.agent';
 import {
   TrackService,
@@ -97,11 +101,12 @@ export class UsersController {
       throw new HttpForbiddenException();
     }
 
-    const impersonate = req.headers.impersonate || req.cookies.impersonate;
+    const impersonate = req.headers.impersonate || req.cookies?.impersonate;
     // @ts-ignore
     return {
       ...user,
       orgId: organization.id,
+      orgName: organization.name,
       totalChannels: !process.env.STRIPE_PUBLISHABLE_KEY
         ? 10000
         : // @ts-ignore
@@ -345,7 +350,7 @@ export class UsersController {
     @Req() req: Request,
     @Res({ passthrough: true }) response: Response
   ) {
-    const impersonate = req.headers.impersonate || req.cookies.impersonate;
+    const impersonate = req.headers.impersonate || req.cookies?.impersonate;
     if (impersonate) {
       throw new HttpException(
         'Account cannot be deleted while impersonating',
@@ -353,27 +358,45 @@ export class UsersController {
       );
     }
 
-    // Cancel billing before scrubbing the account — once the account is
-    // deleted there is no way to retry a failed cancellation
-    const ownedOrgs = await this._userService.getOrgsToDeleteForAccount(
+    await cancelBillingAndDeleteAccount(
+      this._userService,
+      this._paymentService,
       user.id
     );
 
-    for (const org of ownedOrgs) {
-      try {
-        await this._paymentService.cancelAllSubscriptions(org.id);
-      } catch (err) {
-        console.log(err);
-        throw new HttpException(
-          'Could not cancel your subscription, please try again or contact support',
-          400
-        );
-      }
+    return this.logout(response);
+  }
+
+  @Post('/impersonate/send-deletion-link')
+  async sendDeletionLink(
+    @GetUserFromRequest() user: User,
+    @Body('id') id: string,
+    @Req() req: Request
+  ) {
+    const impersonate = req.headers.impersonate || req.cookies?.impersonate;
+    const adminId = this.getRequestUserId(req);
+    if (
+      !user.isSuperAdmin ||
+      !impersonate ||
+      !adminId ||
+      adminId === user.id ||
+      id !== user.id
+    ) {
+      throw new HttpException('Unauthorized', 400);
     }
 
-    await this._userService.deleteAccount(user.id);
+    if (user.providerName === Provider.GENERIC) {
+      throw new HttpException(
+        'Deletion links cannot be sent for shared merchant accounts',
+        400
+      );
+    }
 
-    return this.logout(response);
+    if (!isEmail(user.email)) {
+      throw new HttpException('This user has no email address', 400);
+    }
+
+    await this._authService.sendDeletionLink(user);
   }
 
   @Post('/logout')

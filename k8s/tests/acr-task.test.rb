@@ -17,7 +17,7 @@ Tempfile.create('postiz-acr-task') do |file|
     values = {
       'image' => 'registry.example/app/postiz:v1', 'runId' => 'test42',
       'latestImage' => 'registry.example/app/postiz:latest',
-      'nodeVersion' => '22.23.4', 'pnpmVersion' => '10.6.1',
+      'nodeVersion' => '22.24.0', 'pnpmVersion' => '10.6.1',
       'pushLatest' => latest ? 'publish' : 'skip'
     }
     values['refresh'] = 'force' if rebuild
@@ -33,7 +33,7 @@ Tempfile.create('postiz-acr-task') do |file|
     steps = rendered.fetch('steps')
     raise 'unexpected number of steps' unless steps.size == (upload ? 4 : 2)
     final, push = steps.last(2)
-    toolchain = ['--build-arg', 'NODE_VERSION=22.23.4', '--build-arg', 'PNPM_PACKAGE=pnpm@10.6.1']
+    toolchain = ['--build-arg', 'NODE_VERSION=22.24.0', '--build-arg', 'PNPM_PACKAGE=pnpm@10.6.1']
     refresh = rebuild ? ['--no-cache', '--pull'] : []
     builds = steps.select { |step| step.key?('build') }
     builds.each do |step|

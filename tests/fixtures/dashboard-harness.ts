@@ -114,12 +114,25 @@ const createInMemoryStore = () => {
     },
   };
 
+  const noopTable = {
+    deleteMany: async () => ({ count: 0 }),
+    delete: async () => undefined,
+    findFirst: async () => null,
+    upsert: async () => undefined,
+  };
   const model: any = {
     integration,
     $transaction: async (fn: (tx: any) => Promise<any>) =>
       fn({
         $queryRaw: async () => [{ id: 'org-a' }],
         integration,
+        socialCommentTemplate: noopTable,
+        tikTokHighIntent: noopTable,
+        socialCommentMute: noopTable,
+        socialCommentBlock: noopTable,
+        socialCommentWrite: noopTable,
+        socialCommentArchive: noopTable,
+        socialCommentCutoff: noopTable,
       }),
   };
 

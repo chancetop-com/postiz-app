@@ -12,6 +12,7 @@ import {
   type INestApplication,
 } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { chromium, type Browser } from 'playwright';
 import { beforeAll, afterAll, expect, it, vi } from 'vitest';
 import { streamDependency } from '../fixtures/public-stream';
@@ -47,6 +48,11 @@ class LocalAgent {
 }
 
 @Module({
+  imports: [
+    ThrottlerModule.forRoot({
+      throttlers: [{ ttl: 3600000, limit: 1000 }],
+    }),
+  ],
   controllers: [PublicController, LocalAgent],
   providers: (
     Reflect.getMetadata('design:paramtypes', PublicController) || []

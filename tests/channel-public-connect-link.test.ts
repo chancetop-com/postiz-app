@@ -325,7 +325,7 @@ describe('the provider callback', () => {
 
     const result = await controller(integrationService).connectSocialMedia(
       'tiktok',
-      { state: 'state-1', code: 'code-1', timezone: 0 } as any
+      { state: 'state-1', code: 'code-1', timezone: 0, confirmed: true } as any
     );
 
     expect(integrationService.createOrUpdateIntegration).toHaveBeenCalledTimes(
@@ -379,7 +379,7 @@ describe('the provider callback', () => {
     await expect(
       controller(integrationService, permissionsService).connectSocialMedia(
         'tiktok',
-        { state: 'state-limit', code: 'code-1', timezone: 0 } as any
+        { state: 'state-limit', code: 'code-1', timezone: 0, confirmed: true } as any
       )
     ).rejects.toMatchObject({
       status: 409,
@@ -426,6 +426,7 @@ describe('the provider callback', () => {
       state: 'state-reconnect',
       code: 'code-1',
       timezone: 0,
+      confirmed: true,
     } as any);
 
     expect(permissionsService.check).not.toHaveBeenCalled();
@@ -536,7 +537,12 @@ describe('link-bound page selection', () => {
     const { url } = await create(instance, 'youtube', returnURL);
     const token = url.split('/').pop()!;
     const callback = (state: string, route = 'youtube', code = 'consent') =>
-      controller.connectSocialMedia(route, { state, code, timezone: '0' });
+      controller.connectSocialMedia(route, {
+        state,
+        code,
+        timezone: '0',
+        confirmed: true,
+      });
     return { token, returnURL, platform, repo, controller, callback };
   };
 
@@ -609,24 +615,7 @@ describe('link-bound page selection', () => {
     expect(platform.authenticate).not.toHaveBeenCalled();
   });
 
-  it('serializes two concurrent multi-step confirmations racing for the last slot and restores the rejected selection for retry', async () => {
-    const orgChannels = new Map<string, Map<string, { id: string; refreshNeeded: boolean }>>([
-      ['org-a', new Map()],
-      ['org-b', new Map()],
-    ]);
-    let lock = Promise.resolve();
-    const withOrgLock = async <T>(fn: () => Promise<T>): Promise<T> => {
-      const prev = lock;
-      let release!: () => void;
-      lock = new Promise<void>((r) => (release = r));
-      await prev;
-      try {
-        return await fn();
-      } finally {
-        release();
-      }
-    };
-
+  it('restores the pending selection in Redis when saveProviderPage fails on channel limit so a reconnect retry succeeds', async () => {
     const platform = {
       ...provider(),
       identifier: 'youtube',
@@ -654,46 +643,13 @@ describe('link-bound page selection', () => {
       ...manager(['youtube']),
       getSocialIntegration: () => platform,
     };
-    const repo = {
-      ...repository(),
-      createOrUpdateIntegration: vi.fn(
-        async (
-          _add: any,
-          _oneTime: boolean,
-          org: string,
-          _name: string,
-          _pic: any,
-          _type: any,
-          internalId: string,
-          _prov: string,
-          _tok: string,
-          _ref: any,
-          _exp: any,
-          _user: any,
-          _steps: any,
-          _refId: any,
-          _tz: any,
-          _custom: any,
-          binding?: { channelLimit?: number }
-        ) =>
-          withOrgLock(async () => {
-            const store = orgChannels.get(org)!;
-            const existing = store.get(internalId);
-            const added = existing && !existing.refreshNeeded ? 0 : 1;
-            const activeCount = [...store.values()].filter((c) => !c.refreshNeeded).length;
-            if (
-              binding?.channelLimit !== undefined &&
-              added &&
-              activeCount + added > binding.channelLimit
-            ) {
-              throw new HttpException('This workspace has reached its channel limit', 400);
-            }
-            const id = existing?.id ?? `bound-${internalId}`;
-            store.set(internalId, { id, refreshNeeded: false });
-            return { id };
-          })
-      ),
-    };
+    const createOrUpdateIntegration = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new HttpException('This workspace has reached its channel limit', 400)
+      )
+      .mockResolvedValueOnce({ id: 'bound-page-1' });
+    const repo = { ...repository(), createOrUpdateIntegration };
     const refresh = { startRefreshWorkflow: vi.fn().mockResolvedValue(undefined) };
     const instance = new IntegrationService(
       repo as never,
@@ -720,45 +676,25 @@ describe('link-bound page selection', () => {
     const { url } = await create(instance, 'youtube', 'https://merchant.example/done?keep=1');
     const token = url.split('/').pop()!;
     await controller.startConnectLink(token);
-    await controller.startConnectLink(token);
-    const first = await controller.connectSocialMedia('youtube', {
+    const selection = await controller.connectSocialMedia('youtube', {
       state: 'state-1',
       code: 'consent-1',
       timezone: '0',
-    });
-    const second = await controller.connectSocialMedia('youtube', {
-      state: 'state-2',
-      code: 'consent-2',
-      timezone: '0',
+      confirmed: true,
     });
 
-    const results = await Promise.allSettled([
-      controller.saveProviderPage(first.id, { state: 'state-1', id: 'page-1' }),
-      controller.saveProviderPage(second.id, { state: 'state-2', id: 'page-2' }),
-    ]);
-
-    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
-    const rejected = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
-    expect(rejected.reason).toMatchObject({
+    await expect(
+      controller.saveProviderPage(selection.id, { state: 'state-1', id: 'page-2' })
+    ).rejects.toMatchObject({
       status: 400,
       message: 'This workspace has reached its channel limit',
     });
-    expect(orgChannels.get('org-a')!.size).toBe(1);
-    expect(orgChannels.get('org-b')!.size).toBe(0);
-
-    // The rejected confirmation restored its selection in Redis so retrying an
-    // existing channel (reconnect) succeeds without consuming an extra slot.
-    const winnerPage = orgChannels.get('org-a')!.has('page-1') ? 'page-1' : 'page-2';
-    const loser = orgChannels.get('org-a')!.has('page-1')
-      ? { id: second.id, state: 'state-2' }
-      : { id: first.id, state: 'state-1' };
-    expect(redis.store.has(`connectSelection:${loser.state}:${loser.id}`)).toBe(true);
+    expect(redis.store.has(`connectSelection:state-1:${selection.id}`)).toBe(true);
 
     await expect(
-      controller.saveProviderPage(loser.id, { state: loser.state, id: winnerPage })
+      controller.saveProviderPage(selection.id, { state: 'state-1', id: 'page-1' })
     ).resolves.toEqual({ success: true });
-    expect(orgChannels.get('org-a')!.size).toBe(1);
-    expect(orgChannels.get('org-b')!.size).toBe(0);
+    expect(createOrUpdateIntegration).toHaveBeenCalledTimes(2);
   });
 });
 

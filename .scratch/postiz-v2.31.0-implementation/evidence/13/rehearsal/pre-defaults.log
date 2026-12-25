@@ -1,0 +1,4 @@
+ERROR:  42703: column "autoLinkPreview" does not exist
+LINE 1: SELECT id, name, "autoLinkPreview" FROM "Organization" ORDER...
+                         ^
+LOCATION:  errorMissingColumn, parse_relation.c:3716

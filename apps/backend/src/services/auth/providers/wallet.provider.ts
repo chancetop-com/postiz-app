@@ -2,26 +2,21 @@ import {
   AuthProvider,
   AuthProviderAbstract,
 } from '@gitroom/backend/services/auth/providers.interface';
-import { randomBytes } from 'crypto';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import bs58 from 'bs58';
 import nacl from 'tweetnacl';
 
-function hexToUint8Array(hex) {
-  if (hex.startsWith('0x')) {
-    hex = hex.slice(2);
+function parseEd25519SignatureHex(hex: string) {
+  const normalized = hex.startsWith('0x') ? hex.slice(2) : hex;
+  if (!/^[0-9a-fA-F]{128}$/.test(normalized)) {
+    return null;
   }
 
-  if (hex.length % 2 !== 0) {
-    throw new Error('Invalid hex string. It must have an even length.');
-  }
-
-  const byteLength = hex.length / 2;
+  const byteLength = normalized.length / 2;
   const uint8Array = new Uint8Array(byteLength);
 
   for (let i = 0; i < byteLength; i++) {
-    const byteHex = hex.substr(i * 2, 2);
-    uint8Array[i] = parseInt(byteHex, 16);
+    uint8Array[i] = parseInt(normalized.slice(i * 2, i * 2 + 2), 16);
   }
 
   return uint8Array;
@@ -29,58 +24,84 @@ function hexToUint8Array(hex) {
 
 @AuthProvider({ provider: 'WALLET' })
 export class WalletProvider extends AuthProviderAbstract {
-  async generateLink(params: { publicKey: string }) {
-    if (!params.publicKey) {
+  // the wallet signs the state nonce, which pairs with the oauth-state-token
+  // header issued by /auth/oauth/WALLET and lives as long as it
+  async generateLink(params: { publicKey: string; state: string }) {
+    if (!params.publicKey || !params.state) {
       return;
     }
 
-    const challenge = randomBytes(32).toString('hex');
-    await ioRedis.set(`wallet:${params.publicKey}`, challenge, 'EX', 60);
+    await ioRedis.set(`wallet:${params.publicKey}`, params.state, 'EX', 600);
 
-    return challenge;
+    return params.state;
   }
 
   async getToken(code: string, _redirectUri?: string) {
-    const { publicKey, challenge, signature } = JSON.parse(
-      Buffer.from(code, 'base64').toString()
-    );
-
-    if (!publicKey || !challenge || !signature) {
+    let parsed: { publicKey?: unknown; challenge?: unknown; signature?: unknown };
+    try {
+      parsed = JSON.parse(Buffer.from(code, 'base64').toString());
+    } catch {
       return '';
     }
 
-    const redisGet = await ioRedis.get(`wallet:${publicKey}`);
-    if (redisGet !== challenge) {
+    const { publicKey, challenge, signature } = parsed || {};
+    if (
+      typeof publicKey !== 'string' ||
+      typeof challenge !== 'string' ||
+      typeof signature !== 'string' ||
+      !publicKey ||
+      !challenge ||
+      !signature
+    ) {
       return '';
     }
 
-    const publicKeyUint8 = bs58.decode(publicKey);
+    const publicKeyUint8 = bs58.decodeUnsafe(publicKey);
+    if (publicKeyUint8?.length !== 32) {
+      return '';
+    }
+    const signatureUint8 = parseEd25519SignatureHex(signature);
+    if (!signatureUint8) {
+      return '';
+    }
+
     const messageUint8 = new TextEncoder().encode(challenge);
-    const signatureUint8 = hexToUint8Array(signature);
-    const isValid = nacl.sign.detached.verify(
-      messageUint8,
-      signatureUint8,
-      publicKeyUint8
-    );
+    let isValid = false;
+    try {
+      isValid = nacl.sign.detached.verify(
+        messageUint8,
+        signatureUint8,
+        publicKeyUint8
+      );
+    } catch {
+      return '';
+    }
 
     if (!isValid) {
       return '';
     }
 
-    return code;
+    // Atomically verify and consume the challenge so concurrent replays cannot
+    // both succeed while invalid signatures never delete an active challenge.
+    const consumed = await ioRedis.deleteIfEqual(
+      `wallet:${publicKey}`,
+      challenge
+    );
+    if (consumed !== 1) {
+      return '';
+    }
+
+    return publicKey;
   }
 
-  async getUser(providerToken: string) {
-    if ((await this.getToken(providerToken)) === '') {
+  // the public key comes from getToken, which checked the signature
+  async getUser(publicKey: string) {
+    if (bs58.decodeUnsafe(publicKey)?.length !== 32) {
       return {
         id: '',
         email: '',
       };
     }
-
-    const { publicKey } = JSON.parse(
-      Buffer.from(providerToken, 'base64').toString()
-    );
 
     return {
       id: String(`wallet_${publicKey}`),

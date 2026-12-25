@@ -1,0 +1,8 @@
+# S-30-5 disposable email package imports on DELIVERY_SHA=568a64294f7650c9792c323a90844a7734936260
+{
+  mailinator: true,
+  subGuerrilla: true,
+  companyDisposable: false,
+  companyFake: false
+}
+S-30-5 PASS

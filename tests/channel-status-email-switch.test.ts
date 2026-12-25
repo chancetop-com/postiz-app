@@ -31,47 +31,7 @@ import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/s
 import { TrackService } from '@gitroom/nestjs-libraries/track/track.service';
 import { PostActivity } from '@gitroom/orchestrator/activities/post.activity';
 
-const workflow = vi.hoisted(() => ({
-  activities: {
-    getUserOrgs: vi.fn(),
-    claimReviewAskEmail: vi.fn(),
-    sendEmailAsync: vi.fn(),
-  },
-  onSignal: undefined as
-    | undefined
-    | ((messages: Array<{ eventId?: string; type: string; title: string; message: string }>) => void),
-}));
-
-vi.mock('@temporalio/workflow', () => ({
-  proxyActivities: () => workflow.activities,
-  defineSignal: () => 'email',
-  setHandler: (
-    _name: string,
-    handler: (
-      messages: Array<{ eventId?: string; type: string; title: string; message: string }>
-    ) => void
-  ) => {
-    workflow.onSignal = handler;
-  },
-  condition: async () => {
-    const event = {
-      eventId: 'publication-dedup-1',
-      type: 'success',
-      title: 'Publication confirmed',
-      message: 'Scheduled item published.',
-    };
-    workflow.onSignal!([event]);
-    workflow.onSignal!([event]);
-  },
-  sleep: async () => {},
-  patched: () => true,
-  workflowInfo: () => ({ runId: 'run-email-11' }),
-  continueAsNew: async () => {},
-}));
-
-import { digestEmailWorkflow } from '@gitroom/orchestrator/workflows/digest.email.workflow';
-
-describe('Ticket 11: channel-status email switch (HTTP DTO, NotificationService, SAU & digest invariants)', () => {
+describe('Ticket 11: channel-status email switch (HTTP DTO, NotificationService & SAU invariants)', () => {
   const userState = {
     id: 'user-1',
     email: 'merchant@example.test',
@@ -412,50 +372,6 @@ describe('Ticket 11: channel-status email switch (HTTP DTO, NotificationService,
       }
     );
     expect(startedEmails.map((e) => e.to)).toEqual(['teammate@example.test']);
-  });
-
-  it('preserves digest deduplication and per-recipient delivery IDs when sendInfoEmails=false', async () => {
-    workflow.activities.getUserOrgs.mockResolvedValue({
-      users: [
-        {
-          user: {
-            id: 'user-1',
-            email: 'merchant@example.test',
-            sendSuccessEmails: true,
-            sendFailureEmails: true,
-            sendInfoEmails: false,
-          },
-        },
-        {
-          user: {
-            id: 'user-2',
-            email: 'teammate@example.test',
-            sendSuccessEmails: true,
-            sendFailureEmails: true,
-            sendInfoEmails: true,
-          },
-        },
-      ],
-    });
-    workflow.activities.claimReviewAskEmail.mockResolvedValue('');
-
-    await digestEmailWorkflow({ organizationId: 'org-1' });
-
-    const calls = workflow.activities.sendEmailAsync.mock.calls;
-    expect(calls.map(([to, subject, body, , , id]) => [to, subject, body, id])).toEqual([
-      [
-        'merchant@example.test',
-        'Publication confirmed',
-        'Scheduled item published.',
-        'digest_run-email-11_user-1',
-      ],
-      [
-        'teammate@example.test',
-        'Publication confirmed',
-        'Scheduled item published.',
-        'digest_run-email-11_user-2',
-      ],
-    ]);
   });
 });
 

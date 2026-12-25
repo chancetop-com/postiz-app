@@ -144,7 +144,7 @@ export class PostActivity {
         .workflow.signalWithStart(
           post.integration.providerIdentifier.startsWith('browser-')
             ? 'browserPostWorkflow'
-            : 'postWorkflowV112',
+            : 'postWorkflowV113',
           {
             workflowId: current.browserWorkflowId || `post_${post.id}`,
             taskQueue: 'main',
@@ -173,6 +173,12 @@ export class PostActivity {
           }
         );
     }
+  }
+
+  // true when it is the first post of its channel with a note
+  @ActivityMethod()
+  async setPostNote(id: string, note: string) {
+    return this._postService.setNote(id, note);
   }
 
   @ActivityMethod()

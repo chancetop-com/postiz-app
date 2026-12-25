@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { MastraService } from '@gitroom/nestjs-libraries/chat/mastra.service';
 import { LoadToolsService } from '@gitroom/nestjs-libraries/chat/load.tools.service';
-import { MCPServer } from '@mastra/mcp';
+import { AppResource, MCPServer, MCPServerResources } from '@mastra/mcp';
 import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
 import {
   OAuthService,
@@ -12,6 +12,8 @@ import { runWithContext } from './async.storage';
 import { createOAuthMiddleware } from './oauth-middleware';
 import { UPLOAD_WIDGET_URI, uploadWidgetHtml } from '@gitroom/nestjs-libraries/chat/ui/upload.widget';
 import { CLIPPING_WIDGET_URI, clippingWidgetHtml } from '@gitroom/nestjs-libraries/chat/ui/clipping.widget';
+import { ANALYTICS_WIDGET_URI, analyticsWidgetHtml } from '@gitroom/nestjs-libraries/chat/ui/analytics.widget';
+import { POSTS_WIDGET_URI, postsWidgetHtml } from '@gitroom/nestjs-libraries/chat/ui/posts.widget';
 import { UploadFactory } from '@gitroom/nestjs-libraries/upload/upload.factory';
 import { McpRelayService } from '@gitroom/nestjs-libraries/chat/mcp.relay.service';
 import {
@@ -51,6 +53,13 @@ const oauthScopes = [
   'mcp:write',
 ];
 
+// A widget without preferredDisplayMode stays in the conversation. Claude
+// reads it from _meta.ui (its own extension: the widget moves to the side
+// panel), ChatGPT from _meta["openai/ui"], see withOpenAiMeta
+type WidgetMeta = NonNullable<AppResource['meta']> & {
+  preferredDisplayMode?: 'fullscreen';
+};
+
 export const resolveMcpAuth = async (
   token: string,
   oauthService: OAuthService,
@@ -82,6 +91,12 @@ export const startMcp = async (app: INestApplication) => {
 
   const resolveAuth = (token: string) =>
     resolveMcpAuth(token, oauthService, organizationService);
+
+  // PublicAuthMiddleware refuses an organization without a subscription. The
+  // keyed endpoints below take the same API key and also serve the agent
+  // (ask_postiz), so they refuse it too
+  const noSubscription = (org: { subscription?: unknown }) =>
+    !!process.env.STRIPE_SECRET_KEY && !org.subscription;
 
   // psh_ tokens: a self-hosted Postiz this server relays to (McpRelayService)
   const resolveSelfHosted = (token: string) =>
@@ -123,10 +138,16 @@ export const startMcp = async (app: INestApplication) => {
   try {
     storageOrigin = new URL(UploadFactory.createStorage().publicUrl!('')).origin;
   } catch (err) {}
+  // the platform icons are served by the app; guard missing/invalid env so it
+  // never crashes MCP startup
+  let frontendOrigin: string | undefined;
+  try {
+    frontendOrigin = new URL(process.env.FRONTEND_URL!).origin;
+  } catch (err) {}
 
   // MCP Apps widgets (ui:// resources). They run in the host's sandboxed iframe,
   // which can only reach the domains listed in the csp
-  const appResources = {
+  const appResources: Record<string, AppResource & { html: string; meta: WidgetMeta }> = {
     [UPLOAD_WIDGET_URI]: {
       name: 'Upload Media',
       description: 'Upload an image or video from the device to the media library',
@@ -136,6 +157,41 @@ export const startMcp = async (app: INestApplication) => {
         // the "Copy link" button of the uploaded media
         permissions: { clipboardWrite: {} },
         prefersBorder: true,
+        preferredDisplayMode: 'fullscreen',
+      },
+    },
+    [ANALYTICS_WIDGET_URI]: {
+      name: 'Analytics',
+      description: 'The analytics of a channel or of a post, as tiles and a chart',
+      html: analyticsWidgetHtml(process.env.FRONTEND_URL || ''),
+      meta: {
+        // the platform icon of a post comes from the app
+        csp: { resourceDomains: frontendOrigin ? [frontendOrigin] : [] },
+        prefersBorder: true,
+        preferredDisplayMode: 'fullscreen',
+      },
+    },
+    [POSTS_WIDGET_URI]: {
+      name: 'Posts',
+      description: 'Posts listed or just created, by day, with a link to their preview',
+      html: postsWidgetHtml(process.env.FRONTEND_URL || ''),
+      meta: {
+        // the platform icons come from the app, the pictures of the posts and
+        // of the channels from wherever the storage serves files; a channel
+        // picture on Cloudflare Images is kept there (IntegrationService)
+        csp: {
+          resourceDomains: [
+            ...(frontendOrigin ? [frontendOrigin] : []),
+            ...(storageOrigin && storageOrigin !== frontendOrigin ? [storageOrigin] : []),
+            'https://imagedelivery.net',
+          ],
+        },
+        // no frame: the widget is transparent and its tiles take the host's
+        // colors, so it sits in the conversation like the host's own cards
+        prefersBorder: false,
+        // created posts open big; postsListTool shares the widget, so a list
+        // opens big too, also the lookup before an edit or post analytics
+        preferredDisplayMode: 'fullscreen',
       },
     },
     ...(UploadFactory.clippingEnabled()
@@ -153,11 +209,39 @@ export const startMcp = async (app: INestApplication) => {
               // the "Copy link" button of a clip
               permissions: { clipboardWrite: {} },
               prefersBorder: true,
+              preferredDisplayMode: 'fullscreen',
             },
           },
         }
       : {}),
   };
+
+  // ChatGPT reads its own widget settings from _meta["openai/ui"] of the
+  // resources/read item, and appResources can only write _meta.ui. The same
+  // widgets are registered again as plain resources with both keys: Mastra
+  // serves a uri from `resources` before the one from `appResources` (which
+  // stays: it is what advertises the MCP Apps extension).
+  // Without an openai/ui ChatGPT opens a widget inline; with one it picks
+  // fullscreen unless the preference says otherwise, so a widget that stays
+  // in the conversation gets none
+  const withOpenAiMeta = (widgets: typeof appResources): MCPServerResources => ({
+    listResources: async () =>
+      Object.entries(widgets).map(([uri, widget]) => ({
+        uri,
+        name: widget.name,
+        description: widget.description,
+        // the MCP Apps mime type appResources uses
+        mimeType: 'text/html;profile=mcp-app',
+        _meta: {
+          ui: widget.meta,
+          ...(widget.meta.preferredDisplayMode
+            ? { 'openai/ui': { preferredDisplayMode: widget.meta.preferredDisplayMode } }
+            : {}),
+        },
+      })),
+    getResourceContent: async ({ uri }) => ({ text: widgets[uri].html }),
+  });
+  const openAiResources = withOpenAiMeta(appResources);
 
   const serverConfig = {
     name: 'Postiz MCP',
@@ -165,6 +249,7 @@ export const startMcp = async (app: INestApplication) => {
     tools,
     agents: { postiz: agent },
     appResources,
+    resources: openAiResources,
   };
 
   const server = new MCPServer({ ...serverConfig, protocolVersion: '2026-07-28' });
@@ -178,10 +263,12 @@ export const startMcp = async (app: INestApplication) => {
     protocolVersion: '2026-07-28',
     tools,
     appResources,
+    resources: openAiResources,
   });
 
-  // a widget of a hidden tool is hidden with it
-  const { [CLIPPING_WIDGET_URI]: hiddenWidget, ...claudeAppResources } = appResources as Record<string, (typeof appResources)[typeof UPLOAD_WIDGET_URI]>;
+  // a widget of a hidden tool is hidden with it, and ChatGPT never connects
+  // here, so the widgets keep only their _meta.ui (no openAiResources)
+  const { [CLIPPING_WIDGET_URI]: hiddenWidget, ...claudeAppResources } = appResources;
 
   const claudeOauthServer = new MCPServer({
     name: 'Postiz MCP',
@@ -410,6 +497,16 @@ export const startMcp = async (app: INestApplication) => {
       res.status(401).json({ error: 'invalid_token', error_description: 'Could not resolve organization' });
       return;
     }
+    // Raw org API keys must not bypass the keyed S-27-3 subscription gate by
+    // calling /mcp-oauth* instead of /mcp; OAuth (pos_) and relay (psh_) stay untouched.
+    if (
+      !selfHosted &&
+      !token!.startsWith('pos_') &&
+      noSubscription(resolved!.organization)
+    ) {
+      res.status(402).send('No subscription found');
+      return;
+    }
 
     endListenStream(req, res);
     fixAcceptHeader(req);
@@ -462,6 +559,10 @@ export const startMcp = async (app: INestApplication) => {
       res.status(401).send('Invalid API Key or OAuth token');
       return;
     }
+    if (noSubscription(resolved.organization)) {
+      res.status(402).send('No subscription found');
+      return;
+    }
     // @ts-ignore
     req.auth = resolved.organization;
 
@@ -508,6 +609,12 @@ export const startMcp = async (app: INestApplication) => {
       return;
     }
 
+    // @ts-ignore
+    if (noSubscription(req.auth)) {
+      res.status(402).send('No subscription found');
+      return;
+    }
+
     const url = new URL(
       `/mcp/${req.params.id}`,
       process.env.NEXT_PUBLIC_BACKEND_URL
@@ -549,6 +656,12 @@ export const startMcp = async (app: INestApplication) => {
     // @ts-ignore
     if (!req.auth) {
       res.status(400).send('Invalid API Key');
+      return;
+    }
+
+    // @ts-ignore
+    if (noSubscription(req.auth)) {
+      res.status(402).send('No subscription found');
       return;
     }
 

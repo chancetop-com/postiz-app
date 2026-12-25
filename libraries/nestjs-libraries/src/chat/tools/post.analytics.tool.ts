@@ -8,6 +8,11 @@ import { z } from 'zod';
 import { Injectable } from '@nestjs/common';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import { checkAuth } from '@gitroom/nestjs-libraries/chat/auth.context';
+import { ANALYTICS_WIDGET_URI } from '@gitroom/nestjs-libraries/chat/ui/analytics.widget';
+import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc';
+
+dayjs.extend(utc);
 
 @Injectable()
 export class PostAnalyticsTool implements AgentToolInterface {
@@ -25,6 +30,12 @@ export class PostAnalyticsTool implements AgentToolInterface {
           destructiveHint: true,
           idempotentHint: true,
           openWorldHint: true,
+        },
+        // apps that support MCP Apps show the metrics as tiles and a chart
+        _meta: {
+          ui: {
+            resourceUri: ANALYTICS_WIDGET_URI,
+          },
         },
       },
       description: `
@@ -52,11 +63,14 @@ If the post is published but Postiz does not know its id on the platform, the re
           (context?.requestContext as any)?.get('organization') as string
         ).id;
 
-        const analytics = await this._postsService.checkPostAnalytics(
-          organizationId,
-          inputData.id,
-          inputData.days || 7
-        );
+        const [analytics, post] = await Promise.all([
+          this._postsService.checkPostAnalytics(
+            organizationId,
+            inputData.id,
+            inputData.days || 7
+          ),
+          this._postsService.getPostById(inputData.id, organizationId),
+        ]);
 
         if (!Array.isArray(analytics)) {
           return {
@@ -70,6 +84,21 @@ If the post is published but Postiz does not know its id on the platform, the re
         return {
           output: {
             analytics: analytics.map(serializeAnalyticsMetric),
+            // the fields postsListTool gives, for the analytics widget to show
+            // which post it is
+            ...(post
+              ? {
+                  post: {
+                    publishDate: dayjs(post.publishDate)
+                      .utc()
+                      .format('YYYY-MM-DDTHH:mm:ss'),
+                    content: post.content || '',
+                    platform: post.integration?.providerIdentifier || '',
+                    integrationName: post.integration?.name || '',
+                    previewUrl: `${process.env.FRONTEND_URL}/p/${post.id}?share=true`,
+                  },
+                }
+              : {}),
           },
         };
       },

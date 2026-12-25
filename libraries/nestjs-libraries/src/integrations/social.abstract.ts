@@ -152,7 +152,8 @@ export class BadBody extends ApplicationFailure {
 
 export class NotEnoughScopes {
   constructor(
-    public message = 'Not enough scopes, when choosing a provider, please add all the scopes'
+    public message = 'Not enough scopes, when choosing a provider, please add all the scopes',
+    public returnURL?: string
   ) {}
 }
 
@@ -176,7 +177,8 @@ export abstract class SocialAbstract {
 
   public handleErrors(
     body: string,
-    status: number
+    status: number,
+    url?: string
   ):
     | {
         type: 'refresh-token' | 'bad-body' | 'retry' | 'disconnect';
@@ -343,7 +345,11 @@ export abstract class SocialAbstract {
   // Reads the whole media into memory: used for images, which the providers
   // hand straight to sharp. Lives here rather than in a helper so it can
   // classify a stall like the ranged reads below do.
-  protected async readOrFetch(path: string, retried = false): Promise<Buffer> {
+  protected async readOrFetch(
+    path: string,
+    retried = false,
+    maxBytes?: number
+  ): Promise<Buffer> {
     if (path.indexOf('http') !== 0) {
       return readFileSync(this.localMediaPath(path));
     }
@@ -357,6 +363,9 @@ export abstract class SocialAbstract {
             url: path,
             method: 'GET',
             responseType: 'arraybuffer',
+            ...(maxBytes !== undefined
+              ? { maxContentLength: maxBytes, maxBodyLength: maxBytes }
+              : {}),
             // Same stall as the ranged reads: headers arrive fast and the body
             // then stops, and without a deadline the read never settles and
             // holds the activity's worker slot. Images are a few MB and arrive
@@ -372,7 +381,7 @@ export abstract class SocialAbstract {
       }
 
       if (!retried) {
-        return this.readOrFetch(path, true);
+        return this.readOrFetch(path, true, maxBytes);
       }
 
       throw new BadBody(
@@ -705,7 +714,11 @@ export abstract class SocialAbstract {
       throw new BadBody(identifier, json, options.body || '{}', message);
     }
 
-    const handleError = this.handleErrors(json || '{}', request.status);
+    const handleError = this.handleErrors(
+      json || '{}',
+      request.status,
+      stripQuery(url)
+    );
 
     if (
       retry !== false &&

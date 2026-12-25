@@ -53,12 +53,16 @@ export function Channels<T extends Integrations>({
   compactRail,
   busy,
   needsAttention,
+  reauthSuggested,
+  onReauthSuggested,
   select,
 }: {
   compactRail?: boolean;
   channels: T[];
   current: T;
   needsAttention?: (channel: T) => boolean;
+  reauthSuggested?: (channel: T) => boolean;
+  onReauthSuggested?: (channel: T) => void;
   busy?: boolean;
   select: (channel: T) => void;
 }) {
@@ -123,6 +127,8 @@ export function Channels<T extends Integrations>({
             channel.refreshNeeded ||
             channel.inBetweenSteps ||
             needsAttention?.(channel);
+          const showReauth =
+            !warning && !!onReauthSuggested && !!reauthSuggested?.(channel);
           const platform =
             platformLabels.get(channel.identifier) ?? channel.identifier;
           const label = `${channel.name} (${platform})`;
@@ -132,9 +138,9 @@ export function Channels<T extends Integrations>({
             brand && !active
               ? 'opacity-20 group-hover/profile:opacity-100 group-focus-visible/profile:opacity-100'
               : channel.disabled && 'opacity-50';
-          return (
+          const button = (
             <button
-              key={channel.id}
+              key={showReauth ? undefined : channel.id}
               type="button"
               title={label}
               aria-label={label}
@@ -144,6 +150,7 @@ export function Channels<T extends Integrations>({
               onClick={() => select(channel)}
               className={clsx(
                 'group/profile flex shrink-0 items-center justify-center gap-3 rounded-e-lg text-start hover:bg-boxHover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-btnPrimary',
+                showReauth && 'w-full',
                 rail && 'h-16 rounded-xl mobile:size-11',
                 rail && active && 'bg-[#ede9ff] dark:bg-violet-950',
                 !active &&
@@ -219,6 +226,31 @@ export function Channels<T extends Integrations>({
                 {channel.name}
               </span>
             </button>
+          );
+          if (!showReauth) {
+            return button;
+          }
+          const reauthLabel = t(
+            'reconnect_suggested',
+            'Reconnect suggested, click to see why.'
+          );
+          return (
+            <div key={channel.id} className="relative flex shrink-0">
+              {button}
+              <button
+                type="button"
+                aria-label={reauthLabel}
+                data-tooltip-id="tooltip"
+                data-tooltip-content={reauthLabel}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onReauthSuggested(channel);
+                }}
+                className="bg-amber-600 text-white font-bold w-[15px] h-[15px] rounded-full -start-[7px] top-[5px] absolute z-[200] text-[10px] flex justify-center items-center cursor-pointer"
+              >
+                ↻
+              </button>
+            </div>
           );
         })}
       </div>

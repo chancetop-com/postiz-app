@@ -35,11 +35,13 @@ import sharp from 'sharp';
 import { AzureBlobStorage } from '@gitroom/nestjs-libraries/upload/azure.storage';
 import {
   abortMultipartUpload,
+  assertCompletedParts,
   completeMultipartUpload,
   createMultipartUpload,
   listParts,
   type MultipartCompletion,
   type MultipartOperation,
+  parsePartNumber,
   prepareUploadParts,
   signMultipartUploadId,
   signPart,
@@ -251,6 +253,10 @@ export class MediaService {
 
   async deleteMedia(org: string, id: string) {
     return this._mediaRepository.deleteMedia(org, id);
+  }
+
+  getMediaByPath(org: string, path: string) {
+    return this._mediaRepository.getMediaByPath(org, path);
   }
 
   getMediaById(id: string, orgId?: string) {
@@ -491,19 +497,19 @@ export class MediaService {
         return { key, uploadId: signMultipartUploadId(org, key, uploadId) };
       }
       case 'prepare-upload-parts': {
-        const parts = request.partData;
+        const parts = request?.partData;
         const id = storageId(parts);
         return prepareUploadParts(parts.key, id, parts.parts);
       }
       case 'list-parts':
-        return listParts(request.key, storageId(request));
+        return listParts(request?.key, storageId(request));
       case 'abort-multipart-upload':
-        return abortMultipartUpload(request.key, storageId(request));
+        return abortMultipartUpload(request?.key, storageId(request));
       case 'sign-part':
         return signPart(
-          request.key,
+          request?.key,
           storageId(request),
-          Number(request.partNumber)
+          parsePartNumber(request?.partNumber)
         );
       default:
         throw new NotFoundException('Unknown multipart upload operation.');
@@ -511,8 +517,9 @@ export class MediaService {
   }
 
   async completeR2Upload(org: string, request: MultipartCompletion) {
-    const { key, uploadId } = request;
+    const { key, uploadId } = request || {};
     const storageId = verifyMultipartUploadId(org, key, uploadId);
+    assertCompletedParts(request?.parts);
     const id = multipartMediaId(key, uploadId);
     const previous = await this._mediaRepository.getMediaStatus(org, id);
     if (previous) {

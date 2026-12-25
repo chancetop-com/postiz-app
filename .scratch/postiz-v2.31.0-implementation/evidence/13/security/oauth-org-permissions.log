@@ -1,0 +1,19 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-13
+
+stdout | tests/oauth-org-permissions.test.ts > Ticket 06: OAuth and organization permission gates (HTTP + Postgres)
+Encryption provider: no provider
+
+ ✓ tests/oauth-org-permissions.test.ts > Ticket 06: OAuth and organization permission gates (HTTP + Postgres) > S-V1/S-V2: revokes OAuth authorizations on member removal and re-add, enforces active membership with real role, preserves API-key SUPERADMIN & x-postiz-org override, and restores oauthActor select fields 286ms
+ ✓ tests/oauth-org-permissions.test.ts > Ticket 06: OAuth and organization permission gates (HTTP + Postgres) > S-V3/S-V4/S-V5/S-M2: enforces unified admin definition for Chatbase stripe_accounts, OAuth cus, billing read vs sync, and canSeeApiKey 4-role matrix 151ms
+ ✓ tests/oauth-org-permissions.test.ts > Ticket 06: OAuth and organization permission gates (HTTP + Postgres) > S-V7: isolates member commenting by organization (404 cross-org, 201 same-org) while public preview commenting stays unaffected 29ms
+ ✓ tests/oauth-org-permissions.test.ts > Ticket 06: OAuth and organization permission gates (HTTP + Postgres) > S-V6: enforces Auto Post entitlement on create, update, and activate when Stripe gate is enabled while always allowing pause 47ms
+ ✓ tests/oauth-org-permissions.test.ts > Ticket 06: OAuth and organization permission gates (HTTP + Postgres) > S-L2/S-L3/S-L4: narrows consent picture to path-only, restricts OAuth app pictureId to owning org, and strips credentials from approved-apps 82ms
+ ✓ tests/oauth-org-permissions.test.ts > Ticket 06: OAuth and organization permission gates (HTTP + Postgres) > S-V10: denies Sections.ADMIN to non-admin members in no-billing mode while preserving fork channelLimit quota behavior 35ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  23:52:30
+   Duration  8.75s (transform 1.29s, setup 0ms, import 6.33s, tests 2.30s, environment 0ms)
+

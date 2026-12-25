@@ -8,6 +8,7 @@ import { getCookieUrlFromDomain } from '@gitroom/helpers/subdomain/subdomain.man
 import { HttpForbiddenException } from '@gitroom/nestjs-libraries/services/exception.filter';
 import { MastraService } from '@gitroom/nestjs-libraries/chat/mastra.service';
 import { setSentryUserContext } from '@gitroom/nestjs-libraries/sentry/initialize.sentry';
+import { trustedOrigins } from '@gitroom/backend/cors.config';
 
 const authCookieClearOptions = () => ({
   ...(process.env.FRONTEND_URL
@@ -73,11 +74,11 @@ const refuseStaleSelection = (
   res: Response,
   cookie: 'showorg' | 'impersonate'
 ) => {
-  const rejected = req.headers[cookie] || req.cookies[cookie];
+  const rejected = req.headers[cookie] || req.cookies?.[cookie];
   if (typeof rejected === 'string') {
     res.header('stale-selection-value', encodeURIComponent(rejected));
   }
-  if (req.cookies[cookie] === rejected)
+  if (req.cookies?.[cookie] === rejected)
     res.cookie(cookie, '', {
       domain: getCookieUrlFromDomain(process.env.FRONTEND_URL!),
       ...(!process.env.NOT_SECURED
@@ -95,6 +96,28 @@ const refuseStaleSelection = (
   res.status(403).send();
 };
 
+// A form on another website is sent with the visitor's legacy cookie and
+// without a CORS preflight, so CORS never sees it. Tab-scoped header auth is
+// written explicitly by the client and is not subject to this check.
+const crossSiteWrite = (req: Request) => {
+  if (
+    process.env.NOT_SECURED ||
+    ['GET', 'HEAD', 'OPTIONS'].includes(req.method) ||
+    req.headers['sec-fetch-site'] === 'same-origin'
+  ) {
+    return false;
+  }
+
+  const { origin } = req.headers;
+  if (!origin) {
+    return req.headers['sec-fetch-site'] === 'cross-site';
+  }
+
+  const normalizedOrigin = origin.trim().replace(/\/+$/, '');
+  const requestPath = (req.originalUrl || req.url || '').split('?')[0];
+  return !trustedOrigins(requestPath).includes(normalizedOrigin);
+};
+
 @Injectable()
 export class AuthMiddleware implements NestMiddleware {
   constructor(
@@ -106,6 +129,15 @@ export class AuthMiddleware implements NestMiddleware {
     if (!auth || typeof auth !== 'string') {
       throw new HttpForbiddenException();
     }
+
+    // Only the legacy cookie rides along automatically: a request carrying the
+    // tab auth header was written explicitly by its sender. Answer directly so
+    // HttpForbiddenException does not emit a logout header.
+    if (!req.headers.auth && req.cookies?.auth && crossSiteWrite(req)) {
+      res.status(403).json({ msg: 'Cross-site request refused' });
+      return;
+    }
+
     try {
       // Check the signature and session format before resolving current
       // activation and privileges from the database.
@@ -145,7 +177,7 @@ export class AuthMiddleware implements NestMiddleware {
         }
       }
 
-      const impersonate = req.headers.impersonate || req.cookies.impersonate;
+      const impersonate = req.headers.impersonate || req.cookies?.impersonate;
       if (user?.isSuperAdmin && impersonate) {
         const loadImpersonate = await this._organizationService.getUserOrg(
           impersonate

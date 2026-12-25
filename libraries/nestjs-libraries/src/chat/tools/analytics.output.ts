@@ -70,6 +70,18 @@ export const analyticsOutputSchema = z.object({
           ),
         })
       ),
+      post: z
+        .object({
+          publishDate: z.string().describe('UTC time'),
+          content: z.string(),
+          platform: z.string(),
+          integrationName: z.string(),
+          previewUrl: z
+            .string()
+            .describe('A link the user can open to see the post'),
+        })
+        .optional()
+        .describe('The post the analytics are for'),
     })
     .or(z.object({ errors: z.string() })),
 });

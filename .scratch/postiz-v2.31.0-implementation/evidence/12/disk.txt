@@ -1,0 +1,16 @@
+=== DISK ===
+Filesystem        Size    Used   Avail Capacity iused ifree %iused  Mounted on
+/dev/disk3s1s1   460Gi    12Gi    32Gi    27%    459k  334M    0%   /
+=== DOCKER ===
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          7         7         3.767GB   0B (0%)
+Containers      10        5         190.7MB   190.6MB (99%)
+Local Volumes   37        4         2.151GB   1.72GB (79%)
+Build Cache     0         0         0B        0B
+postgres:17-alpine 526f86d93c6e 416MB
+postgres:16 3950ad7c3148 692MB
+redis:7-alpine 7b1753b4c5ad 59.3MB
+temporalio/admin-tools:1.28.1-tctl-1.18.4-cli-1.4.1 01537b62d995 733MB
+temporalio/auto-setup:1.28.1 607d68caa111 720MB
+elasticsearch:7.17.27 9a6443f55243 999MB
+temporalio/ui:2.34.0 cb17ea423d76 162MB

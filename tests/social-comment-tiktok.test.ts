@@ -43,6 +43,7 @@ const base = [
   'video.list',
   'video.upload',
   'video.publish',
+  'user.insights',
 ];
 const request = globalThis.fetch;
 describe.runIf(!!dmDatabase)('TikTok Business owned discussions', () => {
@@ -2681,6 +2682,7 @@ describe.runIf(!!dmDatabase)('TikTok Business owned discussions', () => {
               code: 'synthetic',
               refresh: shop.account,
               timezone: '0',
+              confirmed: true,
             }),
           }
         );
@@ -2824,13 +2826,18 @@ describe.runIf(!!dmDatabase)('TikTok Business owned discussions', () => {
     expect(
       (await (await shop.http(shop.path + 'discussions')).json()).rows
     ).toMatchObject([{ id: '46' }]);
-    const { url } = await (await shop.http(shop.consent)).json();
+    const start = await shop.http(shop.consent);
+    const browserToken = start.headers.get('connect-browser-token') || '';
+    const { url } = await start.json();
     const state = new URL(url).searchParams.get('state');
     const completed = await shop.http(
       '/integrations/social-connect/tiktok-business',
       {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: {
+          'content-type': 'application/json',
+          ...(browserToken ? { 'connect-browser-token': browserToken } : {}),
+        },
         body: JSON.stringify({
           state,
           code: 'synthetic',
@@ -2901,7 +2908,9 @@ describe.runIf(!!dmDatabase)('TikTok Business owned discussions', () => {
           has_advanced_access: true,
         };
     });
-    const { url } = await (await shop.http(shop.consent)).json();
+    const start = await shop.http(shop.consent);
+    const browserToken = start.headers.get('connect-browser-token') || '';
+    const { url } = await start.json();
     const auth = new URL(url);
     expect(auth.searchParams.get('scope')?.split(',').sort()).toEqual(
       [...scopes, manage].sort()
@@ -2911,7 +2920,10 @@ describe.runIf(!!dmDatabase)('TikTok Business owned discussions', () => {
       '/integrations/social-connect/tiktok-business',
       {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: {
+          'content-type': 'application/json',
+          ...(browserToken ? { 'connect-browser-token': browserToken } : {}),
+        },
         body: JSON.stringify({
           state,
           code: 'synthetic',
@@ -3726,13 +3738,18 @@ describe.runIf(!!dmDatabase)('TikTok Business owned discussions', () => {
     });
     restored = true;
     calls.length = 0;
-    const { url } = await (await shop.http(shop.consent)).json();
+    const start = await shop.http(shop.consent);
+    const browserToken = start.headers.get('connect-browser-token') || '';
+    const { url } = await start.json();
     const state = new URL(url).searchParams.get('state');
     const response = await shop.http(
       '/integrations/social-connect/tiktok-business',
       {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: {
+          'content-type': 'application/json',
+          ...(browserToken ? { 'connect-browser-token': browserToken } : {}),
+        },
         body: JSON.stringify({
           state,
           code: 'synthetic',

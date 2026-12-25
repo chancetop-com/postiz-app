@@ -418,7 +418,7 @@ suite('selected-channel posts', () => {
     const immediate = started.filter((run) => run.postId === ids.a1);
     expect(immediate).toHaveLength(1);
     expect(immediate[0]).toMatchObject({
-      type: 'postWorkflowV112',
+      type: 'postWorkflowV113',
       workflowId: `post_${ids.a1}`,
       temporalQueue: 'main',
       providerQueue: 'x',

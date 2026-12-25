@@ -779,14 +779,6 @@ export class StripeService extends PaymentProviderAbstract {
           user.email.indexOf('@') > -1
             ? user.email
             : `${user.email}@postiz.com`,
-        ...(body.dub
-          ? {
-              metadata: {
-                dubCustomerExternalId: userId,
-                dubClickId: body.dub,
-              },
-            }
-          : {}),
       });
     } catch (err) {}
 
@@ -800,6 +792,9 @@ export class StripeService extends PaymentProviderAbstract {
     const { client_secret } = await stripe.checkout.sessions.create({
       ui_mode: 'custom',
       customer,
+      // Dub records the lead when the checkout completes (the trial starts),
+      // not when the checkout opens
+      ...(body.dub ? { client_reference_id: `dub_id_${body.dub}` } : {}),
       return_url:
         process.env['FRONTEND_URL'] +
         `/launches?onboarding=true&trialStart=true&check=${uniqueId}${isUtm}`,
@@ -849,17 +844,11 @@ export class StripeService extends PaymentProviderAbstract {
   ) {
     const isUtm = body.utm ? `&utm_source=${body.utm}` : '';
 
-    if (body.dub) {
-      await stripe.customers.update(customer, {
-        metadata: {
-          dubCustomerExternalId: userId,
-          dubClickId: body.dub,
-        },
-      });
-    }
-
     const { url } = await stripe.checkout.sessions.create({
       customer,
+      // Dub records the lead when the checkout completes (the trial starts),
+      // not when the checkout opens
+      ...(body.dub ? { client_reference_id: `dub_id_${body.dub}` } : {}),
       cancel_url: process.env['FRONTEND_URL'] + `/billing?cancel=true${isUtm}`,
       success_url:
         process.env['FRONTEND_URL'] +
@@ -896,11 +885,16 @@ export class StripeService extends PaymentProviderAbstract {
     const customer = await this.getCustomerByOrganizationId(organizationId);
     const [sub] = await this.getLiveSubscriptions(customer);
     const trialing = sub?.status === 'trialing';
+    const latestInvoice = sub?.latest_invoice as Stripe.Invoice | null;
     return {
       renewsAt:
         (trialing ? sub.trial_end : sub?.items.data[0]?.current_period_end) ||
         null,
       trialing,
+      unpaid:
+        sub?.status === 'past_due' ||
+        latestInvoice?.status === 'open' ||
+        latestInvoice?.status === 'uncollectible',
     };
   }
 

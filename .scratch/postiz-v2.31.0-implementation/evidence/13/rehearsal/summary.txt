@@ -1,0 +1,27 @@
+delivery=568a64294f7650c9792c323a90844a7734936260
+parents=65881861134bee5c27fa083ca3d5f7e568f67709 fac8de3eda2c79babfba1e962f0e4730479120e7
+checkout=1f46c0e303970bb1c235aefe9b803efef8ff510a
+pnpm=10.6.1
+node=v22.24.0
+PostgreSQL 17.12 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+container=/postiz-v2310-13-pg image=sha256:526f86d93c6ea08fd3f1fe5605650cacc781b2c6013169a0ad8f42c7d3d84f32 port={"5432/tcp":[{"HostIp":"127.0.0.1","HostPort":"55431"}]}
+871469d6bc128a64992eebcf4ffafc0327b95e2eeacaf59229665080a4ca42fd  first-parent.prisma
+9787e8bfd0338da4aa5f0a63eaeab4d9c2db302d0b16bc46f7fdd9e349de92a4  libraries/nestjs-libraries/src/database/prisma/schema.prisma
+Seeded rows 73 in 27 populated tables
+Legacy rows by table {'AcceptedOrganizationInvite': 1, 'Automation': 1, 'AutomationOptOut': 1, 'AutomationRun': 1, 'BrowserPostOccurrence': 5, 'BrowserProfileBinding': 2, 'BrowserPublicationDelivery': 1, 'BrowserPublishingMerchant': 1, 'Credits': 3, 'DirectConversation': 1, 'DirectMessage': 2, 'Errors': 1, 'FirstPaymentConversion': 1, 'Integration': 9, 'Media': 5, 'Notifications': 4, 'Organization': 2, 'Post': 14, 'SocialComment': 1, 'SocialCommentArchive': 1, 'SocialCommentCheckpoint': 1, 'SocialCommentPost': 1, 'SocialMention': 1, 'SocialMentionResponse': 1, 'Subscription': 2, 'User': 6, 'UserOrganization': 4}
+Original rows before and after each push identical (7735717502a3891b750b93fee83083fa339b6511721fd6af3bbb354976d7f759 SHA-256)
+Original catalog before and after each push identical (9aa9ed20703a7966692ab24b3f3f75457631733231826b7ab8f470e4dae57f73 SHA-256)
+Restored rows before/after rejected startup identical (7735717502a3891b750b93fee83083fa339b6511721fd6af3bbb354976d7f759 SHA-256)
+Defaults after each push identical (d4d683b5b8da59f05847f08768a5d850ec8f3cf4b382b5519080d157cf7a693d SHA-256)
+Tables 136
+Indexes 411
+Constraints 232
+Foreign keys 99
+Added columns: ['Organization\tautoLinkPreview\tboolean\tNO\tfalse\tbool\tNULL\tNULL\tNULL\tNULL', 'Post\tnote\ttext\tYES\tNULL\ttext\tNULL\tNULL\tNULL\tNULL']
+Original/updated column counts 1653 1655
+Path A vs Path B column & catalog diffs: 0 bytes
+Rollback (default): push_exit=1 entrypoint_exit=1 started=false columns_diff_bytes=0
+Rollback (populated): push_exit=1 entrypoint_exit=1 started=false columns_diff_bytes=0
+GET / 200 App is running!
+GET /public/v1/me 200 {'organization': {'id': '11111111-1111-4111-8111-111111111111', 'name': 'Acme Retail'}, 'user': None}
+GET /public/v1/me 200 {'organization': {'id': '22222222-2222-4222-8222-222222222222', 'name': 'Beta Studio'}, 'user': None}

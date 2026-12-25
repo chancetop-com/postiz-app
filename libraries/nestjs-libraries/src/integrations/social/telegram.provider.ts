@@ -125,31 +125,28 @@ export class TelegramProvider extends SocialAbstract implements SocialProvider {
       ...(query.id ? { offset: query.id } : {}),
       allowed_updates: ['message', 'channel_post'],
     });
-    //message.text is for groups, channel_post.text is for channels
-    const match = res.find(
-      (p) =>
-        (p?.message?.text === `/connect ${query.word}` &&
-          p?.message?.chat?.id) ||
-        (p?.channel_post?.text === `/connect ${query.word}` &&
-          p?.channel_post?.chat?.id)
-    );
-    if (!match && res.length) {
+    // message.text is for groups, channel_post.text is for channels
+    // Every dialog reads the same updates; keep the pairing for the dialog
+    // that owns the word, and let the first chat that posted the word keep it.
+    for (const p of res) {
+      await this.pairings.rememberUpdate(p);
+    }
+    const pairedChatId = await this.pairings.pending(query.word);
+    if (!pairedChatId && res.length) {
       // Updates may include other merchants' private pairing commands.
       console.log('Telegram connect: no match, updates received:', res.length);
     }
-    // get correct chatId based on the channel type
-    const chatId = match?.message?.chat?.id || match?.channel_post?.chat?.id;
+    const chatId = pairedChatId ? Number(pairedChatId) : undefined;
+    const connectMessageId = chatId
+      ? await this.pairings.consumeMessage(query.word, chatId)
+      : undefined;
 
     // prevents the code from running while chatId is still undefined to avoid the error 'ETELEGRAM: 400 Bad Request: chat_id is empty'. the code would still work eventually but console spam is not pretty
-    if (chatId) {
-      await this.pairings.remember(query.word, chatId);
+    if (chatId && connectMessageId) {
       //get the numberic ID of the bot
       const botId = (await telegramBot.getMe()).id;
       // check if the bot is an admin in the chat
       const isAdmin = await this.botIsAdmin(chatId, botId);
-      // get the messageId of the message that triggered the connection
-      const connectMessageId =
-        match?.message?.message_id || match?.channel_post?.message_id;
 
       if (!isAdmin) {
         // alternatively you can replace this with a console.log if you do not want to inform the user of the bot's admin status

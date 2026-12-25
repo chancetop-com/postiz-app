@@ -157,6 +157,12 @@ suite() {
   local db=$1
   shift
   echo "CREATE DATABASE $db TEMPLATE denied;" | sql postgres
+  if [[ $db == worker ]]; then
+    # tests/social-comment-release.test.ts stubs only graph.instagram.com; keep the legacy 'fixture' Facebook row out of socialCommentSubscriptionWorkflow dispatch.
+    sql "$db" <<'SQL'
+UPDATE "Integration" SET "refreshNeeded" = true WHERE id = 'channel';
+SQL
+  fi
   target "$db"
   export DIRECT_MESSAGES_TEST_DATABASE_URL="$DATABASE_URL"
   export BROWSER_CHANNEL_TEST_DATABASE_URL="$DATABASE_URL"

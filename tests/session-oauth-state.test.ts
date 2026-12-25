@@ -39,6 +39,8 @@ const build = (
 
 afterEach(() => {
   delete process.env.NOT_SECURED;
+  delete process.env.BACKEND_URL;
+  delete process.env.APPLE_APP_BUNDLE_ID;
   vi.useRealTimers();
 });
 
@@ -149,18 +151,123 @@ describe('standard OAuth state validation', () => {
     expect(getToken).not.toHaveBeenCalled();
   });
 
-  it('keeps the mobile/redirect_uri path exempt as before', async () => {
+  it('exempts only exact trailing-slash-normalized ${BACKEND_URL}/auth/oauth-mobile-callback for redirect_uri-bound mobile providers', async () => {
     delete process.env.NOT_SECURED;
+    process.env.BACKEND_URL = 'https://api.example.test/';
     const { service, getToken } = build();
+    const callback = 'https://api.example.test/auth/oauth-mobile-callback';
 
     await service.checkExists(
-      'github',
+      'google',
       'code',
-      'postiz://callback',
+      callback,
       undefined,
       undefined
     );
 
-    expect(getToken).toHaveBeenCalledWith('code', 'postiz://callback');
+    expect(getToken).toHaveBeenCalledWith('code', callback);
+
+    getToken.mockClear();
+    await service.checkExists(
+      'apple',
+      'apple-auth-code',
+      `${callback}/`,
+      undefined,
+      undefined
+    );
+    expect(getToken).toHaveBeenCalledWith('apple-auth-code', `${callback}/`);
+
+    // Native iOS Sign in with Apple id_token is exempt only when APPLE_APP_BUNDLE_ID matches aud
+    process.env.APPLE_APP_BUNDLE_ID = 'com.postiz.mobile';
+    const nativeIdToken = AuthChecker.signJWT({
+      iss: 'https://appleid.apple.com',
+      aud: 'com.postiz.mobile',
+      sub: 'apple-user-1',
+    });
+    getToken.mockClear();
+    await service.checkExists(
+      'apple',
+      nativeIdToken,
+      callback,
+      undefined,
+      undefined
+    );
+    expect(getToken).toHaveBeenCalledWith(nativeIdToken, callback);
   });
+
+  it.each(['github', 'generic', 'wallet', 'farcaster'])(
+    'does not exempt provider %s (which ignores redirect_uri) on the mobile callback URL',
+    async (provider) => {
+      delete process.env.NOT_SECURED;
+      process.env.BACKEND_URL = 'https://api.example.test';
+      const { service, getToken } = build();
+      const callback = 'https://api.example.test/auth/oauth-mobile-callback';
+
+      await expect(
+        service.checkExists(provider, 'code', callback, undefined, undefined)
+      ).rejects.toMatchObject({ status: 400, message: 'Invalid state' });
+      expect(getToken).not.toHaveBeenCalled();
+    }
+  );
+
+  it('rejects Apple id_token on mobile callback when APPLE_APP_BUNDLE_ID is unset or audience mismatches', async () => {
+    process.env.BACKEND_URL = 'https://api.example.test';
+    const callback = 'https://api.example.test/auth/oauth-mobile-callback';
+    const webIdToken = AuthChecker.signJWT({
+      iss: 'https://appleid.apple.com',
+      aud: 'com.postiz.web',
+      sub: 'apple-user-1',
+    });
+
+    const { service, getToken } = build();
+    await expect(
+      service.checkExists('apple', webIdToken, callback, undefined, undefined)
+    ).rejects.toMatchObject({ status: 400, message: 'Invalid state' });
+
+    process.env.APPLE_APP_BUNDLE_ID = 'com.postiz.mobile';
+    await expect(
+      service.checkExists('apple', webIdToken, callback, undefined, undefined)
+    ).rejects.toMatchObject({ status: 400, message: 'Invalid state' });
+    expect(getToken).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['legacy custom scheme', 'https://api.example.test', 'postiz://callback'],
+    [
+      'attacker host with matching suffix',
+      'https://api.example.test',
+      'https://evil.example/auth/oauth-mobile-callback',
+    ],
+    [
+      'query string appended',
+      'https://api.example.test',
+      'https://api.example.test/auth/oauth-mobile-callback?next=evil',
+    ],
+    [
+      'fragment appended',
+      'https://api.example.test',
+      'https://api.example.test/auth/oauth-mobile-callback#evil',
+    ],
+    [
+      'BACKEND_URL unset',
+      undefined,
+      'https://api.example.test/auth/oauth-mobile-callback',
+    ],
+  ])(
+    'rejects spoofed redirect_uri (%s) without state proof',
+    async (_label, backendUrl, redirectUri) => {
+      process.env.NOT_SECURED = 'true';
+      if (backendUrl) {
+        process.env.BACKEND_URL = backendUrl;
+      } else {
+        delete process.env.BACKEND_URL;
+      }
+      const { service, getToken } = build();
+
+      await expect(
+        service.checkExists('github', 'code', redirectUri, undefined, undefined)
+      ).rejects.toMatchObject({ status: 400, message: 'Invalid state' });
+      expect(getToken).not.toHaveBeenCalled();
+    }
+  );
 });

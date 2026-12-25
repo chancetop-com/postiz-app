@@ -1,6 +1,6 @@
 'use client';
 
-import React, { FC, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ConnectionProvider,
   useWallet,
@@ -44,14 +44,9 @@ import '@solana/wallet-adapter-react-ui/styles.css';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { WalletUiProvider } from '@gitroom/frontend/components/auth/providers/placeholder/wallet.ui.provider';
 const WalletProvider = () => {
-  const gotoLogin = useCallback(async (code: string) => {
-    window.location.href = `/auth?provider=FARCASTER&code=${code}`;
-  }, []);
-  return <ButtonCaster login={gotoLogin} />;
+  return <ButtonCaster />;
 };
-export const ButtonCaster: FC<{
-  login: (code: string) => void;
-}> = (props) => {
+export const ButtonCaster: FC = () => {
   const network = WalletAdapterNetwork.Mainnet;
 
   // You can also provide a custom RPC endpoint.
@@ -123,15 +118,17 @@ const InnerWallet = () => {
   const walletModal = useWalletModal();
   const wallet = useWallet();
   const fetch = useFetch();
+  const connecting = useRef(false);
   const { buttonState } = useWalletMultiButton({
     onSelectWallet: () => {
       return;
     },
   });
   const connect = useCallback(async () => {
-    if (buttonState !== 'connected') {
+    if (buttonState !== 'connected' || connecting.current) {
       return;
     }
+    connecting.current = true;
     try {
       const response = await fetch(
         `/auth/oauth/WALLET?publicKey=${wallet?.publicKey?.toString()}`
@@ -148,8 +145,9 @@ const InnerWallet = () => {
           publicKey: wallet?.publicKey?.toString(),
         })
       ).toString('base64');
-      window.location.href = `/auth?provider=WALLET&code=${encodeURIComponent(info)}&state=${encodeURIComponent(state)}`;
+      window.location.href = `/auth?provider=WALLET&code=${encodeURIComponent(info)}&state=${encodeURIComponent(state || challenge)}`;
     } catch (err) {
+      connecting.current = false;
       walletModal.setVisible(false);
       wallet.select(null);
       wallet.disconnect().catch(() => {

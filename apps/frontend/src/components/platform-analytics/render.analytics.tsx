@@ -4,6 +4,7 @@ import useSWR from 'swr';
 import clsx from 'clsx';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { useChannelOAuthReconnect } from '@gitroom/frontend/components/launches/reconnect.suggested';
 import {
   AnalyticsMetric,
   MetricTile,
@@ -57,8 +58,8 @@ export const RenderAnalytics: FC<{
   date: number;
 }> = (props) => {
   const { integration, date } = props;
-  const fetch = useFetch();
   const t = useT();
+  const reconnectOAuth = useChannelOAuthReconnect();
 
   const { data, isLoading } = useChannelAnalytics(integration.id, date);
 
@@ -68,18 +69,9 @@ export const RenderAnalytics: FC<{
           identifier: string;
         }
       ) =>
-      async () => {
-        const { url } = await (
-          await fetch(
-            `/integrations/social/${integrationData.identifier}?refresh=${integrationData.internalId}`,
-            {
-              method: 'GET',
-            }
-          )
-        ).json();
-        window.location.href = url;
-      },
-    [fetch]
+      () =>
+        reconnectOAuth(integrationData.identifier, integrationData.internalId),
+    [reconnectOAuth]
   );
 
   const metrics: AnalyticsMetric[] = useMemo(

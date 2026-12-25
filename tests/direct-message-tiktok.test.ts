@@ -37,6 +37,7 @@ const publish = [
   'video.list',
   'video.upload',
   'video.publish',
+  'user.insights',
 ];
 const reviewed = {
   read: 'message.list.read',
@@ -51,8 +52,12 @@ async function login(shop: Shop, refresh?: string) {
       (refresh ? '?refresh=' + encodeURIComponent(refresh) : '')
   );
   expect(response.status).toBe(200);
+  const browserToken = response.headers.get('connect-browser-token') || '';
   const params = new URL((await response.json()).url).searchParams;
   expect(params.get('client_key')).toBe('tt-test-app');
+  if (browserToken) {
+    (params as any).__browserToken = browserToken;
+  }
   return params;
 }
 
@@ -84,12 +89,19 @@ describe.runIf(!!dmDatabase)(
     };
     const success = (data: unknown) => Response.json({ code: 0, data });
     async function connect(target = shop, refresh?: string) {
-      const state = (await login(target, refresh)).get('state');
+      const params = await login(target, refresh);
+      const state = params.get('state');
+      const browserToken = (params as any).__browserToken;
       const response = await target.http(
         '/integrations/social-connect/tiktok-business',
         {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
+          headers: {
+            'content-type': 'application/json',
+            ...(browserToken
+              ? { 'connect-browser-token': browserToken }
+              : {}),
+          },
           body: JSON.stringify({
             state,
             code: 'synthetic-login',

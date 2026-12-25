@@ -1,0 +1,21 @@
+node_path: /opt/homebrew/opt/node@22/bin/node
+node_version: v22.24.0
+brew_node22_version: v22.24.0
+pnpm_shim_path: /Users/chancetio/Library/Application Support/orca/agy-sessions/eef93ac82122d07181a4b5fec332f07c/brain/c43fc1a1-e812-48d2-9d29-ea87c47f7d69/scratch/bin/pnpm
+pnpm_version: 10.6.1
+stage_parents: dad69e9ffc307568c62e380a4e6b837af7e7a7ab 65881861134bee5c27fa083ca3d5f7e568f67709 fac8de3eda2c79babfba1e962f0e4730479120e7
+archived_branch_ref: refs/heads/archive/v2.31.0-frozen-baseline -> 70bc7d74d386623ea779af9944b1172d154654f6
+old_local_v2310_branch_exists: no
+refs_heads_main: 65881861134bee5c27fa083ca3d5f7e568f67709
+refs_tags_v2310_peeled: fac8de3eda2c79babfba1e962f0e4730479120e7
+refs_tags_v2264_peeled: 2174aebd2a17663f7617c6e84d481e81a67130d0
+branches:
+  archive/v2.31.0-frozen-baseline  70bc7d74d docs(postiz): add v2.31.0 wayfinder decisions, implementation spec, and tickets
+  codex/postiz-incremental-release bc4471f78 Validate per-route Next dependencies and isolate frontend TypeScript config
+  delivery/postiz-v2.31.0          dad69e9ff chore(merge): stage Postiz refs/tags/v2.31.0 three-way projection
+* integration/postiz-v2.31.0       dad69e9ff chore(merge): stage Postiz refs/tags/v2.31.0 three-way projection
+  main                             658818611 [origin/main] feat(comments): manage Facebook, Instagram and TikTok comments and mentions
+  stage/postiz-v2.31.0             dad69e9ff chore(merge): stage Postiz refs/tags/v2.31.0 three-way projection
++ ticket/01-stage-three-way-merge  dad69e9ff (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-01) chore(merge): stage Postiz refs/tags/v2.31.0 three-way projection
+  uat/postiz-publish-task-gateway  4992cbd85 fix(k8s): reject missing Postiz deployment contexts
+next_cache_deleted: /Users/chancetio/Desktop/Web/postiz-app/apps/frontend/.next (2.2G reclaimed)

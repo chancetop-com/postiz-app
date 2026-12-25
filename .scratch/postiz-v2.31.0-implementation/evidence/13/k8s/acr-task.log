@@ -1,0 +1,8 @@
+ACR task passed (upload=false, latest=false, rebuild=false)
+ACR task passed (upload=false, latest=false, rebuild=true)
+ACR task passed (upload=false, latest=true, rebuild=false)
+ACR task passed (upload=false, latest=true, rebuild=true)
+ACR task passed (upload=true, latest=false, rebuild=false)
+ACR task passed (upload=true, latest=false, rebuild=true)
+ACR task passed (upload=true, latest=true, rebuild=false)
+ACR task passed (upload=true, latest=true, rebuild=true)

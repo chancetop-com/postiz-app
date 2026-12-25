@@ -1,0 +1,71 @@
+DELIVERY_SHA=568a64294f7650c9792c323a90844a7734936260
+FRAME_ANCESTORS_EXTRA=https://merchant.connexup-dev.net
+NODE_VERSION=v22.24.0
+PORT=14210
+
+--- ROUTE: / ---
+HTTP/1.1 307 Temporary Redirect
+Document-Policy: js-profiling
+content-security-policy: frame-ancestors 'self' https://merchant.connexup-dev.net
+location: /analytics
+Date: Thu, 24 Dec 2026 15:26:56 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+
+--- ROUTE: /auth/login ---
+HTTP/1.1 200 OK
+Document-Policy: js-profiling
+content-security-policy: frame-ancestors 'self' https://merchant.connexup-dev.net
+i18next: en
+Vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding
+Link: </_next/static/media/PlusJakartaSans-s.p.2gzke63tlio66.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2", </_next/static/media/PlusJakartaSans_Italic-s.p.0hgmv5cennbrl.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2", </auth/avatars/vincent.jpg>; rel=preload; as="image", </auth/avatars/dilini.jpeg>; rel=preload; as="image", </auth/avatars/johna.jpg>; rel=preload; as="image", </auth/avatars/george.jpg>; rel=preload; as="image", </auth/avatars/maria.jpg>; rel=preload; as="image", </auth/avatars/bart.jpg>; rel=preload; as="image", </auth/avatars/henry.jpg>; rel=preload; as="image", </auth/avatars/andy.jpeg>; rel=preload; as="image", </auth/avatars/michael.jpeg>; rel=preload; as="image", </auth/avatars/kiley.jpeg>; rel=preload; as="image"
+X-Powered-By: Next.js
+Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate
+Content-Type: text/html; charset=utf-8
+Date: Thu, 24 Dec 2026 15:26:56 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+
+--- ROUTE: /oauth/authorize ---
+HTTP/1.1 200 OK
+Document-Policy: js-profiling
+content-security-policy: frame-ancestors 'self' https://merchant.connexup-dev.net
+i18next: en
+Vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding
+Link: </_next/static/media/PlusJakartaSans-s.p.2gzke63tlio66.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2", </_next/static/media/PlusJakartaSans_Italic-s.p.0hgmv5cennbrl.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2", </logo-postiz.png>; rel=preload; as="image"
+X-Powered-By: Next.js
+Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate
+Content-Type: text/html; charset=utf-8
+Date: Thu, 24 Dec 2026 15:26:56 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+
+--- ROUTE: /delete-account/test-token ---
+HTTP/1.1 200 OK
+Document-Policy: js-profiling
+content-security-policy: frame-ancestors 'self' https://merchant.connexup-dev.net
+i18next: en
+Vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding
+Link: </_next/static/media/PlusJakartaSans-s.p.2gzke63tlio66.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2", </_next/static/media/PlusJakartaSans_Italic-s.p.0hgmv5cennbrl.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2"
+X-Powered-By: Next.js
+Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate
+Content-Type: text/html; charset=utf-8
+Date: Thu, 24 Dec 2026 15:26:56 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+
+--- SERVER LOG ---
+▲ Next.js 16.4.6
+- Local:         http://127.0.0.1:14210
+- Network:       http://127.0.0.1:14210
+✓ Ready in 122ms
+✓ Running next.config.js took 232ms
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙

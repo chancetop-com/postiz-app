@@ -24,22 +24,37 @@ function credentialChannel() {
   };
   const h = makeDashboardHarness({ wordpress: provider });
   const issue = async () => {
+    let browserToken = '';
     const { url } = await h.authController.getIntegrationUrl(
       provider.identifier,
       '',
       '',
       '',
       '',
-      h.orgA as any
+      h.orgA as any,
+      undefined,
+      { setHeader: (k: string, v: string) => { if (k.toLowerCase() === 'connect-browser-token') browserToken = v; } } as any
     );
-    return new URL(url!).searchParams.get('state')!;
+    const state = new URL(url!).searchParams.get('state')!;
+    browserTokens.set(state, browserToken);
+    return state;
   };
-  const finish = (state: string) =>
-    h.callbackController.connectSocialMedia(provider.identifier, {
-      state,
-      timezone: '0',
-      code: Buffer.from('{"label":"example"}').toString('base64'),
-    });
+  const browserTokens = new Map<string, string>();
+  const finish = (state: string, opts: { confirmed?: boolean } = {}) =>
+    h.callbackController.connectSocialMedia(
+      provider.identifier,
+      {
+        state,
+        timezone: '0',
+        code: Buffer.from('{"label":"example"}').toString('base64'),
+        ...(opts.confirmed ? { confirmed: true } : {}),
+      },
+      {
+        headers: browserTokens.has(state)
+          ? { 'connect-browser-token': browserTokens.get(state) }
+          : {},
+      } as any
+    );
   return { ...h, issue, finish };
 }
 
@@ -79,9 +94,10 @@ it('honors the remaining lifetime of a pre-upgrade authorization without a provi
   };
   const current = await legacy(3600);
   const expiring = await legacy(1);
-  expect(await h.finish(current)).toMatchObject({ organizationId: h.orgA.id });
+  // Pre-upgrade states lack a browser token and require explicit confirmation
+  expect(await h.finish(current, { confirmed: true })).toMatchObject({ organizationId: h.orgA.id });
   await new Promise((resolve) => setTimeout(resolve, 1100));
-  await expect(h.finish(expiring)).rejects.toMatchObject({ status: 400 });
+  await expect(h.finish(expiring, { confirmed: true })).rejects.toMatchObject({ status: 400 });
 });
 
 it('preserves the original expiry and reconnect context after an unsuccessful save', async () => {

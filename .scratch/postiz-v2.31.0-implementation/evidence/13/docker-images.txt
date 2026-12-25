@@ -1,0 +1,15 @@
+REPOSITORY               TAG                                               IMAGE ID       DIGEST                                                                    SIZE
+postiz-candidate         568a64294f76                                      c367501bd32e   sha256:c367501bd32ef9cbb9180de70492908c3dc4158e822691b2a2383c373827e547   4.53GB
+postiz-runtime-deps      3a4ea4e943ae772b-cb7a0ec38fa0910a                 3a4dc5c1f3f3   sha256:3a4dc5c1f3f30a30485afca40a86e8b5cd729d456d4ced15cec418f625a8e438   4.38GB
+postiz-deps              3a4ea4e943ae772b-linux-arm64                      41ecb94084dc   sha256:41ecb94084dc78993a9c99219094dd7ee96ab63925eea58ff5bc8ac18944fdf9   6.01GB
+postiz-base              node22.24.0-pnpm10.6.1-7807d50e91d2-linux-arm64   dc3f5ce86113   sha256:dc3f5ce86113a3563329e7e1508f14f66a000525169bd070be68976a0fd5d27b   425MB
+node                     22.24.0-bookworm                                  9e8b1147e80a   sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63   1.63GB
+node                     22.24.0-bookworm-slim                             c88745c2d38b   sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e   349MB
+postgres                 17-alpine                                         526f86d93c6e   sha256:526f86d93c6ea08fd3f1fe5605650cacc781b2c6013169a0ad8f42c7d3d84f32   416MB
+postgres                 16                                                3950ad7c3148   sha256:3950ad7c3148ca2175ef1b6c36c9efbf78957ae8fbe8b3a5d7c35af50500382f   692MB
+redis                    7-alpine                                          7b1753b4c5ad   sha256:7b1753b4c5ad8458906c272a8132b8c15f5557b000379eb115fb239706a384b7   59.3MB
+temporalio/admin-tools   1.28.1-tctl-1.18.4-cli-1.4.1                      01537b62d995   sha256:01537b62d995f27a0f0d33a01ac4caa6779622f454fb2eb36fed0dccd45c6244   733MB
+temporalio/auto-setup    1.28.1                                            607d68caa111   sha256:607d68caa111338d754771efb876c92dfcdae06d056e4530bb31cd0f37406e6a   720MB
+elasticsearch            7.17.27                                           9a6443f55243   sha256:9a6443f55243f6acbfeb4a112d15eb3b9aac74bf25e0e39fa19b3ddd3a6879d0   999MB
+temporalio/ui            2.34.0                                            cb17ea423d76   sha256:cb17ea423d76a8a19a269d0bcd81fc12eee1f6365acd2a56b590dafb35696a95   162MB
+Id=sha256:c367501bd32ef9cbb9180de70492908c3dc4158e822691b2a2383c373827e547 Created=2026-12-24T16:27:20.395076086Z Architecture=arm64 Os=linux Size=774989255

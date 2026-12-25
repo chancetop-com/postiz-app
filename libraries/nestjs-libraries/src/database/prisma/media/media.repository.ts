@@ -179,6 +179,24 @@ export class MediaRepository {
     });
   }
 
+  getMediaByPath(org: string, path: string) {
+    return this._media.model.media.findFirst({
+      where: {
+        organizationId: org,
+        path,
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+        name: true,
+        originalName: true,
+        path: true,
+        thumbnail: true,
+        status: true,
+      },
+    });
+  }
+
   getMediaById(id: string, orgId?: string) {
     if (orgId) {
       return this._media.model.media.findFirst({

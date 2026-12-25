@@ -1,0 +1,11 @@
+Prisma schema loaded from ../../../../../../var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/tmp.1sfyFJEPb4/first-parent.prisma
+Datasource "db": PostgreSQL database "upgrade13_rb_populated", schema "public" at "127.0.0.1:55431"
+
+⚠️  There might be data loss when applying the changes:
+
+  • You are about to drop the column `autoLinkPreview` on the `Organization` table, which still contains 2 non-null values.
+
+  • You are about to drop the column `note` on the `Post` table, which still contains 1 non-null values.
+
+
+Error: Use the --accept-data-loss flag to ignore the data loss warnings like prisma db push --accept-data-loss

@@ -1,0 +1,12 @@
+# S-V8 rendered compose port audit on DELIVERY_SHA=568a64294f7650c9792c323a90844a7734936260
+docker-compose.yaml postiz: [{"target":5000,"published":"4007"}]
+docker-compose.yaml spotlight: [{"target":8969,"published":"8969","host_ip":"127.0.0.1"}]
+docker-compose.yaml temporal: [{"target":7233,"published":"7233","host_ip":"127.0.0.1"}]
+docker-compose.yaml temporal-ui: [{"target":8080,"published":"8080","host_ip":"127.0.0.1"}]
+docker-compose.dev.yaml postiz-pg-admin: [{"target":80,"published":"8085","host_ip":"127.0.0.1"}]
+docker-compose.dev.yaml postiz-postgres: [{"target":5432,"published":"5432","host_ip":"127.0.0.1"}]
+docker-compose.dev.yaml postiz-redis: [{"target":6379,"published":"6379","host_ip":"127.0.0.1"}]
+docker-compose.dev.yaml postiz-redisinsight: [{"target":5540,"published":"5540","host_ip":"127.0.0.1"}]
+docker-compose.dev.yaml temporal: [{"target":7233,"published":"7233","host_ip":"127.0.0.1"}]
+docker-compose.dev.yaml temporal-ui: [{"target":8080,"published":"8080","host_ip":"127.0.0.1"}]
+S-V8 PASS: 3/3 internal services (docker-compose.yaml) and 6/6 dev services (docker-compose.dev.yaml) bind 127.0.0.1; postiz publishes 4007:5000

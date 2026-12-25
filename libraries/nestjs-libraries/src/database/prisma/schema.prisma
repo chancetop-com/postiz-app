@@ -23,6 +23,7 @@ model Organization {
   browserPublicationDeliveries BrowserPublicationDelivery[]
   browserPublishing   BrowserPublishingMerchant?
   shortlink           ShortLinkPreference        @default(ASK)
+  autoLinkPreview     Boolean                    @default(false)
   autoPost            AutoPost[]
   Comments            Comments[]
   credits             Credits[]
@@ -661,6 +662,7 @@ model Post {
   lastMessageId              String?
   intervalInDays             Int?
   error                      String?
+  note                       String?
   createdAt                  DateTime                  @default(now())
   updatedAt                  DateTime                  @updatedAt
   deletedAt                  DateTime?

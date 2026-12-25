@@ -1,0 +1,21 @@
+# 01: Archive ambiguous branch, stage three-way merge, and seed disposition ledger
+
+**What to build:** Establish an unambiguous, clean local merge workspace on Node `22.24.0` (`pnpm 10.6.1`) so every subsequent surface ticket resolves against one exact two-parent candidate branch and one shared path-by-path disposition ledger. Local branch `refs/heads/v2.31.0` currently aliases the frozen merchant baseline, creating a ref-ambiguity hazard; archiving it reversibly eliminates accidental merges against the wrong target.
+
+**Blocked by:** None (can start immediately)
+
+**Status:** resolved
+
+- [x] Confirm the target repository working tree is clean (allowing only untracked planning assets) and switch the local execution toolchain to Node `22.24.0` (`pnpm 10.6.1`).
+- [x] Reversibly rename local `refs/heads/v2.31.0` (pointing to `65881861134bee5c27fa083ca3d5f7e568f67709`) to `archive/v2.31.0-frozen-baseline` without deleting it, ensure all commands and records address `refs/tags/v2.31.0` or commit SHA `fac8de3eda2c79babfba1e962f0e4730479120e7` (never bare `v2.31.0`), and execute zero `git push` commands.
+- [x] Create implementation branch `delivery/postiz-v2.31.0` as a two-parent merge candidate with first parent `refs/heads/main@65881861134bee5c27fa083ca3d5f7e568f67709` and second parent `refs/tags/v2.31.0@fac8de3eda2c79babfba1e962f0e4730479120e7`, using three-way projection against content comparison baseline `refs/tags/v2.26.4@2174aebd2a17663f7617c6e84d481e81a67130d0` (never a bare merge against recessed natural ancestor `0b554e684483932d394e703208fe21648e7acd6f`).
+- [x] Stage clean conflict scaffolding on `delivery/postiz-v2.31.0`, recording any temporary markers or stubs cleanly for owning tickets `02`–`11` and noting the symlink-versus-file shadow entry for ticket `11` to remove.
+- [x] Seed `disposition-ledger.md` with all 89 both-sides intersection rows (54 content conflicts, 1 `CLAUDE.md` symlink-versus-file type conflict, and 34 auto-merged entries differing from both parents — all initialized at `Status: temporary` with owning ticket assignments), all 56 upstream-only entries grouped by owning surface ticket, and the 81-row frozen customization inventory tracker recording closure ownership for `C14`, `C16`, and `D16`.
+- [x] Record the exact staged commit SHA, parents, and projection base SHA in `disposition-ledger.md`, and keep external repositories (`fbr-env-project`, `social-auto-upload`, `publish-task-gateway-web-api`) strictly read-only.
+
+## Comments
+
+- **Note on archived branch**: At execution time `refs/heads/v2.31.0` pointed to `70bc7d74d386623ea779af9944b1172d154654f6` (29 planning docs atop `65881861134bee5c27fa083ca3d5f7e568f67709`, verified zero non-`.scratch/` diff). Reversibly renamed to `archive/v2.31.0-frozen-baseline`; both `.scratch/postiz-v2.31.0-{wayfinder,implementation}/` directories were restored into `STAGE_SHA`.
+- **`STAGE_SHA`**: `dad69e9ffc307568c62e380a4e6b837af7e7a7ab` (tree `8c8ded2e10f2969966232381b43ece1ced42c27d`), parents `65881861134bee5c27fa083ca3d5f7e568f67709` (`M`) and `fac8de3eda2c79babfba1e962f0e4730479120e7` (`U`), projection base `2174aebd2a17663f7617c6e84d481e81a67130d0` (`B`). Branches `stage/postiz-v2.31.0`, `delivery/postiz-v2.31.0`, and `integration/postiz-v2.31.0` initialized at `STAGE_SHA`. Disposable `_stage-tmp` removed after fetching and verifying objects in main repo.
+- **Counts verified**: `145` upstream paths (`B -> U`) = `89` both-sides intersection (`54 UU` temporarily kept at `M`/`--ours` with `0` conflict markers, `1` `CLAUDE.md` symlink `120000 -> AGENTS.md` with `DU` shadow `CLAUDE.md~fac8de3eda2c79babfba1e962f0e4730479120e7` removed, `34` auto-merged differing from both parents) + `56` `onlyU` (`40 M + 16 A`); `81`-row customization tracker seeded (`78` deliberate + `C14`, `C16`, `D16`). `git diff --check M STAGE_SHA -- ':(exclude).scratch'` exited `0`; `90` non-`.scratch/` paths differ from `M`.
+- **Toolchain & disk**: Homebrew `node@22` upgraded to `v22.24.0`; Corepack shim serves `pnpm 10.6.1`. Deleted stale `apps/frontend/.next` (`2.2G`): `/` available rose from `17870420` 1K-blocks (`17Gi`) to `19Gi` after upgrade and staging. Zero `git push` executed; external repos untouched. Evidence under `evidence/01/`.

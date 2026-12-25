@@ -26,6 +26,7 @@ import {
   AuthorizationActions,
   Sections,
 } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
+import { normalizeOrigin } from '@gitroom/backend/cors.config';
 
 export type ChannelsContext = {
   integrations: string;
@@ -38,14 +39,13 @@ export type ChannelsContext = {
 };
 
 // the copilot runtime writes its own CORS headers on the response, keep them aligned with main.ts
-const copilotCors = () => ({
-  origin: [
-    process.env.FRONTEND_URL,
-    'http://localhost:6274',
-    ...(process.env.MAIN_URL ? [process.env.MAIN_URL] : []),
-  ],
-  credentials: !process.env.NOT_SECURED,
-});
+const copilotCors = () => {
+  const frontendUrl = normalizeOrigin(process.env.FRONTEND_URL);
+  return {
+    origin: [...(frontendUrl ? [frontendUrl] : []), 'http://localhost:6274'],
+    credentials: !process.env.NOT_SECURED,
+  };
+};
 
 @Controller('/copilot')
 export class CopilotController {
@@ -54,6 +54,7 @@ export class CopilotController {
     private _mastraService: MastraService
   ) {}
   @Post('/chat')
+  @CheckPolicies([AuthorizationActions.Create, Sections.AI])
   chatAgent(@Req() req: Request, @Res() res: Response) {
     if (
       process.env.OPENAI_API_KEY === undefined ||

@@ -89,32 +89,7 @@ describe('frontend build configuration (apps/frontend/next.config.js)', () => {
     ).toBe('function');
   });
 
-  it('keeps plain Next output and the profiling header with or without Sentry', async () => {
-    for (const token of [undefined, 'sntrys_test_token']) {
-      const config = await loadFrontendConfig({
-        SENTRY_AUTH_TOKEN: token,
-        TURBOPACK: undefined,
-      });
-
-      expect(config.output).toBeUndefined();
-      const headers = await (
-        config.headers as () => Promise<
-          Array<{
-            source: string;
-            headers: Array<{ key: string; value: string }>;
-          }>
-        >
-      )();
-      expect(headers).toContainEqual({
-        source: '/:path*',
-        headers: expect.arrayContaining([
-          { key: 'Document-Policy', value: 'js-profiling' },
-        ]),
-      });
-    }
-  });
-
-  it('keeps only Document-Policy in next.config.js headers across all phase variants (anti-framing CSP is runtime in proxy.ts)', async () => {
+  it('keeps plain Next output and only Document-Policy in next.config.js headers across all phase variants (anti-framing CSP is runtime in proxy.ts)', async () => {
     vi.stubEnv('FRAME_ANCESTORS_EXTRA', 'https://merchant.connexup-dev.net');
     for (const variant of [
       { phase: 'phase-development-server', SENTRY_AUTH_TOKEN: undefined },
@@ -122,6 +97,7 @@ describe('frontend build configuration (apps/frontend/next.config.js)', () => {
       { phase: 'phase-production-build', SENTRY_AUTH_TOKEN: 'sntrys_test_token' },
     ]) {
       const config = await loadFrontendConfig(variant);
+      expect(config.output).toBeUndefined();
       const rules = await (
         config.headers as () => Promise<
           Array<{

@@ -18,6 +18,7 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PostsController } from '@gitroom/backend/api/routes/posts.controller';
+import { ThrottlerRealIpGuard } from '@gitroom/nestjs-libraries/throttler/throttler.provider';
 import { IntegrationsController } from '@gitroom/backend/api/routes/integrations.controller';
 import { AutomationService } from '@gitroom/nestjs-libraries/database/prisma/automations/automation.service';
 import { PublicIntegrationsController } from '@gitroom/backend/public-api/routes/v1/public.integrations.controller';
@@ -190,6 +191,8 @@ describe.skipIf(!url)('browser publishing API', () => {
         },
       ],
     })
+      .overrideGuard(ThrottlerRealIpGuard)
+      .useValue({ canActivate: () => true })
       .useMocker(() => ({}))
       .compile();
     db = testingModule.get(PrismaService);
@@ -280,7 +283,7 @@ describe.skipIf(!url)('browser publishing API', () => {
 
   it
     .skipIf(!process.env.BROWSER_TRACER_TEMPORAL)
-    .each(['postWorkflowV112', 'postWorkflowV102'] as const)(
+    .each(['postWorkflowV113', 'postWorkflowV112', 'postWorkflowV102'] as const)(
     'publishes once at the new time and preserves the running ordinary submission across due edits (%s)',
     async (workflowType) => {
       const native = await NativeConnection.connect({
@@ -361,7 +364,7 @@ describe.skipIf(!url)('browser publishing API', () => {
         });
         const edit = (date: Date, action?: 'schedule') =>
           request('PUT', '/posts/' + post.id + '/date', { date, action });
-        if (workflowType === 'postWorkflowV112') {
+        if (workflowType === 'postWorkflowV113') {
           await app
             .get(PostsService)
             .startWorkflow('x', post.id, organizationId, 'QUEUE');
@@ -410,7 +413,10 @@ describe.skipIf(!url)('browser publishing API', () => {
             setTimeout(resolve, oldTime.getTime() + 600 - Date.now())
           );
           expect(submissions).toHaveLength(0);
-          if (workflowType === 'postWorkflowV112') {
+          if (
+            workflowType === 'postWorkflowV113' ||
+            workflowType === 'postWorkflowV112'
+          ) {
             // This run must submit on time even if no signal reaches either deadline.
             await eventually(async () => submissions.length === 1);
             expect(submissions[0].getTime()).toBeGreaterThanOrEqual(

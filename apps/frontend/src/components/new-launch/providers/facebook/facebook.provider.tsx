@@ -21,6 +21,10 @@ import { FacebookCollaborators } from '@gitroom/frontend/components/new-launch/p
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useEffect } from 'react';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
+import {
+  AutoLinkPreviewNote,
+  useAutoLinkPreviewUrl,
+} from '@gitroom/frontend/components/new-launch/providers/link.preview.card';
 
 const postType = [
   {
@@ -52,6 +56,7 @@ export const FacebookSettings = () => {
   const isReel = postCurrentType === 'reel';
   const isVideo = postCurrentType === 'video';
   const isStory = postCurrentType === 'story';
+  const autoLink = useAutoLinkPreviewUrl(!isStory);
   const mediaItems = (value || []).flatMap((item) => item.image || []);
   const hasVideo = mediaItems.some((item) => hasExtension(item.path, 'mp4'));
   // AI disclosure and Location apply to every Story item: photos take them
@@ -97,9 +102,13 @@ export const FacebookSettings = () => {
       {!isStory && (
         <>
           <Input
-            label={'Embedded URL (only for text Post)'}
+            label={t(
+              'link_preview_url',
+              'Link preview URL (only for posts without media)'
+            )}
             {...register('url')}
           />
+          {autoLink && <AutoLinkPreviewNote />}
           <Input
             label={'Video Title (only for video Post or Reel)'}
             {...register('title')}
@@ -182,7 +191,7 @@ export const FacebookSettings = () => {
       {presetAvailable && (
         <>
           <Select
-            label="Background (applies to text-only posts shorter than 130 characters)"
+            label="Background (applies to text-only posts shorter than 130 characters, without a link preview URL)"
             hideErrors
             {...register('text_format_preset_id')}
             style={

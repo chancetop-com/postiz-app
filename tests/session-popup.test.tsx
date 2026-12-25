@@ -20,12 +20,16 @@ vi.mock('next/navigation', () => ({
 interface StubLocation {
   href: string;
   hash: string;
+  replace: ReturnType<typeof vi.fn>;
 }
 
 const stubLocation = (hash: string): StubLocation => {
   const location: StubLocation = {
     href: 'http://localhost:4200/channel-relay',
     hash,
+    replace: vi.fn((url: string) => {
+      location.href = url;
+    }),
   };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   delete (window as any).location;
@@ -55,8 +59,9 @@ describe('channel relay popup session', () => {
     render(<ChannelRelayPage />);
 
     await waitFor(() =>
-      expect(location.href).toBe('/integrations/social/x')
+      expect(location.replace).toHaveBeenCalledWith('/integrations/social/x')
     );
+    expect(location.href).toBe('/integrations/social/x');
     expect(window.sessionStorage.getItem('auth')).toBe('jwt-a');
     expect(window.sessionStorage.getItem('showorg')).toBe('org-a');
     expect(window.sessionStorage.getItem('impersonate')).toBe('imp-a');
@@ -72,7 +77,7 @@ describe('channel relay popup session', () => {
     render(<ChannelRelayPage />);
 
     await waitFor(() =>
-      expect(location.href).toBe('/integrations/social/x')
+      expect(location.replace).toHaveBeenCalledWith('/integrations/social/x')
     );
     expect(window.sessionStorage.getItem('auth')).toBe('jwt-a');
     expect(window.sessionStorage.getItem('showorg')).toBeNull();
@@ -90,6 +95,39 @@ describe('channel relay popup session', () => {
 
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(window.sessionStorage.getItem('auth')).toBeNull();
+    expect(location.replace).not.toHaveBeenCalled();
     expect(location.href).toBe('http://localhost:4200/channel-relay');
   });
+
+  it.each([
+    'javascript:alert(1)',
+    'JAVASCRIPT:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    'vbscript:msgbox(1)',
+    '//evil.example/phish',
+    '/\\evil.example/phish',
+    'http://evil.example/oauth',
+    'https://user:pass@evil.example/oauth',
+  ])(
+    'rejects unsafe redirect %s before writing sessionStorage or navigating',
+    async (unsafeRedirect) => {
+      search = `redirect=${encodeURIComponent(unsafeRedirect)}`;
+      const location = stubLocation(
+        '#auth=jwt-a&showorg=org-a&connect_browser_token=tok-1'
+      );
+      const { default: ChannelRelayPage } = await import(
+        '@gitroom/frontend/app/(app)/channel-relay/page'
+      );
+
+      render(<ChannelRelayPage />);
+
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(window.sessionStorage.getItem('auth')).toBeNull();
+      expect(window.sessionStorage.getItem('showorg')).toBeNull();
+      expect(window.sessionStorage.getItem('connect_browser_token')).toBeNull();
+      expect(window.sessionStorage.getItem('channel_popup_mode')).toBeNull();
+      expect(location.replace).not.toHaveBeenCalled();
+      expect(location.href).toBe('http://localhost:4200/channel-relay');
+    }
+  );
 });

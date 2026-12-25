@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,6 +31,57 @@ const pickerKeys = [
   'instagram_audio_preview_unavailable',
 ] as const;
 
+const upstreamV2310Keys = [
+  'link_preview_url',
+  'billing_team_members_lose_access',
+  'billing_yearly_to_monthly_credit',
+  'connect_confirm_title',
+  'connect_confirm_trust',
+  'connect_confirm_workspace',
+  'connect_confirm_continue',
+  'label_paid_partnership',
+  'billing_cancel_unpaid_confirmation',
+  'reconnect_suggested',
+  'reconnect_suggested_title',
+  'reconnect_suggested_description',
+  'reconnect_for_updates',
+  'impersonating',
+  'impersonated_user',
+  'email',
+  'organization',
+  'role',
+  'plan',
+  'auth_method',
+  'send_deletion_link',
+  'send_deletion_link_confirm',
+  'yes_send_deletion_link',
+  'could_not_send_deletion_link',
+  'deletion_link_sent',
+  'no_email_for_deletion_link',
+  'delete_account',
+  'deletion_link_valid_until',
+  'deletion_link_expired',
+  'deletion_link_account',
+  'account_deleted',
+  'could_not_delete_account',
+  'go_to_dashboard',
+  'account_already_deleted',
+  'reconnect_to_fix_note',
+  'link_preview_cards',
+  'auto_link_preview',
+  'auto_link_preview_description',
+  'auto_link_preview_note',
+  'settings_update_failed',
+  'sign_in_failed_try_again',
+] as const;
+
+const kaGeRequiredKeys = [
+  'social_comments_newest_post',
+  'social_comments_discussion_title',
+  'settings_update_failed',
+  'sign_in_failed_try_again',
+] as const;
+
 describe('localized merchant controls', () => {
   const shipped = readdirSync(root, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -51,7 +103,7 @@ describe('localized merchant controls', () => {
         'made_with_ai',
         'facebook_made_with_ai',
         'choose_upload_without_posting_description',
-        ...(locale === 'ka_ge' ? [] : pickerKeys),
+        ...(locale === 'ka_ge' ? kaGeRequiredKeys : [...pickerKeys, ...upstreamV2310Keys]),
         ...(languages.includes(locale)
           ? [
               'collaboration_invitations',
@@ -82,4 +134,26 @@ describe('localized merchant controls', () => {
       if (locale === 'zh') expect(translations.made_with_ai).toBe('由 AI 制作');
     }
   );
+
+  it('has i18n.lock checksums matching the merged en catalog', () => {
+    const enRaw = readFileSync(path.join(root, 'en', 'translation.json'), 'utf8');
+    const en = JSON.parse(enRaw) as Record<string, string>;
+    const lockPath = fileURLToPath(new URL('../i18n.lock', import.meta.url));
+    const lock = parse(readFileSync(lockPath, 'utf8')) as {
+      version: number;
+      checksums: Record<string, Record<string, string>>;
+    };
+    const hashString = (value: string) =>
+      createHash('md5').update(`string:${value.length}:${value}`).digest('hex');
+    const bucketHash = hashString(
+      'libraries/react-shared-libraries/src/translation/locales/[locale]/translation.json'
+    );
+
+    expect(lock.version).toBe(1);
+
+    const expected = Object.fromEntries(
+      Object.entries(en).map(([key, value]) => [key, hashString(value)])
+    );
+    expect(lock.checksums[bucketHash]).toEqual(expected);
+  });
 });

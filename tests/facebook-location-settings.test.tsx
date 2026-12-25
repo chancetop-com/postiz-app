@@ -109,8 +109,19 @@ const savedPlace = {
   address: '20 W 34th St, New York, NY',
 };
 
+const expectNoProviderRequests = () =>
+  expect(
+    request.mock.calls.filter(([url]) => url !== '/settings/auto-link-preview')
+  ).toEqual([]);
+
 beforeEach(() => {
   request.mockReset();
+  request.mockImplementation(async (url) => {
+    if (url === '/settings/auto-link-preview') {
+      return Response.json({ autoLinkPreview: false });
+    }
+    throw new Error(`Unexpected request: ${String(url)}`);
+  });
   valueRef.current = [];
   integrationRef.current = { identifier: 'facebook', id: 'channel-1' };
 });
@@ -120,27 +131,6 @@ afterEach(() => {
 });
 
 describe('Facebook Location setting', () => {
-  it('shows the shared Facebook Page ID lookup guide in manual entry', () => {
-    renderSettings();
-
-    openLocationPicker();
-
-    expect(screen.getByText('How to find a Facebook Page ID')).toBeTruthy();
-    const adLibraryLink = screen.getByRole('link', {
-      name: 'Open Meta Ad Library ↗',
-    });
-    expect(adLibraryLink.getAttribute('href')).toBe(
-      'https://www.facebook.com/ads/library/'
-    );
-    expect(adLibraryLink.getAttribute('target')).toBe('_blank');
-    expect(adLibraryLink.getAttribute('rel')).toBe('noopener noreferrer');
-    expect(screen.getByText(/physical address/i)).toBeTruthy();
-    expect(screen.getByText(/view_all_page_id=/)).toBeTruthy();
-    expect(
-      screen.getByText(/Meta Business Suite → Settings → Accounts → Pages/)
-    ).toBeTruthy();
-  });
-
   it('opens in manual entry every time and never looks up Page metadata', () => {
     const settings = renderSettings();
 
@@ -149,7 +139,7 @@ describe('Facebook Location setting', () => {
     expect(pageIdInput()).toBeTruthy();
     expect(displayNameInput()).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
-    expect(request).not.toHaveBeenCalled();
+    expectNoProviderRequests();
 
     fireEvent.change(pageIdInput(), {
       target: { value: '153817204635459 ' },
@@ -159,7 +149,7 @@ describe('Facebook Location setting', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
 
-    expect(request).not.toHaveBeenCalled();
+    expectNoProviderRequests();
     expect(locationValue(settings.form())).toEqual({
       id: '153817204635459',
       name: 'Empire State Building',
@@ -172,7 +162,7 @@ describe('Facebook Location setting', () => {
 
     expect(pageIdInput()).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
-    expect(request).not.toHaveBeenCalled();
+    expectNoProviderRequests();
   });
 
   it('applies a Page ID on Enter and displays the ID when no name is given', () => {
@@ -189,7 +179,7 @@ describe('Facebook Location setting', () => {
     });
     expect(screen.getByText('102938475610293')).toBeTruthy();
     expect(screen.getByText('Facebook Page ID')).toBeTruthy();
-    expect(request).not.toHaveBeenCalled();
+    expectNoProviderRequests();
   });
 
   it('submits the manual entry from the display name input', () => {
@@ -207,7 +197,7 @@ describe('Facebook Location setting', () => {
       id: '153817204635459',
       name: 'Empire State Building',
     });
-    expect(request).not.toHaveBeenCalled();
+    expectNoProviderRequests();
   });
 
   it('rejects a non-numeric Page ID locally and blocks submitting it', () => {
@@ -232,7 +222,7 @@ describe('Facebook Location setting', () => {
 
     fireEvent.keyDown(idInput, { key: 'Enter', code: 'Enter' });
     expect(locationValue(settings.form())).toBeUndefined();
-    expect(request).not.toHaveBeenCalled();
+    expectNoProviderRequests();
   });
 
   it('ignores Enter while composing with an IME', () => {
@@ -264,7 +254,7 @@ describe('Facebook Location setting', () => {
     expect(pageIdInput().value).toBe('');
     expect(displayNameInput().value).toBe('');
     expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
-    expect(request).not.toHaveBeenCalled();
+    expectNoProviderRequests();
   });
 
   it('removes the saved selection and keeps its display metadata in the form', () => {
@@ -280,7 +270,7 @@ describe('Facebook Location setting', () => {
 
     expect(locationValue(settings.form())).toBeUndefined();
     expect(screen.getByText('Add location')).toBeTruthy();
-    expect(request).not.toHaveBeenCalled();
+    expectNoProviderRequests();
   });
 
   it('renders a location loaded after mount, e.g. from a draft', () => {

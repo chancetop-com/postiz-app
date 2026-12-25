@@ -1,0 +1,14 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-13
+
+stdout | tests/public-scheduling-db.test.ts > S-F-7 & S-F-8 Public API DB/HTTP integration
+Encryption provider: no provider
+
+ ✓ tests/public-scheduling-db.test.ts > S-F-7 & S-F-8 Public API DB/HTTP integration > enforces dual-org isolation, sau 409 lock, browser quota, timezone rules, browserWorkflowId rotation, and V113 signaling on PUT /public/v1/posts/:id/date 198ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  23:53:26
+   Duration  6.35s (transform 974ms, setup 0ms, import 5.10s, tests 1.12s, environment 0ms)
+

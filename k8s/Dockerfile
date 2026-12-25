@@ -1,6 +1,6 @@
 # ACR builds the final runtime in one task. Local builds can select named
 # targets and override their parents with already-built local images.
-ARG NODE_VERSION=22.23.4
+ARG NODE_VERSION=22.24.0
 ARG BASE_IMAGE=base
 ARG DEPS_IMAGE=deps
 ARG RUNTIME_DEPS_IMAGE=runtime-deps

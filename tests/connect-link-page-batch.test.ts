@@ -51,12 +51,19 @@ describe.runIf(!!dbUrl)(
     const login = 'synthetic-linkedin-member';
     const ids = ['501', '502', '503', '504'];
 
-    const post = (path: string, body: any, session = '', egress = ip) =>
+    const post = (
+      path: string,
+      body: any,
+      session = '',
+      egress = ip,
+      extraHeaders: Record<string, string> = {}
+    ) =>
       fetch(base + path, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
           'x-forwarded-for': egress,
+          ...extraHeaders,
           ...(session &&
             (path.startsWith('/public/v1/')
               ? { authorization: session }
@@ -105,6 +112,7 @@ describe.runIf(!!dbUrl)(
         egress
       );
       expect(start.status).toBe(201);
+      const browserToken = start.headers.get('connect-browser-token') || '';
       const state = new URL((await start.json()).url).searchParams.get(
         'state'
       )!;
@@ -112,7 +120,8 @@ describe.runIf(!!dbUrl)(
         '/integrations/social-connect/' + provider.identifier,
         { state, code: 'local-consent', timezone: '0' },
         session,
-        egress
+        egress,
+        browserToken ? { 'connect-browser-token': browserToken } : {}
       );
       expect(callback.status).toBe(201);
       const picker = await callback.json();

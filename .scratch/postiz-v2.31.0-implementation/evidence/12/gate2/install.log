@@ -1,0 +1,51 @@
+Scope: all 7 workspace projects
+Lockfile is up to date, resolution step is skipped
+Packages: +3623
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 0, reused 1, downloaded 0, added 0
+Progress: resolved 0, reused 647, downloaded 0, added 0
+Progress: resolved 0, reused 2178, downloaded 0, added 0
+Progress: resolved 0, reused 3202, downloaded 0, added 28
+Progress: resolved 0, reused 3202, downloaded 0, added 134
+Progress: resolved 0, reused 3202, downloaded 0, added 235
+Progress: resolved 0, reused 3202, downloaded 0, added 401
+Progress: resolved 0, reused 3202, downloaded 0, added 472
+Progress: resolved 0, reused 3202, downloaded 0, added 639
+Progress: resolved 0, reused 3202, downloaded 0, added 810
+Progress: resolved 0, reused 3202, downloaded 0, added 1091
+Progress: resolved 0, reused 3202, downloaded 0, added 1258
+Progress: resolved 0, reused 3202, downloaded 0, added 1479
+Progress: resolved 0, reused 3202, downloaded 0, added 1613
+Progress: resolved 0, reused 3202, downloaded 0, added 1893
+Progress: resolved 0, reused 3202, downloaded 0, added 2143
+Progress: resolved 0, reused 3202, downloaded 0, added 2405
+Progress: resolved 0, reused 3202, downloaded 0, added 2668
+Progress: resolved 0, reused 3202, downloaded 0, added 2684
+Progress: resolved 0, reused 3202, downloaded 0, added 2815
+Progress: resolved 0, reused 3202, downloaded 0, added 2962
+Progress: resolved 0, reused 3202, downloaded 0, added 2971
+Progress: resolved 0, reused 3202, downloaded 0, added 3085
+Progress: resolved 0, reused 3202, downloaded 0, added 3262
+Progress: resolved 0, reused 3202, downloaded 0, added 3455
+Progress: resolved 0, reused 3202, downloaded 0, added 3590
+Progress: resolved 0, reused 3202, downloaded 0, added 3619
+Progress: resolved 0, reused 3202, downloaded 0, added 3623
+Progress: resolved 0, reused 3202, downloaded 0, added 3623, done
+
+╭ Warning ─────────────────────────────────────────────────────────────────────╮│                                                                              ││   Ignored build scripts: @parcel/watcher, @prisma/client, @prisma/engines,   ││   @scarf/scarf, @sentry-internal/node-cpu-profiler, @sentry/cli,             ││   @swc/core, bufferutil, canvas, core-js, core-js-pure, esbuild, prisma,     ││   protobufjs, unrs-resolver, utf-8-validate.                                 ││   Run "pnpm approve-builds" to pick which dependencies should be allowed     ││   to run scripts.                                                            ││                                                                              │╰──────────────────────────────────────────────────────────────────────────────╯
+
+apps/frontend postinstall$ node scripts/fetch-gtm.mjs && node scripts/fetch-pixels.mjs
+apps/frontend postinstall: [fetch-gtm] NEXT_PUBLIC_GTM_ID not set, skipping
+apps/frontend postinstall: [fetch-pixels] NEXT_PUBLIC_FACEBOOK_PIXEL not set, skipping facebook
+apps/frontend postinstall: [fetch-pixels] NEXT_PUBLIC_X_PIXEL not set, skipping x
+apps/frontend postinstall: [fetch-pixels] NEXT_PUBLIC_LINKEDIN_PIXEL not set, skipping linkedin
+apps/frontend postinstall: Done
+. postinstall$ pnpm run prisma-generate
+. postinstall: > gitroom@1.0.0 prisma-generate /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/_gate2-tmp
+. postinstall: > prisma generate --schema ./libraries/nestjs-libraries/src/database/prisma/schema.prisma
+. postinstall: Prisma schema loaded from libraries/nestjs-libraries/src/database/prisma/schema.prisma
+. postinstall: ✔ Generated Prisma Client (v6.5.0) to ./node_modules/@prisma/client in 538ms
+. postinstall: Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+. postinstall: Tip: Interested in query caching in just a few lines of code? Try Accelerate today! https://pris.ly/tip-3-accelerate
+. postinstall: Done
+Done in 31.4s using pnpm v10.6.1

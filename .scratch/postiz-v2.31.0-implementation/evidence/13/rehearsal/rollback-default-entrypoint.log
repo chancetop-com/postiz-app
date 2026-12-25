@@ -1,0 +1,19 @@
+[startup-sync] cwd=/var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/tmp.1sfyFJEPb4/old-app command=pnpm run prisma-db-push
+
+> postiz-rollback-sim@ prisma-db-push /private/var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/tmp.1sfyFJEPb4/old-app
+> prisma db push --schema ./libraries/nestjs-libraries/src/database/prisma/schema.prisma --skip-generate
+
+Prisma schema loaded from libraries/nestjs-libraries/src/database/prisma/schema.prisma
+Datasource "db": PostgreSQL database "upgrade13_rb_default", schema "public" at "127.0.0.1:55431"
+
+⚠️  There might be data loss when applying the changes:
+
+  • You are about to drop the column `autoLinkPreview` on the `Organization` table, which still contains 2 non-null values.
+
+
+Error: Use the --accept-data-loss flag to ignore the data loss warnings like prisma db push --accept-data-loss
+ ELIFECYCLE  Command failed with exit code 1.
+[startup-sync] schema sync FAILED with exit 1.
+[startup-sync] refusing to start: sh -c touch "$1"; echo OLD_BACKEND_STARTED sh /var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/tmp.1sfyFJEPb4/rb-default-started
+[startup-sync] the database keeps its rows and whatever the failed sync already changed.
+[startup-sync] inspect the error above before retrying; do not drop tables or data to force a start.

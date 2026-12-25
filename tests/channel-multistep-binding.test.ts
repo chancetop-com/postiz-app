@@ -135,7 +135,23 @@ const service = (db: ReturnType<typeof memoryDb>) =>
     new IntegrationRepository(
       { model: {
         integration: db.integration,
-        $transaction: (work) => work({ integration: db.integration, post: db.posts, $queryRaw: async () => [{ id: 'org-1' }] }),
+        $transaction: (work) =>
+          work({
+            integration: db.integration,
+            post: db.posts,
+            socialCommentTemplate: { deleteMany: vi.fn(async () => ({ count: 0 })) },
+            tikTokHighIntent: { deleteMany: vi.fn(async () => ({ count: 0 })) },
+            socialCommentMute: { deleteMany: vi.fn(async () => ({ count: 0 })) },
+            socialCommentBlock: { deleteMany: vi.fn(async () => ({ count: 0 })) },
+            socialCommentWrite: { deleteMany: vi.fn(async () => ({ count: 0 })) },
+            socialCommentArchive: {
+              findFirst: vi.fn(async () => null),
+              delete: vi.fn(async () => ({})),
+              updateMany: vi.fn(async () => ({ count: 0 })),
+            },
+            socialCommentCutoff: { upsert: vi.fn(async () => ({})) },
+            $queryRaw: async () => [{ id: 'org-1' }],
+          }),
       } } as any,
       { model: { post: db.posts } } as any,
       {} as any,

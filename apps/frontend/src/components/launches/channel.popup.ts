@@ -14,8 +14,43 @@
 
 export const CHANNEL_UPDATED = 'CHANNEL_UPDATED';
 export const CHANNEL_POPUP_SESSION_KEY = 'channel_popup_mode';
-export const CHANNEL_SESSION_KEYS = ['auth', 'showorg', 'impersonate'] as const;
+export const CHANNEL_SESSION_KEYS = [
+  'auth',
+  'showorg',
+  'impersonate',
+  'connect_browser_token',
+] as const;
 export const CHANNEL_RELAY_PATH = '/channel-relay';
+
+export const isSafeRelayRedirect = (redirect: string): boolean => {
+  const trimmed = redirect.trim();
+  if (!trimmed || /[\u0000-\u001f\u007f]/.test(trimmed)) {
+    return false;
+  }
+  // Same-origin relative path (reject protocol-relative // and backslash /\)
+  if (trimmed.startsWith('/')) {
+    return !trimmed.startsWith('//') && !trimmed.startsWith('/\\');
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.username || parsed.password) {
+      return false;
+    }
+    if (parsed.protocol === 'https:') {
+      return true;
+    }
+    if (parsed.protocol === 'http:') {
+      return (
+        parsed.hostname === 'localhost' ||
+        parsed.hostname === '127.0.0.1' ||
+        parsed.hostname === '[::1]'
+      );
+    }
+    return false;
+  } catch {
+    return false;
+  }
+};
 
 export interface ChannelUpdatedMessage {
   type: typeof CHANNEL_UPDATED;
@@ -93,6 +128,9 @@ export const openChannelOAuth = (
         auth: window.sessionStorage.getItem('auth'),
         showorg: window.sessionStorage.getItem('showorg'),
         impersonate: window.sessionStorage.getItem('impersonate'),
+        connect_browser_token: window.sessionStorage.getItem(
+          'connect_browser_token'
+        ),
       }),
       '_blank',
       'popup,width=600,height=700'
@@ -106,6 +144,10 @@ export const openChannelOAuth = (
     const popup = window.open('', '_blank', 'popup,width=600,height=700');
     if (!popup) return 'blocked';
     popup.sessionStorage.setItem(CHANNEL_POPUP_SESSION_KEY, 'true');
+    const browserToken = window.sessionStorage.getItem('connect_browser_token');
+    if (browserToken) {
+      popup.sessionStorage.setItem('connect_browser_token', browserToken);
+    }
     popup.location.href = oauthUrl;
     return 'popup';
   }

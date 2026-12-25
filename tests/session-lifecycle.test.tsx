@@ -127,6 +127,15 @@ describe('ordinary logout', () => {
     expectCleared();
   });
 
+  it('renders compact Logout text for isShort while keeping sessionStorage logout', async () => {
+    const location = stubLocation('http://localhost:4200/billing');
+    seeded();
+    const { getByText } = render(<LogoutComponent isShort />);
+    getByText('Logout').click();
+    await waitFor(() => expect(location.href).toBe('/auth/login'));
+    expectCleared();
+  });
+
   it('keeps the session when the person cancels the dialog', async () => {
     const location = stubLocation('http://localhost:4200/analytics');
     deleteDialog.mockResolvedValue(false);

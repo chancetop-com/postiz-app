@@ -181,8 +181,15 @@ it.each(['DIRECT_POST', 'UPLOAD'] as const)(
   'sends the Azure album, video and optional cover URLs to TikTok Business for %s',
   async (mode) => {
     vi.stubEnv('STORAGE_PROVIDER', 'azure');
-    const requests = platform(() =>
-      json({ code: 0, data: { share_id: 'business-id' } })
+    const requests = platform((url) =>
+      url.includes('/discovery/cml/trending_list/')
+        ? json({
+            code: 0,
+            data: {
+              list: [{ full_duration_song_clip: { song_clip_id: 'track-1' } }],
+            },
+          })
+        : json({ code: 0, data: { share_id: 'business-id' } })
     );
     const provider = new TiktokBusinessProvider();
     for (const paths of [photos, [video]]) {
@@ -197,19 +204,31 @@ it.each(['DIRECT_POST', 'UPLOAD'] as const)(
         pendingData: { publishId: 'business-id' },
       });
     }
-    expect(requests).toHaveLength(2);
-    expect(requests[0].path).toMatch(/\/business\/photo\/publish\/$/);
-    expect(requests[0].body.photo_images).toEqual(photos);
-    expect(requests[1].path).toMatch(/\/business\/video\/publish\/$/);
-    expect(requests[1].body).toMatchObject({
-      video_url: video,
-      custom_thumbnail_url: cover,
-    });
     if (mode === 'UPLOAD') {
-      expect(requests[0].body.post_info.is_draft).toBe(true);
-      expect(requests[1].body.post_info.upload_to_draft).toBe(true);
+      expect(requests).toHaveLength(3);
+      expect(requests[0].path).toMatch(/\/discovery\/cml\/trending_list\/$/);
+      expect(requests[1].path).toMatch(/\/business\/photo\/publish\/$/);
+      expect(requests[1].body.photo_images).toEqual(photos);
+      expect(requests[1].body.post_info).toMatchObject({
+        is_draft: true,
+        music_sound_info: { music_sound_id: 'track-1' },
+      });
+      expect(requests[2].path).toMatch(/\/business\/video\/publish\/$/);
+      expect(requests[2].body).toMatchObject({
+        video_url: video,
+        custom_thumbnail_url: cover,
+        post_info: { upload_to_draft: true },
+      });
     } else {
+      expect(requests).toHaveLength(2);
+      expect(requests[0].path).toMatch(/\/business\/photo\/publish\/$/);
+      expect(requests[0].body.photo_images).toEqual(photos);
       expect(requests[0].body.post_info).not.toHaveProperty('is_draft');
+      expect(requests[1].path).toMatch(/\/business\/video\/publish\/$/);
+      expect(requests[1].body).toMatchObject({
+        video_url: video,
+        custom_thumbnail_url: cover,
+      });
       expect(requests[1].body.post_info).not.toHaveProperty('upload_to_draft');
     }
   }

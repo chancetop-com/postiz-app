@@ -1,9 +1,12 @@
 import {
   BadRequestException,
   ForbiddenException,
+  HttpException,
   Injectable,
+  Optional,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { decode } from 'jsonwebtoken';
 import { Provider, User } from '@prisma/client';
 import { CreateOrgUserDto } from '@gitroom/nestjs-libraries/dtos/auth/create.org.user.dto';
 import { LoginUserDto } from '@gitroom/nestjs-libraries/dtos/auth/login.user.dto';
@@ -21,6 +24,54 @@ import { AttributionService } from '@gitroom/nestjs-libraries/services/attributi
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
 import { TrackService } from '@gitroom/nestjs-libraries/track/track.service';
 import { TrackEnum } from '@gitroom/nestjs-libraries/user/track.enum';
+import { isDisposableEmailDomain } from 'disposable-email-domains-js';
+import { isFakeDomain } from 'fakefilter';
+import { PaymentService } from '@gitroom/nestjs-libraries/services/payment/payment.service';
+
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (char) => {
+    switch (char) {
+      case '&':
+        return '&amp;';
+      case '<':
+        return '&lt;';
+      case '>':
+        return '&gt;';
+      case '"':
+        return '&quot;';
+      case "'":
+        return '&#39;';
+      default:
+        return char;
+    }
+  });
+
+export async function cancelBillingAndDeleteAccount(
+  userService: Pick<UsersService, 'getOrgsToDeleteForAccount' | 'deleteAccount'>,
+  paymentService: Pick<PaymentService, 'cancelAllSubscriptions'> | undefined,
+  userId: string
+) {
+  // Cancel billing before scrubbing the account — once the account is
+  // deleted there is no way to retry a failed cancellation
+  const ownedOrgs = await userService.getOrgsToDeleteForAccount(userId);
+
+  for (const org of ownedOrgs) {
+    try {
+      if (!paymentService) {
+        throw new Error('Payment service is not configured');
+      }
+      await paymentService.cancelAllSubscriptions(org.id);
+    } catch (err) {
+      console.log(err);
+      throw new HttpException(
+        'Could not cancel your subscription, please try again or contact support',
+        400
+      );
+    }
+  }
+
+  await userService.deleteAccount(userId);
+}
 
 @Injectable()
 export class AuthService {
@@ -31,8 +82,18 @@ export class AuthService {
     private _providerManager: AuthProviderManager,
     private _ssoService: SsoService,
     private _attributionService: AttributionService,
-    private _trackService: TrackService
+    private _trackService: TrackService,
+    @Optional() private _paymentService?: PaymentService
   ) {}
+  private isDisposableEmail(email: string) {
+    const at = email.lastIndexOf('@');
+    if (at === -1 || at === email.length - 1) {
+      return false;
+    }
+    const domain = email.slice(at + 1);
+    return isDisposableEmailDomain(domain) || !!isFakeDomain(domain);
+  }
+
   async canRegister(provider: string) {
     if (!SELF_REGISTRATION_ENABLED) {
       return false;
@@ -67,11 +128,20 @@ export class AuthService {
       await this.requireRegistrationEnabled(provider);
     }
     if (provider === Provider.LOCAL) {
-      if (process.env.DISALLOW_PLUS && body.email.includes('+')) {
-        throw new Error('Email with plus sign is not allowed');
-      }
       if (body instanceof CreateOrgUserDto) {
         body.email = body.email.toLowerCase();
+        if (
+          process.env.DISALLOW_PLUS === 'true' &&
+          body.email.includes('+')
+        ) {
+          throw new BadRequestException('Email with plus sign is not allowed');
+        }
+        if (
+          process.env.DISALLOW_DISPOSABLE_EMAILS === 'true' &&
+          this.isDisposableEmail(body.email)
+        ) {
+          throw new BadRequestException('This email domain is not allowed');
+        }
       }
       const user = await this._userService.getUserByEmail(body.email);
       if (body instanceof CreateOrgUserDto) {
@@ -255,8 +325,8 @@ export class AuthService {
     );
     const providerUser = await providerInstance.getUser(providerToken);
 
-    if (!providerUser) {
-      throw new Error('Invalid provider token');
+    if (!providerUser || !providerUser.id) {
+      throw new BadRequestException('Invalid provider token');
     }
 
     const user = await this._userService.getUserByProvider(
@@ -268,6 +338,13 @@ export class AuthService {
     }
 
     await this.requireRegistrationEnabled(provider);
+
+    if (
+      process.env.DISALLOW_DISPOSABLE_EMAILS === 'true' &&
+      this.isDisposableEmail((providerUser.email || '').toLowerCase())
+    ) {
+      throw new BadRequestException('This email domain is not allowed');
+    }
 
     const create = await this._organizationService.createOrgAndUser(
       {
@@ -320,7 +397,7 @@ export class AuthService {
   private async loadProviderToken(provider: string, id: string) {
     const token = await this._userService.loadProviderToken(provider, id);
     if (!token) {
-      throw new Error('Invalid provider token');
+      throw new BadRequestException('Invalid provider token');
     }
 
     return token;
@@ -394,6 +471,98 @@ export class AuthService {
     );
   }
 
+  async sendDeletionLink(user: User) {
+    if (user.providerName === Provider.GENERIC) {
+      throw new HttpException(
+        'Deletion links cannot be sent for shared merchant accounts',
+        400
+      );
+    }
+
+    const token = AuthChecker.signDeleteAccountToken(
+      user.id,
+      user.sessionsValidAfter
+    );
+    const { exp } = AuthChecker.verifyDeleteAccountToken(token);
+    const expires = new Date(exp * 1000);
+
+    const format = (timeZone: string) =>
+      new Intl.DateTimeFormat('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZone,
+        timeZoneName: 'short',
+      }).format(expires);
+
+    let validUntil: string;
+    try {
+      validUntil = format(user.timezoneName || 'UTC');
+    } catch {
+      // an unknown stored time zone name
+      validUntil = format('UTC');
+    }
+
+    const frontendUrl = (process.env.FRONTEND_URL || '').replace(/\/+$/, '');
+    await this._emailService.sendEmailSync(
+      user.email,
+      'Confirm your account deletion',
+      `You have asked us to delete your account (${escapeHtml(
+        user.email
+      )}).<br />To confirm, open <a href="${frontendUrl}/delete-account/${token}">this link</a>, then click Delete Account.<br />This deletion link will expire in 20 minutes (valid until ${validUntil}). If it has expired, you can delete your account yourself from Settings in the app, or contact support for a new deletion link.<br />If you did not ask for this, you can ignore this email.`
+    );
+  }
+
+  // Opened without signing in: the domain-separated 20-minute token is the
+  // proof, bound to sessionsValidAfter. Never expose an expiration or
+  // account-deletion oracle.
+  async getDeletionLink(token: string) {
+    let payload: ReturnType<typeof AuthChecker.verifyDeleteAccountToken>;
+    try {
+      payload = AuthChecker.verifyDeleteAccountToken(token);
+    } catch {
+      return { deleted: false, valid: false };
+    }
+
+    const user = await this._userService.getUserById(payload.id);
+    const version = user?.sessionsValidAfter?.getTime() ?? null;
+    if (
+      !user ||
+      user.providerName === Provider.GENERIC ||
+      payload.deleteVersion !== version
+    ) {
+      return { deleted: false, valid: false };
+    }
+
+    return {
+      deleted: false,
+      valid: true,
+      expires: new Date(payload.exp * 1000).toISOString(),
+      email: user.email,
+      providerName: user.providerName,
+      ...(await this._userService.getDeleteAccountInfo(user.id)),
+    };
+  }
+
+  async deleteAccountFromLink(token: string) {
+    const link = await this.getDeletionLink(token);
+    if (!link.valid) {
+      throw new HttpException(
+        'This deletion link has expired. You can delete your account yourself from Settings in the app, or contact support for a new deletion link.',
+        400
+      );
+    }
+
+    const { id } = AuthChecker.verifyDeleteAccountToken(token);
+    await cancelBillingAndDeleteAccount(
+      this._userService,
+      this._paymentService,
+      id
+    );
+  }
+
   async forgotReturn(body: ForgotReturnPasswordDto) {
     let resetPayload: ReturnType<typeof AuthChecker.verifyPasswordResetToken>;
     try {
@@ -428,42 +597,60 @@ export class AuthService {
     tracking: string,
     invite?: boolean | { email?: string; orgId: string; role: 'USER' | 'ADMIN'; id: string }
   ) {
-    const user = AuthChecker.verifyJWT(code) as {
-      id: string;
-      activated: boolean;
-      email: string;
-    };
-    if (user.id && !user.activated) {
-      const getUserAgain = await this._userService.getUserByEmail(user.email);
-      if (!getUserAgain || getUserAgain.activated) {
+    let user: Record<string, unknown>;
+    try {
+      const decoded = AuthChecker.verifyJWT(code);
+      if (!decoded || typeof decoded !== 'object') {
         return false;
       }
-
-      // A valid team invitation presented in the activation tab is accepted
-      // now. The membership was usually recorded before the activation gate;
-      // `acceptInvite` then recognises the same invitation via `inviteId` so
-      // this tab still receives showorg for the invited organisation.
-      const selection =
-        !invite && getUserAgain.inviteId
-          ? await this._organizationService.activationInvitation(
-              getUserAgain.id,
-              getUserAgain.inviteId
-            )
-          : {
-              addedOrg: await this.acceptInvite(
-                getUserAgain,
-                this.asOrgInvite(invite)
-              ),
-            };
-
-      await this._userService.activateUser(user.id);
-      user.activated = true;
-      this._track('register', user.email, tracking).catch((err) => {});
-      await NewsletterService.register(user.email);
-      return { jwt: await this.signJwt(user as any), ...selection };
+      user = decoded as Record<string, unknown>;
+    } catch {
+      // A missing, expired, or forged code returns "cannot activate", not 500.
+      return false;
     }
 
-    return false;
+    if (
+      typeof user.id !== 'string' ||
+      !user.id ||
+      typeof user.email !== 'string' ||
+      !user.email ||
+      user.activated !== false ||
+      AuthChecker.hasCrossPurposeClaims(user)
+    ) {
+      return false;
+    }
+
+    const getUserAgain = await this._userService.getUserByEmail(user.email);
+    if (
+      !getUserAgain ||
+      getUserAgain.activated ||
+      getUserAgain.id !== user.id
+    ) {
+      return false;
+    }
+
+    // A valid team invitation presented in the activation tab is accepted
+    // now. The membership was usually recorded before the activation gate;
+    // `acceptInvite` then recognises the same invitation via `inviteId` so
+    // this tab still receives showorg for the invited organisation.
+    const selection =
+      !invite && getUserAgain.inviteId
+        ? await this._organizationService.activationInvitation(
+            getUserAgain.id,
+            getUserAgain.inviteId
+          )
+        : {
+            addedOrg: await this.acceptInvite(
+              getUserAgain,
+              this.asOrgInvite(invite)
+            ),
+          };
+
+    await this._userService.activateUser(getUserAgain.id);
+    const activatedUser = { ...getUserAgain, activated: true };
+    this._track('register', getUserAgain.email, tracking).catch(() => {});
+    await NewsletterService.register(getUserAgain.email);
+    return { jwt: await this.signJwt(activatedUser as any), ...selection };
   }
 
   async resendActivationEmail(email: string) {
@@ -511,9 +698,38 @@ export class AuthService {
     stateToken?: string,
     addToOrg?: boolean | { orgId: string; role: 'USER' | 'ADMIN'; id: string }
   ) {
-    // Native clients keep their existing redirect_uri flow. Browser callbacks
-    // must carry the signed, expiring proof stored in their sessionStorage.
-    if (!redirectUri) {
+    // Only the backend's exact mobile callback URL is exempt from the
+    // sessionStorage state proof, and only for providers whose token exchange
+    // binds redirect_uri (GOOGLE, or APPLE authorization code / verified native
+    // iOS bundle-id token). Providers that ignore redirect_uri (GITHUB, GENERIC,
+    // WALLET, FARCASTER) always require a valid oauth-state proof.
+    const backendUrl = process.env.BACKEND_URL?.trim().replace(/\/+$/, '');
+    const mobileCallbackUrl = backendUrl
+      ? `${backendUrl}/auth/oauth-mobile-callback`
+      : undefined;
+    const normalizedRedirectUri = redirectUri?.trim().replace(/\/+$/, '');
+    const normalizedProvider = provider.toUpperCase();
+    const isAppleNativeIdTokenAllowed = (() => {
+      if (normalizedProvider !== 'APPLE') return false;
+      const decoded = decode(code);
+      if (
+        !decoded ||
+        typeof decoded !== 'object' ||
+        decoded.iss !== 'https://appleid.apple.com'
+      ) {
+        // Standard Apple authorization code: exchanged with redirect_uri
+        return true;
+      }
+      // Native iOS Sign in with Apple id_token: only exempt when native bundle ID is configured and matches aud
+      const bundleId = process.env.APPLE_APP_BUNDLE_ID?.trim();
+      return Boolean(bundleId) && decoded.aud === bundleId;
+    })();
+    const isMobileCallback =
+      Boolean(mobileCallbackUrl) &&
+      normalizedRedirectUri === mobileCallbackUrl &&
+      (normalizedProvider === 'GOOGLE' || isAppleNativeIdTokenAllowed);
+
+    if (!isMobileCallback) {
       try {
         const proof = AuthChecker.verifyJWT(stateToken || '') as {
           purpose?: string;
@@ -537,9 +753,9 @@ export class AuthService {
 
     const providerInstance = this._providerManager.getProvider(provider);
     const token = await providerInstance.getToken(code, redirectUri);
-    const user = await providerInstance.getUser(token);
-    if (!user) {
-      throw new Error('Invalid user');
+    const user = !!token && (await providerInstance.getUser(token));
+    if (!user || !user.id) {
+      throw new BadRequestException('Sign-in expired, please sign in again');
     }
     const checkExists = await this._userService.getUserByProvider(
       user.id,

@@ -1,11 +1,16 @@
 'use client';
 
 import useSWR from 'swr';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { orderBy, uniqBy } from 'lodash';
 import clsx from 'clsx';
 import { useIntegrationList } from '@gitroom/frontend/components/launches/helpers/use.integration.list';
 import { Channels } from '@gitroom/frontend/components/ui/channels';
+import { subscribeToChannelUpdates } from '@gitroom/frontend/components/launches/channel.popup';
+import {
+  suggestedFeatures,
+  useReconnectSuggested,
+} from '@gitroom/frontend/components/launches/reconnect.suggested';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { RenderAnalytics } from '@gitroom/frontend/components/platform-analytics/render.analytics';
 import dayjs from 'dayjs';
@@ -40,7 +45,9 @@ export const PlatformAnalytics = () => {
   const [key, setKey] = useState(7);
   const [refresh, setRefresh] = useState(false);
   const toaster = useToaster();
-  const { data, isLoading } = useIntegrationList();
+  const reconnectSuggested = useReconnectSuggested('analytics');
+  const { data, isLoading, mutate } = useIntegrationList();
+  useEffect(() => subscribeToChannelUpdates(() => mutate()), [mutate]);
   const sortedIntegrations = useMemo(() => {
     return orderBy(
       data.filter(
@@ -131,6 +138,10 @@ export const PlatformAnalytics = () => {
       <Channels
         channels={sortedIntegrations}
         current={currentIntegration}
+        reauthSuggested={(channel) =>
+          !!suggestedFeatures('analytics', channel).length
+        }
+        onReauthSuggested={(channel) => reconnectSuggested(channel)()}
         select={(channel) => {
           if (channel.refreshNeeded) {
             toaster.show(

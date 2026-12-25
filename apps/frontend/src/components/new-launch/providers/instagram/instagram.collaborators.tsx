@@ -49,8 +49,9 @@ const InstagramCollaborators: FC<{
   const location = watch('location');
   const isTrialReel = watch('is_trial_reel');
   useSyncLegacyAiDisclosure();
-  // The Audio API is only available with Facebook Login, not Instagram Login
-  const supportsAudio = integration?.identifier === 'instagram';
+  // The Audio API and the paid partnership label are only available with
+  // Facebook Login, not Instagram Login
+  const isFacebookLogin = integration?.identifier === 'instagram';
   const isStory = postCurrentType === 'story';
   return (
     <>
@@ -124,7 +125,7 @@ const InstagramCollaborators: FC<{
               'instagram_audio_label',
               'Audio (Reels only - single video)'
             )}
-            disabled={!supportsAudio}
+            disabled={!isFacebookLogin}
             {...register('audio')}
           />
         </div>
@@ -138,6 +139,15 @@ const InstagramCollaborators: FC<{
           label={t('made_with_ai', 'Made with AI')}
         />
       </div>
+
+      {isFacebookLogin && (
+        <div className="mt-[18px]">
+          <Checkbox
+            label={t('label_paid_partnership', 'Paid partnership')}
+            {...register('paid_partnership')}
+          />
+        </div>
+      )}
 
       {postCurrentType === 'post' && (
         <div className="mt-[18px] flex flex-col gap-[18px]">

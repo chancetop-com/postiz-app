@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { createHash } from 'node:crypto';
+import { ThrottlerRealIpGuard } from '@gitroom/nestjs-libraries/throttler/throttler.provider';
 import { PublicController } from '@gitroom/backend/api/routes/public.controller';
 import { UsersController } from '@gitroom/backend/api/routes/users.controller';
 import type { AddressInfo } from 'node:net';
@@ -274,6 +275,8 @@ describe('Ticket 15: LeadJourney first-payment attribution via Stripe webhook', 
       controllers: [PublicController, UsersController],
       providers: [{ provide: TrackService, useValue: pixels }],
     })
+      .overrideGuard(ThrottlerRealIpGuard)
+      .useValue({ canActivate: () => true })
       .useMocker(() => ({}))
       .compile();
     const app = module.createNestApplication({ logger: false });

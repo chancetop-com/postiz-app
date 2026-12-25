@@ -1,0 +1,791 @@
+============================================
+ Postiz local layered image build
+============================================
+ context      : /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/13-docker-src
+ image        : postiz-candidate:568a64294f76
+ commit       : 568a64294f7650c9792c323a90844a7734936260 (clean)
+ toolchain    : node 22.24.0 / pnpm 10.6.1 / prisma 6.5.0
+ base cache   : postiz-base:node22.24.0-pnpm10.6.1-7807d50e91d2-linux-arm64
+ deps cache   : postiz-deps:3a4ea4e943ae772b-linux-arm64
+============================================
+[1/4] Cache MISS: building postiz-base:node22.24.0-pnpm10.6.1-7807d50e91d2-linux-arm64
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            BuildKit is currently disabled; enable it by removing the DOCKER_BUILDKIT=0
+            environment-variable.
+
+Sending build context to Docker daemon  15.18MB
+Step 1/11 : ARG NODE_VERSION=22.24.0
+Step 2/11 : ARG BASE_IMAGE=base
+Step 3/11 : ARG DEPS_IMAGE=deps
+Step 4/11 : ARG RUNTIME_DEPS_IMAGE=runtime-deps
+Step 5/11 : ARG COMPILED_IMAGE=builder
+Step 6/11 : FROM node:${NODE_VERSION}-bookworm-slim AS base
+22.24.0-bookworm-slim: Pulling from library/node
+be72b960c918: Pulling fs layer
+faf997e87641: Pulling fs layer
+534dd0450f15: Pulling fs layer
+f7dee4f7bf1d: Pulling fs layer
+e8aec582d974: Pulling fs layer
+0232266801e3: Download complete
+be72b960c918: Download complete
+faf997e87641: Download complete
+59a8d2f592f8: Download complete
+f7dee4f7bf1d: Download complete
+e8aec582d974: Download complete
+e8aec582d974: Pull complete
+be72b960c918: Pull complete
+534dd0450f15: Download complete
+534dd0450f15: Pull complete
+faf997e87641: Pull complete
+f7dee4f7bf1d: Pull complete
+Digest: sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
+Status: Downloaded newer image for node:22.24.0-bookworm-slim
+ ---> c88745c2d38b
+Step 7/11 : RUN apt-get update && apt-get install -y --no-install-recommends     nginx curl  && rm -rf /var/lib/apt/lists/*
+ ---> Running in 3b633dbd5fec
+Get:1 http://deb.debian.org/debian bookworm InRelease [151 kB]
+Get:2 http://deb.debian.org/debian bookworm-updates InRelease [55.4 kB]
+Get:3 http://deb.debian.org/debian-security bookworm-security InRelease [34.8 kB]
+Get:4 http://deb.debian.org/debian bookworm/main arm64 Packages [8689 kB]
+Get:5 http://deb.debian.org/debian bookworm-updates/main arm64 Packages [6936 B]
+Get:6 http://deb.debian.org/debian-security bookworm-security/main arm64 Packages [386 kB]
+Fetched 9324 kB in 4s (2293 kB/s)
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following additional packages will be installed:
+  iproute2 libbpf1 libbrotli1 libbsd0 libcap2-bin libcurl4 libelf1
+  libgssapi-krb5-2 libk5crypto3 libkeyutils1 libkrb5-3 libkrb5support0
+  libldap-2.5-0 libmnl0 libnghttp2-14 libpsl5 librtmp1 libsasl2-2
+  libsasl2-modules-db libssh2-1 libssl3 libtirpc-common libtirpc3 libxtables12
+  nginx-common
+Suggested packages:
+  iproute2-doc python3:any krb5-doc krb5-user fcgiwrap nginx-doc ssl-cert
+Recommended packages:
+  libatm1 libpam-cap ca-certificates krb5-locales libldap-common publicsuffix
+  libsasl2-modules
+The following NEW packages will be installed:
+  curl iproute2 libbpf1 libbrotli1 libbsd0 libcap2-bin libcurl4 libelf1
+  libgssapi-krb5-2 libk5crypto3 libkeyutils1 libkrb5-3 libkrb5support0
+  libldap-2.5-0 libmnl0 libnghttp2-14 libpsl5 librtmp1 libsasl2-2
+  libsasl2-modules-db libssh2-1 libssl3 libtirpc-common libtirpc3 libxtables12
+  nginx nginx-common
+0 upgraded, 27 newly installed, 0 to remove and 0 not upgraded.
+Need to get 6157 kB of archives.
+After this operation, 20.8 MB of additional disk space will be used.
+Get:1 http://deb.debian.org/debian bookworm/main arm64 libelf1 arm64 0.188-2.1 [173 kB]
+Get:2 http://deb.debian.org/debian bookworm/main arm64 libbpf1 arm64 1:1.1.2-0+deb12u1 [136 kB]
+Get:3 http://deb.debian.org/debian bookworm/main arm64 libbsd0 arm64 0.11.7-2 [115 kB]
+Get:4 http://deb.debian.org/debian bookworm/main arm64 libmnl0 arm64 1.0.4-3 [12.1 kB]
+Get:5 http://deb.debian.org/debian bookworm/main arm64 libkrb5support0 arm64 1.20.1-2+deb12u5 [32.6 kB]
+Get:6 http://deb.debian.org/debian bookworm/main arm64 libk5crypto3 arm64 1.20.1-2+deb12u5 [79.9 kB]
+Get:7 http://deb.debian.org/debian bookworm/main arm64 libkeyutils1 arm64 1.6.3-2 [8844 B]
+Get:8 http://deb.debian.org/debian-security bookworm-security/main arm64 libssl3 arm64 3.0.22-1~deb12u2 [1829 kB]
+Get:9 http://deb.debian.org/debian bookworm/main arm64 libkrb5-3 arm64 1.20.1-2+deb12u5 [316 kB]
+Get:10 http://deb.debian.org/debian bookworm/main arm64 libgssapi-krb5-2 arm64 1.20.1-2+deb12u5 [124 kB]
+Get:11 http://deb.debian.org/debian bookworm/main arm64 libtirpc-common all 1.3.3+ds-1 [14.0 kB]
+Get:12 http://deb.debian.org/debian bookworm/main arm64 libtirpc3 arm64 1.3.3+ds-1 [80.9 kB]
+Get:13 http://deb.debian.org/debian bookworm/main arm64 libxtables12 arm64 1.8.9-2 [29.6 kB]
+Get:14 http://deb.debian.org/debian bookworm/main arm64 libcap2-bin arm64 1:2.66-4+deb12u3+b1 [34.5 kB]
+Get:15 http://deb.debian.org/debian bookworm/main arm64 iproute2 arm64 6.1.0-3 [1008 kB]
+Get:16 http://deb.debian.org/debian-security bookworm-security/main arm64 libbrotli1 arm64 1.0.9-2+deb12u1 [267 kB]
+Get:17 http://deb.debian.org/debian-security bookworm-security/main arm64 libsasl2-modules-db arm64 2.1.28+dfsg-10+deb12u1 [21.0 kB]
+Get:18 http://deb.debian.org/debian-security bookworm-security/main arm64 libsasl2-2 arm64 2.1.28+dfsg-10+deb12u1 [58.3 kB]
+Get:19 http://deb.debian.org/debian bookworm/main arm64 libldap-2.5-0 arm64 2.5.13+dfsg-5 [171 kB]
+Get:20 http://deb.debian.org/debian bookworm/main arm64 libnghttp2-14 arm64 1.52.0-1+deb12u3 [69.0 kB]
+Get:21 http://deb.debian.org/debian bookworm/main arm64 libpsl5 arm64 0.21.2-1 [58.6 kB]
+Get:22 http://deb.debian.org/debian bookworm/main arm64 librtmp1 arm64 2.4+20151223.gitfa8646d.1-2+b2 [59.4 kB]
+Get:23 http://deb.debian.org/debian-security bookworm-security/main arm64 libssh2-1 arm64 1.10.0-3+deb12u1 [169 kB]
+Get:24 http://deb.debian.org/debian bookworm/main arm64 libcurl4 arm64 7.88.1-10+deb12u15 [367 kB]
+Get:25 http://deb.debian.org/debian bookworm/main arm64 curl arm64 7.88.1-10+deb12u15 [310 kB]
+Get:26 http://deb.debian.org/debian-security bookworm-security/main arm64 nginx-common all 1.22.1-9+deb12u12 [116 kB]
+Get:27 http://deb.debian.org/debian-security bookworm-security/main arm64 nginx arm64 1.22.1-9+deb12u12 [498 kB]
+[91mdebconf: delaying package configuration, since apt-utils is not installed
+[0mFetched 6157 kB in 3s (1799 kB/s)
+Selecting previously unselected package libelf1:arm64.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 6090 files and directories currently installed.)
+Preparing to unpack .../00-libelf1_0.188-2.1_arm64.deb ...
+Unpacking libelf1:arm64 (0.188-2.1) ...
+Selecting previously unselected package libbpf1:arm64.
+Preparing to unpack .../01-libbpf1_1%3a1.1.2-0+deb12u1_arm64.deb ...
+Unpacking libbpf1:arm64 (1:1.1.2-0+deb12u1) ...
+Selecting previously unselected package libbsd0:arm64.
+Preparing to unpack .../02-libbsd0_0.11.7-2_arm64.deb ...
+Unpacking libbsd0:arm64 (0.11.7-2) ...
+Selecting previously unselected package libmnl0:arm64.
+Preparing to unpack .../03-libmnl0_1.0.4-3_arm64.deb ...
+Unpacking libmnl0:arm64 (1.0.4-3) ...
+Selecting previously unselected package libkrb5support0:arm64.
+Preparing to unpack .../04-libkrb5support0_1.20.1-2+deb12u5_arm64.deb ...
+Unpacking libkrb5support0:arm64 (1.20.1-2+deb12u5) ...
+Selecting previously unselected package libk5crypto3:arm64.
+Preparing to unpack .../05-libk5crypto3_1.20.1-2+deb12u5_arm64.deb ...
+Unpacking libk5crypto3:arm64 (1.20.1-2+deb12u5) ...
+Selecting previously unselected package libkeyutils1:arm64.
+Preparing to unpack .../06-libkeyutils1_1.6.3-2_arm64.deb ...
+Unpacking libkeyutils1:arm64 (1.6.3-2) ...
+Selecting previously unselected package libssl3:arm64.
+Preparing to unpack .../07-libssl3_3.0.22-1~deb12u2_arm64.deb ...
+Unpacking libssl3:arm64 (3.0.22-1~deb12u2) ...
+Selecting previously unselected package libkrb5-3:arm64.
+Preparing to unpack .../08-libkrb5-3_1.20.1-2+deb12u5_arm64.deb ...
+Unpacking libkrb5-3:arm64 (1.20.1-2+deb12u5) ...
+Selecting previously unselected package libgssapi-krb5-2:arm64.
+Preparing to unpack .../09-libgssapi-krb5-2_1.20.1-2+deb12u5_arm64.deb ...
+Unpacking libgssapi-krb5-2:arm64 (1.20.1-2+deb12u5) ...
+Selecting previously unselected package libtirpc-common.
+Preparing to unpack .../10-libtirpc-common_1.3.3+ds-1_all.deb ...
+Unpacking libtirpc-common (1.3.3+ds-1) ...
+Selecting previously unselected package libtirpc3:arm64.
+Preparing to unpack .../11-libtirpc3_1.3.3+ds-1_arm64.deb ...
+Unpacking libtirpc3:arm64 (1.3.3+ds-1) ...
+Selecting previously unselected package libxtables12:arm64.
+Preparing to unpack .../12-libxtables12_1.8.9-2_arm64.deb ...
+Unpacking libxtables12:arm64 (1.8.9-2) ...
+Selecting previously unselected package libcap2-bin.
+Preparing to unpack .../13-libcap2-bin_1%3a2.66-4+deb12u3+b1_arm64.deb ...
+Unpacking libcap2-bin (1:2.66-4+deb12u3+b1) ...
+Selecting previously unselected package iproute2.
+Preparing to unpack .../14-iproute2_6.1.0-3_arm64.deb ...
+Unpacking iproute2 (6.1.0-3) ...
+Selecting previously unselected package libbrotli1:arm64.
+Preparing to unpack .../15-libbrotli1_1.0.9-2+deb12u1_arm64.deb ...
+Unpacking libbrotli1:arm64 (1.0.9-2+deb12u1) ...
+Selecting previously unselected package libsasl2-modules-db:arm64.
+Preparing to unpack .../16-libsasl2-modules-db_2.1.28+dfsg-10+deb12u1_arm64.deb ...
+Unpacking libsasl2-modules-db:arm64 (2.1.28+dfsg-10+deb12u1) ...
+Selecting previously unselected package libsasl2-2:arm64.
+Preparing to unpack .../17-libsasl2-2_2.1.28+dfsg-10+deb12u1_arm64.deb ...
+Unpacking libsasl2-2:arm64 (2.1.28+dfsg-10+deb12u1) ...
+Selecting previously unselected package libldap-2.5-0:arm64.
+Preparing to unpack .../18-libldap-2.5-0_2.5.13+dfsg-5_arm64.deb ...
+Unpacking libldap-2.5-0:arm64 (2.5.13+dfsg-5) ...
+Selecting previously unselected package libnghttp2-14:arm64.
+Preparing to unpack .../19-libnghttp2-14_1.52.0-1+deb12u3_arm64.deb ...
+Unpacking libnghttp2-14:arm64 (1.52.0-1+deb12u3) ...
+Selecting previously unselected package libpsl5:arm64.
+Preparing to unpack .../20-libpsl5_0.21.2-1_arm64.deb ...
+Unpacking libpsl5:arm64 (0.21.2-1) ...
+Selecting previously unselected package librtmp1:arm64.
+Preparing to unpack .../21-librtmp1_2.4+20151223.gitfa8646d.1-2+b2_arm64.deb ...
+Unpacking librtmp1:arm64 (2.4+20151223.gitfa8646d.1-2+b2) ...
+Selecting previously unselected package libssh2-1:arm64.
+Preparing to unpack .../22-libssh2-1_1.10.0-3+deb12u1_arm64.deb ...
+Unpacking libssh2-1:arm64 (1.10.0-3+deb12u1) ...
+Selecting previously unselected package libcurl4:arm64.
+Preparing to unpack .../23-libcurl4_7.88.1-10+deb12u15_arm64.deb ...
+Unpacking libcurl4:arm64 (7.88.1-10+deb12u15) ...
+Selecting previously unselected package curl.
+Preparing to unpack .../24-curl_7.88.1-10+deb12u15_arm64.deb ...
+Unpacking curl (7.88.1-10+deb12u15) ...
+Selecting previously unselected package nginx-common.
+Preparing to unpack .../25-nginx-common_1.22.1-9+deb12u12_all.deb ...
+Unpacking nginx-common (1.22.1-9+deb12u12) ...
+Selecting previously unselected package nginx.
+Preparing to unpack .../26-nginx_1.22.1-9+deb12u12_arm64.deb ...
+Unpacking nginx (1.22.1-9+deb12u12) ...
+Setting up libkeyutils1:arm64 (1.6.3-2) ...
+Setting up libpsl5:arm64 (0.21.2-1) ...
+Setting up libtirpc-common (1.3.3+ds-1) ...
+Setting up libbrotli1:arm64 (1.0.9-2+deb12u1) ...
+Setting up libssl3:arm64 (3.0.22-1~deb12u2) ...
+Setting up libnghttp2-14:arm64 (1.52.0-1+deb12u3) ...
+Setting up nginx-common (1.22.1-9+deb12u12) ...
+debconf: unable to initialize frontend: Dialog
+debconf: (TERM is not set, so the dialog frontend is not usable.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC contains: /etc/perl /usr/local/lib/aarch64-linux-gnu/perl/5.36.0 /usr/local/share/perl/5.36.0 /usr/lib/aarch64-linux-gnu/perl5/5.36 /usr/share/perl5 /usr/lib/aarch64-linux-gnu/perl-base /usr/lib/aarch64-linux-gnu/perl/5.36 /usr/share/perl/5.36 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 7.)
+debconf: falling back to frontend: Teletype
+Setting up libkrb5support0:arm64 (1.20.1-2+deb12u5) ...
+Setting up libsasl2-modules-db:arm64 (2.1.28+dfsg-10+deb12u1) ...
+Setting up libcap2-bin (1:2.66-4+deb12u3+b1) ...
+Setting up librtmp1:arm64 (2.4+20151223.gitfa8646d.1-2+b2) ...
+Setting up libmnl0:arm64 (1.0.4-3) ...
+Setting up libk5crypto3:arm64 (1.20.1-2+deb12u5) ...
+Setting up libxtables12:arm64 (1.8.9-2) ...
+Setting up libsasl2-2:arm64 (2.1.28+dfsg-10+deb12u1) ...
+Setting up libssh2-1:arm64 (1.10.0-3+deb12u1) ...
+Setting up libkrb5-3:arm64 (1.20.1-2+deb12u5) ...
+Setting up libbsd0:arm64 (0.11.7-2) ...
+Setting up libelf1:arm64 (0.188-2.1) ...
+Setting up libbpf1:arm64 (1:1.1.2-0+deb12u1) ...
+Setting up libldap-2.5-0:arm64 (2.5.13+dfsg-5) ...
+Setting up libgssapi-krb5-2:arm64 (1.20.1-2+deb12u5) ...
+Setting up libcurl4:arm64 (7.88.1-10+deb12u15) ...
+Setting up curl (7.88.1-10+deb12u15) ...
+Setting up libtirpc3:arm64 (1.3.3+ds-1) ...
+Setting up iproute2 (6.1.0-3) ...
+debconf: unable to initialize frontend: Dialog
+debconf: (TERM is not set, so the dialog frontend is not usable.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC contains: /etc/perl /usr/local/lib/aarch64-linux-gnu/perl/5.36.0 /usr/local/share/perl/5.36.0 /usr/lib/aarch64-linux-gnu/perl5/5.36 /usr/share/perl5 /usr/lib/aarch64-linux-gnu/perl-base /usr/lib/aarch64-linux-gnu/perl/5.36 /usr/share/perl/5.36 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 7.)
+debconf: falling back to frontend: Teletype
+Setting up nginx (1.22.1-9+deb12u12) ...
+invoke-rc.d: could not determine current runlevel
+invoke-rc.d: policy-rc.d denied execution of start.
+Processing triggers for libc-bin (2.36-9+deb12u15) ...
+ ---> Removed intermediate container 3b633dbd5fec
+ ---> 12bf33aeb52e
+Step 8/11 : ARG PNPM_PACKAGE=pnpm@10.6.1
+ ---> Running in 0f6ac4994131
+ ---> Removed intermediate container 0f6ac4994131
+ ---> fbdbb85c9498
+Step 9/11 : RUN npm --no-update-notifier --no-fund --global install "$PNPM_PACKAGE" pm2  && npm cache clean --force
+ ---> Running in a482b68bc7e5
+
+added 39 packages in 6s
+[91mnpm warn using --force Recommended protections disabled.
+[0m ---> Removed intermediate container a482b68bc7e5
+ ---> 68dae9adcbbd
+Step 10/11 : RUN addgroup --system www  && adduser --system --ingroup www --home /www --shell /usr/sbin/nologin www  && mkdir -p /www /uploads /app /var/log/nginx  && chown -R www:www /www /uploads /var/lib/nginx /var/log/nginx /app
+ ---> Running in fdae11aa6db4
+Adding group `www' (GID 101) ...
+Done.
+Adding system user `www' (UID 100) ...
+Adding new user `www' (UID 100) with group `www' ...
+Creating home directory `/www' ...
+ ---> Removed intermediate container fdae11aa6db4
+ ---> f72cd9c4833a
+Step 11/11 : WORKDIR /app
+ ---> Running in 5a97cad31058
+ ---> Removed intermediate container 5a97cad31058
+ ---> dc3f5ce86113
+Successfully built dc3f5ce86113
+Successfully tagged postiz-base:node22.24.0-pnpm10.6.1-7807d50e91d2-linux-arm64
+[2/4] Cache MISS: building postiz-deps:3a4ea4e943ae772b-linux-arm64
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            BuildKit is currently disabled; enable it by removing the DOCKER_BUILDKIT=0
+            environment-variable.
+
+Sending build context to Docker daemon  15.18MB
+Step 1/20 : ARG NODE_VERSION=22.24.0
+Step 2/20 : ARG BASE_IMAGE=base
+Step 3/20 : ARG DEPS_IMAGE=deps
+Step 4/20 : ARG RUNTIME_DEPS_IMAGE=runtime-deps
+Step 5/20 : ARG COMPILED_IMAGE=builder
+Step 6/20 : FROM node:${NODE_VERSION}-bookworm AS deps
+22.24.0-bookworm: Pulling from library/node
+100f19ce2858: Pulling fs layer
+462a9581d6a7: Pulling fs layer
+8f7423cc04ed: Pulling fs layer
+7ec7a37b2aa4: Pulling fs layer
+3484bdf697ba: Pulling fs layer
+6a79e38e135d: Pulling fs layer
+8e2dcdbb8319: Pulling fs layer
+bb1ebad1398f: Pulling fs layer
+ad317f04ef2e: Download complete
+8f7423cc04ed: Download complete
+f0295267fdc5: Download complete
+6a79e38e135d: Download complete
+462a9581d6a7: Download complete
+bb1ebad1398f: Download complete
+8e2dcdbb8319: Download complete
+3484bdf697ba: Download complete
+100f19ce2858: Download complete
+100f19ce2858: Pull complete
+8e2dcdbb8319: Pull complete
+462a9581d6a7: Pull complete
+7ec7a37b2aa4: Download complete
+8f7423cc04ed: Pull complete
+7ec7a37b2aa4: Pull complete
+3484bdf697ba: Pull complete
+6a79e38e135d: Pull complete
+bb1ebad1398f: Pull complete
+Digest: sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63
+Status: Downloaded newer image for node:22.24.0-bookworm
+ ---> 9e8b1147e80a
+Step 7/20 : WORKDIR /app
+ ---> Running in 7182491fdddc
+ ---> Removed intermediate container 7182491fdddc
+ ---> 96859890e0d5
+Step 8/20 : ARG PNPM_PACKAGE=pnpm@10.6.1
+ ---> Running in 6e0df6541e72
+ ---> Removed intermediate container 6e0df6541e72
+ ---> e85bbb2e422b
+Step 9/20 : RUN npm install --no-update-notifier --no-fund --global "$PNPM_PACKAGE"  && npm cache clean --force
+ ---> Running in 4579d72184b2
+
+added 1 package in 3s
+[91mnpm warn using --force Recommended protections disabled.
+[0m ---> Removed intermediate container 4579d72184b2
+ ---> b146f906d8f1
+Step 10/20 : COPY .npmrc package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+ ---> 3b3bd1840d84
+Step 11/20 : COPY apps/backend/package.json ./apps/backend/package.json
+ ---> 9b1d44878f69
+Step 12/20 : COPY apps/commands/package.json ./apps/commands/package.json
+ ---> 0ae438a74233
+Step 13/20 : COPY apps/extension/package.json ./apps/extension/package.json
+ ---> 308facf6d317
+Step 14/20 : COPY apps/frontend/package.json ./apps/frontend/package.json
+ ---> 3616a5211373
+Step 15/20 : COPY apps/frontend/scripts/fetch-gtm.mjs ./apps/frontend/scripts/fetch-gtm.mjs
+ ---> d944d43cd60e
+Step 16/20 : COPY apps/frontend/scripts/fetch-pixels.mjs ./apps/frontend/scripts/fetch-pixels.mjs
+ ---> e9020bfc3369
+Step 17/20 : COPY apps/orchestrator/package.json ./apps/orchestrator/package.json
+ ---> b3e17d94810b
+Step 18/20 : COPY apps/sdk/package.json ./apps/sdk/package.json
+ ---> 16a0af553b9b
+Step 19/20 : COPY libraries/nestjs-libraries/src/database/prisma/schema.prisma      ./libraries/nestjs-libraries/src/database/prisma/schema.prisma
+ ---> 8188da0d87e7
+Step 20/20 : RUN pnpm config set store-dir /pnpm-store  && pnpm install --frozen-lockfile  && node -e 'require("@prisma/engines").ensureBinariesExist().catch((err) => { console.error(err); process.exit(1); })'
+ ---> Running in a4a63b79e3d5
+Scope: all 7 workspace projects
+Lockfile is up to date, resolution step is skipped
+Packages: +3634
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 0, reused 0, downloaded 1, added 0
+
+   ╭───────────────────────────────────────────────────────────────────╮
+   │                                                                   │
+   │                Update available! 10.6.1 → 12.30.1.                │
+   │   Changelog: https://github.com/pnpm/pnpm/releases/tag/v12.30.1   │
+   │                 Run "pnpm add -g pnpm" to update.                 │
+   │                                                                   │
+   ╰───────────────────────────────────────────────────────────────────╯
+
+Progress: resolved 0, reused 0, downloaded 30, added 20
+Progress: resolved 0, reused 0, downloaded 43, added 21
+Progress: resolved 0, reused 0, downloaded 50, added 25
+Progress: resolved 0, reused 0, downloaded 67, added 64
+Progress: resolved 0, reused 0, downloaded 82, added 82
+Progress: resolved 0, reused 0, downloaded 109, added 110
+Progress: resolved 0, reused 0, downloaded 153, added 156
+Progress: resolved 0, reused 0, downloaded 177, added 181
+Progress: resolved 0, reused 0, downloaded 208, added 207
+Progress: resolved 0, reused 0, downloaded 219, added 214
+Progress: resolved 0, reused 0, downloaded 225, added 227
+Progress: resolved 0, reused 0, downloaded 241, added 247
+Progress: resolved 0, reused 0, downloaded 252, added 259
+Progress: resolved 0, reused 0, downloaded 265, added 271
+Progress: resolved 0, reused 0, downloaded 287, added 290
+Progress: resolved 0, reused 0, downloaded 299, added 299
+Progress: resolved 0, reused 0, downloaded 320, added 321
+Progress: resolved 0, reused 0, downloaded 339, added 339
+Progress: resolved 0, reused 0, downloaded 353, added 351
+Progress: resolved 0, reused 0, downloaded 373, added 372
+Progress: resolved 0, reused 0, downloaded 385, added 393
+Progress: resolved 0, reused 0, downloaded 405, added 416
+Progress: resolved 0, reused 0, downloaded 437, added 454
+Progress: resolved 0, reused 0, downloaded 476, added 498
+Progress: resolved 0, reused 0, downloaded 504, added 526
+Progress: resolved 0, reused 0, downloaded 543, added 568
+Progress: resolved 0, reused 0, downloaded 572, added 603
+Progress: resolved 0, reused 0, downloaded 590, added 622
+Progress: resolved 0, reused 0, downloaded 609, added 641
+Progress: resolved 0, reused 0, downloaded 621, added 660
+Progress: resolved 0, reused 0, downloaded 637, added 678
+Progress: resolved 0, reused 0, downloaded 669, added 718
+Progress: resolved 0, reused 0, downloaded 709, added 763
+Progress: resolved 0, reused 0, downloaded 738, added 797
+Progress: resolved 0, reused 0, downloaded 776, added 850
+Progress: resolved 0, reused 0, downloaded 815, added 897
+Progress: resolved 0, reused 0, downloaded 866, added 951
+Progress: resolved 0, reused 0, downloaded 906, added 991
+Progress: resolved 0, reused 0, downloaded 934, added 1019
+Progress: resolved 0, reused 0, downloaded 961, added 1047
+Progress: resolved 0, reused 0, downloaded 1005, added 1091
+Progress: resolved 0, reused 0, downloaded 1044, added 1143
+Progress: resolved 0, reused 0, downloaded 1086, added 1186
+Progress: resolved 0, reused 0, downloaded 1101, added 1204
+Progress: resolved 0, reused 0, downloaded 1128, added 1232
+Progress: resolved 0, reused 0, downloaded 1158, added 1262
+Progress: resolved 0, reused 0, downloaded 1174, added 1280
+Progress: resolved 0, reused 0, downloaded 1189, added 1299
+Progress: resolved 0, reused 0, downloaded 1208, added 1315
+Progress: resolved 0, reused 0, downloaded 1227, added 1341
+Progress: resolved 0, reused 0, downloaded 1243, added 1358
+Progress: resolved 0, reused 0, downloaded 1257, added 1369
+Progress: resolved 0, reused 0, downloaded 1270, added 1385
+Progress: resolved 0, reused 0, downloaded 1274, added 1389
+Progress: resolved 0, reused 0, downloaded 1284, added 1403
+Progress: resolved 0, reused 0, downloaded 1295, added 1418
+Progress: resolved 0, reused 0, downloaded 1302, added 1426
+Progress: resolved 0, reused 0, downloaded 1311, added 1439
+Progress: resolved 0, reused 0, downloaded 1322, added 1451
+Progress: resolved 0, reused 0, downloaded 1342, added 1472
+Progress: resolved 0, reused 0, downloaded 1355, added 1485
+Progress: resolved 0, reused 0, downloaded 1377, added 1507
+Progress: resolved 0, reused 0, downloaded 1392, added 1525
+Progress: resolved 0, reused 0, downloaded 1405, added 1540
+Progress: resolved 0, reused 0, downloaded 1437, added 1575
+Progress: resolved 0, reused 0, downloaded 1457, added 1595
+Progress: resolved 0, reused 0, downloaded 1480, added 1622
+Progress: resolved 0, reused 0, downloaded 1506, added 1656
+Progress: resolved 0, reused 0, downloaded 1541, added 1692
+Progress: resolved 0, reused 0, downloaded 1576, added 1750
+Progress: resolved 0, reused 0, downloaded 1611, added 1785
+Progress: resolved 0, reused 0, downloaded 1640, added 1821
+Progress: resolved 0, reused 0, downloaded 1675, added 1858
+Progress: resolved 0, reused 0, downloaded 1717, added 1908
+Progress: resolved 0, reused 0, downloaded 1760, added 1954
+Progress: resolved 0, reused 0, downloaded 1771, added 1973
+Progress: resolved 0, reused 0, downloaded 1775, added 1975
+Progress: resolved 0, reused 0, downloaded 1779, added 1980
+Progress: resolved 0, reused 0, downloaded 1794, added 2001
+Progress: resolved 0, reused 0, downloaded 1802, added 2017
+Progress: resolved 0, reused 0, downloaded 1819, added 2034
+Progress: resolved 0, reused 0, downloaded 1848, added 2065
+Progress: resolved 0, reused 0, downloaded 1870, added 2088
+Progress: resolved 0, reused 0, downloaded 1891, added 2109
+Progress: resolved 0, reused 0, downloaded 1912, added 2132
+Progress: resolved 0, reused 0, downloaded 1942, added 2162
+Progress: resolved 0, reused 0, downloaded 1974, added 2207
+Progress: resolved 0, reused 0, downloaded 2006, added 2246
+Progress: resolved 0, reused 0, downloaded 2037, added 2277
+Progress: resolved 0, reused 0, downloaded 2069, added 2316
+Progress: resolved 0, reused 0, downloaded 2097, added 2345
+Progress: resolved 0, reused 0, downloaded 2119, added 2370
+Progress: resolved 0, reused 0, downloaded 2149, added 2402
+Progress: resolved 0, reused 0, downloaded 2159, added 2412
+Progress: resolved 0, reused 0, downloaded 2165, added 2418
+Progress: resolved 0, reused 0, downloaded 2170, added 2425
+Progress: resolved 0, reused 0, downloaded 2186, added 2441
+Progress: resolved 0, reused 0, downloaded 2196, added 2451
+Progress: resolved 0, reused 0, downloaded 2205, added 2459
+Progress: resolved 0, reused 0, downloaded 2223, added 2479
+Progress: resolved 0, reused 0, downloaded 2251, added 2507
+Progress: resolved 0, reused 0, downloaded 2283, added 2538
+Progress: resolved 0, reused 0, downloaded 2316, added 2578
+Progress: resolved 0, reused 0, downloaded 2355, added 2622
+Progress: resolved 0, reused 0, downloaded 2384, added 2654
+Progress: resolved 0, reused 0, downloaded 2421, added 2700
+Progress: resolved 0, reused 0, downloaded 2462, added 2742
+Progress: resolved 0, reused 0, downloaded 2505, added 2788
+Progress: resolved 0, reused 0, downloaded 2554, added 2834
+Progress: resolved 0, reused 0, downloaded 2604, added 2884
+Progress: resolved 0, reused 0, downloaded 2644, added 2923
+Progress: resolved 0, reused 0, downloaded 2674, added 2954
+Progress: resolved 0, reused 0, downloaded 2716, added 2997
+Progress: resolved 0, reused 0, downloaded 2768, added 3068
+Progress: resolved 0, reused 0, downloaded 2836, added 3146
+Progress: resolved 0, reused 0, downloaded 2882, added 3198
+Progress: resolved 0, reused 0, downloaded 2948, added 3279
+Progress: resolved 0, reused 0, downloaded 3008, added 3341
+Progress: resolved 0, reused 0, downloaded 3045, added 3414
+Progress: resolved 0, reused 0, downloaded 3065, added 3435
+Progress: resolved 0, reused 0, downloaded 3097, added 3486
+Progress: resolved 0, reused 0, downloaded 3141, added 3541
+Progress: resolved 0, reused 0, downloaded 3186, added 3604
+Progress: resolved 0, reused 0, downloaded 3206, added 3628
+Progress: resolved 0, reused 0, downloaded 3208, added 3629
+Progress: resolved 0, reused 0, downloaded 3210, added 3631
+Progress: resolved 0, reused 0, downloaded 3210, added 3632
+Progress: resolved 0, reused 0, downloaded 3212, added 3633
+Progress: resolved 0, reused 0, downloaded 3212, added 3634
+Progress: resolved 0, reused 0, downloaded 3212, added 3634, done
+node_modules/bcrypt install$ node-gyp-build
+node_modules/bcrypt install: Done
+
+╭ Warning ─────────────────────────────────────────────────────────────────────╮│                                                                              ││   Ignored build scripts: @parcel/watcher, @prisma/client, @prisma/engines,   ││   @scarf/scarf, @sentry-internal/node-cpu-profiler, @sentry/cli,             ││   @swc/core, bufferutil, canvas, core-js, core-js-pure, esbuild, prisma,     ││   protobufjs, unrs-resolver, utf-8-validate.                                 ││   Run "pnpm approve-builds" to pick which dependencies should be allowed     ││   to run scripts.                                                            ││                                                                              │╰──────────────────────────────────────────────────────────────────────────────╯
+
+apps/frontend postinstall$ node scripts/fetch-gtm.mjs && node scripts/fetch-pixels.mjs
+apps/frontend postinstall: [fetch-gtm] NEXT_PUBLIC_GTM_ID not set, skipping
+apps/frontend postinstall: [fetch-pixels] NEXT_PUBLIC_FACEBOOK_PIXEL not set, skipping facebook
+apps/frontend postinstall: [fetch-pixels] NEXT_PUBLIC_X_PIXEL not set, skipping x
+apps/frontend postinstall: [fetch-pixels] NEXT_PUBLIC_LINKEDIN_PIXEL not set, skipping linkedin
+apps/frontend postinstall: Done
+. postinstall$ pnpm run prisma-generate
+. postinstall: > gitroom@1.0.0 prisma-generate /app
+. postinstall: > prisma generate --schema ./libraries/nestjs-libraries/src/database/prisma/schema.prisma
+. postinstall: Prisma schema loaded from libraries/nestjs-libraries/src/database/prisma/schema.prisma
+. postinstall: ✔ Generated Prisma Client (v6.5.0) to ./node_modules/@prisma/client in 1.73s
+. postinstall: Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+. postinstall: Help us improve the Prisma ORM for everyone. Share your feedback in a short 2-min survey: https://pris.ly/orm/survey/release-5-22
+. postinstall: Done
+Done in 2m 24.6s using pnpm v10.6.1
+ ---> Removed intermediate container a4a63b79e3d5
+ ---> 41ecb94084dc
+Successfully built 41ecb94084dc
+Successfully tagged postiz-deps:3a4ea4e943ae772b-linux-arm64
+[3/4] Cache MISS: building postiz-runtime-deps:3a4ea4e943ae772b-cb7a0ec38fa0910a
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            BuildKit is currently disabled; enable it by removing the DOCKER_BUILDKIT=0
+            environment-variable.
+
+Sending build context to Docker daemon  15.18MB
+Step 1/12 : ARG NODE_VERSION=22.24.0
+Step 2/12 : ARG BASE_IMAGE=base
+Step 3/12 : ARG DEPS_IMAGE=deps
+Step 4/12 : ARG RUNTIME_DEPS_IMAGE=runtime-deps
+Step 5/12 : ARG COMPILED_IMAGE=builder
+Step 6/12 : FROM ${DEPS_IMAGE} AS deps-prune
+ ---> 41ecb94084dc
+Step 7/12 : WORKDIR /app
+ ---> Running in 8e5983c8c9de
+ ---> Removed intermediate container 8e5983c8c9de
+ ---> 9da08d9e442f
+Step 8/12 : RUN set -eu  && test -d /app/node_modules/.prisma  && cp -a /app/node_modules/.prisma /tmp/.prisma  && mkdir -p /tmp/.prisma-engines  && find /app/node_modules/@prisma/engines -maxdepth 1       \( -name 'libquery_engine-*' -o -name 'schema-engine-*' -o -name 'query-engine-*' \)       -exec cp -a {} /tmp/.prisma-engines/ \;  && test -n "$(find /tmp/.prisma-engines -maxdepth 1 -name 'schema-engine-*')"  && CI=true npm_config_offline=true pnpm prune --prod --ignore-scripts  && test ! -e /app/node_modules/eslint  && rm -rf /app/node_modules/.prisma  && mv /tmp/.prisma /app/node_modules/.prisma  && cp -a /tmp/.prisma-engines/. /app/node_modules/@prisma/engines/  && rm -rf /tmp/.prisma-engines
+ ---> Running in ccdc3eb60bce
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 0, reused 1, downloaded 0, added 0
+Packages: +59
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 0, reused 40, downloaded 0, added 0
+Progress: resolved 0, reused 40, downloaded 0, added 6
+Progress: resolved 0, reused 40, downloaded 0, added 59, done
+
+devDependencies: skipped
+
+ ---> Removed intermediate container ccdc3eb60bce
+ ---> dd682a451f09
+Step 9/12 : FROM ${BASE_IMAGE} AS runtime-deps
+ ---> dc3f5ce86113
+Step 10/12 : WORKDIR /app
+ ---> Running in 7f4877f44921
+ ---> Removed intermediate container 7f4877f44921
+ ---> 0708c46e253f
+Step 11/12 : COPY --from=deps-prune /app/node_modules ./node_modules
+ ---> c3b90a838c38
+Step 12/12 : RUN set -eu  && CHECKPOINT_DISABLE=1 PRISMA_HIDE_UPDATE_MESSAGE=1     HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 NO_PROXY=     /app/node_modules/.bin/prisma --version > /tmp/prisma-version.txt  && cat /tmp/prisma-version.txt  && grep -Eq '^prisma[[:space:]]*:[[:space:]]*6\.5\.0$' /tmp/prisma-version.txt  && grep -Eq '^Query Engine \(Node-API\)[[:space:]]*:.*@prisma/engines/' /tmp/prisma-version.txt  && grep -Eq '^Schema Engine[[:space:]]*:.*@prisma/engines/' /tmp/prisma-version.txt  && rm -f /tmp/prisma-version.txt  && node -e 'const { PrismaClient } = require("@prisma/client"); if (typeof PrismaClient !== "function") process.exit(1);'  && node -e 'const { BlobServiceClient } = require("@azure/storage-blob"); if (typeof BlobServiceClient !== "function") process.exit(1);'
+ ---> Running in 11b97051faf8
+prisma                  : 6.5.0
+@prisma/client          : 6.5.0
+Computed binaryTarget   : linux-arm64-openssl-3.0.x
+Operating System        : linux
+Architecture            : arm64
+Node.js                 : v22.24.0
+TypeScript              : 5.5.4
+Query Engine (Node-API) : libquery-engine 173f8d54f8d52e692c7e27e72a88314ec7aeff60 (at node_modules/@prisma/engines/libquery_engine-linux-arm64-openssl-3.0.x.so.node)
+Schema Engine           : schema-engine-cli 173f8d54f8d52e692c7e27e72a88314ec7aeff60 (at node_modules/@prisma/engines/schema-engine-linux-arm64-openssl-3.0.x)
+Schema Wasm             : @prisma/prisma-schema-wasm 6.5.0-73.173f8d54f8d52e692c7e27e72a88314ec7aeff60
+Default Engines Hash    : 173f8d54f8d52e692c7e27e72a88314ec7aeff60
+Studio                  : 0.510.0
+ ---> Removed intermediate container 11b97051faf8
+ ---> 3a4dc5c1f3f3
+Successfully built 3a4dc5c1f3f3
+Successfully tagged postiz-runtime-deps:3a4ea4e943ae772b-cb7a0ec38fa0910a
+[4/4] Building application image: postiz-candidate:568a64294f76
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            BuildKit is currently disabled; enable it by removing the DOCKER_BUILDKIT=0
+            environment-variable.
+
+Sending build context to Docker daemon  15.18MB
+Step 1/42 : ARG NODE_VERSION=22.24.0
+Step 2/42 : ARG BASE_IMAGE=base
+Step 3/42 : ARG DEPS_IMAGE=deps
+Step 4/42 : ARG RUNTIME_DEPS_IMAGE=runtime-deps
+Step 5/42 : ARG COMPILED_IMAGE=builder
+Step 6/42 : FROM ${DEPS_IMAGE} AS builder
+ ---> 41ecb94084dc
+Step 7/42 : WORKDIR /app
+ ---> Using cache
+ ---> 9da08d9e442f
+Step 8/42 : COPY tsconfig.base.json tsconfig.json ./
+ ---> 63e6d747b83a
+Step 9/42 : COPY apps ./apps
+ ---> acc52c9dd93b
+Step 10/42 : COPY libraries ./libraries
+ ---> dc23e0aa6470
+Step 11/42 : COPY var/docker/upload-sourcemaps.sh /app/var/docker/upload-sourcemaps.sh
+ ---> eaa32f98d327
+Step 12/42 : ARG COMPILED_IMAGE
+ ---> Running in 0f822d379da6
+ ---> Removed intermediate container 0f822d379da6
+ ---> ddb23c2913ac
+Step 13/42 : ARG SENTRY_BUILD_SOURCEMAPS=0
+ ---> Running in b64fe98a81d7
+ ---> Removed intermediate container b64fe98a81d7
+ ---> 02758dc5164b
+Step 14/42 : ARG SENTRY_RELEASE
+ ---> Running in 92b86575a6b1
+ ---> Removed intermediate container 92b86575a6b1
+ ---> 7bedbaf6b8c1
+Step 15/42 : ARG NODE_ENV=production
+ ---> Running in 9078160185ad
+ ---> Removed intermediate container 9078160185ad
+ ---> dfb57c8ebea1
+Step 16/42 : ENV NODE_ENV=$NODE_ENV
+ ---> Running in 8836c7301442
+ ---> Removed intermediate container 8836c7301442
+ ---> be0ddafad975
+Step 17/42 : RUN if [ "$COMPILED_IMAGE" = builder ]; then       NODE_OPTIONS="--max-old-space-size=4096" pnpm run build && rm -rf apps/frontend/.next/cache;     fi
+ ---> Running in 953e82134825
+
+> gitroom@1.0.0 build /app
+> pnpm -r --workspace-concurrency=1 --filter ./apps/frontend --filter ./apps/backend --filter ./apps/orchestrator run build
+
+Scope: 3 of 7 workspace projects
+
+> postiz-frontend@1.0.0 prebuild /app/apps/frontend
+> node scripts/fetch-gtm.mjs && node scripts/fetch-pixels.mjs
+
+[fetch-gtm] NEXT_PUBLIC_GTM_ID not set, skipping
+[fetch-pixels] NEXT_PUBLIC_FACEBOOK_PIXEL not set, skipping facebook
+[fetch-pixels] NEXT_PUBLIC_X_PIXEL not set, skipping x
+[fetch-pixels] NEXT_PUBLIC_LINKEDIN_PIXEL not set, skipping linkedin
+
+> postiz-frontend@1.0.0 build /app/apps/frontend
+> next build
+
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.js took 173ms
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+- Experiments (use with caution):
+  · proxyTimeout: 90000
+  ⨯ serverSourceMaps
+  ⨯ turbopackSourceMaps
+
+  Creating an optimized production build ...
+[91m
+[0m[91mwarn - The `min-*` and `max-*` variants are not supported with a `screens` configuration containing objects.
+[0m✓ Compiled successfully in 40s
+  Running TypeScript ...
+✓ Finished writing to filesystem cache in 26.2s
+  Finished TypeScript in 42s ...
+  Collecting page data using 7 workers ...
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+  Generating static pages using 7 workers (0/2) ...
+✓ Generating static pages using 7 workers (2/2) in 115ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /_not-found
+├ ƒ /admin/errors
+├ ƒ /admin/merchants
+├ ƒ /admin/stats
+├ ƒ /agents
+├ ƒ /agents/[id]
+├ ƒ /analytics
+├ ƒ /api/uploads/[[...path]]
+├ ƒ /auth
+├ ƒ /auth/activate
+├ ƒ /auth/activate/[code]
+├ ƒ /auth/forgot
+├ ƒ /auth/forgot/[token]
+├ ƒ /auth/login
+├ ƒ /auth/login-required
+├ ƒ /auth/sso
+├ ƒ /automations
+├ ƒ /billing
+├ ƒ /billing/lifetime
+├ ƒ /channel-relay
+├ ƒ /collaborations
+├ ƒ /delete-account/[token]
+├ ƒ /direct-messages
+├ ƒ /err
+├ ƒ /integrations/connect/[token]
+├ ƒ /integrations/social/[provider]
+├ ƒ /launches
+├ ƒ /media
+├ ƒ /modal/[style]/[platform]
+├ ƒ /oauth/authorize
+├ ƒ /p/[id]
+├ ƒ /plugs
+├ ƒ /provider/[p]
+├ ƒ /provider/add
+├ ƒ /review-ask/[action]
+├ ƒ /settings
+├ ƒ /social-comments
+├ ƒ /sso
+└ ƒ /third-party
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+
+> postiz-backend@1.0.0 build /app/apps/backend
+> cross-env NODE_ENV=production nest build
+
+
+> postiz-orchestrator@1.0.0 build /app/apps/orchestrator
+> cross-env NODE_ENV=production nest build
+
+ ---> Removed intermediate container 953e82134825
+ ---> 3e40414c0ae6
+Step 18/42 : FROM ${COMPILED_IMAGE} AS release-files
+ ---> 3e40414c0ae6
+Step 19/42 : ARG COMPILED_IMAGE
+ ---> Running in 78d9077551e8
+ ---> Removed intermediate container 78d9077551e8
+ ---> 18c518c84b45
+Step 20/42 : RUN if [ "$COMPILED_IMAGE" != builder ] && [ ! -f /app/apps/frontend/.next/server/subresource-integrity-manifest.json ]; then       find /app/apps/frontend/.next/static -type f \( -name '*.js' -o -name '*.css' \)         -exec sed -i -e '$s|^//[#@] sourceMappingURL=.*$||' -e '$s|/\*[#@] sourceMappingURL=[^*]*\*/$||' {} +;     fi  && find /app/apps/frontend/.next -type f -name '*.map' -delete
+ ---> Running in 730d8699cb84
+ ---> Removed intermediate container 730d8699cb84
+ ---> aeadfc9bbc0f
+Step 21/42 : FROM ${RUNTIME_DEPS_IMAGE} AS runtime
+ ---> 3a4dc5c1f3f3
+Step 22/42 : WORKDIR /app
+ ---> Running in e75818ba6b92
+ ---> Removed intermediate container e75818ba6b92
+ ---> a88acc8409f0
+Step 23/42 : COPY --from=release-files /app/apps/backend/dist ./apps/backend/dist
+ ---> 3af54d4b212c
+Step 24/42 : COPY --from=release-files /app/apps/orchestrator/dist ./apps/orchestrator/dist
+ ---> ec88624b3e5a
+Step 25/42 : COPY --from=release-files /app/apps/frontend/.next ./apps/frontend/.next
+ ---> d8eea76f580e
+Step 26/42 : COPY --from=release-files /app/apps/frontend/public ./apps/frontend/public
+ ---> 609451d3985c
+Step 27/42 : COPY apps/frontend/scripts/fetch-gtm.mjs ./apps/frontend/scripts/fetch-gtm.mjs
+ ---> 8ecda84ae7e6
+Step 28/42 : COPY apps/frontend/scripts/fetch-pixels.mjs ./apps/frontend/scripts/fetch-pixels.mjs
+ ---> b878f0f029a9
+Step 29/42 : COPY --from=release-files /app/apps/frontend/package.json ./apps/frontend/package.json
+ ---> 1f36f2a3f283
+Step 30/42 : COPY --from=release-files /app/apps/frontend/next.config.js ./apps/frontend/next.config.js
+ ---> 4cc59dc9aa87
+Step 31/42 : COPY --from=release-files /app/package.json ./
+ ---> 0ec0fb24f9e9
+Step 32/42 : COPY libraries/nestjs-libraries/src/database/prisma/schema.prisma      ./libraries/nestjs-libraries/src/database/prisma/schema.prisma
+ ---> c82eee16d18f
+Step 33/42 : COPY var/docker/entrypoint.sh ./var/docker/entrypoint.sh
+ ---> 55a201bfe291
+Step 34/42 : RUN chmod +x ./var/docker/entrypoint.sh
+ ---> Running in 465248699ab4
+ ---> Removed intermediate container 465248699ab4
+ ---> 95d3069cfc08
+Step 35/42 : COPY var/docker/nginx.conf /etc/nginx/nginx.conf
+ ---> 7a42fc690edc
+Step 36/42 : COPY --chown=www:www var/docker/ecosystem.config.cjs ./ecosystem.config.cjs
+ ---> 11a41f1b6723
+Step 37/42 : EXPOSE 5000
+ ---> Running in 3ce065e1956b
+ ---> Removed intermediate container 3ce065e1956b
+ ---> c28acfa630ed
+Step 38/42 : HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=5   CMD curl -f http://localhost:5000/api/ || exit 1
+ ---> Running in 4ae7b3fb675f
+ ---> Removed intermediate container 4ae7b3fb675f
+ ---> 810aba3fc257
+Step 39/42 : ENTRYPOINT ["/app/var/docker/entrypoint.sh"]
+ ---> Running in c33900e50c31
+ ---> Removed intermediate container c33900e50c31
+ ---> bd725050c12a
+Step 40/42 : CMD ["sh", "-c", "nginx && pm2-runtime ecosystem.config.cjs"]
+ ---> Running in cacc7d7d6645
+ ---> Removed intermediate container cacc7d7d6645
+ ---> 88ad5ad194e4
+Step 41/42 : LABEL io.postiz.worktree=clean
+ ---> Running in ea3549ca7f58
+ ---> Removed intermediate container ea3549ca7f58
+ ---> 0f2be126f120
+Step 42/42 : LABEL org.opencontainers.image.revision=568a64294f7650c9792c323a90844a7734936260
+ ---> Running in 79926cb46252
+ ---> Removed intermediate container 79926cb46252
+ ---> c367501bd32e
+Successfully built c367501bd32e
+Successfully tagged postiz-candidate:568a64294f76
+
+Built postiz-candidate:568a64294f76
+Image ID  : sha256:c367501bd32ef9cbb9180de70492908c3dc4158e822691b2a2383c373827e547
+Provenance: /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/13-docker-src/k8s/BUILD_PROVENANCE.json
+
+This script did not publish or deploy anything.
+Publish: ./k8s/build-postiz.sh --local postiz-candidate:568a64294f76
+Deploy : ./k8s/deploy-postiz.sh --image <registry>/app/postiz:<tag>

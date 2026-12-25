@@ -171,7 +171,7 @@ describe('the OAuth login callback UI', () => {
     expect(window.sessionStorage.getItem('org-invite')).toBe('signed-invite');
   });
 
-  it('offers sign-in again when the state exchange is rejected', async () => {
+  it('offers sign-in again with the localized retry message when the state exchange is rejected', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(
@@ -182,7 +182,10 @@ describe('the OAuth login callback UI', () => {
       )
     );
     render(<Register />);
-    expect(await screen.findByRole('alert')).toBeTruthy();
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain(
+      'We could not sign you in. The sign-in may have expired or continued in another browser. Please try again.'
+    );
     expect(
       screen.getByRole('link', { name: 'Sign in again' }).getAttribute('href')
     ).toBe('/auth/login');

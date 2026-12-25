@@ -71,6 +71,7 @@ describe('proxy runtime anti-framing headers', () => {
     '/?org=invite-token',
     '/integrations/social/youtube?state=login-nonce&code=provider-code',
     '/integrations/connect/token-1',
+    '/delete-account/sample-token',
     '/launches',
   ])(
     'emits frame-ancestors self without X-Frame-Options or modal exception on %s when env is unset',
@@ -83,6 +84,9 @@ describe('proxy runtime anti-framing headers', () => {
 
       expect(csp).toBe("frame-ancestors 'self'");
       expect(response.headers.get('X-Frame-Options')).toBeNull();
+      if (route.startsWith('/delete-account/')) {
+        expect(response.headers.get('location')).toBeNull();
+      }
     }
   );
 

@@ -46,6 +46,39 @@ function normalizeExtension(filename: string): string | null {
   return multipartExtToMime()[ext] ? ext : null;
 }
 
+export function isPartNumber(partNumber: unknown): partNumber is number {
+  return (
+    typeof partNumber === 'number' &&
+    Number.isInteger(partNumber) &&
+    partNumber >= 1 &&
+    partNumber <= 10000
+  );
+}
+
+export function parsePartNumber(value: unknown): number {
+  if (typeof value === 'number') return value;
+  if (typeof value === 'string' && /^\d+$/.test(value)) {
+    return Number(value);
+  }
+  return Number.NaN;
+}
+
+export function assertCompletedParts(parts: unknown): asserts parts is CompletedPart[] {
+  if (
+    !Array.isArray(parts) ||
+    parts.some(
+      (part) =>
+        !part ||
+        typeof part !== 'object' ||
+        !isPartNumber((part as CompletedPart).PartNumber) ||
+        typeof (part as CompletedPart).ETag !== 'string' ||
+        !(part as CompletedPart).ETag
+    )
+  ) {
+    throw new BadRequestException('Invalid upload.');
+  }
+}
+
 const {
   CLOUDFLARE_ACCOUNT_ID,
   CLOUDFLARE_ACCESS_KEY,
@@ -164,10 +197,22 @@ export async function prepareUploadParts(
   uploadId: string,
   parts: { number: number }[]
 ) {
+  if (
+    !Array.isArray(parts) ||
+    parts.some(
+      (part) =>
+        !part ||
+        typeof part !== 'object' ||
+        !isPartNumber(parsePartNumber(part.number))
+    )
+  ) {
+    throw new BadRequestException('Invalid upload.');
+  }
   const presignedUrls: Record<number, string> = {};
   for (const part of parts) {
-    const { url } = await signPart(key, uploadId, part.number);
-    presignedUrls[part.number] = url;
+    const partNumber = parsePartNumber(part.number);
+    const { url } = await signPart(key, uploadId, partNumber);
+    presignedUrls[partNumber] = url;
   }
   return { presignedUrls };
 }
@@ -247,6 +292,7 @@ export async function completeMultipartUpload(
   uploadId: string
 ) {
   const { key, parts } = request;
+  assertCompletedParts(parts);
   const Location = process.env.CLOUDFLARE_BUCKET_URL + '/' + key;
   if (request.retry === true) {
     // The preceding command may have committed even if its HTTP response or
@@ -300,6 +346,9 @@ export async function signPart(
   uploadId: string,
   partNumber: number
 ) {
+  if (!isPartNumber(partNumber)) {
+    throw new BadRequestException('Invalid upload.');
+  }
   const params = {
     Bucket: CLOUDFLARE_BUCKETNAME,
     Key: key,

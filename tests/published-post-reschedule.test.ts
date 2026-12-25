@@ -12,6 +12,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { TemporalService } from 'nestjs-temporal-core';
 import { PostsController } from '@gitroom/backend/api/routes/posts.controller';
+import { ThrottlerRealIpGuard } from '@gitroom/nestjs-libraries/throttler/throttler.provider';
 import { PublicIntegrationsController } from '@gitroom/backend/public-api/routes/v1/public.integrations.controller';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import { PostsRepository } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.repository';
@@ -290,6 +291,8 @@ describe('Published post reschedule & SAU lock', () => {
         },
       ],
     })
+      .overrideGuard(ThrottlerRealIpGuard)
+      .useValue({ canActivate: () => true })
       .useMocker(() => ({}))
       .compile();
 
@@ -448,7 +451,7 @@ describe('Published post reschedule & SAU lock', () => {
       state: 'QUEUE',
     });
     expect(signalWithStart).toHaveBeenCalledWith(
-      'postWorkflowV112',
+      'postWorkflowV113',
       expect.objectContaining({
         workflowId: 'post_' + post.id,
         workflowIdConflictPolicy: 'USE_EXISTING',

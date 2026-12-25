@@ -1,6 +1,7 @@
 import { internalFetch } from '@gitroom/helpers/utils/internal.fetch';
 import { loadPublicPreview } from '@gitroom/helpers/utils/public.preview';
 import { sanitizePostContent } from '@gitroom/helpers/utils/sanitize.post.content';
+import { linkDomain, safeHttpUrl } from '@gitroom/helpers/utils/link.preview.url';
 export const dynamic = 'force-dynamic';
 import { Metadata } from 'next';
 import { isGeneralServerSide } from '@gitroom/helpers/utils/is.general.server.side';
@@ -161,6 +162,45 @@ export default async function Auth(
                         postId={p.id}
                         html={sanitizePostContent(p.content)}
                       />
+                      {(() => {
+                        if (index !== 0 || !p.linkPreview?.title) {
+                          return null;
+                        }
+                        const previewUrl = safeHttpUrl(p.linkPreview.url);
+                        if (!previewUrl) {
+                          return null;
+                        }
+                        const previewImage = safeHttpUrl(p.linkPreview.image);
+                        return (
+                          <a
+                            href={previewUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex flex-col max-w-[500px] rounded-[10px] overflow-hidden border border-newTableBorder"
+                          >
+                            {!!previewImage && (
+                              <img
+                                src={previewImage}
+                                alt={p.linkPreview.title}
+                                className="w-full aspect-[1.91/1] object-cover"
+                              />
+                            )}
+                            <div className="flex flex-col gap-[4px] px-[16px] py-[12px] bg-newBgColor">
+                              <div className="text-[12px] text-textItemBlur">
+                                {linkDomain(previewUrl)}
+                              </div>
+                              <div className="text-[14px] font-[600] line-clamp-2">
+                                {p.linkPreview.title}
+                              </div>
+                              {!!p.linkPreview.description && (
+                                <div className="text-[13px] text-textItemBlur line-clamp-2">
+                                  {p.linkPreview.description}
+                                </div>
+                              )}
+                            </div>
+                          </a>
+                        );
+                      })()}
                       {!!JSON.parse(p?.image || '[]').length && (
                         <div className="flex w-full gap-[10px]">
                           {JSON.parse(p?.image || '[]').map((p: any) => (

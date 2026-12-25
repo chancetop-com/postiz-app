@@ -8,6 +8,7 @@ import cookieParser from 'cookie-parser';
 import { TemporalService } from 'nestjs-temporal-core';
 import { AdminMerchantsController } from '@gitroom/backend/api/routes/admin-merchants.controller';
 import { PostsController } from '@gitroom/backend/api/routes/posts.controller';
+import { ThrottlerRealIpGuard } from '@gitroom/nestjs-libraries/throttler/throttler.provider';
 import { IntegrationsController } from '@gitroom/backend/api/routes/integrations.controller';
 import { BrowserPublishingController } from '@gitroom/backend/api/routes/browser-publishing.controller';
 import { MerchantCatalogRepository } from '@gitroom/nestjs-libraries/database/prisma/merchant-catalog/merchant-catalog.repository';
@@ -100,7 +101,7 @@ describe.skipIf(!url)('merchant posting access', () => {
             : 'LOCAL',
           activated: true,
         }),
-        authorization: options.org || orgA,
+        ...(options.org && { showorg: options.org }),
         ...(options.impersonate && { impersonate: options.impersonate }),
       },
       ...(body && { body: JSON.stringify(body) }),
@@ -203,6 +204,8 @@ describe.skipIf(!url)('merchant posting access', () => {
         },
       ],
     })
+      .overrideGuard(ThrottlerRealIpGuard)
+      .useValue({ canActivate: () => true })
       .useMocker(() => ({}))
       .compile();
     db = testingModule.get(PrismaService);

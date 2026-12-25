@@ -11,7 +11,7 @@ const client = new NeynarAPIClient({
 @AuthProvider({ provider: 'FARCASTER' })
 export class FarcasterProvider extends AuthProviderAbstract {
   // no OAuth redirect here, the frontend only needs the state nonce that
-  // pairs with the oauth_state cookie set by /auth/oauth/FARCASTER
+  // pairs with the oauth-state-token header issued by /auth/oauth/FARCASTER
   generateLink(query?: { state?: string }) {
     return query?.state || '';
   }

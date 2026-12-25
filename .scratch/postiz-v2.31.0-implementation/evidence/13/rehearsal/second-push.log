@@ -1,0 +1,13 @@
+
+> gitroom@1.0.0 prisma-db-push /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-13
+> prisma db push --schema ./libraries/nestjs-libraries/src/database/prisma/schema.prisma
+
+Prisma schema loaded from libraries/nestjs-libraries/src/database/prisma/schema.prisma
+Datasource "db": PostgreSQL database "upgrade13", schema "public" at "127.0.0.1:55431"
+
+The database is already in sync with the Prisma schema.
+
+Running generate... (Use --skip-generate to skip the generators)
+[2K[1A[2K[GRunning generate... - Prisma Client
+[2K[1A[2K[G✔ Generated Prisma Client (v6.5.0) to ./node_modules/@prisma/client in 542ms
+

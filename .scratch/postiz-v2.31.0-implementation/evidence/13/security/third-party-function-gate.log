@@ -1,0 +1,86 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-13
+
+stdout | tests/third-party-function-gate.test.ts > S-L1: ThirdPartyController /third-party/function @DashboardFunction gate > allows all 4 @DashboardFunction methods (HeyGen generateVoice/voices/avatars and ReelFarm listMedia)
+{
+  videos: [
+    {
+      id: 'rf-1',
+      video_url: 'https://cdn.reel.farm/video.mp4',
+      thumbnail_url: 'https://cdn.reel.farm/thumb.jpg'
+    }
+  ]
+}
+
+stdout | tests/third-party-function-gate.test.ts > S-L1: ThirdPartyController /third-party/function @DashboardFunction gate > allows all 4 @DashboardFunction methods (HeyGen generateVoice/voices/avatars and ReelFarm listMedia)
+{
+  videos: [
+    {
+      id: 'rf-1',
+      video_url: 'https://cdn.reel.farm/video.mp4',
+      thumbnail_url: 'https://cdn.reel.farm/thumb.jpg'
+    }
+  ]
+}
+[
+  {
+    id: 'rf-1',
+    video_url: 'https://cdn.reel.farm/video.mp4',
+    thumbnail_url: 'https://cdn.reel.farm/thumb.jpg',
+    _video_type: 'ugc'
+  },
+  {
+    id: 'rf-1',
+    video_url: 'https://cdn.reel.farm/video.mp4',
+    thumbnail_url: 'https://cdn.reel.farm/thumb.jpg',
+    _video_type: 'greenscreen'
+  }
+]
+
+ ✓ tests/third-party-function-gate.test.ts > S-L1: ThirdPartyController /third-party/function @DashboardFunction gate > allows all 4 @DashboardFunction methods (HeyGen generateVoice/voices/avatars and ReelFarm listMedia) 25ms
+ ✓ tests/third-party-function-gate.test.ts > S-L1: ThirdPartyController /third-party/function @DashboardFunction gate > rejects unannotated methods on HeyGen, ReelFarm, and HubSpot with 400 Invalid function without invoking them 11ms
+ ✓ tests/third-party-function-gate.test.ts > S-L1: ThirdPartyController /third-party/function @DashboardFunction gate > preserves fork submit (storeMedia) and import (uploadFromUrl) endpoints outside the function gate 4ms
+stdout | tests/third-party-function-gate.test.ts > S-L1 (DB): ThirdPartyController function gate against seeded Postgres row > permits annotated functions and rejects unannotated ones for real DB integrations
+{
+  videos: [
+    {
+      id: 'rf-1',
+      video_url: 'https://cdn.reel.farm/video.mp4',
+      thumbnail_url: 'https://cdn.reel.farm/thumb.jpg'
+    }
+  ]
+}
+
+stdout | tests/third-party-function-gate.test.ts > S-L1 (DB): ThirdPartyController function gate against seeded Postgres row > permits annotated functions and rejects unannotated ones for real DB integrations
+{
+  videos: [
+    {
+      id: 'rf-1',
+      video_url: 'https://cdn.reel.farm/video.mp4',
+      thumbnail_url: 'https://cdn.reel.farm/thumb.jpg'
+    }
+  ]
+}
+[
+  {
+    id: 'rf-1',
+    video_url: 'https://cdn.reel.farm/video.mp4',
+    thumbnail_url: 'https://cdn.reel.farm/thumb.jpg',
+    _video_type: 'ugc'
+  },
+  {
+    id: 'rf-1',
+    video_url: 'https://cdn.reel.farm/video.mp4',
+    thumbnail_url: 'https://cdn.reel.farm/thumb.jpg',
+    _video_type: 'greenscreen'
+  }
+]
+
+ ✓ tests/third-party-function-gate.test.ts > S-L1 (DB): ThirdPartyController function gate against seeded Postgres row > permits annotated functions and rejects unannotated ones for real DB integrations 12ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  23:52:53
+   Duration  4.24s (transform 690ms, setup 0ms, import 2.17s, tests 1.96s, environment 0ms)
+

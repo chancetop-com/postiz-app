@@ -1,0 +1,875 @@
+568a64294f7650c9792c323a90844a7734936260
+v22.24.0
+10.6.1
+127.0.0.1:5432 - accepting connections
+SERVING
+Prisma schema loaded from ../../../../../../var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/tmp.QnERfDXf90/before.prisma
+Datasource "db": PostgreSQL database "baseline", schema "public" at "127.0.0.1:58216"
+
+🚀  Your database is now in sync with your Prisma schema. Done in 608ms
+
+baseline|postgres|public|f|t|t|t|f
+AutomationRun|postgres|t
+Integration|postgres|t
+t
+DirectAttachmentState|postgres|t|{pending,retryable,stored,sourceExpired,retentionExpired,storyRemoval}
+0
+1|1|1|1|1|1|1|1
+[startup-sync] database schema is in sync; starting: touch /var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/tmp.QnERfDXf90/fresh.ok
+No difference detected.
+
+[startup-sync] database schema is in sync; starting: touch /var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/tmp.QnERfDXf90/upgraded.ok
+No difference detected.
+
+Denied exit 1
+Error: ERROR: must be owner of type "DirectAttachmentState"
+[startup-sync] refusing to start: touch /var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/tmp.QnERfDXf90/denied.ok
+denied|viewer|t|f|postgres
+denied|viewer|public|f|t|t|f|
+AutomationRun|postgres|f
+Integration|postgres|f
+f
+DirectAttachmentState|postgres|f|{pending,retryable,stored,sourceExpired,retentionExpired,storyRemoval}
+0
+1|1|1|1|1|1|1|1
+
+[+] Added tables
+  - TikTokAppSubscription
+  - SocialCommentArchive
+  - SocialCommentCheckpoint
+  - SocialCommentPost
+  - SocialComment
+  - SocialCommentDelivery
+  - SocialCommentTemplate
+  - SocialCommentMute
+  - SocialCommentBlock
+  - TikTokHighIntent
+  - SocialCommentUpload
+  - SocialCommentWrite
+  - SocialCommentQuota
+  - SocialCommentLookup
+  - SocialCommentCutoff
+  - SocialMentionAction
+  - SocialMention
+  - SocialMentionResponse
+
+[*] Changed the `DirectAttachmentState` enum
+  [+] Added variant `remote`
+
+[*] Changed the `AutomationRun` table
+  [+] Added column `messageDecidedAt`
+  [+] Added column `messageReason`
+  [+] Added column `messageState`
+  [+] Added column `replyDecidedAt`
+  [+] Added column `replyReason`
+  [+] Added column `replyState`
+  [+] Added column `ruleName`
+  [+] Added index on columns (integrationId, replyId)
+
+[*] Changed the `Organization` table
+  [+] Added column `autoLinkPreview`
+
+[*] Changed the `Post` table
+  [+] Added column `note`
+
+[*] Changed the `SocialComment` table
+  [+] Added index on columns (generation, rootId, publishedAt)
+  [+] Added index on columns (generation, unhandledSince)
+  [+] Added index on columns (socialPostId, parentId)
+  [+] Added index on columns (generation, authorId)
+  [+] Added unique index on columns (integrationId, platformCommentId)
+  [+] Added foreign key on columns (socialPostId)
+
+[*] Changed the `SocialCommentArchive` table
+  [+] Added unique index on columns (generation)
+  [+] Added index on columns (providerIdentifier, internalId)
+  [+] Added index on columns (organizationId)
+  [+] Added foreign key on columns (integrationId)
+
+[*] Changed the `SocialCommentBlock` table
+  [+] Added foreign key on columns (integrationId)
+
+[*] Changed the `SocialCommentCheckpoint` table
+  [+] Added index on columns (generation, complete, priority, createdAt)
+  [+] Added foreign key on columns (generation)
+
+[*] Changed the `SocialCommentDelivery` table
+  [+] Added foreign key on columns (generation)
+
+[*] Changed the `SocialCommentLookup` table
+  [+] Added foreign key on columns (generation)
+
+[*] Changed the `SocialCommentMute` table
+  [+] Added foreign key on columns (integrationId)
+
+[*] Changed the `SocialCommentPost` table
+  [+] Added index on columns (generation, publishedAt)
+  [+] Added index on columns (postId)
+  [+] Added unique index on columns (integrationId, platformPostId)
+  [+] Added foreign key on columns (generation)
+
+[*] Changed the `SocialCommentTemplate` table
+  [+] Added index on columns (integrationId)
+  [+] Added foreign key on columns (integrationId)
+
+[*] Changed the `SocialCommentUpload` table
+  [+] Added index on columns (expiresAt, id)
+
+[*] Changed the `SocialCommentWrite` table
+  [+] Added index on columns (integrationId, privateReceipt)
+  [+] Added index on columns (integrationId, fingerprint)
+  [+] Added foreign key on columns (integrationId)
+
+[*] Changed the `SocialMention` table
+  [+] Added index on columns (generation, publishedAt, id)
+  [+] Added unique index on columns (generation, type, postId, commentId)
+  [+] Added foreign key on columns (generation)
+
+[*] Changed the `SocialMentionAction` table
+  [+] Added foreign key on columns (generation)
+
+[*] Changed the `SocialMentionResponse` table
+  [+] Added foreign key on columns (mentionId)
+
+[*] Changed the `TikTokHighIntent` table
+  [+] Added foreign key on columns (integrationId)
+[startup-sync] database schema is in sync; starting: touch /var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/tmp.QnERfDXf90/repaired.ok
+No difference detected.
+
+[startup-sync] database schema is in sync; starting: touch /var/folders/d7/p7769qkx2cx77ybd79qhyxvc0000gn/T/tmp.QnERfDXf90/repeated.ok
+The database is already in sync with the Prisma schema.
+No difference detected.
+
+upgraded|postgres|public|f|t|t|t|f
+AutomationRun|postgres|t
+Integration|postgres|t
+SocialCommentArchive|postgres|t
+SocialCommentUpload|postgres|t
+t
+DirectAttachmentState|postgres|t|{pending,retryable,stored,sourceExpired,retentionExpired,storyRemoval,remote}
+0
+SocialComment
+SocialCommentArchive
+SocialCommentBlock
+SocialCommentCheckpoint
+SocialCommentCutoff
+SocialCommentDelivery
+SocialCommentLookup
+SocialCommentMute
+SocialCommentPost
+SocialCommentQuota
+SocialCommentTemplate
+SocialCommentUpload
+SocialCommentWrite
+SocialMention
+SocialMentionAction
+SocialMentionResponse
+TikTokAppSubscription
+TikTokHighIntent
+messageDecidedAt|timestamp without time zone|YES
+messageReason|text|YES
+messageState|text|YES
+replyDecidedAt|timestamp without time zone|YES
+replyReason|text|YES
+replyState|text|YES
+ruleName|text|YES
+AutomationRun_integrationId_replyId_idx|t|f
+id|text|NO
+organizationId|text|NO
+integrationId|text|NO
+userId|text|NO
+providerIdentifier|text|NO
+internalId|text|NO
+mimeType|text|NO
+byteSize|integer|NO
+digest|text|NO
+expiresAt|timestamp without time zone|NO
+SocialCommentUpload_expiresAt_id_idx|t|f|CREATE INDEX "SocialCommentUpload_expiresAt_id_idx" ON public."SocialCommentUpload" USING btree ("expiresAt", id)
+SocialCommentUpload_pkey|t|t|CREATE UNIQUE INDEX "SocialCommentUpload_pkey" ON public."SocialCommentUpload" USING btree (id)
+1|1|1|1|1|1|1|1
+upgraded preserved all eight old rows and left legacy outcomes unset
+denied|postgres|public|f|t|t|t|f
+AutomationRun|postgres|t
+Integration|postgres|t
+SocialCommentArchive|postgres|t
+SocialCommentUpload|postgres|t
+t
+DirectAttachmentState|postgres|t|{pending,retryable,stored,sourceExpired,retentionExpired,storyRemoval,remote}
+0
+SocialComment
+SocialCommentArchive
+SocialCommentBlock
+SocialCommentCheckpoint
+SocialCommentCutoff
+SocialCommentDelivery
+SocialCommentLookup
+SocialCommentMute
+SocialCommentPost
+SocialCommentQuota
+SocialCommentTemplate
+SocialCommentUpload
+SocialCommentWrite
+SocialMention
+SocialMentionAction
+SocialMentionResponse
+TikTokAppSubscription
+TikTokHighIntent
+messageDecidedAt|timestamp without time zone|YES
+messageReason|text|YES
+messageState|text|YES
+replyDecidedAt|timestamp without time zone|YES
+replyReason|text|YES
+replyState|text|YES
+ruleName|text|YES
+AutomationRun_integrationId_replyId_idx|t|f
+id|text|NO
+organizationId|text|NO
+integrationId|text|NO
+userId|text|NO
+providerIdentifier|text|NO
+internalId|text|NO
+mimeType|text|NO
+byteSize|integer|NO
+digest|text|NO
+expiresAt|timestamp without time zone|NO
+SocialCommentUpload_expiresAt_id_idx|t|f|CREATE INDEX "SocialCommentUpload_expiresAt_id_idx" ON public."SocialCommentUpload" USING btree ("expiresAt", id)
+SocialCommentUpload_pkey|t|t|CREATE UNIQUE INDEX "SocialCommentUpload_pkey" ON public."SocialCommentUpload" USING btree (id)
+1|1|1|1|1|1|1|1
+denied preserved all eight old rows and left legacy outcomes unset
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/_gate2-tmp[39m
+
+[90mstdout[2m | tests/direct-message-workspace.test.tsx
+[22m[39m🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ [32m✓[39m tests/direct-message-workspace.test.tsx [2m([22m[2m54 tests[22m[2m)[22m[33m 4088[2mms[22m[39m
+   [33m[2m✓[22m[39m opens at the newest message, anchors history and restores the focused row and scroll position on each dismissal [33m 327[2mms[22m[39m
+   [33m[2m✓[22m[39m restarts each filtered list, clears an empty match and drops all filters when switching to a channel without folders [33m 474[2mms[22m[39m
+   [33m[2m✓[22m[39m edits workspace labels and toggles membership from the drawer while the stream is offline [33m 360[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-reply.test.ts[2m > [22m[2mManual replies
+[22m[39mEncryption provider: no provider
+
+[90mstdout[2m | tests/direct-message-reply.test.ts[2m > [22m[2mManual replies[2m > [22m[2mbinds a workspace key to its conversation and text across instances, including an in-flight replay
+[22m[39mEncryption provider: no provider
+
+ [32m✓[39m tests/direct-message-reply.test.ts [2m([22m[2m42 tests[22m[2m)[22m[33m 8690[2mms[22m[39m
+     [33m[2m✓[22m[39m retries one failed attempt in place, with fresh access and window checks even for concurrent duplicates [33m 419[2mms[22m[39m
+     [33m[2m✓[22m[39m confirms only a correlated Page echo before timeout [33m 301[2mms[22m[39m
+     [33m[2m✓[22m[39m stores an exact instagram seen event before the message without marking neighbors [33m 341[2mms[22m[39m
+     [33m[2m✓[22m[39m DM review - instagram reconciles an identified Instagram echo only after manual verification [33m 470[2mms[22m[39m
+     [33m[2m✓[22m[39m DM review - instagram-standalone reconciles an identified Instagram echo only after manual verification [33m 604[2mms[22m[39m
+     [33m[2m✓[22m[39m closes an unverifiable instagram attempt after inspection without inventing acceptance or retrying [33m 496[2mms[22m[39m
+     [33m[2m✓[22m[39m closes an unverifiable instagram-standalone attempt after inspection without inventing acceptance or retrying [33m 632[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-tiktok-replies.test.ts[2m > [22m[2mTikTok reply allowance
+[22m[39mEncryption provider: no provider
+
+[90mstdout[2m | tests/direct-message-tiktok-replies.test.ts[2m > [22m[2mTikTok reply allowance
+[22m[39mEncryption provider: no provider
+
+ [32m✓[39m tests/direct-message-tiktok-replies.test.ts [2m([22m[2m24 tests[22m[2m)[22m[33m 15705[2mms[22m[39m
+     [33m[2m✓[22m[39m checks again before provider upload, sends one separate image, protects the bytes and charges one success [33m 351[2mms[22m[39m
+     [33m[2m✓[22m[39m honors upload and send backoff, and does not spend the final place twice across tabs [33m 535[2mms[22m[39m
+     [33m[2m✓[22m[39m reserves the tenth place across instances and grants exactly three more at expiry, once only [33m 1223[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps late outcomes in their reserved cycle even across expiry or a new inbound [33m 422[2mms[22m[39m
+     [33m[2m✓[22m[39m releases rejected places, honors a provider denial and reserves uncertain deliveries without retrying [33m 347[2mms[22m[39m
+     [33m[2m✓[22m[39m reconciles a lost TikTok response only with a verified matching echo and charges the inactive slot once [33m 386[2mms[22m[39m
+     [33m[2m✓[22m[39m allows explicit review of a unique prior TikTok echo after reset without spending a current slot [33m 625[2mms[22m[39m
+     [33m[2m✓[22m[39m allows explicit review of a unique prior TikTok echo after expiry without spending a current slot [33m 494[2mms[22m[39m
+     [33m[2m✓[22m[39m can confirm the current slot before reviewing a verifiable earlier cycle [33m 397[2mms[22m[39m
+     [33m[2m✓[22m[39m retains a timed-out retry across apps until the one late TikTok result confirms the reserved slot [33m 8058[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-media.test.ts[2m > [22m[2mPrivate inbox attachments
+[22m[39mEncryption provider: local
+
+[90mstdout[2m | tests/direct-message-media.test.ts[2m > [22m[2mPrivate inbox attachments[2m > [22m[2mrestarts an interrupted dispatch across database time zones without exposing private details to Temporal
+[22m[39mEncryption provider: local
+
+[90mstdout[2m | tests/direct-message-media.test.ts[2m > [22m[2mPrivate inbox attachments[2m > [22m[2mpurges an already captured preview when Instagram identifies the Story, even after a failed removal and restart
+[22m[39mEncryption provider: local
+
+[90mstdout[2m | tests/direct-message-media.test.ts[2m > [22m[2mPrivate inbox attachments[2m > [22m[2mrevokes access while a transfer is in flight and cannot resurrect the object after cleanup
+[22m[39mEncryption provider: local
+
+2026-12-24T15:41:01.529Z [INFO] asset workflow-bundle-a26f333c76f059aa8e36.js 3.73 MiB [emitted] [immutable] (name: main)
+runtime modules 1.25 KiB 6 modules
+modules by path ./node_modules/ 950 KiB 89 modules
+modules by path ./apps/orchestrator/src/ 336 KiB
+  modules by path ./apps/orchestrator/src/workflows/*.ts 54.8 KiB 23 modules
+  modules by path ./apps/orchestrator/src/workflows/post-workflows/*.ts 280 KiB 14 modules
+  modules by path ./apps/orchestrator/src/signals/*.ts 656 bytes 2 modules
+  + 1 module
+modules by path ./libraries/ 1.45 KiB
+  modules by path ./libraries/nestjs-libraries/src/temporal/*.ts 988 bytes 2 modules
+  ./libraries/nestjs-libraries/src/services/make.is.ts 284 bytes [built] [code generated]
+  ./libraries/helpers/src/utils/collaboration.ts 215 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 724 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-24T15:41:01.538Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '3.73MB' }
+2026-12-24T15:41:01.743Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-24T15:41:01.743Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-24T15:41:01.845Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-24T15:41:01.846Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-24T15:41:01.846Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-24T15:41:01.846Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+2026-12-24T15:41:02.321Z [INFO] asset workflow-bundle-a26f333c76f059aa8e36.js 3.73 MiB [emitted] [immutable] (name: main)
+runtime modules 1.25 KiB 6 modules
+modules by path ./node_modules/ 950 KiB 89 modules
+modules by path ./apps/orchestrator/src/ 336 KiB
+  modules by path ./apps/orchestrator/src/workflows/*.ts 54.8 KiB 23 modules
+  modules by path ./apps/orchestrator/src/workflows/post-workflows/*.ts 280 KiB 14 modules
+  modules by path ./apps/orchestrator/src/signals/*.ts 656 bytes 2 modules
+  + 1 module
+modules by path ./libraries/ 1.45 KiB
+  modules by path ./libraries/nestjs-libraries/src/temporal/*.ts 988 bytes 2 modules
+  ./libraries/nestjs-libraries/src/services/make.is.ts 284 bytes [built] [code generated]
+  ./libraries/helpers/src/utils/collaboration.ts 215 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 395 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-24T15:41:02.329Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '3.73MB' }
+2026-12-24T15:41:02.482Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-24T15:41:02.483Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-24T15:41:02.555Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-24T15:41:02.555Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-24T15:41:02.556Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-24T15:41:02.556Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+2026-12-24T15:41:03.012Z [INFO] asset workflow-bundle-a26f333c76f059aa8e36.js 3.73 MiB [emitted] [immutable] (name: main)
+runtime modules 1.25 KiB 6 modules
+modules by path ./node_modules/ 950 KiB 89 modules
+modules by path ./apps/orchestrator/src/ 336 KiB
+  modules by path ./apps/orchestrator/src/workflows/*.ts 54.8 KiB 23 modules
+  modules by path ./apps/orchestrator/src/workflows/post-workflows/*.ts 280 KiB 14 modules
+  modules by path ./apps/orchestrator/src/signals/*.ts 656 bytes 2 modules
+  + 1 module
+modules by path ./libraries/ 1.45 KiB
+  modules by path ./libraries/nestjs-libraries/src/temporal/*.ts 988 bytes 2 modules
+  ./libraries/nestjs-libraries/src/services/make.is.ts 284 bytes [built] [code generated]
+  ./libraries/helpers/src/utils/collaboration.ts 215 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 369 ms { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-24T15:41:03.020Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'main', size: '3.73MB' }
+2026-12-24T15:41:03.147Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-24T15:41:03.147Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-24T15:41:03.227Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-24T15:41:03.227Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-24T15:41:03.227Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-24T15:41:03.227Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+ [32m✓[39m tests/direct-message-media.test.ts [2m([22m[2m32 tests[22m[2m)[22m[33m 7081[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps text and retries interrupted, mismatched and over-limit streams before accepting the exact byte limit [33m 802[2mms[22m[39m
+       [33m[2m✓[22m[39m removes a private file through the Temporal deletion workflow with intake off [33m 1499[2mms[22m[39m
+       [33m[2m✓[22m[39m changes protected file availability through the Temporal media transfer workflow [33m 724[2mms[22m[39m
+       [33m[2m✓[22m[39m changes protected file availability through the Temporal media retention workflow [33m 660[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-live.test.tsx
+[22m[39m🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ [32m✓[39m tests/direct-message-live.test.tsx [2m([22m[2m33 tests[22m[2m)[22m[33m 1809[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-privacy.test.ts[2m > [22m[2mProvider privacy callbacks
+[22m[39mEncryption provider: local
+
+[90mstdout[2m | tests/direct-message-privacy.test.ts[2m > [22m[2mProvider privacy callbacks[2m > [22m[2mrejects delayed delivery and historical sync after a worker restart but keeps fresh messages
+[22m[39mEncryption provider: local
+
+ [32m✓[39m tests/direct-message-privacy.test.ts [2m([22m[2m19 tests[22m[2m)[22m[33m 7689[2mms[22m[39m
+     [33m[2m✓[22m[39m erases only verified Facebook opt-outs after receipt expiry (current) [33m 1484[2mms[22m[39m
+     [33m[2m✓[22m[39m erases only verified Facebook opt-outs after receipt expiry (pre-upgrade before receipt) [33m 1438[2mms[22m[39m
+     [33m[2m✓[22m[39m erases only verified Facebook opt-outs after receipt expiry (pre-upgrade after receipt) [33m 1321[2mms[22m[39m
+     [33m[2m✓[22m[39m erases only verified Facebook opt-outs after receipt expiry (pre-upgrade and current sharing a comment ID) [33m 1423[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-composer.test.tsx
+[22m[39m🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ [32m✓[39m tests/direct-message-composer.test.tsx [2m([22m[2m23 tests[22m[2m)[22m[33m 598[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-facebook.test.ts[2m > [22m[2mFacebook Page messaging via workspace OAuth
+[22m[39mEncryption provider: local
+
+[90mstdout[2m | tests/direct-message-facebook.test.ts[2m > [22m[2mFacebook Page messaging via workspace OAuth[2m > [22m[2mpreserves an authorized Page archive across reauthorization but ignores pre-unlink events on a new local row
+[22m[39mEncryption provider: local
+
+[90mstdout[2m | tests/direct-message-facebook.test.ts[2m > [22m[2mFacebook Page messaging via workspace OAuth[2m > [22m[2mpreserves an authorized Page archive across reauthorization but ignores pre-unlink events on a new local row
+[22m[39mreconnect
+
+[90mstdout[2m | tests/direct-message-facebook.test.ts[2m > [22m[2mFacebook Page messaging via workspace OAuth[2m > [22m[2mqueues backfill for each ready connection and reauthorization without leaking the Page token
+[22m[39mreconnect
+
+[90mstdout[2m | tests/direct-message-facebook.test.ts[2m > [22m[2mFacebook Page messaging via workspace OAuth[2m > [22m[2mqueues backfill for each ready connection and reauthorization without leaking the Page token
+[22m[39mreconnect
+
+[90mstdout[2m | tests/direct-message-facebook.test.ts[2m > [22m[2mFacebook Page messaging via workspace OAuth[2m > [22m[2mreauthorizes the original channel and rechecks both sides of the subscription after revocation
+[22m[39mreconnect
+
+[90mstdout[2m | tests/direct-message-facebook.test.ts[2m > [22m[2mFacebook Page messaging via workspace OAuth[2m > [22m[2mreauthorizes the original channel and rechecks both sides of the subscription after revocation
+[22m[39mreconnect
+
+[90mstdout[2m | tests/direct-message-facebook.test.ts[2m > [22m[2mFacebook Page messaging via workspace OAuth[2m > [22m[2mreauthorizes the original channel and rechecks both sides of the subscription after revocation
+[22m[39mreconnect
+
+[90mstdout[2m | tests/direct-message-facebook.test.ts[2m > [22m[2mFacebook Page messaging via workspace OAuth[2m > [22m[2mrechecks a refreshed credential without accepting new consent from a token rotation
+[22m[39mreconnect
+
+[90mstdout[2m | tests/direct-message-facebook.test.ts[2m > [22m[2mFacebook Page messaging via workspace OAuth[2m > [22m[2mignores a late grant and an unsuccessful Page readback after a newer login
+[22m[39mreconnect
+
+[90mstdout[2m | tests/direct-message-facebook.test.ts[2m > [22m[2mFacebook Page messaging via workspace OAuth[2m > [22m[2mignores a late grant and an unsuccessful Page readback after a newer login
+[22m[39mreconnect
+
+[90mstdout[2m | tests/direct-message-facebook.test.ts[2m > [22m[2mFacebook Page messaging via workspace OAuth[2m > [22m[2mignores a late grant and an unsuccessful Page readback after a newer login
+[22m[39mreconnect
+
+[90mstdout[2m | tests/direct-message-facebook.test.ts[2m > [22m[2mFacebook Page messaging via workspace OAuth[2m > [22m[2mignores a late grant and an unsuccessful Page readback after a newer login
+[22m[39mreconnect
+
+[90mstdout[2m | tests/direct-message-facebook.test.ts[2m > [22m[2mFacebook Page messaging via workspace OAuth[2m > [22m[2mignores a late grant and an unsuccessful Page readback after a newer login
+[22m[39mreconnect
+
+[90mstdout[2m | tests/direct-message-facebook.test.ts[2m > [22m[2mFacebook Page messaging via workspace OAuth[2m > [22m[2mrequires a grant for this Page and a confirmed installation even when the platform acknowledges the write
+[22m[39mreconnect
+
+[90mstdout[2m | tests/direct-message-facebook.test.ts[2m > [22m[2mFacebook Page messaging via workspace OAuth[2m > [22m[2mDM review - incoming message during credential refresh
+[22m[39mEncryption provider: local
+
+[90mstderr[2m | tests/direct-message-facebook.test.ts[2m > [22m[2mFacebook Page messaging via workspace OAuth[2m > [22m[2mDM review - incoming message during credential refresh
+[22m[39m[automations] could not process signed webhook
+
+[90mstderr[2m | tests/direct-message-facebook.test.ts[2m > [22m[2mFacebook Page messaging via workspace OAuth[2m > [22m[2mDM review - incoming message during credential refresh
+[22m[39m[automations] could not process signed webhook
+
+[90mstdout[2m | tests/direct-message-facebook.test.ts[2m > [22m[2mFacebook Page messaging via workspace OAuth[2m > [22m[2mDM review - that a hidden provider is not offered as a ready inbox
+[22m[39mEncryption provider: local
+
+ [32m✓[39m tests/direct-message-facebook.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 12995[2mms[22m[39m
+     [33m[2m✓[22m[39m checks the selected Page token and isolates declined consent from the same Page in another workspace [33m 1625[2mms[22m[39m
+     [33m[2m✓[22m[39m blocks a Page replacing another facebook account on the same row until deletion finishes [33m 1044[2mms[22m[39m
+     [33m[2m✓[22m[39m blocks a Page replacing another instagram-standalone account on the same row until deletion finishes [33m 786[2mms[22m[39m
+     [33m[2m✓[22m[39m preserves an authorized Page archive across reauthorization but ignores pre-unlink events on a new local row [33m 2016[2mms[22m[39m
+     [33m[2m✓[22m[39m queues backfill for each ready connection and reauthorization without leaking the Page token [33m 1347[2mms[22m[39m
+     [33m[2m✓[22m[39m installs only app-supported Page fields alongside existing subscriptions without comment rules [33m 841[2mms[22m[39m
+     [33m[2m✓[22m[39m reauthorizes the original channel and rechecks both sides of the subscription after revocation [33m 1577[2mms[22m[39m
+     [33m[2m✓[22m[39m requires a grant for this Page and a confirmed installation even when the platform acknowledges the write [33m 2593[2mms[22m[39m
+     [33m[2m✓[22m[39m DM review - incoming message during credential refresh [33m 331[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-templates.test.ts[2m > [22m[2mChannel message templates
+[22m[39mEncryption provider: no provider
+
+ [32m✓[39m tests/direct-message-templates.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 1384[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-uploads.test.ts[2m > [22m[2mPrivate composer uploads
+[22m[39mEncryption provider: no provider
+
+[90mstdout[2m | tests/direct-message-uploads.test.ts[2m > [22m[2mPrivate composer uploads[2m > [22m[2merases unclaimed files on unlink, and recovers abandoned drafts independently of intake
+[22m[39mEncryption provider: no provider
+
+[90mstdout[2m | tests/direct-message-uploads.test.ts[2m > [22m[2mPrivate composer uploads[2m > [22m[2mretires the sent copy once for a matching CDN echo (before, facebook,pages_messaging,pages_manage_metadata)
+[22m[39mEncryption provider: no provider
+
+[90mstdout[2m | tests/direct-message-uploads.test.ts[2m > [22m[2mPrivate composer uploads[2m > [22m[2mretires the sent copy once for a matching CDN echo (after, facebook,pages_messaging,pages_manage_metadata)
+[22m[39mEncryption provider: no provider
+
+[90mstdout[2m | tests/direct-message-uploads.test.ts[2m > [22m[2mPrivate composer uploads[2m > [22m[2mretires the sent copy once for a matching CDN echo (signed, facebook,pages_messaging,pages_manage_metadata)
+[22m[39mEncryption provider: no provider
+
+[90mstdout[2m | tests/direct-message-uploads.test.ts[2m > [22m[2mPrivate composer uploads[2m > [22m[2mretires the sent copy once for a matching CDN echo (after, instagram,instagram_manage_messages,pages_manage_metadata)
+[22m[39mEncryption provider: no provider
+
+[90mstdout[2m | tests/direct-message-uploads.test.ts[2m > [22m[2mPrivate composer uploads[2m > [22m[2mretires the sent copy once for a matching CDN echo (before, instagram-standalone,instagram_business_manage_messages)
+[22m[39mEncryption provider: no provider
+
+[90mstdout[2m | tests/direct-message-uploads.test.ts[2m > [22m[2mPrivate composer uploads[2m > [22m[2mkeeps the upload and removes duplicate private bytes from an echo captured before acceptance
+[22m[39mEncryption provider: no provider
+
+ [32m✓[39m tests/direct-message-uploads.test.ts [2m([22m[2m21 tests[22m[2m)[22m[33m 4118[2mms[22m[39m
+     [33m[2m✓[22m[39m enforces the separate byte limits, declared and actual file types before storage [33m 983[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-tiktok.test.ts[2m > [22m[2mTikTok Business on the existing publishing channel
+[22m[39mEncryption provider: local
+
+[90mstderr[2m | tests/direct-message-tiktok.test.ts[2m > [22m[2mTikTok Business on the existing publishing channel[2m > [22m[2mhandles the TikTok challenge and authenticates recent raw bytes before JSON parsing independently of Meta
+[22m[39m[automations] rejected an unsigned webhook
+
+ [32m✓[39m tests/direct-message-tiktok.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 2367[2mms[22m[39m
+     [33m[2m✓[22m[39m shares a successful DIRECT_MESSAGE registration across workspaces, retries failure and grants read independently of sending and managing [33m 349[2mms[22m[39m
+     [33m[2m✓[22m[39m acknowledges valid siblings once per eligible workspace, retaining provider time and identity through revocation and reauthorization [33m 364[2mms[22m[39m
+     [33m[2m✓[22m[39m advances the reply cycle only on distinct newer inbound messages and preserves the latest explicit mutual-follow observation [33m 310[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-instagram.test.ts[2m > [22m[2mSigned Instagram inbox
+[22m[39mEncryption provider: local
+
+[90mstderr[2m | tests/direct-message-instagram.test.ts[2m > [22m[2mSigned Instagram inbox[2m > [22m[2mdoes not let the callback URL choose between identical signing secrets
+[22m[39m[automations] could not process signed webhook
+
+[90mstdout[2m | tests/direct-message-instagram.test.ts[2m > [22m[2mSigned Instagram inbox[2m > [22m[2mWorkspace OAuth[2m > [22m[2mkeeps publishing on instagram and discards stale probe success after messaging consent is declined
+[22m[39mreconnect
+
+[90mstdout[2m | tests/direct-message-instagram.test.ts[2m > [22m[2mSigned Instagram inbox[2m > [22m[2mWorkspace OAuth[2m > [22m[2mkeeps publishing on instagram and discards stale probe success after messaging consent is declined
+[22m[39mreconnect
+
+[90mstdout[2m | tests/direct-message-instagram.test.ts[2m > [22m[2mSigned Instagram inbox[2m > [22m[2mWorkspace OAuth[2m > [22m[2mrequests only publishing scopes for instagram in receive-only mode and recognizes existing consent
+[22m[39mreconnect
+
+[90mstdout[2m | tests/direct-message-instagram.test.ts[2m > [22m[2mSigned Instagram inbox[2m > [22m[2mWorkspace OAuth[2m > [22m[2muses Instagram Login and the account token alone and preserves messages and comment fields after a reconnect
+[22m[39m🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+[90mstdout[2m | tests/direct-message-instagram.test.ts[2m > [22m[2mSigned Instagram inbox[2m > [22m[2mWorkspace OAuth[2m > [22m[2mrequires the correct Page link, asset-specific consent, Connected Tools and active app fields before installing messaging
+[22m[39mreconnect
+
+[90mstdout[2m | tests/direct-message-instagram.test.ts[2m > [22m[2mSigned Instagram inbox[2m > [22m[2mWorkspace OAuth[2m > [22m[2mrequires the correct Page link, asset-specific consent, Connected Tools and active app fields before installing messaging
+[22m[39mreconnect
+
+[90mstdout[2m | tests/direct-message-instagram.test.ts[2m > [22m[2mSigned Instagram inbox[2m > [22m[2mWorkspace OAuth[2m > [22m[2mrequires the correct Page link, asset-specific consent, Connected Tools and active app fields before installing messaging
+[22m[39mreconnect
+
+[90mstdout[2m | tests/direct-message-instagram.test.ts[2m > [22m[2mSigned Instagram inbox[2m > [22m[2mWorkspace OAuth[2m > [22m[2mchecks Instagram access on the selected Page and keeps other subscriptions and history through reauthorization
+[22m[39mreconnect
+
+ [32m✓[39m tests/direct-message-instagram.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 11156[2mms[22m[39m
+       [33m[2m✓[22m[39m keeps publishing on instagram and discards stale probe success after messaging consent is declined [33m 1119[2mms[22m[39m
+       [33m[2m✓[22m[39m keeps publishing on instagram-standalone and discards stale probe success after messaging consent is declined [33m 1531[2mms[22m[39m
+       [33m[2m✓[22m[39m rechecks the Instagram grant on rotation and distinguishes revocation from an outage without disconnecting publishing [33m 1001[2mms[22m[39m
+       [33m[2m✓[22m[39m renews Instagram comments without replacing existing inbox or third-party subscriptions [33m 2403[2mms[22m[39m
+       [33m[2m✓[22m[39m uses Instagram Login and the account token alone and preserves messages and comment fields after a reconnect [33m 2501[2mms[22m[39m
+       [33m[2m✓[22m[39m checks Instagram access on the selected Page and keeps other subscriptions and history through reauthorization [33m 1895[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-picker.test.tsx
+[22m[39m🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ [32m✓[39m tests/direct-message-picker.test.tsx [2m([22m[2m18 tests[22m[2m)[22m[33m 551[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-tiktok-recovery.test.ts[2m > [22m[2mTikTok Business recovery
+[22m[39mEncryption provider: no provider
+
+[90mstdout[2m | tests/direct-message-tiktok-recovery.test.ts[2m > [22m[2mTikTok Business recovery[2m > [22m[2mresumes each real provider cursor after partial failure and skips unchanged recent details
+[22m[39mEncryption provider: no provider
+
+ [32m✓[39m tests/direct-message-tiktok-recovery.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 9041[2mms[22m[39m
+     [33m[2m✓[22m[39m imports both TikTok conversation types as one inbox through the reviewed read grant [33m 514[2mms[22m[39m
+     [33m[2m✓[22m[39m resumes each real provider cursor after partial failure and skips unchanged recent details [33m 1379[2mms[22m[39m
+     [33m[2m✓[22m[39m caps the shared comparison at 100 recent conversations across pages and excludes expired summaries [33m 545[2mms[22m[39m
+     [33m[2m✓[22m[39m merges the latest twenty with signed deliveries, retaining cycle, reads and local message 21 after omission [33m 943[2mms[22m[39m
+     [33m[2m✓[22m[39m queues recovered image and video IDs once and never treats private shares as downloadable media [33m 633[2mms[22m[39m
+     [33m[2m✓[22m[39m recovers named participants, shares, QA cards, quotes and native replies without copying profile URLs [33m 612[2mms[22m[39m
+     [33m[2m✓[22m[39m backs off on platform and HTTP throttling and safely replays an expired cursor [33m 990[2mms[22m[39m
+     [33m[2m✓[22m[39m rechecks eligibility on daily scans and discards responses from a superseded credential [33m 2466[2mms[22m[39m
+     [33m[2m✓[22m[39m imports TikTok reactions from the same conversation as their original message [33m 550[2mms[22m[39m
+     [33m[2m✓[22m[39m DM review - explicit retry after dispatch failure with 100 summaries from the previous scan [33m 354[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-deletion.test.ts[2m > [22m[2mPrivate archive deletion
+[22m[39mEncryption provider: no provider
+
+[90mstderr[2m | tests/direct-message-deletion.test.ts[2m > [22m[2mPrivate archive deletion[2m > [22m[2misolates a reused channel ID from stale workers, webhook replays and cached history
+[22m[39m[automations] could not process signed webhook
+
+ [32m✓[39m tests/direct-message-deletion.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 1145[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-read.test.ts[2m > [22m[2mShared merchant read progress
+[22m[39mEncryption provider: local
+
+[90mstdout[2m | tests/direct-message-read.test.ts[2m > [22m[2mShared merchant read progress[2m > [22m[2mupdates a second live unread-only view after a committed read without a reload
+[22m[39m🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ [32m✓[39m tests/direct-message-read.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 7213[2mms[22m[39m
+     [33m[2m✓[22m[39m updates a second live unread-only view after a committed read without a reload [33m 673[2mms[22m[39m
+     [33m[2m✓[22m[39m reads a visible inbound on open and leaves an offscreen or hidden-tab arrival unread until visible [33m 530[2mms[22m[39m
+     [33m[2m✓[22m[39m marks the TikTok conversation through the send grant and keeps local reads working after losing only that grant [33m 386[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the conversation open when reading it removes the last unread row [33m 552[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-reactions.test.ts[2m > [22m[2mMessage reactions
+[22m[39mEncryption provider: no provider
+
+ [32m✓[39m tests/direct-message-reactions.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 1579[2mms[22m[39m
+     [33m[2m✓[22m[39m refreshes only the reacted-to older bubble without reopening or reordering a conversation [33m 338[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-rich.test.ts[2m > [22m[2mDirect message context
+[22m[39mEncryption provider: local
+
+ [32m✓[39m tests/direct-message-rich.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 989[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-interactions.test.ts[2m > [22m[2mComment replies and Messenger interactions
+[22m[39mEncryption provider: no provider
+
+ [32m✓[39m tests/direct-message-interactions.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 5705[2mms[22m[39m
+     [33m[2m✓[22m[39m suppresses automated private replies after log expiry when STOP arrives before receipt [33m 1119[2mms[22m[39m
+     [33m[2m✓[22m[39m suppresses automated private replies after log expiry when STOP arrives after cleanup [33m 1258[2mms[22m[39m
+     [33m[2m✓[22m[39m suppresses automated private replies after log expiry when STOP arrives after legacy cleanup [33m 1155[2mms[22m[39m
+     [33m[2m✓[22m[39m honors a pre-upgrade STOP that arrived before the private receipt even after cleanup [33m 1100[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-recovery.test.ts[2m > [22m[2mInbox recovery
+[22m[39mEncryption provider: no provider
+
+ [32m✓[39m tests/direct-message-recovery.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 5438[2mms[22m[39m
+     [33m[2m✓[22m[39m continues bounded passes across folders and scans beyond old pages without refetching unchanged old details [33m 1915[2mms[22m[39m
+     [33m[2m✓[22m[39m targets only local short histories, resolves a placeholder, and preserves a 21st message while a webhook races the import [33m 798[2mms[22m[39m
+     [33m[2m✓[22m[39m registers one stable daily reconciliation on main under RUN_CRON and skips disabled channels [33m 1222[2mms[22m[39m
+     [33m[2m✓[22m[39m revisits successful folders on the next day even if Requests stays unavailable, including an unchanged recent summary in the overlap [33m 344[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-events.test.ts[2m > [22m[2mLive inbox across API instances
+[22m[39mEncryption provider: no provider
+
+[90mstdout[2m | tests/direct-message-events.test.ts[2m > [22m[2mLive inbox across API instances
+[22m[39mEncryption provider: no provider
+
+ [32m✓[39m tests/direct-message-events.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 4282[2mms[22m[39m
+     [33m[2m✓[22m[39m recovers more than 50 competing commits through a fixed upper bound and refetches older detail changes [33m 431[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-archive.test.ts[2m > [22m[2mSigned Page inbox
+[22m[39mEncryption provider: no provider
+
+[90mstderr[2m | tests/direct-message-archive.test.ts[2m > [22m[2mSigned Page inbox[2m > [22m[2mverifies bytes before parsing, then serves a received message locally to its workspace
+[22m[39m[automations] rejected an unsigned webhook
+
+[90mstderr[2m | tests/direct-message-archive.test.ts[2m > [22m[2mSigned Page inbox[2m > [22m[2mrolls back an interrupted item, commits its siblings before retry and restores only the missing item
+[22m[39m[automations] could not process signed webhook
+
+ [32m✓[39m tests/direct-message-archive.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 1992[2mms[22m[39m
+     [33m[2m✓[22m[39m pages equal-time rows and 21 local messages exclusively, rejecting foreign channels, conversations and cursors [33m 1207[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-tiktok-media.test.ts[2m > [22m[2mTikTok Business inbox media
+[22m[39mEncryption provider: local
+
+ [32m✓[39m tests/direct-message-tiktok-media.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 966[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-rich-ui.test.tsx
+[22m[39m🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ [32m✓[39m tests/direct-message-rich-ui.test.tsx [2m([22m[2m17 tests[22m[2m)[22m[33m 496[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-labels.test.ts[2m > [22m[2mFinding conversations and sharing labels
+[22m[39mEncryption provider: no provider
+
+[90mstdout[2m | tests/direct-message-labels.test.ts[2m > [22m[2mFinding conversations and sharing labels[2m > [22m[2mnotifies another channel after commit and versions all affected rows through a deep-page rename and deletion
+[22m[39mEncryption provider: no provider
+
+ [32m✓[39m tests/direct-message-labels.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 1620[2mms[22m[39m
+     [33m[2m✓[22m[39m searches past the first page and latest preview, matching literal text, name and username within one channel [33m 584[2mms[22m[39m
+     [33m[2m✓[22m[39m notifies another channel after commit and versions all affected rows through a deep-page rename and deletion [33m 577[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-reactions-ui.test.tsx
+[22m[39m🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ [32m✓[39m tests/direct-message-reactions-ui.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 333[2mms[22m[39m
+ [32m✓[39m tests/direct-message-shared.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 59[2mms[22m[39m
+[90mstdout[2m | tests/direct-message-media-viewer.test.tsx
+[22m[39m🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+Error: Not implemented: HTMLMediaElement.prototype.pause
+    at module.exports (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/_gate2-tmp/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at HTMLVideoElementImpl.pause (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/_gate2-tmp/node_modules/jsdom/lib/jsdom/living/nodes/HTMLMediaElement-impl.js:121:5)
+    at HTMLVideoElement.pause (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/_gate2-tmp/node_modules/jsdom/lib/jsdom/living/generated/HTMLMediaElement.js:162:34)
+    at move (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/_gate2-tmp/apps/frontend/src/components/ui/media.viewer.tsx:121:47)
+    at onClick (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/_gate2-tmp/apps/frontend/src/components/ui/media.viewer.tsx:171:30)
+    at executeDispatch (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/_gate2-tmp/node_modules/react-dom/cjs/react-dom-client.development.js:19116:9)
+    at runWithFiberInDEV (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/_gate2-tmp/node_modules/react-dom/cjs/react-dom-client.development.js:874:13)
+    at processDispatchQueue (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/_gate2-tmp/node_modules/react-dom/cjs/react-dom-client.development.js:19166:19)
+    at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/_gate2-tmp/node_modules/react-dom/cjs/react-dom-client.development.js:19767:9
+    at batchedUpdates$1 (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/_gate2-tmp/node_modules/react-dom/cjs/react-dom-client.development.js:3255:40) undefined
+ [32m✓[39m tests/direct-message-media-viewer.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 464[2mms[22m[39m
+ [32m✓[39m tests/direct-message-viewer-browser.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 8825[2mms[22m[39m
+   [33m[2m✓[22m[39m keeps the zoom target under the pointer, bounds panning and resets before pinching the next photo [33m 8824[2mms[22m[39m
+ [32m✓[39m tests/direct-message-access.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 126[2mms[22m[39m
+ [32m✓[39m tests/direct-message-retention-schedule.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m31 passed[39m[22m[90m (31)[39m
+[2m      Tests [22m [1m[32m480 passed[39m[22m[90m (480)[39m
+[2m   Start at [22m 23:40:13
+[2m   Duration [22m 200.37s[2m (transform 2.13s, setup 0ms, import 66.51s, tests 128.51s, environment 1.64s)[22m
+
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/_gate2-tmp[39m
+
+[90mstdout[2m | tests/meta-automation.test.ts[2m > [22m[2mTicket 13: Meta Comment Automation & Legacy Channel Permissions
+[22m[39mEncryption provider: no provider
+
+[90mstderr[2m | tests/meta-automation.test.ts[2m > [22m[2mTicket 13: Meta Comment Automation & Legacy Channel Permissions[2m > [22m[2m1. Three server-configured modes[2m > [22m[2m(b) Webhook-only: types=[], rule create 403, GET challenge 200, signed STOP persists optOut, regular comment does not trigger
+[22m[39m[automations] rejected an unsigned webhook
+
+[90mstderr[2m | tests/meta-automation.test.ts[2m > [22m[2mTicket 13: Meta Comment Automation & Legacy Channel Permissions[2m > [22m[2m3. Comment triggering, plan/quota/permissions/STOP execution, and member vs admin 402 billing[2m > [22m[2mruns comment rules and respects genuine STOP delivered via comments intake
+[22m[39m[automations] could not process signed webhook
+
+[90mstderr[2m | tests/meta-automation.test.ts[2m > [22m[2mTicket 13: Meta Comment Automation & Legacy Channel Permissions[2m > [22m[2m3. Comment triggering, plan/quota/permissions/STOP execution, and member vs admin 402 billing[2m > [22m[2mruns comment rules and respects genuine STOP delivered via DM intake
+[22m[39m[automations] could not process signed webhook
+
+ [32m✓[39m tests/meta-automation.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 178[2mms[22m[39m
+[90mstdout[2m | tests/merchant-posting-access.test.ts[2m > [22m[2mmerchant posting access
+[22m[39mEncryption provider: no provider
+
+ [32m✓[39m tests/merchant-posting-access.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 738[2mms[22m[39m
+ [32m✓[39m tests/published-post-reschedule.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 71[2mms[22m[39m
+ [32m✓[39m tests/link-previews-security.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 247[2mms[22m[39m
+ [32m✓[39m tests/publish-options-public-api.test.ts [2m([22m[2m74 tests[22m[2m)[22m[32m 158[2mms[22m[39m
+[90mstdout[2m | tests/tiktok-azure-publish.test.ts[2m > [22m[2mrecords TikTok Business inbox receipt with missing releaseId and keeps resolveReleaseId safe when later FAILED without public ID
+[22m[39mTikTok inbox upload v_inbox_1 failed later: {"code":0,"data":{"status":"FAILED","reason":"user_cancelled_inbox"}}
+
+ [32m✓[39m tests/tiktok-azure-publish.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 147[2mms[22m[39m
+[90mstdout[2m | tests/custom-upgrade-continuity.test.ts
+[22m[39m🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+[90mstdout[2m | tests/custom-upgrade-continuity.test.ts[2m > [22m[2mkeeps a confirmed attachment replacement when a previously started media read finishes
+[22m[39mEncryption provider: no provider
+
+[90mstdout[2m | tests/custom-upgrade-continuity.test.ts[2m > [22m[2mkeeps the platform receipt when a published post is saved back to draft without republishing
+[22m[39mEncryption provider: no provider
+
+[90mstdout[2m | tests/custom-upgrade-continuity.test.ts[2m > [22m[2mretains legacy AI disclosure after reading settings from the public API and resaving the same post
+[22m[39mEncryption provider: no provider
+
+[90mstdout[2m | tests/custom-upgrade-continuity.test.ts[2m > [22m[2mrejects an edit validated before the native publishing deadline once it has elapsed
+[22m[39mEncryption provider: no provider
+
+[90mstdout[2m | tests/custom-upgrade-continuity.test.ts[2m > [22m[2mkeeps each SAU calendar date and receipt through an old edit, a repeat and a historical drag
+[22m[39mEncryption provider: no provider
+
+ [32m✓[39m tests/custom-upgrade-continuity.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 482[2mms[22m[39m
+[90mstdout[2m | tests/channel-authorization-storage.test.ts[2m > [22m[2mchannel authorization through HTTP with PostgreSQL
+[22m[39mEncryption provider: local
+
+[90mstdout[2m | tests/channel-authorization-storage.test.ts[2m > [22m[2mchannel authorization through HTTP with PostgreSQL[2m > [22m[2mcontinues a current Connect Link through encrypted page selection
+[22m[39mEncryption provider: local
+
+[90mstdout[2m | tests/channel-authorization-storage.test.ts[2m > [22m[2mchannel authorization through HTTP with PostgreSQL[2m > [22m[2mcontinues a pre-upgrade Connect Link through encrypted page selection
+[22m[39mEncryption provider: local
+
+[90mstdout[2m | tests/channel-authorization-storage.test.ts[2m > [22m[2mchannel authorization through HTTP with PostgreSQL[2m > [22m[2mrejects an unknown state and leaves a provider-bound receipt usable by its issuer
+[22m[39mConnect link expired or already used for wordpress in organization null
+
+[90mstdout[2m | tests/channel-authorization-storage.test.ts[2m > [22m[2mchannel authorization through HTTP with PostgreSQL[2m > [22m[2mrejects an unknown state and leaves a provider-bound receipt usable by its issuer
+[22m[39mConnect link expired or already used for devto in organization e320e346-23d3-4f50-9618-327e239a3317
+
+[90mstdout[2m | tests/channel-authorization-storage.test.ts[2m > [22m[2mchannel authorization through HTTP with PostgreSQL[2m > [22m[2mallows the same custom-fields receipt to retry a rejected save once
+[22m[39mConnect link expired or already used for wordpress in organization e320e346-23d3-4f50-9618-327e239a3317
+
+[90mstdout[2m | tests/channel-authorization-storage.test.ts[2m > [22m[2mchannel authorization through HTTP with PostgreSQL[2m > [22m[2mpreserves the stored channel and its encrypted credentials on a conflicting save, then reconnects the owner
+[22m[39mEncryption provider: local
+
+[90mstdout[2m | tests/channel-authorization-storage.test.ts[2m > [22m[2mchannel authorization through HTTP with PostgreSQL[2m > [22m[2mserializes two credential-based registrations for one identity
+[22m[39mEncryption provider: local
+
+ [32m✓[39m tests/channel-authorization-storage.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 234[2mms[22m[39m
+[90mstdout[2m | tests/link-previews-ui.test.tsx[2m > [22m[2mS-F-2: /p/[id] share cards (index 0 only, XSS escaping, http(s) guards)[2m > [22m[2moverlays link preview card only on post index 0 while preserving per-post channel headers
+[22m[39m🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+[90mstdout[2m | tests/link-previews-ui.test.tsx[2m > [22m[2mS-F-2: /p/[id] share cards (index 0 only, XSS escaping, http(s) guards)[2m > [22m[2mescapes XSS titles/descriptions via JSX with zero script elements
+[22m[39m2026-11-01T10:00:00.000Z
+
+[90mstdout[2m | tests/link-previews-ui.test.tsx[2m > [22m[2mS-F-2: /p/[id] share cards (index 0 only, XSS escaping, http(s) guards)[2m > [22m[2msuppresses cards with javascript:/data:/file: href and strips non-http(s) card images
+[22m[39m2026-11-01T10:00:00.000Z
+
+[90mstdout[2m | tests/link-previews-ui.test.tsx[2m > [22m[2mS-F-2: /p/[id] share cards (index 0 only, XSS escaping, http(s) guards)[2m > [22m[2msuppresses cards with javascript:/data:/file: href and strips non-http(s) card images
+[22m[39m2026-11-01T10:00:00.000Z
+
+ [32m✓[39m tests/link-previews-ui.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 561[2mms[22m[39m
+     [33m[2m✓[22m[39m overlays link preview card only on post index 0 while preserving per-post channel headers [33m 476[2mms[22m[39m
+ [32m✓[39m tests/meta-automation-ui.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 329[2mms[22m[39m
+ [32m✓[39m tests/analytics-surface.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 278[2mms[22m[39m
+[90mstdout[2m | tests/browser-publishing-editor.test.tsx
+[22m[39m🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+[90mstderr[2m | tests/browser-publishing-editor.test.tsx
+[22m[39mLit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information.
+
+ [32m✓[39m tests/browser-publishing-editor.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1128[2mms[22m[39m
+   [33m[2m✓[22m[39m shows an original link only on official calendar cards and allows removing a published browser record [33m 956[2mms[22m[39m
+ [32m✓[39m tests/autopost-preview-comments-ui.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 159[2mms[22m[39m
+ [32m✓[39m tests/startup-sync.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 6370[2mms[22m[39m
+     [33m[2m✓[22m[39m runs the official root sync before starting the application [33m 1558[2mms[22m[39m
+     [33m[2m✓[22m[39m stops the container without starting the application when the sync fails [33m 701[2mms[22m[39m
+     [33m[2m✓[22m[39m serves the deployed GTM script and clears stale assets on failure or disablement [33m 1518[2mms[22m[39m
+     [33m[2m✓[22m[39m prepares the configured pixel scripts before the frontend starts [33m 1035[2mms[22m[39m
+     [33m[2m✓[22m[39m passes the exit code of the application command through [33m 1208[2mms[22m[39m
+     [33m[2m✓[22m[39m refuses to run without a command instead of exiting zero [33m 348[2mms[22m[39m
+ [32m✓[39m tests/automation-payment-reservations.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 123[2mms[22m[39m
+ [32m✓[39m tests/schema-upgrade-contract.test.ts [2m([22m[2m18 tests[22m[2m)[22m[33m 415[2mms[22m[39m
+[90mstdout[2m | tests/preview-auth.test.tsx[2m > [22m[2mmain layout user check[2m > [22m[2mkeeps the rejected /user/self redirect that the preview must not copy
+[22m[39m🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+ [32m✓[39m tests/preview-auth.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1064[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the rejected /user/self redirect that the preview must not copy [33m 856[2mms[22m[39m
+[90mstdout[2m | tests/channel-authorization-upgrade.test.ts[2m > [22m[2mcommits a submitted custom-fields form only once when its save overlaps a duplicate submission
+[22m[39mEncryption provider: no provider
+Encryption provider: no provider
+
+[90mstdout[2m | tests/channel-authorization-upgrade.test.ts[2m > [22m[2mhonors the remaining lifetime of a pre-upgrade authorization without a provider marker
+[22m[39mEncryption provider: no provider
+Encryption provider: no provider
+
+[90mstdout[2m | tests/channel-authorization-upgrade.test.ts[2m > [22m[2mhonors the remaining lifetime of a pre-upgrade authorization without a provider marker
+[22m[39mConnect link expired or already used for wordpress in organization null
+
+[90mstdout[2m | tests/channel-authorization-upgrade.test.ts[2m > [22m[2mpreserves the original expiry and reconnect context after an unsuccessful save
+[22m[39mEncryption provider: no provider
+Encryption provider: no provider
+
+[90mstdout[2m | tests/channel-authorization-upgrade.test.ts[2m > [22m[2mpreserves the original expiry and reconnect context after an unsuccessful save
+[22m[39mConnect link expired or already used for wordpress in organization org-a
+
+[90mstdout[2m | tests/channel-authorization-upgrade.test.ts[2m > [22m[2mpublishes the callback verifier only after its provider binding has been stored
+[22m[39mEncryption provider: no provider
+Encryption provider: no provider
+
+ [32m✓[39m tests/channel-authorization-upgrade.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 2276[2mms[22m[39m
+   [33m[2m✓[22m[39m honors the remaining lifetime of a pre-upgrade authorization without a provider marker [33m 1122[2mms[22m[39m
+   [33m[2m✓[22m[39m preserves the original expiry and reconnect context after an unsuccessful save [33m 1129[2mms[22m[39m
+[90mstdout[2m | tests/public-preview-route.test.tsx[2m > [22m[2mpublic preview route[2m > [22m[2mrenders the posts returned for the requested preview in order
+[22m[39m🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+[90mstdout[2m | tests/public-preview-route.test.tsx[2m > [22m[2mpublic preview route[2m > [22m[2mrenders the inline comment panel of a valid preview
+[22m[39m2026-11-01T10:00:00.000Z
+
+[90mstdout[2m | tests/public-preview-route.test.tsx[2m > [22m[2mpublic preview route[2m > [22m[2mrenders the media of a valid preview
+[22m[39m2026-11-01T10:00:00.000Z
+
+[90mstdout[2m | tests/public-preview-route.test.tsx[2m > [22m[2mpublic preview route[2m > [22m[2msanitises the post content the backend returned
+[22m[39m2026-11-01T10:00:00.000Z
+
+ [32m✓[39m tests/public-preview-route.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 450[2mms[22m[39m
+     [33m[2m✓[22m[39m renders the posts returned for the requested preview in order [33m 413[2mms[22m[39m
+ [32m✓[39m tests/recurring-maintenance-workers.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/analytics-and-automation-history.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 63[2mms[22m[39m
+ [32m✓[39m tests/analytics-org-switching.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/facebook-story-release.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+[90mstdout[2m | tests/publish-options-preview.test.tsx
+[22m[39m🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+
+[90mstderr[2m | tests/publish-options-preview.test.tsx
+[22m[39mLit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information.
+
+ [32m✓[39m tests/publish-options-preview.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 95[2mms[22m[39m
+ [32m✓[39m tests/automation-picker-failure.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 123[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m25 passed[39m[22m[90m (25)[39m
+[2m      Tests [22m [1m[32m245 passed[39m[22m[90m (245)[39m
+[2m   Start at [22m 23:43:35
+[2m   Duration [22m 51.50s[2m (transform 4.95s, setup 0ms, import 31.31s, tests 15.70s, environment 1.76s)[22m
+
+  ok   Node pin matches package.json
+  ok   pnpm pin matches package.json
+  ok   builder dependency stage uses full Node
+  ok   runtime base uses slim Node
+  ok   dependencies use the lockfile
+  ok   pruning uses installed dependencies
+  ok   pruning uses the local pnpm store
+  ok   app compilation shares the install
+  ok   runtime inherits the checked production dependencies
+  ok   cloud uses in-file parent BASE_IMAGE=base
+  ok   cloud uses in-file parent DEPS_IMAGE=deps
+  ok   cloud uses in-file parent RUNTIME_DEPS_IMAGE=runtime-deps
+  ok   Dockerfile runtime does not re-copy builder node_modules
+  ok   Dockerfile builds workspace with pnpm run build
+  ok   Dockerfile copies compiled backend dist
+  ok   Dockerfile copies compiled orchestrator dist
+  ok   Dockerfile copies Prisma schema for startup sync
+  ok   Dockerfile copies startup entrypoint
+  ok   Dockerfile copies nginx config
+  ok   Dockerfile copies PM2 ecosystem config
+  ok   Dockerfile exposes port 5000
+  ok   Dockerfile uses startup schema-sync entrypoint
+  ok   Dockerfile starts nginx and pm2-runtime
+  ok   the install and runtime stages include the pixel downloader
+  ok   the pruned runtime loads the Azure Blob SDK
+healthcheck
+  ok   HEALTHCHECK hits /api/
+runtime configuration
+  ok   Dockerfile declares no NEXT_PUBLIC_* build args
+  ok   Dockerfile sets no NEXT_PUBLIC_* env values
+  ok   build-local.sh passes no NEXT_PUBLIC_* build args
+  ok   build-postiz.sh passes no NEXT_PUBLIC_* build args
+  ok   client modules do not read NEXT_PUBLIC_* from process.env
+next output
+  ok   Dockerfile keeps the complete .next output
+  ok   release strips private maps from the whole Next output
+  ok   Dockerfile keeps the frontend public directory
+  ok   Dockerfile keeps the frontend package.json
+  ok   Dockerfile keeps the frontend next.config.js
+pm2 process set
+ok   three apps: backend, frontend, orchestrator
+ok   backend runs the real Nest output path
+ok   orchestrator runs the real Nest output path
+ok   frontend PM2 cwd is explicit
+ok   frontend runs the hoisted Next entry
+ok   frontend starts with next start on 4200
+
+runtime-contract: 42 passed, 0 failed

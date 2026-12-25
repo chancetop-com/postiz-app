@@ -44,23 +44,37 @@ function dashboard() {
   const chosen = provider('wordpress');
   const other = provider('mastodon');
   const h = makeDashboardHarness({ wordpress: chosen, mastodon: other });
+  const browserTokens = new Map<string, string>();
   const issue = async (identifier = chosen.identifier) => {
+    let browserToken = '';
     const reply = await h.authController.getIntegrationUrl(
       identifier,
       '',
       '',
       '',
       '',
-      h.orgA as any
+      h.orgA as any,
+      undefined,
+      { setHeader: (k: string, v: string) => { if (k.toLowerCase() === 'connect-browser-token') browserToken = v; } } as any
     );
-    return new URL(reply.url!).searchParams.get('state')!;
+    const state = new URL(reply.url!).searchParams.get('state')!;
+    browserTokens.set(state, browserToken);
+    return state;
   };
   const finish = (state: string, identifier = chosen.identifier) =>
-    h.callbackController.connectSocialMedia(identifier, {
-      state,
-      timezone: '0',
-      code: Buffer.from('{"label":"local"}').toString('base64'),
-    } as any);
+    h.callbackController.connectSocialMedia(
+      identifier,
+      {
+        state,
+        timezone: '0',
+        code: Buffer.from('{"label":"local"}').toString('base64'),
+      } as any,
+      {
+        headers: browserTokens.has(state)
+          ? { 'connect-browser-token': browserTokens.get(state) }
+          : {},
+      } as any
+    );
   return { ...h, chosen, other, issue, finish };
 }
 

@@ -27,6 +27,7 @@ import {
   PendingCheckResponse,
   PostDetails,
   PostResponse,
+  ProviderFeature,
   ReadMarkerTarget,
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
@@ -98,6 +99,19 @@ export class TiktokBusinessProvider
     'video.list',
     'video.upload',
     'video.publish',
+    'user.insights',
+  ];
+  // business/get answers followers_count as a daily metric too, which needs
+  // user.insights; without it the whole account stats request fails
+  features: ProviderFeature[] = [
+    {
+      key: 'account_insights',
+      title: 'Account insights',
+      description:
+        'Followers, following, total likes and video count in the channel analytics.',
+      scopes: ['user.insights'],
+      pages: ['analytics'],
+    },
   ];
   override maxConcurrentJob = 10000;
   dto = TikTokDto;
@@ -997,12 +1011,12 @@ export class TiktokBusinessProvider
 
     // Random music wins over an explicitly selected track: the UI hides the
     // music selector while "add random music" is on, so a stale selection must
-    // not silently override it.
+    // not silently override it. Drafts always get a random track: TikTok
+    // rejects photo drafts without one, and the app replaces it with its own
+    // suggestion when the draft is opened.
     const musicId =
-      firstPost.settings.autoAddMusic === 'yes'
-        ? !isDraft
-          ? await this.pickRandomMusicId(accessToken, businessId)
-          : undefined
+      isDraft || firstPost.settings.autoAddMusic === 'yes'
+        ? await this.pickRandomMusicId(accessToken, businessId)
         : firstPost.settings.music?.id;
 
     return {
@@ -1020,7 +1034,12 @@ export class TiktokBusinessProvider
           : {}),
         ...(firstPost.message ? { caption: firstPost.message } : {}),
         ...(isDraft
-          ? { is_draft: true }
+          ? {
+              is_draft: true,
+              ...(musicId
+                ? { music_sound_info: { music_sound_id: musicId } }
+                : {}),
+            }
           : {
               is_brand_organic: this.assetBoolean(
                 firstPost.settings.brand_organic_toggle
@@ -1409,8 +1428,8 @@ export class TiktokBusinessProvider
 
       // Every value is a snapshot taken now (lifetime account counts and the
       // lifetime counts of the latest videos), hence 'latest'. The daily
-      // business/get metrics that could load a previous period need the
-      // user.insights scope, which this provider does not request.
+      // business/get metrics that could load a previous period are not
+      // loaded.
       const result: AnalyticsData[] = [];
 
       if (userStats) {

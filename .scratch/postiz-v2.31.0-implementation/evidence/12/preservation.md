@@ -1,0 +1,26 @@
+# Postiz v2.31.0 Merchant Preservation Contract Verification (Ticket 12)
+
+- **Candidate `DELIVERY_SHA`**: `568a64294f7650c9792c323a90844a7734936260`
+- **Tree**: `182a09c0340fb18965b261242520634b5214c78f`
+- **Parents**: `65881861134bee5c27fa083ca3d5f7e568f67709` (`refs/heads/main`) + `fac8de3eda2c79babfba1e962f0e4730479120e7` (`refs/tags/v2.31.0`)
+- **Toolchain**: Node `v22.24.0`, `pnpm` `10.6.1`, Chromium (local Google Chrome)
+- **Raw logs**: [root-tests.log](root-tests.log), [root-tests-skips.txt](root-tests-skips.txt), [replay.log](replay.log), [replay-dist.log](replay-dist.log), [gate2/comments.log](gate2/comments.log), [gate2/regressions.log](gate2/regressions.log)
+- **Note on `docs/preservation-contract.md`**: `tests/i18n-made-with-ai.test.ts` was folded into `tests/i18n-locales-union.test.ts` (covered in Gate 1 & Gate 2).
+
+| # | Merchant Flow (`docs/preservation-contract.md`) | Automated Evidence on `568a64294f7650c9792c323a90844a7734936260` | Result |
+| ---: | --- | --- | --- |
+| 1 | Merchant login and session recovery | `tests/merchant-sso-http.test.ts` (`15/15`), `tests/session-org-flow.test.ts` (`15/15`), `tests/session-recovery.test.tsx` (`9/9`) — `root-tests.log` | PASS |
+| 2 | Standard login, invitations and password reset | `tests/auth-standard-routes.test.ts` (`33/33`), `tests/password-reset-token.test.ts` (`48/48`) — `root-tests.log` | PASS |
+| 3 | Add-channel surface and channel reconnection | `tests/channel-add-entries.test.tsx` (`7/7`), `tests/channel-add-flow.test.tsx` (`6/6`), `tests/dashboard-channel-reconnect.test.ts` (`11/11`), `tests/dashboard-channel-ui.test.tsx` (`1/1`), `tests/channel-multistep-selection.test.tsx` (`30/30`), `tests/channel-multistep-binding.test.ts` (`22/22`) — `root-tests.log` | PASS |
+| 4 | Connect Link | `tests/connect-link-page-batch.test.ts` (13 skipped in bare `pnpm test` — DB/Redis env-gated; `tests/channel-public-connect-link.test.ts`, `tests/channel-multistep-selection.test.tsx` `30/30`, and Gate 2 `channel-authorization-storage.test.ts` `8/8` + `channel-authorization-upgrade.test.ts` `4/4` pass). Full DB leg queued in Ticket 13 Gate 3. | PASS (DB leg in Gate 3) |
+| 5 | Instagram publishing settings | `tests/instagram-ai-disclosure.test.ts` (`15/15`), `tests/i18n-locales-union.test.ts` (`17/17` in Gate 1 & Gate 2 — replaces folded `i18n-made-with-ai.test.ts`) | PASS |
+| 6 | Azure media, narrated video and MOV | `tests/azure-direct-upload.test.ts` (`5/5` passed, `4` DB/Chromium-env skipped), `tests/azure-narrated-slides.test.ts` (`3/3`), `tests/editor-mov-import.test.tsx` (`3/3`), `tests/azure-generated-media.test.ts` (`8/8`) — `root-tests.log` | PASS |
+| 7 | Scheduled attachment replacement | `tests/replace-scheduled-attachments.test.ts` (`6/6`) — `root-tests.log` | PASS |
+| 8 | Published posts and SAU review | `tests/published-post-reschedule.test.ts` (`4/4` in Gate 1 & Gate 2), `tests/sau-review-and-uncertain-outcome.test.ts` (`2/2` in `root-tests.log`). `tests/browser-publishing-http.test.ts` (`35` skipped in bare `pnpm test` — `BROWSER_CHANNEL_TEST_DATABASE_URL` / `BROWSER_TRACER_TEMPORAL` / `BROWSER_TRACER_SAU` env-gated; `BROWSER_TRACER_SAU` pre-registered external). | PASS (SAU env-gated skips noted) |
+| 9 | Mastodon media and thread delivery | `tests/mastodon-delivery.test.ts` (`38/38`) — `root-tests.log` | PASS |
+| 10 | Temporal in-flight receipts and maintenance | `pnpm test:replay` (`16/16 + 5/5`), `replay --dist` (`16/16 + 5/5`), `check-detection` (pass), `tests/workflow-v113-post-note.test.ts` + `tests/clipping-workflows.test.ts` (`10/10`), `rehearsals/12/fb-pending-replay.spec.ts` (`1/1`), `tests/inflight-workflow-receipts.test.ts` (`4/4`), `tests/recurring-maintenance-workers.test.ts` (`6/6` in Gate 1 & Gate 2) | PASS |
+| 11 | Legacy schema and Meta comment automation | `tests/schema-upgrade-contract.test.ts` (`18/18` in Gate 1 & Gate 2), `tests/meta-automation.test.ts` (`11/11` in Gate 1 & Gate 2), `tests/meta-automation-ui.test.tsx` (`7/7` in Gate 2), Gate 2 `social-comment-release.sh` populated baseline upgrade (`startup-sync` `6/6`, `0` schema drift). Full `v2.31.0` populated upgrade & dual-path rollback run in Ticket 13 Gate 4. | PASS |
+| 12 | Organization analytics and optional services | `tests/analytics-surface.test.tsx` (`4/4` in Gate 1 & Gate 2), `tests/analytics-org-switching.test.ts` (`2/2` in Gate 2), `tests/optional-services-core-flows.test.ts` (`7/7`), `tests/optional-services-mcp.test.ts` (`1/1`), `tests/agents-dev-settings.test.tsx` (`3/3`), `tests/billing-theme.test.tsx` (`2/2`), plus `C14` trio (`optional-services-copilot.test.ts` `11/11`, `session-copilot-headers.test.tsx` `3/3`) & `C16` (`browser-tiktok-instagram-editor.test.tsx` `2/2`, `publish-options-preview.test.tsx` `4/4`, `theme-brand.test.tsx` `3/3`) | PASS |
+| 13 | LeadJourney first-payment attribution | `tests/first-payment-attribution.test.ts` (`17/17`) — `root-tests.log` (live LeadJourney/pixel receipt tracked in `external-verification.md`) | PASS |
+
+**Summary:** `13/13` merchant preservation contract flows verified on `568a64294f7650c9792c323a90844a7734936260` (`0` failures across `root-tests.log`, Gate 5, and Gate 2; all skips in bare `pnpm test` are documented env-gated skips in [root-tests-skips.txt](root-tests-skips.txt)).

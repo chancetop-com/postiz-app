@@ -34,7 +34,7 @@ it('dispatches only posts that are still queued when the missing-post scan reach
 
   expect(signalWithStart).toHaveBeenCalledTimes(1);
   expect(signalWithStart).toHaveBeenCalledWith(
-    'postWorkflowV112',
+    'postWorkflowV113',
     expect.objectContaining({
       workflowId: 'post_queued',
       taskQueue: 'main',

@@ -1,0 +1,64 @@
+                  id                  |    name     | autoLinkPreview 
+--------------------------------------+-------------+-----------------
+ 11111111-1111-4111-8111-111111111111 | Acme Retail | f
+ 22222222-2222-4222-8222-222222222222 | Beta Studio | f
+(2 rows)
+
+                  id                  |   state   | note 
+--------------------------------------+-----------+------
+ ffffffff-0000-4000-8000-000000000001 | PUBLISHED | NULL
+ ffffffff-0000-4000-8000-000000000002 | DRAFT     | NULL
+ ffffffff-0000-4000-8000-000000000003 | QUEUE     | NULL
+ ffffffff-0000-4000-8000-000000000004 | QUEUE     | NULL
+ ffffffff-0000-4000-8000-000000000005 | QUEUE     | NULL
+ ffffffff-0000-4000-8000-000000000006 | QUEUE     | NULL
+ ffffffff-0000-4000-8000-000000000007 | QUEUE     | NULL
+ ffffffff-0000-4000-8000-000000000008 | QUEUE     | NULL
+ ffffffff-0000-4000-8000-000000000009 | QUEUE     | NULL
+ ffffffff-0000-4000-8000-000000000010 | QUEUE     | NULL
+ ffffffff-0000-4000-8000-000000000011 | ERROR     | NULL
+ ffffffff-0000-4000-8000-000000000012 | PUBLISHED | NULL
+ ffffffff-0000-4000-8000-000000000013 | PUBLISHED | NULL
+ ffffffff-0000-4000-8000-000000000014 | PUBLISHED | NULL
+(14 rows)
+
+                workflowId                 |    status    |               note                
+-------------------------------------------+--------------+-----------------------------------
+ post_aaaaaaaa-1111-4111-8111-000000000008 | pending      | pre-downloaded before upload lock
+ post_aaaaaaaa-1111-4111-8111-000000000009 | publishing   | handed off to desktop runner
+ post_aaaaaaaa-1111-4111-8111-000000000010 | unknown      | NULL
+ post_aaaaaaaa-1111-4111-8111-000000000011 | needs_review | NULL
+ post_aaaaaaaa-1111-4111-8111-000000000012 | published    | NULL
+(5 rows)
+
+                  id                  |            email             | sendInfoEmails | sessionsValidAfter  
+--------------------------------------+------------------------------+----------------+---------------------
+ aaaaaaaa-0000-4000-8000-000000000001 | merchant-1001@sso.merchant   | t              | NULL
+ aaaaaaaa-0000-4000-8000-000000000002 | bob@example.invalid          | t              | NULL
+ aaaaaaaa-0000-4000-8000-000000000003 | carol@example.invalid        | t              | NULL
+ aaaaaaaa-0000-4000-8000-000000000004 | unactivated@example.invalid  | t              | NULL
+ aaaaaaaa-0000-4000-8000-000000000005 | oauth-google@example.invalid | f              | 2026-02-01 00:00:00
+ aaaaaaaa-0000-4000-8000-000000000006 | deleted_user@example.invalid | t              | NULL
+(6 rows)
+
+                  id                  |          preview           | syncSeq 
+--------------------------------------+----------------------------+---------
+ dc111111-1111-4111-8111-111111111111 | Is spring launch in stock? |       1
+(1 row)
+
+                  id                  | direction |            text            
+--------------------------------------+-----------+----------------------------
+ dm111111-1111-4111-8111-111111111111 | inbound   | Is spring launch in stock?
+ dm222222-2222-4222-8222-222222222222 | outbound  | Yes, ships today!
+(2 rows)
+
+                  id                  | platformCommentId |       text        
+--------------------------------------+-------------------+-------------------
+ sc111111-1111-4111-8111-111111111111 | comment-synth-1   | Love this launch!
+(1 row)
+
+                  id                  | type |       text       
+--------------------------------------+------+------------------
+ sm111111-1111-4111-8111-111111111111 | post | Check out @Acme!
+(1 row)
+

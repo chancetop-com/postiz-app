@@ -1,0 +1,9 @@
+# ADR-0001 cache-key refresh verification on DELIVERY_SHA=568a64294f7650c9792c323a90844a7734936260
+node-version=22.24.0
+pnpm-version=10.6.1
+prisma-version=6.5.0
+base-tag=node22.24.0-pnpm10.6.1-7807d50e91d2
+deps-hash=3a4ea4e943ae772b
+# Comparison vs v2.26.4 baseline (7d6b6f94a48f):
+v2.26.4-base-tag=node22.23.4-pnpm10.6.1-aa2212d1bf7b
+v2.26.4-deps-hash=eb19e8695f22339a

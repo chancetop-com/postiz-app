@@ -1,0 +1,26 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-13
+
+stdout | tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis
+Encryption provider: local
+
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > offers the issuer-authorized multi-page picker for a link issued by API 89ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > offers the issuer-authorized multi-page picker for a link issued by MCP 21ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > saves and refreshes the issuer’s pages for a recipient who is anonymous 57ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > saves and refreshes the issuer’s pages for a recipient who is signed into another organization 48ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > enforces one selected page for historical links 33ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > enforces one selected page for explicit single links 31ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > enforces one selected page for default single links 35ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > keeps successes, returns the original failed indices and consumes a partial batch 31ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > validates the batch size and provider-confirmed page identity before consuming the selection 33ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > reopens the chooser after a completely failed batch and accepts the same pages on retry 36ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > grants only one confirmation of a selection submitted concurrently 31ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > shares the issuer’s last slots across concurrent links and keeps the recipient’s slots free 41ms
+ ✓ tests/connect-link-page-batch.test.ts > issuer-owned Connect Links over HTTP, PostgreSQL and Redis > applies one 30-per-hour save allowance to two merchants sharing an egress address 424ms
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  23:53:40
+   Duration  5.33s (transform 938ms, setup 0ms, import 4.23s, tests 988ms, environment 0ms)
+

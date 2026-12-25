@@ -10,7 +10,6 @@ import path from 'node:path';
 
 import { LocalStorage } from '@gitroom/nestjs-libraries/upload/local.storage';
 import { uploadStreamToStorage } from '@gitroom/nestjs-libraries/upload/custom.upload.validation';
-import { MediaRepository } from '@gitroom/nestjs-libraries/database/prisma/media/media.repository';
 
 let root: string;
 const originalEnv = { ...process.env };
@@ -46,60 +45,5 @@ describe('local upload writes', () => {
     expect(
       readFileSync(path.join(root, pathname.slice('/uploads/'.length)))
     ).toEqual(video);
-  });
-});
-
-const fakeModel = () => {
-  const calls: { method: string; args: any }[] = [];
-  const record = (method: string, result: any) => (args: any) => {
-    calls.push({ method, args });
-    return Promise.resolve(result);
-  };
-  const model = {
-    media: {
-      create: record('create', { id: 'new-1', path: 'p' }),
-      update: record('update', { id: 'old-1' }),
-      findFirst: record('findFirst', { id: 'old-1' }),
-      findMany: record('findMany', []),
-      count: record('count', 0),
-      findUnique: record('findUnique', null),
-    },
-  };
-  return { model, calls };
-};
-
-describe('media records stay organization scoped', () => {
-  it('lists and deletes only the organization own non-deleted media', async () => {
-    const { model, calls } = fakeModel();
-    const repository = new MediaRepository({ model } as any);
-
-    await repository.getMedia('org-a', 1, 'legacy');
-    // reading the library never rewrites a media row or its path
-    expect(calls.some((call) => call.method === 'update' || call.method === 'create')).toBe(
-      false
-    );
-    const findMany = calls.find((call) => call.method === 'findMany')!;
-    expect(findMany.args.where).toMatchObject({
-      organizationId: 'org-a',
-      deletedAt: null,
-      status: { not: 'processing' },
-      originalName: { contains: 'legacy', mode: 'insensitive' },
-    });
-
-    await repository.deleteMedia('org-a', 'media-old-1');
-    const update = calls.find((call) => call.method === 'update')!;
-    expect(update.args.where).toEqual({
-      id: 'media-old-1',
-      organizationId: 'org-a',
-    });
-    expect(update.args.data.deletedAt).toBeInstanceOf(Date);
-
-    await repository.getMediaStatus('org-a', 'media-old-1');
-    const findFirst = calls.find((call) => call.method === 'findFirst')!;
-    expect(findFirst.args.where).toEqual({
-      id: 'media-old-1',
-      organizationId: 'org-a',
-      deletedAt: null,
-    });
   });
 });

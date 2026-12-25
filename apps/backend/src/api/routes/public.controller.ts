@@ -11,8 +11,11 @@ import {
   Req,
   Res,
   StreamableFile,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { ThrottlerRealIpGuard } from '@gitroom/nestjs-libraries/throttler/throttler.provider';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import {
   TrackService,
@@ -33,7 +36,9 @@ import { ssrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf
 import { CreatePublicCommentDto } from '@gitroom/nestjs-libraries/dtos/comments/add.comment.dto';
 import { AutomationService } from '@gitroom/nestjs-libraries/database/prisma/automations/automation.service';
 import { UsersService } from '@gitroom/nestjs-libraries/database/prisma/users/users.service';
+import { AuthService as AccountAuthService } from '@gitroom/backend/services/auth/auth.service';
 import { ReviewAskLinkDto } from '@gitroom/nestjs-libraries/dtos/users/review-ask.dto';
+import { DeletionLinkDto } from '@gitroom/nestjs-libraries/dtos/users/deletion-link.dto';
 import { browserPlatformPicture } from '@gitroom/helpers/utils/browser-publishing';
 import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
 
@@ -49,7 +54,8 @@ export class PublicController {
     private _subscriptionService: SubscriptionService,
     private _automationService: AutomationService,
     private _usersService: UsersService,
-    private _mediaService: MediaService
+    private _mediaService: MediaService,
+    private _accountAuthService: AccountAuthService
   ) {}
   @Post('/agent')
   async createAgent(@Body() body: { text: string; apiKey: string }) {
@@ -141,13 +147,35 @@ export class PublicController {
     return opened;
   }
 
+  // Sent by the page of a deletion link
+  @UseGuards(ThrottlerRealIpGuard)
+  @Throttle({ default: { limit: 30, ttl: 3600000 } })
+  @Post('/delete-account-link')
+  deletionLinkStatus(@Body() body: DeletionLinkDto) {
+    return this._accountAuthService.getDeletionLink(body.token);
+  }
+
+  // The link is the proof, so the page works without signing in
+  @UseGuards(ThrottlerRealIpGuard)
+  @Throttle({ default: { limit: 30, ttl: 3600000 } })
+  @Post('/delete-account-link/delete')
+  async deleteAccountFromLink(@Body() body: DeletionLinkDto) {
+    await this._accountAuthService.deleteAccountFromLink(body.token);
+  }
+
   @Get(`/posts/:id`)
   async getPreview(@Param('id') id: string) {
+    const posts = await this._postsService.getPostsRecursively(id, true);
+    // comments carry the same settings, the card belongs to the post
+    const linkPreview = posts.length
+      ? await this._postsService.getPreviewLinkCard(posts[0])
+      : null;
     // the batch only links the posts in the dashboard, it stays out of the
     // public preview
-    return (await this._postsService.getPostsRecursively(id, true)).map(
-      ({ childrenPost, batchId, automationId, ...p }) => ({
+    return posts.map(
+      ({ childrenPost, batchId, automationId, ...p }, index) => ({
         ...p,
+        ...(index === 0 && linkPreview?.title ? { linkPreview } : {}),
         ...(p.integration
           ? {
               integration: {
@@ -212,9 +240,7 @@ export class PublicController {
         typeof load.orgId !== 'string' ||
         !load.billing ||
         !pricing[load.billing] ||
-        'timeLimit' in load || // team invite token
-        'providerName' in load || // login token (full User row)
-        'expires' in load // password reset token
+        AuthService.hasCrossPurposeClaims(load, ['providerName'])
       ) {
         return { success: false };
       }

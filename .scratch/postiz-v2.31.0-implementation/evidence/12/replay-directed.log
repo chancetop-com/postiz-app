@@ -1,0 +1,464 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.12 /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12
+
+time=2026-12-24T23:28:05.766 level=WARN msg="Cluster Id in Cluster Metadata config is not a valid uuid. Generating a new Cluster Id" component=metadata-initializer
+Temporal CLI 1.11.0 (Server 1.33.0, UI 2.61.0)
+
+Temporal Server:      localhost:57050
+Temporal Persistence: in-memory
+Temporal Metrics:     http://localhost:57054/metrics
+2026-12-24T15:28:06.500Z [INFO] asset workflow-bundle-f0c8e8819f47fcec3ef5.js 3.73 MiB [emitted] [immutable] (name: main)
+runtime modules 1.25 KiB 6 modules
+modules by path ./node_modules/ 950 KiB 89 modules
+modules by path ./apps/orchestrator/src/ 336 KiB
+  modules by path ./apps/orchestrator/src/workflows/*.ts 54.8 KiB 23 modules
+  modules by path ./apps/orchestrator/src/workflows/post-workflows/*.ts 280 KiB 14 modules
+  modules by path ./apps/orchestrator/src/signals/*.ts 656 bytes 2 modules
+  + 1 module
+modules by path ./libraries/ 1.45 KiB
+  modules by path ./libraries/nestjs-libraries/src/temporal/*.ts 988 bytes 2 modules
+  ./libraries/nestjs-libraries/src/services/make.is.ts 284 bytes [built] [code generated]
+  ./libraries/helpers/src/utils/collaboration.ts 215 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 455 ms
+2026-12-24T15:28:06.507Z [INFO] Workflow bundle created { size: '3.73MB' }
+2026-12-24T15:28:06.647Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-true-1798126086508',
+  state: 'RUNNING'
+}
+2026-12-24T15:28:06.648Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-true-1798126086508'
+}
+2026-12-24T15:28:06.739Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-true-1798126086508',
+  state: 'STOPPING'
+}
+2026-12-24T15:28:06.740Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-true-1798126086508',
+  state: 'DRAINING'
+}
+2026-12-24T15:28:06.740Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-true-1798126086508',
+  state: 'DRAINED'
+}
+2026-12-24T15:28:06.741Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-true-1798126086508',
+  state: 'STOPPED'
+}
+2026-12-24T15:28:06.860Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-false-1798126086747',
+  state: 'RUNNING'
+}
+2026-12-24T15:28:06.860Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-false-1798126086747'
+}
+2026-12-24T15:28:06.927Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-false-1798126086747',
+  state: 'STOPPING'
+}
+2026-12-24T15:28:06.927Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-false-1798126086747',
+  state: 'DRAINING'
+}
+2026-12-24T15:28:06.927Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-false-1798126086747',
+  state: 'DRAINED'
+}
+2026-12-24T15:28:06.928Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-note-false-1798126086747',
+  state: 'STOPPED'
+}
+2026-12-24T15:28:07.043Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-pending-note-1798126086931',
+  state: 'RUNNING'
+}
+2026-12-24T15:28:07.043Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-pending-note-1798126086931'
+}
+2026-12-24T15:28:07.574Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-pending-note-1798126086931',
+  state: 'STOPPING'
+}
+2026-12-24T15:28:07.574Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-pending-note-1798126086931',
+  state: 'DRAINING'
+}
+2026-12-24T15:28:07.575Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-pending-note-1798126086931',
+  state: 'DRAINED'
+}
+2026-12-24T15:28:07.575Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-pending-note-1798126086931',
+  state: 'STOPPED'
+}
+2026-12-24T15:28:07.721Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-repeat-1798126087586',
+  state: 'RUNNING'
+}
+2026-12-24T15:28:07.721Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'tq-v113-repeat-1798126087586' }
+2026-12-24T15:28:09.078Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-repeat-1798126087586',
+  state: 'STOPPING'
+}
+2026-12-24T15:28:09.078Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-repeat-1798126087586',
+  state: 'DRAINING'
+}
+2026-12-24T15:28:09.081Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-repeat-1798126087586',
+  state: 'DRAINED'
+}
+2026-12-24T15:28:09.081Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-repeat-1798126087586',
+  state: 'STOPPED'
+}
+2026-12-24T15:28:09.202Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-browser-1798126089084',
+  state: 'RUNNING'
+}
+2026-12-24T15:28:09.202Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'tq-v113-browser-1798126089084' }
+2026-12-24T15:28:09.238Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-browser-1798126089084',
+  state: 'STOPPING'
+}
+2026-12-24T15:28:09.238Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-browser-1798126089084',
+  state: 'DRAINING'
+}
+2026-12-24T15:28:09.239Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-browser-1798126089084',
+  state: 'DRAINED'
+}
+2026-12-24T15:28:09.239Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-browser-1798126089084',
+  state: 'STOPPED'
+}
+2026-12-24T15:28:09.358Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-fb-1798126089243',
+  state: 'RUNNING'
+}
+2026-12-24T15:28:09.358Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'tq-v113-fb-1798126089243' }
+2026-12-24T15:28:09.403Z [WARN] Activity failed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-fb-1798126089243',
+  isLocal: false,
+  attempt: 1,
+  namespace: 'default',
+  taskToken: 'CiQwMWEyYThhYS1hNjcxLTdkMDAtYWU5MC1hNzNlMjg4YTdjOWYSGnBvc3RfdjExM19mYl8xNzk4MTI2MDg5MzU4GiQwMWEyYThhYS1iNDhmLTdhNDgtYjQ3YS04OTYwMzhmY2VmOTAgHygBMgE1QgxmaW5hbGl6ZVBvc3RKCAgBEN6GQBgB',
+  workflowId: 'post_v113_fb_1798126089358',
+  workflowRunId: '01a2a8aa-b48f-7a48-b47a-896038fcef90',
+  workflowType: 'postWorkflowV113',
+  activityId: '5',
+  activityType: 'finalizePost',
+  error: ApplicationFailure: AI label failed
+      at ApplicationFailure.nonRetryable (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/common/lib/failure.js:207:16)
+      at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/tests/workflow-v113-post-note.test.ts:324:28
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20 {
+    cause: undefined,
+    failure: undefined,
+    type: 'bad_body',
+    nonRetryable: true,
+    details: [ [Object] ],
+    nextRetryDelay: undefined,
+    category: undefined
+  },
+  durationMs: 0
+}
+2026-12-24T15:28:09.423Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-fb-1798126089243',
+  state: 'STOPPING'
+}
+2026-12-24T15:28:09.423Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-fb-1798126089243',
+  state: 'DRAINING'
+}
+2026-12-24T15:28:09.424Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-fb-1798126089243',
+  state: 'DRAINED'
+}
+2026-12-24T15:28:09.424Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-fb-1798126089243',
+  state: 'STOPPED'
+}
+2026-12-24T15:28:09.541Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-legacy-fb-1798126089428',
+  state: 'RUNNING'
+}
+2026-12-24T15:28:09.542Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-legacy-fb-1798126089428'
+}
+2026-12-24T15:28:09.586Z [WARN] Activity failed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-legacy-fb-1798126089428',
+  isLocal: false,
+  attempt: 1,
+  namespace: 'default',
+  taskToken: 'CiQwMWEyYThhYS1hNjcxLTdkMDAtYWU5MC1hNzNlMjg4YTdjOWYSIXBvc3RfdjExM19sZWdhY3lfZmJfMTc5ODEyNjA4OTU0MhokMDFhMmE4YWEtYjU0Ny03MTM0LWIzNGEtYmM3NjZhOGJjNDBkIB8oATIBNUIMZmluYWxpemVQb3N0SggIARDeh0AYAQ==',
+  workflowId: 'post_v113_legacy_fb_1798126089542',
+  workflowRunId: '01a2a8aa-b547-7134-b34a-bc766a8bc40d',
+  workflowType: 'postWorkflowV113',
+  activityId: '5',
+  activityType: 'finalizePost',
+  error: ApplicationFailure: fb finalize unconfirmed
+      at ApplicationFailure.nonRetryable (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/common/lib/failure.js:207:16)
+      at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/tests/workflow-v113-post-note.test.ts:424:28
+      at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+      at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+      at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+      at new Promise (<anonymous>)
+      at runWithCancel (file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+      at file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+      at new Promise (<anonymous>)
+      at runWithTimeout (file:///Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10) {
+    cause: undefined,
+    failure: undefined,
+    type: 'bad_body',
+    nonRetryable: true,
+    details: [ [Object] ],
+    nextRetryDelay: undefined,
+    category: undefined
+  },
+  durationMs: 0
+}
+2026-12-24T15:28:09.603Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-legacy-fb-1798126089428',
+  state: 'STOPPING'
+}
+2026-12-24T15:28:09.603Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-legacy-fb-1798126089428',
+  state: 'DRAINING'
+}
+2026-12-24T15:28:09.603Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-legacy-fb-1798126089428',
+  state: 'DRAINED'
+}
+2026-12-24T15:28:09.603Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-legacy-fb-1798126089428',
+  state: 'STOPPED'
+}
+2026-12-24T15:28:09.717Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-li-article-1798126089606',
+  state: 'RUNNING'
+}
+2026-12-24T15:28:09.717Z [INFO] No Nexus services registered, not polling for Nexus tasks {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-li-article-1798126089606'
+}
+2026-12-24T15:28:10.016Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-li-article-1798126089606',
+  state: 'STOPPING'
+}
+2026-12-24T15:28:10.016Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-li-article-1798126089606',
+  state: 'DRAINING'
+}
+2026-12-24T15:28:10.019Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-li-article-1798126089606',
+  state: 'DRAINED'
+}
+2026-12-24T15:28:10.019Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-li-article-1798126089606',
+  state: 'STOPPED'
+}
+2026-12-24T15:28:10.162Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-sched-1798126090026',
+  state: 'RUNNING'
+}
+2026-12-24T15:28:10.163Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'tq-v113-sched-1798126090026' }
+2026-12-24T15:28:11.402Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-sched-1798126090026',
+  state: 'STOPPING'
+}
+2026-12-24T15:28:11.402Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-sched-1798126090026',
+  state: 'DRAINING'
+}
+2026-12-24T15:28:11.403Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-sched-1798126090026',
+  state: 'DRAINED'
+}
+2026-12-24T15:28:11.403Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'tq-v113-sched-1798126090026',
+  state: 'STOPPED'
+}
+ ✓ tests/workflow-v113-post-note.test.ts (6 tests) 5951ms
+     ✓ propagates note from resolvePending completed status  655ms
+     ✓ spawns repeat-post child as postWorkflowV113  1498ms
+     ✓ retains custom V112 grafts: browser handoff, collaborator receipts, FB video pending shapes, and anti-republish  343ms
+     ✓ handles legacy fieldless FB video pendingData, LinkedIn article pending shape, and postScheduleChanged reschedule  1979ms
+2026-12-24T15:28:12.472Z [INFO] asset workflow-bundle-f0c8e8819f47fcec3ef5.js 3.73 MiB [emitted] [immutable] (name: main)
+runtime modules 1.25 KiB 6 modules
+modules by path ./node_modules/ 950 KiB 89 modules
+modules by path ./apps/orchestrator/src/ 336 KiB
+  modules by path ./apps/orchestrator/src/workflows/*.ts 54.8 KiB 23 modules
+  modules by path ./apps/orchestrator/src/workflows/post-workflows/*.ts 280 KiB 14 modules
+  modules by path ./apps/orchestrator/src/signals/*.ts 656 bytes 2 modules
+  + 1 module
+modules by path ./libraries/ 1.45 KiB
+  modules by path ./libraries/nestjs-libraries/src/temporal/*.ts 988 bytes 2 modules
+  ./libraries/nestjs-libraries/src/services/make.is.ts 284 bytes [built] [code generated]
+  ./libraries/helpers/src/utils/collaboration.ts 215 bytes [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+webpack 5.105.4 compiled successfully in 448 ms
+2026-12-24T15:28:12.477Z [INFO] Workflow bundle created { size: '3.73MB' }
+2026-12-24T15:28:12.620Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-24T15:28:12.621Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-24T15:28:12.729Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-24T15:28:12.729Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-24T15:28:12.729Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-24T15:28:12.729Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+2026-12-24T15:28:12.758Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'fake_replay_queue-0',
+  state: 'RUNNING'
+}
+2026-12-24T15:28:12.806Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'fake_replay_queue-0',
+  state: 'DRAINED'
+}
+2026-12-24T15:28:12.806Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'fake_replay_queue-0',
+  state: 'STOPPED'
+}
+2026-12-24T15:28:12.901Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-24T15:28:12.901Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-24T15:28:12.935Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-24T15:28:12.935Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-24T15:28:12.935Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-24T15:28:12.935Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+2026-12-24T15:28:13.051Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-24T15:28:13.051Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-24T15:28:13.103Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-24T15:28:13.103Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-24T15:28:13.103Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-24T15:28:13.103Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+2026-12-24T15:28:13.218Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'RUNNING' }
+2026-12-24T15:28:13.218Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'main' }
+2026-12-24T15:28:13.259Z [WARN] Activity failed {
+  sdkComponent: 'worker',
+  taskQueue: 'main',
+  isLocal: false,
+  attempt: 1,
+  namespace: 'default',
+  taskToken: 'AAdkZWZhdWx0ABdjbGlwcGluZ19jbGlwX3YxLWNsaXAtMQAkZWQwYjM4Y2QtODYwYi00ZGRiLWJhY2QtMTFlY2IxYjBlN2Q4AAAAAAAAAAUAAAAB',
+  workflowId: 'clipping_clip_v1-clip-1',
+  workflowRunId: 'ed0b38cd-860b-4ddb-bacd-11ecb1b0e7d8',
+  workflowType: 'clippingClipWorkflow',
+  activityId: '1',
+  activityType: 'submitClipFetch',
+  error: ApplicationFailure: Only videos from your media library can be clipped, upload the video first and use the url of the uploaded file
+      at ApplicationFailure.nonRetryable (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/common/lib/failure.js:207:16)
+      at submitClipFetch (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/tests/clipping-workflows.test.ts:232:53)
+      at executeNextHandler (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:99:54)
+      at Activity.execute (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:101:26)
+      at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:149:29
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:91:14)
+      at NativeConnection.withAbortSignal (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/connection.js:172:46)
+      at Client.withAbortSignal (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/client/lib/base-client.js:65:38)
+      at Activity.executeWithClient (/Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:148:33)
+      at /Users/chancetio/Desktop/Web/postiz-v2310-worktrees/ticket-12/node_modules/@temporalio/worker/lib/activity.js:161:43 {
+    cause: undefined,
+    failure: undefined,
+    type: 'clipping_stop',
+    nonRetryable: true,
+    details: [],
+    nextRetryDelay: undefined,
+    category: undefined
+  },
+  durationMs: 0
+}
+2026-12-24T15:28:13.274Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPING' }
+2026-12-24T15:28:13.274Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINING' }
+2026-12-24T15:28:13.274Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'DRAINED' }
+2026-12-24T15:28:13.274Z [INFO] Worker state changed { sdkComponent: 'worker', taskQueue: 'main', state: 'STOPPED' }
+2026-12-24T15:28:13.299Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'fake_replay_queue-1',
+  state: 'RUNNING'
+}
+ ✓ tests/clipping-workflows.test.ts (4 tests) 1652ms
+     ✓ runs clippingWorkflowV2 polling, retry, and replay deterministically without v1 activities  309ms
+     ✓ fails clippingWorkflowV2 on analyse failure and keeps drafts/finish on render exhaustion  318ms
+2026-12-24T15:28:13.315Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'fake_replay_queue-1',
+  state: 'STOPPING'
+}
+2026-12-24T15:28:13.315Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'fake_replay_queue-1',
+  state: 'DRAINING'
+}
+2026-12-24T15:28:13.315Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'fake_replay_queue-1',
+  state: 'DRAINED'
+}
+2026-12-24T15:28:13.315Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'fake_replay_queue-1',
+  state: 'STOPPED'
+}
+
+ Test Files  2 passed (2)
+      Tests  10 passed (10)
+   Start at  23:28:05
+   Duration  8.13s (transform 31ms, setup 0ms, import 309ms, tests 7.60s, environment 0ms)
+

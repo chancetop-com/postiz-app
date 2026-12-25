@@ -49,6 +49,7 @@ vi.mock(
 );
 
 import InstagramSettingsProvider from '@gitroom/frontend/components/new-launch/providers/instagram/instagram.collaborators';
+import { InstagramAudioSelector } from '@gitroom/frontend/components/new-launch/providers/instagram/instagram.audio';
 import { getProviderSettingsMeta } from '@gitroom/frontend/components/new-launch/providers/high.order.provider';
 
 const SettingsComponent = getProviderSettingsMeta(InstagramSettingsProvider)!
@@ -150,5 +151,45 @@ describe('Instagram "Made with AI" setting', () => {
         .getAllByRole('checkbox', { checked: false })
         .some((el) => el.getAttribute('name') === 'made_with_ai')
     ).toBe(true);
+  });
+
+  it('shows Paid partnership only on Facebook Login (instagram) and hides it on instagram-standalone', () => {
+    const fb = renderSettings({ post_type: 'post' }, 'instagram');
+    const paidLabel = screen.getByText(zh.label_paid_partnership);
+    expect(paidLabel).toBeTruthy();
+    fireEvent.click(paidLabel);
+    expect(fb.form().getValues('paid_partnership')).toBe(true);
+    expect(fb.form().getValues('made_with_ai')).toBeFalsy();
+
+    cleanup();
+
+    renderSettings({ post_type: 'post' }, 'instagram-standalone');
+    expect(screen.queryByText(zh.label_paid_partnership)).toBeNull();
+  });
+
+  it('sets audio volume slider min=1 and keeps original video volume slider min=0', () => {
+    const Harness = () => {
+      const current = useForm({
+        defaultValues: {
+          audio: {
+            id: 'track-1',
+            title: 'Track',
+            audio_volume: 50,
+            video_volume: 0,
+          },
+        },
+      });
+      return (
+        <FormProvider {...current}>
+          <InstagramAudioSelector name="audio" label="Audio" onChange={vi.fn()} />
+        </FormProvider>
+      );
+    };
+
+    render(<Harness />);
+    const sliders = screen.getAllByRole('slider') as HTMLInputElement[];
+    expect(sliders).toHaveLength(2);
+    expect(sliders[0].min).toBe('1');
+    expect(sliders[1].min).toBe('0');
   });
 });

@@ -36,6 +36,14 @@ class MockRedis {
     return 1;
   }
 
+  async deleteIfEqual(key: string, expected: string) {
+    this.expireKey(key);
+    if (this.data.get(key) !== expected) return 0;
+    this.expires.delete(key);
+    this.data.delete(key);
+    return 1;
+  }
+
   async del(...keys: string[]) {
     let deleted = 0;
     for (const key of keys) {
@@ -65,6 +73,7 @@ class MockRedis {
 // Use real Redis if REDIS_URL is defined, otherwise use MockRedis
 type RedisClient = Redis & {
   replaceIfEqual(key: string, expected: string, replacement: string): Promise<number>;
+  deleteIfEqual(key: string, expected: string): Promise<number>;
 };
 
 function createRedisClient(url: string): RedisClient {
@@ -74,6 +83,11 @@ function createRedisClient(url: string): RedisClient {
     lua: `if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
           redis.call('SET', KEYS[1], ARGV[2], 'KEEPTTL')
           return 1`,
+  });
+  client.defineCommand('deleteIfEqual', {
+    numberOfKeys: 1,
+    lua: `if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+          return redis.call('DEL', KEYS[1])`,
   });
   return client as RedisClient;
 }

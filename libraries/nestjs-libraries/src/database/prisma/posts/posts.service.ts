@@ -39,6 +39,7 @@ import { CreateGeneratedPostsDto } from '@gitroom/nestjs-libraries/dtos/generato
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import utc from 'dayjs/plugin/utc';
+import timezone from 'dayjs/plugin/timezone';
 import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
 import { ShortLinkService } from '@gitroom/nestjs-libraries/short-linking/short.link.service';
 import { CreateTagDto } from '@gitroom/nestjs-libraries/dtos/posts/create.tag.dto';
@@ -52,6 +53,7 @@ import { Readable } from 'stream';
 import { resolve, sep } from 'path';
 import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
 dayjs.extend(utc);
+dayjs.extend(timezone);
 import * as Sentry from '@sentry/nestjs';
 import { TemporalService } from 'nestjs-temporal-core';
 import {
@@ -65,10 +67,17 @@ import {
 import { AnalyticsData } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { timer } from '@gitroom/helpers/utils/timer';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
+import {
+  fetchLinkPreview,
+  isHttpUrl,
+  sanitizeLinkPreview,
+  LinkPreview,
+} from '@gitroom/nestjs-libraries/openai/extract.content.service';
 import { RefreshToken } from '@gitroom/nestjs-libraries/integrations/social.abstract';
 import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
-import { stripLinks } from '@gitroom/helpers/utils/strip.links';
+import { firstLink, stripLinks } from '@gitroom/helpers/utils/strip.links';
+import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
@@ -94,7 +103,8 @@ export class PostsService {
     private _openaiService: OpenaiService,
     private _temporalService: TemporalService,
     private _refreshIntegrationService: RefreshIntegrationService,
-    private _automationService: AutomationService
+    private _automationService: AutomationService,
+    private _organizationService: OrganizationService
   ) {}
 
   searchForMissingThreeHoursPosts() {
@@ -112,6 +122,14 @@ export class PostsService {
     submitted?: SubmittedPost
   ) {
     return this._postRepository.updatePost(id, postId, releaseURL, submitted);
+  }
+
+  // true when no other post of the channel has a note yet: checked before
+  // saving, so two posts noted at once both count as first rather than none
+  async setNote(id: string, note: string) {
+    const first = !(await this._postRepository.channelHasOtherNote(id));
+    await this._postRepository.setNote(id, note);
+    return first;
   }
 
   updateResolvedRelease(
@@ -658,28 +676,131 @@ export class PostsService {
     ];
   }
 
+  private normalizeListedPost<T extends Record<string, any>>(row: T): T {
+    const post = editablePost(row);
+    if (
+      !usesCanonicalAiDisclosure(post.integration?.providerIdentifier) ||
+      !post.settings
+    )
+      return post;
+    try {
+      const settings = JSON.parse(post.settings);
+      const normalized = normalizeStoredAiDisclosure(
+        post.integration.providerIdentifier,
+        settings
+      );
+      return normalized === settings
+        ? post
+        : { ...post, settings: JSON.stringify(normalized) };
+    } catch {
+      return post;
+    }
+  }
+
+  // the card of the public preview: read only for the link saved in the post,
+  // never a url its viewer chose, and cached as every view would fetch it
+  async getPreviewLinkCard(post: {
+    settings: string | null;
+    image: string | null;
+    integration?: { providerIdentifier: string } | null;
+  }) {
+    const provider = this._integrationManager.getSocialIntegration(
+      post.integration?.providerIdentifier || ''
+    );
+    let settings: Record<string, any>;
+    try {
+      settings = JSON.parse(post.settings || '{}') || {};
+    } catch {
+      return null;
+    }
+    let images: unknown[] = [];
+    try {
+      const parsedImages = JSON.parse(post.image || '[]');
+      images = Array.isArray(parsedImages) ? parsedImages : [];
+    } catch {
+      images = [];
+    }
+    const url = provider?.linkPreviewUrl
+      ? provider.linkPreviewUrl(settings)
+      : provider?.autoLinkPreview
+      ? settings?.url
+      : undefined;
+    if (!url || typeof url !== 'string' || !isHttpUrl(url) || images.length) {
+      return null;
+    }
+
+    const cached = await ioRedis.get(`link-preview:${url}`);
+    if (cached !== null) {
+      try {
+        return sanitizeLinkPreview(JSON.parse(cached) as LinkPreview | null);
+      } catch {
+        return null;
+      }
+    }
+
+    const preview = sanitizeLinkPreview(await fetchLinkPreview(url));
+    await ioRedis.set(
+      `link-preview:${url}`,
+      JSON.stringify(preview),
+      'EX',
+      3600
+    );
+    return preview;
+  }
+
   async getPosts(orgId: string, query: GetPostsDto) {
     const posts = await this._postRepository.getPosts(orgId, query);
-    return posts.map((row) => {
-      const post = editablePost(row);
-      if (
-        !usesCanonicalAiDisclosure(post.integration?.providerIdentifier) ||
-        !post.settings
+    return posts.map((row) => this.normalizeListedPost(row));
+  }
+
+  async getPostsPage(orgId: string, query: GetPostsDto, pageSize: number) {
+    const rows = (
+      await this._postRepository.getPosts(
+        orgId,
+        query,
+        !!query.includeAttachments
       )
-        return post;
-      try {
-        const settings = JSON.parse(post.settings);
-        const normalized = normalizeStoredAiDisclosure(
-          post.integration.providerIdentifier,
-          settings
-        );
-        return normalized === settings
-          ? post
-          : { ...post, settings: JSON.stringify(normalized) };
-      } catch {
-        return post;
-      }
-    });
+    ).map((row) => this.normalizeListedPost(row));
+    const all = !query.includeAttachments
+      ? rows
+      : rows.map(({ image, ...post }: any) => {
+          let attachments = [];
+          try {
+            attachments = JSON.parse(image || '[]');
+          } catch (err) {}
+          return {
+            ...post,
+            attachments: (Array.isArray(attachments) ? attachments : [])
+              .filter((a: any) => a?.path)
+              .map((a: any) => ({
+                ...(a.id ? { id: a.id } : {}),
+                path: a.path,
+                ...(a.alt ? { alt: a.alt } : {}),
+                ...(a.thumbnail ? { thumbnail: a.thumbnail } : {}),
+                ...(a.thumbnailTimestamp !== undefined &&
+                a.thumbnailTimestamp !== null
+                  ? { thumbnailTimestamp: a.thumbnailTimestamp }
+                  : {}),
+              })),
+          };
+        });
+    if (query.page === undefined) {
+      return { posts: all, total: all.length, hasMore: false };
+    }
+
+    const sorted = all.sort(
+      (a: any, b: any) =>
+        dayjs(a.publishDate).valueOf() - dayjs(b.publishDate).valueOf() ||
+        a.id.localeCompare(b.id)
+    );
+
+    return {
+      posts: sorted.slice(query.page * pageSize, (query.page + 1) * pageSize),
+      total: all.length,
+      page: query.page,
+      limit: pageSize,
+      hasMore: (query.page + 1) * pageSize < all.length,
+    };
   }
 
   async getPostsMinified(orgId: string, query: GetPostsDto) {
@@ -1228,7 +1349,7 @@ export class PostsService {
     try {
       await this._temporalService.client
         .getRawClient()
-        ?.workflow.start('postWorkflowV112', {
+        ?.workflow.start('postWorkflowV113', {
           ...this.postWorkflowOptions(taskQueue, postId, orgId),
           workflowIdConflictPolicy: 'TERMINATE_EXISTING',
         });
@@ -1427,6 +1548,15 @@ export class PostsService {
     ) {
       await this.validateBrowserSchedules(orgId, body.posts, user);
     }
+    const autoLinkPreview =
+      channels.some(
+        (channel) =>
+          this._integrationManager.getSocialIntegration(
+            channel.providerIdentifier
+          )?.autoLinkPreview
+      ) &&
+      !!(await this._organizationService.getAutoLinkPreview(orgId))
+        ?.autoLinkPreview;
     for (const [index, post] of body.posts.entries()) {
       const providerIdentifier = channels[index].providerIdentifier;
       const rawSettings = (post.settings || {}) as Record<string, any>;
@@ -1471,6 +1601,21 @@ export class PostsService {
         (post.settings as any)?.__type
       );
       const removeLinks = !!provider?.stripLinks?.(post.settings);
+
+      // a post without media gets its first link as the link preview card,
+      // unless the settings already hold a url ("" keeps it without a card)
+      if (
+        autoLinkPreview &&
+        provider?.autoLinkPreview &&
+        post.settings &&
+        (post.settings as any).url === undefined &&
+        !post.value?.[0]?.image?.length
+      ) {
+        const link = firstLink(post.value?.[0]?.content);
+        if (link) {
+          (post.settings as any).url = link;
+        }
+      }
 
       const messages = (post.value || []).map((p) => p.content);
       // No point shortlinking links on platforms that strip them out anyway
@@ -1633,14 +1778,67 @@ export class PostsService {
     });
   }
 
-  private async updateUnpublishedPost(
+  // Move a not-yet-published post (scheduled or draft) to a new date, like
+  // dragging it on the calendar: content, settings and state stay, a scheduled
+  // post restarts its workflow for the new date and a draft stays a draft.
+  // The date is the local time in the timezone, UTC when none is passed.
+  async updatePostDate(
     orgId: string,
     postId: string,
-    changes: { settings?: Record<string, any>; image?: MediaDto[] },
-    retryOnConflict = true,
+    date: string,
+    timezone?: string,
+    assertScheduleAllowed?: () => Promise<void>,
     user?: BrowserChannelActor
   ): Promise<{ postId: string; publishDate: string }> {
-    // Ordered as post -> comments, root includes integration and tags.
+    const [root] = await this.getUnpublishedPost(orgId, postId);
+
+    let newDate = dayjs.utc(date);
+    if (!newDate.isValid()) {
+      throw new BadRequestException('Invalid date');
+    }
+
+    if (timezone) {
+      // the local time in the timezone, so it can't carry an offset of its own
+      if (
+        !/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?)?$/.test(date)
+      ) {
+        throw new BadRequestException(
+          'Pass the date as YYYY-MM-DDTHH:mm:ss without an offset (Z or +hh:mm) when you pass a timezone, it is the local time in that timezone'
+        );
+      }
+
+      try {
+        newDate = dayjs.tz(date, timezone);
+      } catch (err) {
+        throw new BadRequestException('Invalid timezone');
+      }
+    }
+
+    if (!newDate.isAfter(dayjs.utc())) {
+      throw new BadRequestException(
+        'The new date already passed, pass a date in the future'
+      );
+    }
+
+    await this.changeDate(
+      orgId,
+      root.id,
+      newDate.toISOString(),
+      'update',
+      false,
+      assertScheduleAllowed,
+      undefined,
+      user
+    );
+
+    return {
+      postId: root.id,
+      publishDate: newDate.utc().format('YYYY-MM-DDTHH:mm:ss'),
+    };
+  }
+
+  // Ordered as post -> comments, root includes integration and tags.
+  private async getUnpublishedPost(orgId: string, postId: string) {
     const ordered = await this.getPostsRecursively(postId, true, orgId, true);
 
     const [root] = ordered;
@@ -1659,6 +1857,19 @@ export class PostsService {
         'Only scheduled posts that were not published yet (or drafts) can be updated'
       );
     }
+
+    return ordered;
+  }
+
+  private async updateUnpublishedPost(
+    orgId: string,
+    postId: string,
+    changes: { settings?: Record<string, any>; image?: MediaDto[] },
+    retryOnConflict = true,
+    user?: BrowserChannelActor
+  ): Promise<{ postId: string; publishDate: string }> {
+    const ordered = await this.getUnpublishedPost(orgId, postId);
+    const [root] = ordered;
 
     const integration = (root as any).integration;
     const browser = isBrowserChannel(integration.providerIdentifier);
@@ -1937,7 +2148,7 @@ export class PostsService {
         try {
           await this._temporalService.client
             .getRawClient()
-            .workflow.signalWithStart('postWorkflowV112', {
+            .workflow.signalWithStart('postWorkflowV113', {
               ...this.postWorkflowOptions(taskQueue, id, orgId),
               signal: 'postScheduleChanged',
               signalArgs: [],
