@@ -54,6 +54,30 @@ export async function inboxWindow(url: string) {
   return window;
 }
 
+export function signedMetaRequest(
+  fields: object,
+  secret = 'local-facebook',
+  padded = false
+): RequestInit {
+  const payload = Buffer.from(
+    JSON.stringify({
+      algorithm: 'HMAC-SHA256',
+      issued_at: Math.floor(Date.now() / 1000),
+      ...fields,
+    })
+  ).toString('base64url');
+  const encoded = padded
+    ? payload.padEnd(Math.ceil(payload.length / 4) * 4, '=')
+    : payload;
+  const mac = createHmac('sha256', secret).update(encoded).digest('base64url');
+  return {
+    method: 'POST',
+    body: new URLSearchParams({
+      signed_request: mac + (padded ? '=.' : '.') + encoded,
+    }),
+  };
+}
+
 export async function startInbox(extra: ModuleMetadata = {}) {
   for (const url of [dmDatabase, process.env.REDIS_URL]) {
     if (

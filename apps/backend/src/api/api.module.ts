@@ -1,5 +1,6 @@
 import { SocialCommentsController } from '@gitroom/backend/api/routes/social-comments.controller';
-import { DirectMessagePrivacyController } from './routes/direct-message-privacy.controller';
+import { DirectMessageTemplateImageController } from './routes/direct-message-template-image.controller';
+import { PlatformPrivacyController } from './routes/platform-privacy.controller';
 import { InboxEvents } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/inbox.events';
 import { DirectMessagesController } from '@gitroom/backend/api/routes/direct-messages.controller';
 import { CollaborationController } from './routes/collaboration.controller';
@@ -118,7 +119,8 @@ export const authenticatedController = [
         StripeController,
         AuthController,
         PublicController,
-        DirectMessagePrivacyController,
+        DirectMessageTemplateImageController,
+        PlatformPrivacyController,
         MonitorController,
         EnterpriseController,
         NoAuthIntegrationsController,

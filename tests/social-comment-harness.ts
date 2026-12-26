@@ -10,7 +10,7 @@ import { SocialCommentImportService } from '@gitroom/nestjs-libraries/database/p
 import { SocialCommentImportActivity } from '@gitroom/orchestrator/activities/social-comment-import.activity';
 import { DirectMessageDeletionService } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/deletion.service';
 import { DirectMessageDeletionRepository } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/deletion.repository';
-import { DirectMessagePrivacyController } from '@gitroom/backend/api/routes/direct-message-privacy.controller';
+import { PlatformPrivacyController } from '@gitroom/backend/api/routes/platform-privacy.controller';
 import { CommentEvents } from '@gitroom/nestjs-libraries/database/prisma/social-comments/comment.events';
 import { ConnectLinkRepository } from '@gitroom/nestjs-libraries/database/prisma/integrations/connect.link.repository';
 import { IntegrationsController } from '@gitroom/backend/api/routes/integrations.controller';
@@ -30,7 +30,7 @@ export async function startComments(extra: ModuleMetadata = {}) {
       NotificationsController,
       SocialCommentsController,
       IntegrationsController,
-      DirectMessagePrivacyController,
+      PlatformPrivacyController,
     ],
     providers: [
       ...(extra.providers ?? []),

@@ -8,7 +8,7 @@ import { protectDirectMessages } from '@gitroom/backend/services/auth/direct-mes
 // can compensate for a missing mode check or a mis-scoped middleware route.
 @Controller()
 class ProbeController {
-  @All(['direct-messages/{*path}', 'public/direct-messages/:platform'])
+  @All(['direct-messages/{*path}', 'public/privacy/:platform/:action'])
   probe() {
     return { reached: true };
   }
@@ -24,10 +24,10 @@ class TestModule {
 afterEach(() => vi.unstubAllEnvs());
 
 it('enforces the workspace inbox mode on reads, streams and writes without blocking public deletion', async () => {
-  const module = await Test.createTestingModule({
+  const testingModule = await Test.createTestingModule({
     imports: [TestModule],
   }).compile();
-  const app = module.createNestApplication();
+  const app = testingModule.createNestApplication();
   app.use((req: any, _res: unknown, next: () => void) => {
     if (req.headers.organization) {
       req.org = { id: 'workspace' };
@@ -50,9 +50,12 @@ it('enforces the workspace inbox mode on reads, streams and writes without block
         404
       );
     }
-    const deletion = await fetch(`${url}/public/direct-messages/facebook`, {
-      method: 'POST',
-    });
+    const deletion = await fetch(
+      `${url}/public/privacy/facebook/data-deletion`,
+      {
+        method: 'POST',
+      }
+    );
     expect(deletion.ok).toBe(true);
 
     vi.stubEnv('DIRECT_MESSAGES_ENABLED', '1');

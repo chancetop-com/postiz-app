@@ -1,15 +1,18 @@
+import { DirectMessageTemplateImageController } from '@gitroom/backend/api/routes/direct-message-template-image.controller';
+import { IntegrationRepository } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.repository';
 import { AutomationRepository } from '@gitroom/nestjs-libraries/database/prisma/automations/automation.repository';
 import { AutomationActivity } from '@gitroom/orchestrator/activities/automation.activity';
 import { DirectMessageSyncActivity } from '@gitroom/orchestrator/activities/direct-message-sync.activity';
 import { DirectMessageSyncService } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/sync.service';
 import type { RecoveryJob } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/recovery.job';
-import { DirectMessagePrivacyController } from '@gitroom/backend/api/routes/direct-message-privacy.controller';
+import { PlatformPrivacyController } from '@gitroom/backend/api/routes/platform-privacy.controller';
 import { AutomationsController } from '@gitroom/backend/api/routes/automations.controller';
 import 'reflect-metadata';
 import { EncryptionService } from '@gitroom/nestjs-libraries/services/encryption.service';
-import { createHmac } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import {
   afterAll,
+  afterEach,
   beforeAll,
   beforeEach,
   describe,
@@ -21,7 +24,12 @@ import { TemporalService } from 'nestjs-temporal-core';
 import { DirectMessageDeletionActivity } from '@gitroom/orchestrator/activities/direct-message-deletion.activity';
 import { DirectMessageDeletionService } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/deletion.service';
 import { DirectMessageDeletionRepository } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/deletion.repository';
-import { dmDatabase, InboxHarness, startInbox } from './direct-message-harness';
+import {
+  dmDatabase,
+  InboxHarness,
+  startInbox,
+  signedMetaRequest,
+} from './direct-message-harness';
 
 const request = globalThis.fetch;
 
@@ -41,7 +49,11 @@ describe.runIf(!!dmDatabase)('Provider privacy callbacks', () => {
     vi.stubEnv('ENCRYPTION_PROVIDER', 'local');
     vi.stubEnv('ENCRYPTION_KEY', Buffer.alloc(32, 7).toString('base64'));
     inbox = await startInbox({
-      controllers: [AutomationsController, DirectMessagePrivacyController],
+      controllers: [
+        AutomationsController,
+        DirectMessageTemplateImageController,
+        PlatformPrivacyController,
+      ],
       providers: [
         EncryptionService,
         AutomationActivity,
@@ -63,6 +75,7 @@ describe.runIf(!!dmDatabase)('Provider privacy callbacks', () => {
     jobs.length = 0;
     syncJobs.length = 0;
     vi.stubEnv('DIRECT_MESSAGES_ENABLED', '1');
+    vi.stubEnv('PRIVACY_SUPPORT_URL', undefined);
   });
   afterAll(async () => {
     await inbox?.close();
@@ -72,24 +85,25 @@ describe.runIf(!!dmDatabase)('Provider privacy callbacks', () => {
   function meta(
     fields: object,
     path = 'facebook/data-deletion',
-    secret = 'local-facebook'
+    secret = 'local-facebook',
+    padded = false
   ) {
-    const payload = Buffer.from(
-      JSON.stringify({
-        algorithm: 'HMAC-SHA256',
-        issued_at: Math.floor(Date.now() / 1000),
-        user_id: 'owner-07',
-        ...fields,
-      })
-    ).toString('base64url');
-    const mac = createHmac('sha256', secret)
-      .update(payload)
-      .digest('base64url');
-    return request(inbox.base + '/public/direct-messages/' + path, {
-      method: 'POST',
-      body: new URLSearchParams({ signed_request: mac + '.' + payload }),
-    });
+    return request(
+      inbox.base + '/public/privacy/' + path,
+      signedMetaRequest({ user_id: 'owner-07', ...fields }, secret, padded)
+    );
   }
+
+  // Anchor signed timestamps after the real database has created the
+  // channels, then advance only the application clock for delayed delivery.
+  function freezeAfterConnect() {
+    const second = Math.ceil(Date.now() / 1000);
+    vi.useFakeTimers({ toFake: ['Date'], now: second * 1000 });
+    return second;
+  }
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('rejects invalid or cross-login signatures, algorithms and malformed identities before issuing a receipt', async () => {
     vi.stubEnv('DIRECT_MESSAGES_ENABLED', '0');
@@ -99,6 +113,25 @@ describe.runIf(!!dmDatabase)('Provider privacy callbacks', () => {
       await meta({ algorithm: 'none' }),
       await meta({ user_id: [] }),
       await meta({ oauth_token: 'synthetic-login-response' }),
+      await meta({ code: 'login' }),
+      await meta({ access_token: 'login' }),
+      await meta({ page: { id: '7001' } }),
+      await meta({ psid: '772' }),
+      await meta({ instagram_account_id: '7002' }),
+      await meta({
+        page_id: '7001',
+        psid: '772',
+        instagram_account_id: '7002',
+        igsid: '772',
+      }),
+      await meta(
+        { page_id: '7001', psid: '772' },
+        'instagram-standalone/data-deletion',
+        'local-instagram'
+      ),
+      await meta({ page_id: '7001', psid: '772' }, 'facebook/deauthorize'),
+      await meta({}, 'instagram/data-deletion', 'local-instagram'),
+      await meta({}, 'meta/data-deletion'),
     ]) {
       expect(response.status).toBe(403);
       expect(await response.text()).toBe('');
@@ -123,28 +156,87 @@ describe.runIf(!!dmDatabase)('Provider privacy callbacks', () => {
       },
     ],
   });
-  const status = (code: string) =>
-    fetch(inbox.base + '/public/direct-messages/status/' + code);
+  const status = (code: string, accept = '*/*') =>
+    request(inbox.base + '/public/privacy/status/' + code, {
+      headers: { accept },
+    });
+  const state = async (code: string) => (await status(code)).json();
+
+  it('removes the previous callback and status routes even with template images mounted', async () => {
+    for (const path of [
+      'facebook/data-deletion',
+      'facebook/deauthorize',
+      'tiktok-business/data-deletion',
+    ]) {
+      const response = await request(
+        inbox.base + '/public/direct-messages/' + path,
+        { method: 'POST' }
+      );
+      expect(response.status).toBe(404);
+    }
+    const receipt = await (await meta({ user_id: 'unmapped' })).json();
+    expect(
+      (
+        await request(
+          inbox.base +
+            '/public/direct-messages/status/' +
+            receipt.confirmation_code
+        )
+      ).status
+    ).toBe(404);
+  });
 
   it('records an unmapped app user durably and exposes only an opaque receipt while intake is off', async () => {
     const shop = await inbox.workspace();
     const id = await shop.channel('7001');
     await inbox.deliver(message('7001', '771'));
     vi.stubEnv('DIRECT_MESSAGES_ENABLED', '0');
-    const fields = { user_id: '771', issued_at: 1740000000 };
+    const fields = { user_id: '771', issued_at: freezeAfterConnect() };
     const [first, second] = await Promise.all([meta(fields), meta(fields)]);
     expect(first.status).toBe(200);
     const receipt = await first.json();
     expect(receipt).toEqual({
-      confirmation_code: expect.stringMatching(/^[a-f0-9-]{36}$/),
+      confirmation_code: expect.stringMatching(/^[a-f0-9]{32}$/),
       url:
-        'https://example.test/api/public/direct-messages/status/' +
+        'https://example.test/api/public/privacy/status/' +
         receipt.confirmation_code,
     });
     expect(await second.json()).toEqual(receipt);
     const response = await status(receipt.confirmation_code);
     expect(response.headers.get('cache-control')).toContain('no-store');
     expect(await response.json()).toEqual({ status: 'unresolved' });
+    const uuid = receipt.confirmation_code.replace(
+      /^(.{8})(.{4})(.{4})(.{4})(.{12})$/,
+      '$1-$2-$3-$4-$5'
+    );
+    expect(await (await status(uuid, 'application/json')).json()).toEqual({
+      status: 'unresolved',
+    });
+    const page = await status(
+      uuid,
+      'text/html,application/xhtml+xml,*/*;q=0.8'
+    );
+    expect(page.headers.get('content-type')).toContain('text/html');
+    expect(page.headers.get('vary')).toContain('Accept');
+    expect(page.headers.get('cache-control')).toBe('no-store');
+    expect(page.headers.get('referrer-policy')).toBe('no-referrer');
+    const html = await page.text();
+    expect(html).toContain(receipt.confirmation_code);
+    expect(html).toContain('Under review');
+    expect(html).toContain(
+      'Please contact support with your confirmation code'
+    );
+    expect(html).not.toContain('user_id');
+    expect(html).not.toContain('href=');
+    vi.stubEnv('PRIVACY_SUPPORT_URL', 'https://support.example/help?a=1&b=2');
+    expect(await (await status(uuid, 'text/html')).text()).toContain(
+      'href="https://support.example/help?a=1&amp;b=2"'
+    );
+    vi.stubEnv('PRIVACY_SUPPORT_URL', 'javascript:alert(1)');
+    expect(await (await status(uuid, 'text/html')).text()).not.toContain(
+      'href='
+    );
+    expect((await status('0'.repeat(32), 'text/html')).status).toBe(404);
     expect((await status('771')).status).toBe(404);
     expect(jobs).toEqual([]);
     vi.stubEnv('DIRECT_MESSAGES_ENABLED', '1');
@@ -167,11 +259,21 @@ describe.runIf(!!dmDatabase)('Provider privacy callbacks', () => {
     });
     await inbox.deliver(message('7002', '777'));
     await inbox.deliver(message('772', '777'));
-    const fields = { user_id: '772', issued_at: Math.floor(Date.now() / 1000) };
+    const fields = { user_id: '772', issued_at: freezeAfterConnect() };
     const revoke = () => meta(fields, 'facebook/deauthorize');
     vi.stubEnv('DIRECT_MESSAGES_ENABLED', '0');
     expect((await revoke()).status).toBe(200);
     expect((await revoke()).status).toBe(200);
+    const firstReceipt = await (await meta(fields)).json();
+    const laterReceipt = await (
+      await meta({ ...fields, issued_at: fields.issued_at + 1 })
+    ).json();
+    const codes = [
+      firstReceipt.confirmation_code,
+      laterReceipt.confirmation_code,
+    ];
+    for (const code of codes)
+      expect(await state(code)).toEqual({ status: 'pending' });
     vi.stubEnv('DIRECT_MESSAGES_ENABLED', '1');
     expect(jobs).toHaveLength(2);
     for (const [shop, id] of [
@@ -182,13 +284,364 @@ describe.runIf(!!dmDatabase)('Provider privacy callbacks', () => {
         404
       );
     }
+    for (const job of jobs) {
+      for (const code of codes)
+        expect(await state(code)).toEqual({ status: 'pending' });
+      expect(await erase(job)).toMatchObject({
+        conversations: 1,
+        capabilities: 1,
+      });
+    }
+    for (const code of codes)
+      expect(await state(code)).toEqual({ status: 'completed' });
+    const cleared = await (
+      await meta({ ...fields, issued_at: fields.issued_at + 2 })
+    ).json();
+    expect(await state(cleared.confirmation_code)).toEqual({
+      status: 'completed',
+    });
+    expect(jobs).toHaveLength(2);
+    expect((await a.get(list(other))).conversations).toMatchObject([
+      { correspondentId: '777' },
+    ]);
+  });
+
+  it('handles a standard owner deletion across Facebook Login channels but leaves the other login and an equal PSID alone', async () => {
+    const shop = await inbox.workspace();
+    const page = await shop.channel('7301');
+    const linked = await shop.channel('7302', 'instagram');
+    const standalone = await shop.channel('7303', 'instagram-standalone');
+    const other = await shop.channel('7304');
+    const fields = {
+      user_id: '7303',
+      issued_at: freezeAfterConnect(),
+    };
+    await inbox.db.integration.updateMany({
+      where: { id: { in: [page, linked] } },
+      data: { rootInternalId: fields.user_id, credentialRevision: 'old' },
+    });
+    await inbox.db.directMessageCapability.updateMany({
+      where: { integrationId: { in: [page, linked] } },
+      data: { credentialRevision: 'old' },
+    });
+    await inbox.deliver(message('7301', '901'));
+    await inbox.deliver(
+      { ...message('7302', '902'), object: 'instagram' },
+      'instagram'
+    );
+    await inbox.deliver(message('7304', fields.user_id));
+    for (const id of [page, linked])
+      expect((await shop.get(list(id))).conversations).toHaveLength(1);
+    vi.stubEnv('DIRECT_MESSAGES_ENABLED', '0');
+    const [first, replay] = await Promise.all([
+      meta(
+        { ...fields, locale: 'en_US' },
+        'facebook/data-deletion',
+        'local-facebook',
+        true
+      ),
+      meta(fields, 'instagram/data-deletion'),
+    ]);
+    expect(first.status).toBe(200);
+    const receipt = await first.json();
+    expect(await replay.json()).toEqual(receipt);
+    expect(jobs).toHaveLength(2);
+    const code = receipt.confirmation_code;
+    expect(await state(code)).toEqual({ status: 'pending' });
+    expect(await (await status(code, 'text/html')).text()).toContain('Pending');
+    for (const id of [page, linked]) {
+      const channel = await inbox.db.integration.findUniqueOrThrow({
+        where: { id },
+        select: {
+          refreshNeeded: true,
+          credentialRevision: true,
+          deletedAt: true,
+          token: true,
+        },
+      });
+      expect(channel).toMatchObject({ refreshNeeded: true, deletedAt: null });
+      expect(channel.credentialRevision).not.toBe('old');
+      expect(channel.token).toBeTruthy();
+    }
     for (const job of jobs)
       expect(await erase(job)).toMatchObject({
         conversations: 1,
         capabilities: 1,
       });
-    expect((await a.get(list(other))).conversations).toMatchObject([
-      { correspondentId: '777' },
+    expect(await state(code)).toEqual({ status: 'completed' });
+    expect(await (await status(code, 'text/html')).text()).toContain(
+      'Completed'
+    );
+    vi.stubEnv('DIRECT_MESSAGES_ENABLED', '1');
+    expect((await shop.get(list(other))).conversations).toMatchObject([
+      { correspondentId: fields.user_id },
+    ]);
+    expect((await shop.get(list(standalone))).conversations).toEqual([]);
+    const direct = await (
+      await meta(
+        fields,
+        'instagram-standalone/data-deletion',
+        'local-instagram'
+      )
+    ).json();
+    expect(direct.confirmation_code).not.toBe(code);
+    expect(await state(direct.confirmation_code)).toEqual({
+      status: 'pending',
+    });
+    expect(jobs).toHaveLength(3);
+    expect(await erase(jobs[2])).toMatchObject({ capabilities: 1 });
+    expect(await state(direct.confirmation_code)).toEqual({
+      status: 'completed',
+    });
+  });
+
+  it('tracks a manual unlink without redispatching or changing the removed channel', async () => {
+    const shop = await inbox.workspace();
+    const id = await shop.channel('7310');
+    await inbox.db.integration.update({
+      where: { id },
+      data: { rootInternalId: '7311' },
+    });
+    const unlink = await inbox.app
+      .get(IntegrationRepository)
+      .deleteChannel(shop.organization.id, id);
+    const fields = {
+      user_id: '7311',
+      issued_at: freezeAfterConnect(),
+    };
+    const { confirmation_code } = await (await meta(fields)).json();
+    expect(await state(confirmation_code)).toEqual({ status: 'pending' });
+    await erase({ deletionId: unlink!.id });
+    expect(await state(confirmation_code)).toEqual({ status: 'completed' });
+    const after = await (
+      await meta({ ...fields, issued_at: fields.issued_at + 1 })
+    ).json();
+    expect(await state(after.confirmation_code)).toEqual({
+      status: 'completed',
+    });
+    expect(jobs).toEqual([]);
+    const channel = await inbox.db.integration.findUniqueOrThrow({
+      where: { id },
+    });
+    expect(channel.deletedAt).toBeTruthy();
+    expect(channel.refreshNeeded).toBe(false);
+  });
+
+  it('tracks only the old generation if a deletion arrives after reauthorization', async () => {
+    const shop = await inbox.workspace();
+    const id = await shop.channel('7320');
+    const repo = inbox.app.get(IntegrationRepository);
+    const revoked = freezeAfterConnect();
+    await inbox.db.integration.update({
+      where: { id },
+      data: { rootInternalId: '7321' },
+    });
+    await meta({ user_id: '7321' }, 'facebook/deauthorize');
+    expect(jobs).toHaveLength(1);
+    vi.setSystemTime((revoked + 20) * 1000 + 500);
+    const fresh = await repo.createOrUpdateIntegration(
+      undefined,
+      false,
+      shop.organization.id,
+      'Reconnected',
+      undefined,
+      'social',
+      '7320',
+      'facebook',
+      'renewed'
+    );
+    expect(fresh.id).toBe(id);
+    await repo.claimDirectMessageProbe(fresh);
+    await inbox.db.directMessageCapability.update({
+      where: { integrationId: id },
+      data: {
+        status: 'ready',
+        credentialRevision: fresh.credentialRevision,
+        probedAt: new Date(),
+        grants: ['pages_messaging', 'pages_manage_metadata'],
+        accountFields: ['messages'],
+      },
+    });
+    const response = await meta({ user_id: '7321', issued_at: revoked + 10 });
+    const { confirmation_code } = await response.json();
+    expect(await state(confirmation_code)).toEqual({ status: 'pending' });
+    expect(jobs).toHaveLength(1);
+    await erase(jobs[0]);
+    expect(await state(confirmation_code)).toEqual({ status: 'completed' });
+    vi.setSystemTime((revoked + 30) * 1000);
+    await inbox.deliver(message('7320', '903', 'fresh'));
+    expect((await shop.get(list(id))).conversations).toMatchObject([
+      { preview: 'fresh' },
+    ]);
+    // The signed time and the new grant can have the same whole second.
+    const later = await (
+      await meta({ user_id: '7321', issued_at: revoked + 20 })
+    ).json();
+    expect(await state(later.confirmation_code)).toEqual({
+      status: 'completed',
+    });
+    expect(jobs).toHaveLength(1);
+  });
+
+  it('does not attach a prior Page owner’s pending deletion to a new comments-only grant', async () => {
+    const shop = await inbox.workspace();
+    const organizationId = shop.organization.id;
+    const id = await shop.channel('7340');
+    await inbox.db.integration.update({
+      where: { id },
+      data: { rootInternalId: '7341' },
+    });
+    const pending = await inbox.db.integration.create({
+      data: {
+        organizationId,
+        internalId: '7342',
+        providerIdentifier: 'facebook',
+        type: 'social',
+        name: 'Login',
+        token: 'synthetic',
+        inBetweenSteps: true,
+      },
+    });
+    const revoked = freezeAfterConnect();
+    await meta({ user_id: '7341' }, 'facebook/deauthorize');
+    // Simulate an in-flight channel job created before owner references.
+    await inbox.db.directMessageDeletion.update({
+      where: { id: jobs[0].deletionId },
+      data: { accountId: null },
+    });
+    const target = await inbox.db.integration.findUniqueOrThrow({
+      where: { id },
+    });
+    vi.setSystemTime((revoked + 10) * 1000);
+    await inbox.app
+      .get(IntegrationRepository)
+      .updateIntegration(
+        pending.id,
+        { organizationId, internalId: '7340', token: 'renewed' },
+        pending,
+        target
+      );
+    vi.setSystemTime((revoked + 20) * 1000);
+    const { confirmation_code } = await (
+      await meta({ user_id: '7342' })
+    ).json();
+    expect(await state(confirmation_code)).toEqual({ status: 'completed' });
+    expect(jobs).toHaveLength(1);
+    expect(await erase(jobs[0])).toMatchObject({ capabilities: 1 });
+  });
+
+  it('keeps a later comment archive from masking a valid message deletion', async () => {
+    const shop = await inbox.workspace();
+    const id = await shop.channel('7350');
+    const issued_at = freezeAfterConnect();
+    await inbox.db.integration.update({
+      where: { id },
+      data: {
+        rootInternalId: '7351',
+        socialCommentArchive: {
+          create: {
+            providerIdentifier: 'facebook',
+            internalId: '7350',
+            organizationId: shop.organization.id,
+            probeId: 'later',
+            replayCutoff: new Date((issued_at + 5) * 1000),
+          },
+        },
+      },
+    });
+    vi.setSystemTime((issued_at + 10) * 1000);
+    const { confirmation_code } = await (
+      await meta({ user_id: '7351', issued_at })
+    ).json();
+    expect(await state(confirmation_code)).toEqual({ status: 'pending' });
+    expect(await erase(jobs[0])).toMatchObject({ capabilities: 1 });
+    expect(await state(confirmation_code)).toEqual({ status: 'completed' });
+    expect(
+      await inbox.db.socialCommentArchive.count({
+        where: { integrationId: id },
+      })
+    ).toBe(1);
+    expect(
+      (await inbox.db.integration.findUniqueOrThrow({ where: { id } }))
+        .refreshNeeded
+    ).toBe(true);
+  });
+
+  it('reuses a pre-upgrade deletion code once and deduplicates legacy Instagram revocations', async () => {
+    const shop = await inbox.workspace();
+    const id = await shop.channel('7360');
+    const fields = {
+      algorithm: 'HMAC-SHA256',
+      user_id: '7361',
+      issued_at: freezeAfterConnect(),
+    };
+    await inbox.db.integration.update({
+      where: { id },
+      data: { rootInternalId: fields.user_id },
+    });
+    const legacy = (platform: string, action: string, subject?: object) =>
+      inbox.db.directMessagePrivacyReceipt.create({
+        data: {
+          action,
+          platform,
+          resolved: !!subject,
+          fingerprint: createHash('sha256')
+            .update(JSON.stringify([platform, action, { fields, subject }]))
+            .digest('hex'),
+        },
+      });
+    await legacy('instagram', 'deauthorize', {
+      ownerId: fields.user_id,
+      issuedAt: fields.issued_at,
+    });
+    await meta(fields, 'facebook/deauthorize');
+    expect(jobs).toEqual([]);
+    const prior = await Promise.all([
+      legacy('facebook', 'data-deletion'),
+      legacy('instagram', 'data-deletion'),
+    ]);
+    const results = await Promise.all([
+      meta(fields),
+      meta(fields, 'instagram/data-deletion'),
+    ]);
+    const first = await results[0].json();
+    expect(await results[1].json()).toEqual(first);
+    expect(prior.map(({ id }) => id.replace(/-/g, ''))).toContain(
+      first.confirmation_code
+    );
+    expect(jobs).toHaveLength(1);
+    for (const { id } of prior)
+      expect(await state(id)).toEqual({ status: 'pending' });
+    await erase(jobs[0]);
+    for (const { id } of prior)
+      expect(await state(id)).toEqual({ status: 'completed' });
+  });
+
+  it('uses the signed IG account pair on either Facebook Login URL without touching standalone IG', async () => {
+    const a = await inbox.workspace(),
+      b = await inbox.workspace();
+    const linked = await a.channel('7330', 'instagram');
+    const standalone = await b.channel('7330', 'instagram-standalone');
+    const data = { ...message('7330', '7331'), object: 'instagram' };
+    await inbox.deliver(data, 'instagram');
+    await inbox.deliver(data, 'instagram-standalone', 'local-instagram');
+    const fields = {
+      instagram_account_id: '7330',
+      igsid: '7331',
+      issued_at: freezeAfterConnect(),
+    };
+    const receipt = await (await meta(fields)).json();
+    expect(
+      await (await meta(fields, 'instagram/data-deletion')).json()
+    ).toEqual(receipt);
+    expect(jobs).toHaveLength(1);
+    expect(await erase(jobs[0])).toMatchObject({
+      conversations: 1,
+      capabilities: 0,
+    });
+    expect((await a.get(list(linked))).conversations).toEqual([]);
+    expect((await b.get(list(standalone))).conversations).toMatchObject([
+      { correspondentId: '7331' },
     ]);
   });
 
@@ -245,6 +698,9 @@ describe.runIf(!!dmDatabase)('Provider privacy callbacks', () => {
     expect(request.status).toBe(200);
     const receipt = await request.json();
     expect(await (await meta(fields)).json()).toEqual(receipt);
+    expect(
+      await (await meta(fields, 'instagram/data-deletion')).json()
+    ).toEqual(receipt);
     expect(jobs).toHaveLength(2);
     expect(JSON.stringify(jobs)).not.toContain('page_id');
     vi.stubEnv('DIRECT_MESSAGES_ENABLED', '1');
@@ -515,17 +971,14 @@ describe.runIf(!!dmDatabase)('Provider privacy callbacks', () => {
       const sig = createHmac('sha256', 'privacy-synthetic')
         .update(t + '.' + bytes)
         .digest('hex');
-      return fetch(
-        inbox.base + '/public/direct-messages/tiktok-business/' + action,
-        {
-          method: 'POST',
-          body: bytes + (tamper ? ' ' : ''),
-          headers: {
-            'content-type': 'application/json',
-            'tiktok-signature': 't=' + t + ',s=' + sig,
-          },
-        }
-      );
+      return fetch(inbox.base + '/public/privacy/tiktok-business/' + action, {
+        method: 'POST',
+        body: bytes + (tamper ? ' ' : ''),
+        headers: {
+          'content-type': 'application/json',
+          'tiktok-signature': 't=' + t + ',s=' + sig,
+        },
+      });
     }
     vi.stubEnv('DIRECT_MESSAGES_ENABLED', '0');
     for (const response of [

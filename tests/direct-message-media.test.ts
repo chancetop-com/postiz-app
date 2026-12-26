@@ -1,7 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { PrismaService } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
 import { DirectMessageMediaRecovery } from '@gitroom/backend/direct-message-media.recovery';
-import { DirectMessagePrivacyController } from '@gitroom/backend/api/routes/direct-message-privacy.controller';
+import { PlatformPrivacyController } from '@gitroom/backend/api/routes/platform-privacy.controller';
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { Readable } from 'node:stream';
 import { azureInbox } from './direct-message-azure';
@@ -35,7 +35,7 @@ import { TemporalService } from 'nestjs-temporal-core';
 import { DirectMessageMediaDispatch } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/media.dispatch';
 import { DirectMessageMediaRepository } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/media.repository';
 import 'reflect-metadata';
-import { randomUUID, createHmac } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import {
   afterAll,
   afterEach,
@@ -45,7 +45,12 @@ import {
   it,
   vi,
 } from 'vitest';
-import { dmDatabase, InboxHarness, startInbox } from './direct-message-harness';
+import {
+  dmDatabase,
+  InboxHarness,
+  startInbox,
+  signedMetaRequest,
+} from './direct-message-harness';
 
 describe.skipIf(!dmDatabase)('Private inbox attachments', () => {
   const workflow = { start: vi.fn().mockResolvedValue({}) };
@@ -88,7 +93,7 @@ describe.skipIf(!dmDatabase)('Private inbox attachments', () => {
     inbox = await startInbox({
       providers,
       controllers: [
-        DirectMessagePrivacyController,
+        PlatformPrivacyController,
         MediaController,
         IntegrationsController,
         UsersController,
@@ -914,24 +919,18 @@ describe.skipIf(!dmDatabase)('Private inbox attachments', () => {
       .get(DirectMessageMediaActivity)
       .transferDirectMessageMedia({ attachmentId });
     vi.stubEnv('NEXT_PUBLIC_BACKEND_URL', 'https://example.test/api');
-    const payload = Buffer.from(
-      JSON.stringify({
-        algorithm: 'HMAC-SHA256',
-        issued_at: Math.floor(Date.now() / 1000),
-        user_id: 'owner',
-        page_id: accountId,
-        psid: '444',
-      })
-    ).toString('base64url');
-    const mac = createHmac('sha256', 'local-facebook')
-      .update(payload)
-      .digest('base64url');
+    const fields = {
+      issued_at: Math.floor(Date.now() / 1000),
+      user_id: 'owner',
+      page_id: accountId,
+      psid: '444',
+    };
     workflow.start.mockClear();
     const submit = () =>
-      owner.http('/public/direct-messages/facebook/data-deletion', {
-        method: 'POST',
-        body: new URLSearchParams({ signed_request: mac + '.' + payload }),
-      });
+      owner.http(
+        '/public/privacy/facebook/data-deletion',
+        signedMetaRequest(fields)
+      );
     const callback = await submit();
     expect(callback.status).toBe(200);
     expect(await (await submit()).json()).toEqual(await callback.json());

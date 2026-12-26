@@ -31,10 +31,10 @@ export class DirectMessageDeletionService {
   ) {
     if (!['data-deletion', 'deauthorize'].includes(action)) return;
     const tiktok = platform === 'tiktok-business';
-    const fields = tiktok
+    const verified = tiktok
       ? verifyTikTokPrivacy(action, req)
       : verifyMetaPrivacy(platform, action, req.body?.signed_request);
-    if (!fields) return;
+    if (!verified) return;
     const base =
       !tiktok && action === 'data-deletion'
         ? new URL(process.env.NEXT_PUBLIC_BACKEND_URL || '')
@@ -48,25 +48,58 @@ export class DirectMessageDeletionService {
         base.hash)
     )
       throw new Error('Invalid callback origin');
-    const fingerprint = createHash('sha256')
-      .update(JSON.stringify([platform, action, fields]))
-      .digest('hex');
+    // Both Facebook Login routes share the same identity. Preserve the
+    // original per-person fingerprint across the URL change.
+    const { fields, subject } = verified;
+    const person = subject && 'accountId' in subject ? subject : undefined;
+    const target =
+      person?.platform ?? (platform === 'instagram' ? 'facebook' : platform);
+    const scope = person
+      ? {
+          accountId: person.accountId,
+          correspondentId: person.correspondentId,
+          issuedAt: person.issuedAt,
+        }
+      : subject;
+    const fingerprint = (provider: string, identity?: typeof scope) =>
+      createHash('sha256')
+        .update(
+          JSON.stringify([provider, action, { fields, subject: identity }])
+        )
+        .digest('hex');
+    // Older Meta owner deletions had no subject, and Facebook Login used
+    // separate receipt keys for its two URLs. Reuse a verified old code.
+    const previous: string[] = [];
+    if (!tiktok && !person) {
+      if (action === 'data-deletion') previous.push(fingerprint(target));
+      if (target === 'facebook')
+        previous.push(
+          fingerprint('instagram', action === 'deauthorize' ? scope : undefined)
+        );
+    }
     const { id, jobs, revoked } = await this.repository.recordCallback(
-      { fingerprint, platform, action },
-      fields.subject
+      { fingerprint: fingerprint(target, scope), platform: target, action },
+      subject,
+      previous
     );
     for (const integrationId of revoked) recheckInbox({ integrationId });
     await Promise.all(jobs.map((job) => this.dispatch(job)));
     if (!base) return { received: true };
+    const code = id.replace(/-/g, '');
     return {
-      confirmation_code: id,
-      url:
-        base.href.replace(/\/+$/, '') + '/public/direct-messages/status/' + id,
+      confirmation_code: code,
+      url: base.href.replace(/\/+$/, '') + '/public/privacy/status/' + code,
     };
   }
 
-  async status(id: string) {
-    if (!/^[a-f0-9-]{36}$/.test(id)) return;
+  async status(code: string) {
+    const id = code
+      .toLowerCase()
+      .replace(
+        /^([a-f0-9]{8})([a-f0-9]{4})([a-f0-9]{4})([a-f0-9]{4})([a-f0-9]{12})$/,
+        '$1-$2-$3-$4-$5'
+      );
+    if (!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)) return;
     const receipt = await this.repository.receipt(id);
     if (receipt)
       return {
@@ -75,7 +108,7 @@ export class DirectMessageDeletionService {
           : receipt.pending.length
           ? 'pending'
           : 'completed',
-      };
+      } as const;
   }
 
   async dispatch({

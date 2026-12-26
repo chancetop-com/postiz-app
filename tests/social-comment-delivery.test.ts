@@ -1,6 +1,5 @@
 import 'reflect-metadata';
 import { SocialCommentImportActivity } from '@gitroom/orchestrator/activities/social-comment-import.activity';
-import { createHmac } from 'node:crypto';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
 import {
   afterAll,
@@ -13,6 +12,7 @@ import {
 } from 'vitest';
 import {
   dmDatabase,
+  signedMetaRequest,
   events,
   type InboxHarness,
 } from './direct-message-harness';
@@ -572,22 +572,9 @@ describe.runIf(!!dmDatabase)('Instagram Login comment archive', () => {
       })
     ).toBe(0);
     expect(await inbox.db.socialCommentTemplate.count({ where })).toBe(1);
-    const payload = Buffer.from(
-      JSON.stringify({
-        algorithm: 'HMAC-SHA256',
-        issued_at: Math.floor(Date.now() / 1000),
-        user_id: id,
-      })
-    ).toString('base64url');
-    const mac = createHmac('sha256', 'local-instagram')
-      .update(payload)
-      .digest('base64url');
     const response = await shop.http(
-      '/public/direct-messages/instagram-standalone/deauthorize',
-      {
-        method: 'POST',
-        body: new URLSearchParams({ signed_request: mac + '.' + payload }),
-      }
+      '/public/privacy/instagram-standalone/deauthorize',
+      signedMetaRequest({ user_id: id }, 'local-instagram')
     );
     expect(response.status).toBe(200);
 
@@ -600,35 +587,38 @@ describe.runIf(!!dmDatabase)('Instagram Login comment archive', () => {
     expect(current?.refreshNeeded).toBe(true);
   });
 
-  it('honors a verified deauthorization even without a messaging account or a subsequent provider read', async () => {
-    const id = prefix + '1319';
-    const shop = await instagram(inbox, id);
-    await inbox.db.directMessageCapability.delete({
-      where: { integrationId: shop.id },
-    });
-    subscribed(id);
-    await shop.http(shop.path + 'capabilities');
-    await signed({ id, time: 1775712300, field: 'comments', value: root() });
-    const payload = Buffer.from(
-      JSON.stringify({
-        algorithm: 'HMAC-SHA256',
-        issued_at: Math.floor(Date.now() / 1000),
-        user_id: id,
-      })
-    ).toString('base64url');
-    const mac = createHmac('sha256', 'local-instagram')
-      .update(payload)
-      .digest('base64url');
-    const response = await shop.http(
-      '/public/direct-messages/instagram-standalone/deauthorize',
-      {
-        method: 'POST',
-        body: new URLSearchParams({ signed_request: mac + '.' + payload }),
+  it.each(['deauthorize', 'data-deletion'])(
+    'honors a verified %s even without a messaging account or a subsequent provider read',
+    async (action) => {
+      vi.stubEnv('NEXT_PUBLIC_BACKEND_URL', 'https://example.test/api');
+      const id = prefix + (action === 'deauthorize' ? '1319' : '1321');
+      const shop = await instagram(inbox, id);
+      await inbox.db.directMessageCapability.delete({
+        where: { integrationId: shop.id },
+      });
+      subscribed(id);
+      await shop.http(shop.path + 'capabilities');
+      await signed({ id, time: 1775712300, field: 'comments', value: root() });
+      const response = await shop.http(
+        '/public/privacy/instagram-standalone/' + action,
+        signedMetaRequest({ user_id: id }, 'local-instagram')
+      );
+      expect(response.status).toBe(200);
+      if (action === 'data-deletion') {
+        const { confirmation_code } = await response.json();
+        const result = await shop.http(
+          '/public/privacy/status/' + confirmation_code
+        );
+        expect(await result.json()).toEqual({ status: 'completed' });
+        expect(
+          await inbox.db.socialCommentArchive.count({
+            where: { integrationId: shop.id },
+          })
+        ).toBe(0);
       }
-    );
-    expect(response.status).toBe(200);
-    const queue = await shop.http(shop.path + 'discussions');
-    expect(queue.status).toBe(409);
-    expect(await queue.text()).not.toContain('Do you deliver?');
-  });
+      const queue = await shop.http(shop.path + 'discussions');
+      expect(queue.status).toBe(409);
+      expect(await queue.text()).not.toContain('Do you deliver?');
+    }
+  );
 });

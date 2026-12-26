@@ -2,7 +2,7 @@ import { azureInbox } from './direct-message-azure';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DirectMessagePrivacyController } from '@gitroom/backend/api/routes/direct-message-privacy.controller';
+import { DirectMessageTemplateImageController } from '@gitroom/backend/api/routes/direct-message-template-image.controller';
 import { DirectMessageMediaDispatch } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/media.dispatch';
 import * as storage from '@gitroom/nestjs-libraries/upload/direct-message.storage';
 import {
@@ -43,7 +43,7 @@ describe.skipIf(!dmDatabase)('Channel message templates', () => {
   beforeAll(async () => {
     inbox = await startInbox({
       providers: [EncryptionService],
-      controllers: [DirectMessagePrivacyController],
+      controllers: [DirectMessageTemplateImageController],
     });
   });
   beforeEach(() => {

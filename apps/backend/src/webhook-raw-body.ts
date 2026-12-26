@@ -3,7 +3,7 @@ import { raw } from 'express';
 
 const WEBHOOK_RAW_BODY_PREFIXES = [
   '/public/webhooks',
-  '/public/direct-messages/tiktok-business',
+  '/public/privacy/tiktok-business',
 ];
 
 // Platform webhooks and TikTok privacy callbacks verify signatures over exact

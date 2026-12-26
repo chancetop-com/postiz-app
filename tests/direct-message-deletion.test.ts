@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DirectMessagePrivacyController } from '@gitroom/backend/api/routes/direct-message-privacy.controller';
+import { DirectMessageTemplateImageController } from '@gitroom/backend/api/routes/direct-message-template-image.controller';
 import { randomUUID } from 'node:crypto';
 import { Test } from '@nestjs/testing';
 import { PrismaClient } from '@prisma/client';
@@ -86,7 +86,7 @@ describe.runIf(!!dmDatabase)('Private archive deletion', () => {
   beforeAll(async () => {
     inbox = await startInbox({
       controllers: [
-        DirectMessagePrivacyController,
+        DirectMessageTemplateImageController,
         IntegrationsController,
         UsersController,
       ],

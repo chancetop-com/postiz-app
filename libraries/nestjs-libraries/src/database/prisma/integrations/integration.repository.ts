@@ -1,6 +1,12 @@
 import { retireComments } from '../social-comments/retire';
-import { retireChannel } from '../direct-messages/deletion.repository';
-import { directMessagesEnabled } from '@gitroom/helpers/utils/automations.enabled';
+import {
+  identifyPendingPageCleanup,
+  retireChannel,
+} from '../direct-messages/deletion.repository';
+import {
+  directMessagesEnabled,
+  isMetaDirectMessageProvider,
+} from '@gitroom/helpers/utils/automations.enabled';
 import type { DirectMessageObservation } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import {
@@ -45,6 +51,21 @@ export interface ConnectLinkBinding {
   };
   requireSameProvider?: boolean;
   customFieldsState?: { state: string; verifier: string };
+}
+
+// A Meta revocation can leave the channel card in place. Move the cutoff
+// to the new login so an intervening signed request cannot revoke it.
+function restoringMetaLogin(
+  channel: Pick<
+    Integration,
+    'refreshNeeded' | 'directMessageUnlinkedAt' | 'providerIdentifier'
+  > | null
+) {
+  return (
+    channel?.refreshNeeded &&
+    channel.directMessageUnlinkedAt &&
+    isMetaDirectMessageProvider(channel.providerIdentifier)
+  );
 }
 
 @Injectable()
@@ -285,7 +306,14 @@ export class IntegrationRepository {
           NOT: { id },
           deletedAt: null,
         },
-        select: { id: true },
+        select: {
+          id: true,
+          providerIdentifier: true,
+          refreshNeeded: true,
+          rootInternalId: true,
+          directMessageCleanup: true,
+          directMessageUnlinkedAt: true,
+        },
       });
 
       if (existing?.id !== target?.id) {
@@ -308,6 +336,8 @@ export class IntegrationRepository {
       // next refresh runs as the old identity and cannot find the page.
       const fresh = existing ? picked : null;
       const credentialRevision = randomUUID();
+      const rootInternalId = picked.rootInternalId || read.internalId;
+      await identifyPendingPageCleanup(tx, existing, rootInternalId);
 
       const { count } = await tx.integration.updateMany({
         where: target
@@ -325,9 +355,11 @@ export class IntegrationRepository {
           : stillPicked,
         data: {
           ...encrypted,
-          // Page selection can use a new local ID for an unlinked account.
-          ...(detached.count && { directMessageUnlinkedAt: new Date() }),
-          rootInternalId: picked.rootInternalId || read.internalId,
+          // Page selection can also use a new local ID for an unlinked account.
+          ...((detached.count || restoringMetaLogin(existing)) && {
+            directMessageUnlinkedAt: new Date(),
+          }),
+          rootInternalId,
           // copied the way it is stored, and with the root even when empty: the
           // previous login's refresh token must not stay under the new root
           ...(fresh?.refreshToken || fresh?.rootInternalId
@@ -494,6 +526,8 @@ export class IntegrationRepository {
           id: true,
           deletedAt: true,
           refreshNeeded: true,
+          directMessageCleanup: true,
+          directMessageUnlinkedAt: true,
           providerIdentifier: true,
           rootInternalId: true,
           directMessageCapability: { select: { archiveGeneration: true } },
@@ -516,6 +550,7 @@ export class IntegrationRepository {
         rootInternalId || (providerChanges ? internalId : undefined);
       const rootChanges =
         !!previous && !!movesTo && previous.rootInternalId !== movesTo;
+      if (rootChanges) await identifyPendingPageCleanup(db, previous, movesTo);
 
       const credentialRevision = randomUUID();
       const scopes =
@@ -524,7 +559,9 @@ export class IntegrationRepository {
           : { scopes: JSON.stringify(binding.scopes) };
       const update: Prisma.IntegrationUncheckedUpdateInput = {
         ...scopes,
-        ...(previous?.deletedAt && { directMessageUnlinkedAt: new Date() }),
+        ...((previous?.deletedAt || restoringMetaLogin(previous)) && {
+          directMessageUnlinkedAt: new Date(),
+        }),
         credentialRevision,
         ...(additionalSettings
           ? { additionalSettings: JSON.stringify(additionalSettings) }

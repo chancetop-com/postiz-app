@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { DirectMessagePrivacyController } from '@gitroom/backend/api/routes/direct-message-privacy.controller';
+import { PlatformPrivacyController } from '@gitroom/backend/api/routes/platform-privacy.controller';
 import { DirectMessageDeletionActivity } from '@gitroom/orchestrator/activities/direct-message-deletion.activity';
 import { DirectMessageDeletionService } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/deletion.service';
 import { DirectMessageDeletionRepository } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/deletion.repository';
@@ -181,7 +181,7 @@ describe.runIf(!!dmDatabase)(
       inbox = await startInbox({
         imports: [ThrottlerModule.forRoot([{ limit: 100, ttl: 60000 }])],
         controllers: [
-          DirectMessagePrivacyController,
+          PlatformPrivacyController,
           IntegrationsController,
           NoAuthIntegrationsController,
         ],
@@ -612,7 +612,7 @@ describe.runIf(!!dmDatabase)(
           },
           0,
           false,
-          '/public/direct-messages/tiktok-business/' +
+          '/public/privacy/tiktok-business/' +
             (person ? 'data-deletion' : 'deauthorize')
         );
         expect(await result.json()).toEqual({ received: true });

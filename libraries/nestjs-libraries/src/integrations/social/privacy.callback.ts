@@ -1,3 +1,7 @@
+import {
+  type DirectMessageProvider,
+  isMetaDirectMessageProvider,
+} from '@gitroom/helpers/utils/automations.enabled';
 import type { PlatformWebhookRequest } from './social.integrations.interface';
 import { verifyTikTokDelivery } from './tiktok.messaging';
 import { createHmac, timingSafeEqual } from 'node:crypto';
@@ -11,36 +15,43 @@ const identifier = z
     (id) => id === id.trim() && !/[\u0000-\u001f\uD800-\uDFFF]/u.test(id)
   );
 
-// Do not accept a login result or a Page tab signed_request as an erasure.
-const metaPrivacy = z
-  .object({
-    algorithm: z.literal('HMAC-SHA256'),
-    user_id: identifier,
-    issued_at: z.number().int().positive(),
-    expires: z.number().int().nonnegative().optional(),
-    app_id: identifier.optional(),
-    // Optional, explicitly signed mapping. A standard Meta user_id alone
-    // cannot identify a PSID or IGSID and remains unresolved.
-    page_id: identifier.optional(),
-    psid: identifier.optional(),
-    instagram_account_id: identifier.optional(),
-    igsid: identifier.optional(),
-  })
-  .strict();
+// Strip extra provider metadata before fingerprinting, but never treat a
+// login result or a Page tab signed_request as an erasure.
+const metaPrivacy = z.object({
+  algorithm: z.literal('HMAC-SHA256'),
+  user_id: identifier,
+  issued_at: z.number().int().positive(),
+  expires: z.number().int().nonnegative().optional(),
+  app_id: identifier.optional(),
+  oauth_token: z.never().optional(),
+  access_token: z.never().optional(),
+  code: z.never().optional(),
+  page: z.never().optional(),
+  user: z.never().optional(),
+  registration: z.never().optional(),
+  // A signed account + correspondent pair narrows the scope. A partial
+  // mapping must never fall back to deleting all of an owner's channels.
+  page_id: identifier.optional(),
+  psid: identifier.optional(),
+  instagram_account_id: identifier.optional(),
+  igsid: identifier.optional(),
+});
 
 export type PrivacySubject =
   | { ownerId: string; issuedAt: number }
-  | { accountId: string; correspondentId: string; issuedAt: number };
+  | {
+      platform: DirectMessageProvider;
+      accountId: string;
+      correspondentId: string;
+      issuedAt: number;
+    };
 
 export function verifyMetaPrivacy(
   platform: string,
   action: string,
   signed: unknown
 ) {
-  if (
-    !['facebook', 'instagram', 'instagram-standalone'].includes(platform) ||
-    typeof signed !== 'string'
-  )
+  if (!isMetaDirectMessageProvider(platform) || typeof signed !== 'string')
     return;
   const standalone = platform === 'instagram-standalone';
   const secret = standalone
@@ -54,7 +65,7 @@ export function verifyMetaPrivacy(
         : process.env.INSTAGRAM_APP_SECRET)
   )
     return;
-  const parts = /^([\w-]{43})\.([\w-]+)$/.exec(signed);
+  const parts = /^([\w-]{43})=?\.([\w-]+={0,2})$/.exec(signed);
   if (!parts) return;
   const [, mac, payload] = parts;
   const expected = createHmac('sha256', secret)
@@ -77,29 +88,26 @@ export function verifyMetaPrivacy(
     )
       return;
     const issuedAt = fields.issued_at;
-    let subject: PrivacySubject | undefined;
-    if (
-      fields.page_id ||
-      fields.psid ||
-      fields.instagram_account_id ||
-      fields.igsid
-    ) {
-      if (action !== 'data-deletion') return;
-      const facebook = platform === 'facebook';
-      if (
-        facebook
-          ? fields.instagram_account_id || fields.igsid
-          : fields.page_id || fields.psid
-      )
-        return;
-      const accountId = facebook ? fields.page_id : fields.instagram_account_id;
-      const correspondentId = facebook ? fields.psid : fields.igsid;
-      if (!accountId || !correspondentId || accountId === correspondentId)
-        return;
-      subject = { accountId, correspondentId, issuedAt };
-    } else if (action === 'deauthorize') {
-      subject = { ownerId: fields.user_id, issuedAt };
+    const facebook = fields.page_id || fields.psid;
+    const instagram = fields.instagram_account_id || fields.igsid;
+    if (!facebook && !instagram) {
+      return { fields, subject: { ownerId: fields.user_id, issuedAt } };
     }
+    if (action !== 'data-deletion' || (facebook && (standalone || instagram)))
+      return;
+    const accountId = facebook ? fields.page_id : fields.instagram_account_id;
+    const correspondentId = facebook ? fields.psid : fields.igsid;
+    if (!accountId || !correspondentId || accountId === correspondentId) return;
+    const subject: PrivacySubject = {
+      platform: standalone
+        ? 'instagram-standalone'
+        : facebook
+        ? 'facebook'
+        : 'instagram',
+      accountId,
+      correspondentId,
+      issuedAt,
+    };
     return { fields, subject };
   } catch {
     return;
@@ -147,7 +155,12 @@ export function verifyTikTokPrivacy(
         .strict()
         .parse(content);
       if (correspondentId && correspondentId !== accountId)
-        subject = { accountId, correspondentId, issuedAt };
+        subject = {
+          platform: 'tiktok-business',
+          accountId,
+          correspondentId,
+          issuedAt,
+        };
     }
     return { fields, subject };
   } catch {

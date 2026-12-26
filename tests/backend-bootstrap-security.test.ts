@@ -63,12 +63,12 @@ vi.mock('../apps/backend/src/app.module', async () => {
   registerPost('metaWebhook', '/public/webhooks/meta', Req());
   registerPost(
     'tiktokPrivacyWebhook',
-    '/public/direct-messages/tiktok-business/data-deletion',
+    '/public/privacy/tiktok-business/data-deletion',
     Req()
   );
   registerPost(
     'facebookPrivacyCallback',
-    '/public/direct-messages/facebook/data-deletion',
+    '/public/privacy/facebook/data-deletion',
     Req()
   );
 
@@ -287,7 +287,7 @@ describe('Copilot array item limit and raw-body webhook preservation (S-31-1)', 
     const payload = JSON.stringify({ items: new Array(10_001).fill(1) });
     for (const path of [
       '/public/webhooks/meta',
-      '/public/direct-messages/tiktok-business/data-deletion',
+      '/public/privacy/tiktok-business/data-deletion',
     ]) {
       const res = await fetch(`${baseUrl}${path}`, {
         method: 'POST',
@@ -303,7 +303,7 @@ describe('Copilot array item limit and raw-body webhook preservation (S-31-1)', 
   });
 
   it('keeps Meta privacy callbacks on Nest body parsers for form and JSON payloads', async () => {
-    const path = '/public/direct-messages/facebook/data-deletion';
+    const path = '/public/privacy/facebook/data-deletion';
     const formRes = await fetch(`${baseUrl}${path}`, {
       method: 'POST',
       body: new URLSearchParams({ signed_request: 'sig.payload' }),
