@@ -319,7 +319,7 @@ it('labels the reply controls and deadline in the workspace language', async () 
   expect(screen.getByRole('button', { name: '表情' })).toBeTruthy();
 });
 
-it('switches from an ad reply to confirmed support on the server countdown and locks again at seven days', async () => {
+it('shows the manual-only notice at the ad deadline and allows direct sending until seven days', async () => {
   const supportDeadline = '2026-11-01T12:35:03.000Z';
   const adPolicy: ReplyPolicy = {
     ...policy,
@@ -360,22 +360,19 @@ it('switches from an ad reply to confirmed support on the server countdown and l
     name: 'Send',
   }) as HTMLButtonElement;
   fireEvent.change(input, { target: { value: 'Receipt' } });
+  const notice =
+    'Human Agent · Manual replies only. Promotional messages are not allowed.';
   expect(screen.getByText(/Ad reply window · 00:00:03/)).toBeTruthy();
+  expect(screen.queryByText(notice)).toBeNull();
   expect(send.disabled).toBe(false);
   await act(async () => vi.advanceTimersByTimeAsync(3000));
   expect(screen.getByText(/Human Agent · 00:00:04/)).toBeTruthy();
-  expect(send.disabled).toBe(true);
-  fireEvent.keyDown(input, { key: 'Enter' });
-  expect(post).not.toHaveBeenCalled();
-  const confirm = () =>
-    fireEvent.click(
-      screen.getByRole('checkbox', { name: /inquiry.*no promotion/i })
-    );
-  confirm();
+  expect(screen.getByText(notice)).toBeTruthy();
+  expect(screen.queryByRole('checkbox')).toBeNull();
   expect(send.disabled).toBe(false);
   fireEvent.change(input, { target: { value: 'Here is your receipt.' } });
-  expect(send.disabled).toBe(true);
-  confirm();
+  expect(send.disabled).toBe(false);
+  expect(post).not.toHaveBeenCalled();
   await act(async () => fireEvent.click(send));
   expect(post).toHaveBeenCalledWith({
     text: 'Here is your receipt.',
@@ -385,7 +382,54 @@ it('switches from an ad reply to confirmed support on the server countdown and l
   expect(screen.getByRole('log').textContent).toContain('Human Agent');
   await act(async () => vi.advanceTimersByTimeAsync(4000));
   expect(input.disabled).toBe(true);
+  expect(screen.queryByText(notice)).toBeNull();
+  expect(post).toHaveBeenCalledTimes(1);
+});
+
+it('keeps a draft when the window changes in flight and only retries on a new manual send', async () => {
+  const changed = {
+    ...policy,
+    eligibility: { ...policy.eligibility, source: 'human_agent' },
+  };
+  const post = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({ ...changed, reason: 'support_required' }, { status: 400 })
+    )
+    .mockResolvedValueOnce(
+      Response.json({
+        ...changed,
+        message: {
+          id: 'manual-after-rollover',
+          text: 'Your receipt is ready.',
+          tag: 'HUMAN_AGENT',
+          occurredAt: serverTime,
+          version: '2',
+          direction: 'outbound',
+          origin: 'manual',
+          sendState: 'accepted',
+        },
+      })
+    );
+  await openDrawer(post, policy, { platform: 'instagram' });
+  const input = screen.getByRole('textbox', {
+    name: 'Reply',
+  }) as HTMLTextAreaElement;
+  fireEvent.change(input, { target: { value: 'Your receipt is ready.' } });
+  await act(async () => fireEvent.keyDown(input, { key: 'Enter' }));
+  expect(post).toHaveBeenCalledTimes(1);
+  const original = post.mock.calls[0][0];
+  expect(original).not.toHaveProperty('inquiryAnswer');
+  expect(screen.getByRole('alert').textContent).toContain(
+    'The reply window changed'
+  );
+  expect(input.value).toBe('Your receipt is ready.');
   expect(screen.queryByRole('checkbox')).toBeNull();
+  await act(async () => fireEvent.keyDown(input, { key: 'Enter' }));
+  expect(post).toHaveBeenCalledTimes(2);
+  expect(post).toHaveBeenLastCalledWith({ ...original, inquiryAnswer: true });
+  expect(input.value).toBe('');
+  expect(screen.queryByRole('alert')).toBeNull();
 });
 
 it('explains a rejected Human Agent reply in the workspace language and stops queued items without locking the composer', async () => {
@@ -418,14 +462,16 @@ it('explains a rejected Human Agent reply in the workspace language and stops qu
     })
   );
   await openDrawer(post, supportPolicy, { locale: 'zh' });
-  expect(screen.getByText(/人工客服 · /)).toBeTruthy();
+  expect(
+    screen.getByText('人工客服 · 仅限人工回复，禁止发送推广内容。')
+  ).toBeTruthy();
+  expect(screen.queryByRole('checkbox')).toBeNull();
   const input = screen.getByRole('textbox', {
     name: '回复',
   }) as HTMLTextAreaElement;
   fireEvent.change(input, { target: { value: '已为您补寄。' } });
   fireEvent.click(screen.getByRole('button', { name: '表情' }));
   fireEvent.click(screen.getByRole('button', { name: '点赞贴纸' }));
-  fireEvent.click(screen.getByRole('checkbox', { name: /咨询.*推广/ }));
   await act(async () =>
     fireEvent.click(screen.getByRole('button', { name: '发送' }))
   );
@@ -641,7 +687,7 @@ it('marks a throttled reply even without a retry attempt and leaves pending repl
   expect(screen.queryByText('Unread')).toBeNull();
 });
 
-it('requires fresh Human Agent confirmation for the failed reply and applies a denial to the drawer', async () => {
+it('allows a manual Human Agent retry without a checkbox and applies a denial to the drawer', async () => {
   const support: ReplyPolicy = {
     ...policy,
     eligibility: { ...policy.eligibility, source: 'human_agent' },
@@ -690,11 +736,12 @@ it('requires fresh Human Agent confirmation for the failed reply and applies a d
   }) as HTMLButtonElement;
   expect(screen.getByText('已读')).toBeTruthy();
   expect(screen.getByRole('img', { name: '发送失败' })).toBeTruthy();
-  expect(retry.disabled).toBe(true);
-  const boxes = screen.getAllByRole('checkbox');
-  fireEvent.click(boxes.at(-1)!);
-  expect(retry.disabled).toBe(true);
-  fireEvent.click(boxes[0]);
+  expect(retry.disabled).toBe(false);
+  expect(screen.queryByRole('checkbox')).toBeNull();
+  expect(
+    screen.getByText('人工客服 · 仅限人工回复，禁止发送推广内容。')
+  ).toBeTruthy();
+  expect(post).not.toHaveBeenCalled();
   await act(async () => fireEvent.click(retry));
   expect(post).toHaveBeenCalledWith({
     retryMessageId: 'failed',

@@ -159,7 +159,7 @@ SELECT tablename, indexname FROM pg_indexes WHERE schemaname = 'public' ORDER BY
 >   DROP COLUMN IF EXISTS "humanAgentRejectedAt";
 > ```
 
-重新打开会话，确认常规窗口结束且未满七天时才允许逐条确认客服答复。若 Meta 返回功能拒绝错误，该条消息记录 `human_agent_rejected` 失败原因并打印 `direct_messages.human_agent_rejected` 告警日志，不会在数据库中永久锁定渠道。需要关闭时将 `DIRECT_MESSAGES_HUMAN_AGENT_ENABLED` 设回 `false` 并重启即可。
+重新打开会话。常规窗口结束且距最近有效互动未满七天时，输入框上方会显示“人工客服 · 仅限人工回复，禁止发送推广内容。”客服可手动发送、选择模板发送或重试。发送期间若切换到人工客服窗口，先检查保留的草稿再手动发送。若 Meta 返回功能拒绝错误，该条消息记录 `human_agent_rejected` 失败原因并打印 `direct_messages.human_agent_rejected` 告警日志，不会在数据库中永久锁定渠道。需要关闭时将 `DIRECT_MESSAGES_HUMAN_AGENT_ENABLED` 设回 `false` 并重启即可。
 
 ## 6. 平台侧核对
 

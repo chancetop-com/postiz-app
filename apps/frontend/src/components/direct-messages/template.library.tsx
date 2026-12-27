@@ -225,14 +225,12 @@ function LibraryDrawer({
 export function TemplatePicker({
   visible,
   toggle,
-  confirmation,
   onPreview,
   disabled,
   postItem,
 }: {
   visible: boolean;
   toggle: (value: boolean) => void;
-  confirmation: ReactNode;
   onPreview: (revision: string) => void;
   disabled: boolean;
   postItem: (item: {
@@ -369,7 +367,6 @@ export function TemplatePicker({
               {saved && (
                 <div className="mt-3">
                   <TemplatePreview item={saved} />
-                  {confirmation}
                   <div className="mt-2 flex justify-end gap-2">
                     <button
                       type="button"

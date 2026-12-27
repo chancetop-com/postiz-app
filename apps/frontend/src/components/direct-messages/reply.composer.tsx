@@ -25,7 +25,6 @@ import {
   useLayoutEffect,
   useImperativeHandle,
   useRef,
-  useMemo,
 } from 'react';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import {
@@ -126,35 +125,12 @@ export function useReplyWindow(policy?: ReplyPolicy) {
 
 type ReplyWindow = ReturnType<typeof useReplyWindow>;
 
-export function useInquiryAnswer(reply: ReplyWindow, draft: string) {
-  const t = useT();
-  const required = !reply.reason && reply.source === 'human_agent';
-  const review = useMemo(
-    () => ({ draft, deadline: reply.deadline, required }),
-    [draft, reply.deadline, required]
+// Mark only manual sends made from the Human Agent window. If a regular
+// send crosses the deadline in flight, the server can still stop it.
+function manualReplyBody(reply: ReplyWindow, item: object) {
+  return JSON.stringify(
+    reply.source === 'human_agent' ? { ...item, inquiryAnswer: true } : item
   );
-  const [confirmation, confirm] = useState<typeof review>();
-  const accepted = review === confirmation;
-  return {
-    confirmed: !required || accepted,
-    assertion: required && accepted ? { inquiryAnswer: true } : {},
-    confirmation: required && (
-      <label className="mb-2 flex items-start gap-2 text-sm">
-        <input
-          type="checkbox"
-          className="mt-1 shrink-0 focus-visible:ring-2 focus-visible:ring-btnPrimary"
-          checked={accepted}
-          onChange={(event) =>
-            confirm(event.target.checked ? review : undefined)
-          }
-        />
-        {t(
-          'dm_human_confirm',
-          'I am answering this inquiry personally and my reply contains no promotion.'
-        )}
-      </label>
-    ),
-  };
 }
 
 function useReplyRestriction(reply: ReplyWindow, busy = false) {
@@ -322,8 +298,8 @@ function useReason(reason?: string | null) {
       );
     case 'support_required':
       return t(
-        'dm_human_confirm',
-        'I am answering this inquiry personally and my reply contains no promotion.'
+        'dm_human_window_changed',
+        'The reply window changed. Review your reply and send it again.'
       );
     case 'quota_exhausted':
       return t(
@@ -399,19 +375,12 @@ function FailedReply({
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
-  const support = useInquiryAnswer(reply, message.id + ':' + message.attempt);
   const blocked =
     !message.attempt ||
     !!reply.reason ||
     message.attachments?.some((file) => file.state !== 'stored');
   async function retry() {
-    if (
-      inFlight.current ||
-      blocked ||
-      !support.confirmed ||
-      Date.now() >= reply.end
-    )
-      return;
+    if (inFlight.current || blocked || Date.now() >= reply.end) return;
     inFlight.current = true;
     setBusy(true);
     setError(undefined);
@@ -423,10 +392,9 @@ function FailedReply({
           new URLSearchParams({ integrationId }),
         {
           method: 'POST',
-          body: JSON.stringify({
+          body: manualReplyBody(reply, {
             retryMessageId: message.id,
             expectedAttempt: message.attempt,
-            ...support.assertion,
           }),
         },
         { returnHandledResponse: true }
@@ -454,12 +422,11 @@ function FailedReply({
       <span role="status" className="min-w-0">
         <Reason reason={reason} />
       </span>
-      {!blocked && support.confirmation}
       {!blocked && (
         <button
           type="button"
           onClick={retry}
-          disabled={busy || !support.confirmed}
+          disabled={busy}
           className="rounded px-2 py-1 font-medium underline hover:bg-btnSimple focus-visible:ring-2 focus-visible:ring-btnPrimary disabled:opacity-50"
         >
           {t('collaboration_retry', 'Retry')}
@@ -658,9 +625,23 @@ function ReplyDraft({
   const files = useReplyAttachments(platform, disabled, images, restriction);
   const typing =
     reply.source !== 'human_agent' && !!reply.policy?.capabilities?.typing;
-  const support = useInquiryAnswer(
-    reply,
-    JSON.stringify([text, files.signature, quote?.id])
+  const humanAgentNotice = !reply.reason && reply.source === 'human_agent' && (
+    <p
+      role="status"
+      className="mb-2 flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300"
+    >
+      <span
+        aria-hidden
+        className="mt-1.5 size-2 shrink-0 rounded-full bg-amber-500"
+      />
+      <span>
+        {t('dm_human_agent', 'Human Agent')} ·{' '}
+        {t(
+          'dm_human_notice',
+          'Manual replies only. Promotional messages are not allowed.'
+        )}
+      </span>
+    </p>
   );
   const [templateRevision, selectTemplate] = useState('');
   const [postIntent, selectPost] = useState<PostIntent>();
@@ -684,7 +665,6 @@ function ReplyDraft({
     if (error === 'quote_unavailable') setError(undefined);
     input.current?.focus({ preventScroll: true });
   }
-  const templateSupport = useInquiryAnswer(reply, templateRevision);
   const lastTyping = useRef(0);
   useEffect(() => {
     if (!typing || disabled || !text.trim() || tooLong) return;
@@ -724,7 +704,6 @@ function ReplyDraft({
   ]);
   const canSend =
     !templateRevision &&
-    support.confirmed &&
     !disabled &&
     !tooLong &&
     !files.checking &&
@@ -738,10 +717,7 @@ function ReplyDraft({
         conversationPath + '/messages' + query,
         {
           method: 'POST',
-          body: JSON.stringify({
-            ...item,
-            ...('template' in item ? templateSupport : support).assertion,
-          }),
+          body: manualReplyBody(reply, item),
         },
         { returnHandledResponse: true }
       );
@@ -807,7 +783,6 @@ function ReplyDraft({
     if (
       disabled ||
       reply.end <= Date.now() ||
-      !templateSupport.confirmed ||
       ('template' in item && item.template.revision !== templateRevision) ||
       !beginAction()
     )
@@ -910,7 +885,6 @@ function ReplyDraft({
           />
         )}
       {reply.reason === 'missing_consent' && reconnect}
-      {!templateRevision && support.confirmation}
       {tooLong && (
         <p role="alert">
           {tiktok
@@ -956,6 +930,7 @@ function ReplyDraft({
       {files.previews}
       <ReplyInput
         input={input}
+        notice={humanAgentNotice}
         text={text}
         edit={(value) => {
           setError(undefined);
@@ -985,9 +960,8 @@ function ReplyDraft({
             <TemplatePicker
               visible={panel === 'templates'}
               toggle={(value) => setPanel(value ? 'templates' : undefined)}
-              disabled={disabled || !templateSupport.confirmed}
+              disabled={disabled}
               onPreview={selectTemplate}
-              confirmation={templateSupport.confirmation}
               postItem={sendSelection}
             />
           ))}
@@ -998,6 +972,7 @@ function ReplyDraft({
 
 export function ReplyInput({
   input: inputRef,
+  notice,
   sendLabel,
   text,
   edit,
@@ -1013,6 +988,7 @@ export function ReplyInput({
   children,
 }: {
   input?: React.RefObject<HTMLTextAreaElement | null>;
+  notice?: ReactNode;
   sendLabel?: string;
   text: string;
   edit: (value: string) => void;
@@ -1049,7 +1025,7 @@ export function ReplyInput({
   }
 
   return (
-    <>
+    <div className="relative">
       {emoji && !disabled && (
         <div className="mb-2 flex flex-wrap gap-1 rounded-xl bg-btnSimple p-2">
           {[
@@ -1078,7 +1054,8 @@ export function ReplyInput({
           {stickers}
         </div>
       )}
-      <div className="relative flex items-center gap-1 mobile:gap-0">
+      {notice}
+      <div className="flex items-center gap-1 mobile:gap-0">
         {children}
         <textarea
           ref={input}
@@ -1122,6 +1099,6 @@ export function ReplyInput({
           {sendLabel ?? t('dm_reply_send', 'Send')}
         </Button>
       </div>
-    </>
+    </div>
   );
 }

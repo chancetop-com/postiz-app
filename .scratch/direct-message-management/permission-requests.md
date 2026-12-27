@@ -93,15 +93,15 @@ Business Asset User Profile Access 是可选功能。负责人核对 Business Ve
 
 ## 6. Human Agent 单独演示
 
-负责人按登录方式核实 Business Verification 与 Human Agent 功能审批。默认关闭。获准后按[部署手册](deployment.md)设置 `DIRECT_MESSAGES_HUMAN_AGENT_ENABLED=true` 并重启（无需逐渠道改库）。正常答复以最近合格动作起 24 小时为准。明确广告来源且有首条消息时可能延至首条消息起七天，点击本身不延长。仅在常规资格已失效、距最近合格动作未满七天时，允许人工确认与原咨询相关且非推广的回复。
+负责人按登录方式核实 Business Verification 与 Human Agent 功能审批。默认关闭。获准后按[部署手册](deployment.md)设置 `DIRECT_MESSAGES_HUMAN_AGENT_ENABLED=true` 并重启（无需逐渠道改库）。正常答复以最近合格动作起 24 小时为准。明确广告来源且有首条消息时可能延至首条消息起七天，点击本身不延长。仅在常规资格已失效、距最近合格动作未满七天时，允许客服手动回复与原咨询相关的非推广内容。
 
-单独连续录制登录、打开自然超过 24 小时且无广告延长的未解决咨询、展示时间和原因、人工输入处理结果、逐条确认后发送、在对方原生客户端展示收到答复。修改内容和重试都须再次确认。不要改时钟或伪造历史。另示未开通或满七天时的只读提示。
+单独连续录制登录、打开自然超过 24 小时且无广告延长的未解决咨询、展示时间和输入框上方的人工客服提示、人工输入处理结果并点 Send、在对方原生客户端展示收到的答复。编辑或重试无需勾选确认框。不要改时钟或伪造历史。另示未开通或满七天时的只读提示。
 
 服务端决定 `HUMAN_AGENT`，客户端不能指定标签。Page token 两条路径模拟为 `messaging_type=MESSAGE_TAG` 加标签，直接 IG 模拟仅传标签。实际支持、错误子码和门户提审范围待验证。平台拒绝功能时该条消息记录 `human_agent_rejected` 并打告警日志，不锁定渠道；需停用时关闭环境变量开关即可。自动化和反应不能使用此扩展。其他 Message Tags 本期不申请。
 
 **Reviewer notes · Human Agent**
 
-> A customer’s support issue sometimes requires investigation beyond 24 hours. A human agent opens that unresolved inquiry, types a related non-promotional answer and confirms it before sending. The server checks approval and the seven-day deadline and applies HUMAN_AGENT only to eligible manual replies. Automated actions cannot use this feature. The separate recording ends with the answer in the customer’s native inbox.
+> A customer’s support issue sometimes requires investigation beyond 24 hours. A human agent opens that unresolved inquiry, reads the manual-only notice, types a relevant, non-promotional answer and clicks Send. The server checks approval and the seven-day deadline and applies HUMAN_AGENT only to eligible manual replies. Automated actions cannot use this feature. The separate recording ends with the answer in the customer’s native inbox.
 
 ## 7. TikTok Business Messaging
 
@@ -172,7 +172,7 @@ DIRECT_MESSAGES_TEST_DATABASE_URL="$db" DIRECT_MESSAGES_TEST_REDIS_URL="$redis" 
 | IG 经 Facebook | `direct-message-instagram.test.ts` 验证关联 Page、Connected Tools 和授权恢复。上述回复套件核对已收消息、Page token、`graph.facebook.com` 的 `/me/messages` 与正确收件人 |
 | IG 直接登录 | 同两套用例验证独立授权、账号订阅、原渠道历史和共享回调分流。回复送往 `graph.instagram.com` 的账号 messages 端点，仅使用 IG 凭据 |
 | TikTok Business | `direct-message-tiktok.test.ts` 验证测试 scope、账号资格、共享订阅与签名入站。`direct-message-tiktok-replies.test.ts` 验证已绑定会话只发一次，模拟受理后剩 9 条，重复请求不再扣减 |
-| 可选能力及恢复 | rich 核对 BAUPA 同意、匹配和拒绝。reply 与 composer 验证三条 Meta 路径的逐条确认、拒绝后停用与恢复。workspace、live 核对可见状态与断网补拉，privacy、access、interactions、meta-automation 核对删除、隔离、STOP 与独立评论行为 |
+| 可选能力及恢复 | rich 核对 BAUPA 同意、匹配和拒绝。reply 与 composer 验证三条 Meta 路径的人工回复提示、发送与重试、窗口到期和平台拒绝处理。workspace、live 核对可见状态与断网补拉，privacy、access、interactions、meta-automation 核对删除、隔离、STOP 与独立评论行为 |
 
 ## 10. 未核实事项
 

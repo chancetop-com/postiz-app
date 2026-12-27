@@ -1872,7 +1872,49 @@ it('localizes the template library and only offers Product on Facebook', async (
   expect(drawer.queryByRole('option', { name: '商品' })).toBeNull();
 });
 
-it('requires a separate support confirmation per template before sending through Human Agent', async () => {
+it('keeps the notice below the open template list when a draft enters Human Agent', async () => {
+  vi.stubEnv('DIRECT_MESSAGES_TEMPLATES_ENABLED', 'true');
+  const sent = mockInbox(() => [page('one', 'London')], {
+    history: {
+      ...templatePolicy,
+      eligibility: {
+        ...templatePolicy.eligibility,
+        source: 'standard',
+        deadline: '2026-12-01T12:00:03Z',
+        humanAgentDeadline: '2026-12-07T12:00:03Z',
+      },
+    },
+    templates: () => Response.json([]),
+  });
+  render(<Workspace>{await DirectMessagesPage()}</Workspace>);
+  const opener = await screen.findByText('Ada Chen');
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  await act(async () => fireEvent.click(opener));
+  const drawer = within(screen.getByRole('dialog'));
+  const input = drawer.getByRole('textbox', { name: 'Reply' });
+  fireEvent.change(input, { target: { value: 'Your receipt is ready.' } });
+  await act(async () =>
+    fireEvent.click(drawer.getByRole('button', { name: 'Message templates' }))
+  );
+  expect(drawer.queryByText(/Manual replies only/)).toBeNull();
+  await act(async () => vi.advanceTimersByTimeAsync(3000));
+  const list = drawer.getByRole('region', { name: 'Message templates' });
+  const notice = drawer.getByText(/Human Agent · Manual replies only/);
+  // The bottom-full panel must be anchored above the notice and the input.
+  const anchor = list.closest('.relative');
+  expect(anchor?.contains(notice)).toBe(true);
+  expect(anchor?.contains(input)).toBe(true);
+  expect(list.contains(notice)).toBe(false);
+  expect(
+    drawer.getByRole('button', { name: 'Send' }).hasAttribute('disabled')
+  ).toBe(false);
+  expect(sent).toEqual([]);
+});
+
+it('keeps the Human Agent notice visible and sends only the selected template on click', async () => {
   vi.stubEnv('DIRECT_MESSAGES_TEMPLATES_ENABLED', 'true');
   const policy: ReplyPolicy = {
     ...templatePolicy,
@@ -1908,22 +1950,20 @@ it('requires a separate support confirmation per template before sending through
   fireEvent.click(
     await conversationDialog.findByRole('button', { name: 'Address' })
   );
-  const confirm = () =>
-    fireEvent.click(
-      conversationDialog.getByRole('checkbox', {
-        name: /inquiry.*no promotion/i,
-      })
-    );
+  expect(conversationDialog.queryByRole('checkbox')).toBeNull();
+  expect(
+    conversationDialog.getByText(
+      'Human Agent · Manual replies only. Promotional messages are not allowed.'
+    )
+  ).toBeTruthy();
   const send = () =>
     conversationDialog.getByRole('button', {
       name: 'Send template',
     }) as HTMLButtonElement;
-  expect(send().disabled).toBe(true);
-  confirm();
   expect(send().disabled).toBe(false);
   fireEvent.click(conversationDialog.getByRole('button', { name: 'Delivery' }));
-  expect(send().disabled).toBe(true);
-  confirm();
+  expect(send().disabled).toBe(false);
+  expect(sent).toEqual([]);
   fireEvent.click(send());
   await vi.waitFor(() =>
     expect(sent).toEqual([

@@ -75,8 +75,8 @@ interface Destination extends InboxViewer {
   conversationId: string;
 }
 
-// This is a per-answer attestation. It cannot request a tag or turn
-// any automated action (including a comment reply) into a manual one.
+// The send or retry action identifies the window the operator saw. Only
+// server policy selects the tag. Automated actions cannot use this path.
 function manualPayload(body: unknown) {
   const { inquiryAnswer, ...content } = (body ?? {}) as Record<string, unknown>;
   return inquiryAnswer === true ? content : body;

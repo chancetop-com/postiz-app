@@ -241,7 +241,8 @@ it('hides the reaction picker on transition to the Human Agent window', async ()
   );
   expect(log.getByRole('button', { name: 'React' })).toBeTruthy();
   await act(async () => vi.advanceTimersByTimeAsync(60000));
-  expect(screen.getByRole('checkbox')).toBeTruthy();
+  expect(screen.getByText(/Human Agent · Manual replies only/)).toBeTruthy();
+  expect(screen.queryByRole('checkbox')).toBeNull();
   expect(log.queryByRole('button', { name: 'React' })).toBeNull();
 });
 
