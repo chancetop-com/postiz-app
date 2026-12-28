@@ -98,9 +98,7 @@ describe.runIf(!!dmDatabase)(
           method: 'POST',
           headers: {
             'content-type': 'application/json',
-            ...(browserToken
-              ? { 'connect-browser-token': browserToken }
-              : {}),
+            ...(browserToken ? { 'connect-browser-token': browserToken } : {}),
           },
           body: JSON.stringify({
             state,
@@ -625,7 +623,7 @@ describe.runIf(!!dmDatabase)(
       }
     );
 
-    it('shows rejected initial dispatch and shares a five-minute cooldown across entry and retry', async () => {
+    it('allows a single manual retry immediately after a rejected initial dispatch', async () => {
       vi.spyOn(workflow, 'start').mockRejectedValueOnce(
         Error('private-dispatch-error')
       );
@@ -643,17 +641,11 @@ describe.runIf(!!dmDatabase)(
           )
         ).json();
       expect(await recover('entry')).toEqual({ queued: false });
-      expect(await recover('retry')).toEqual({ queued: false });
       expect(starts).toHaveLength(0);
-      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 300000 });
-      try {
-        expect(await recover('retry')).toEqual({ queued: true });
-        expect(await recover('entry')).toEqual({ queued: false });
-        expect(await recover('retry')).toEqual({ queued: false });
-        expect(starts).toHaveLength(1);
-      } finally {
-        vi.useRealTimers();
-      }
+      expect(await recover('retry')).toEqual({ queued: true });
+      expect(await recover('entry')).toEqual({ queued: false });
+      expect(await recover('retry')).toEqual({ queued: false });
+      expect(starts).toHaveLength(1);
     });
 
     it('advances the reply cycle only on distinct newer inbound messages and preserves the latest explicit mutual-follow observation', async () => {
@@ -786,11 +778,8 @@ describe.runIf(!!dmDatabase)(
           ).status
         ).toBe(404);
         expect(
-          (
-            await shop.http(
-              '/direct-messages/events?integrationId=' + tiktokId
-            )
-          ).status
+          (await shop.http('/direct-messages/events?integrationId=' + tiktokId))
+            .status
         ).toBe(404);
         expect(
           (

@@ -1209,6 +1209,22 @@ export class IntegrationRepository {
           old.internalId !== internalId)
       )
         return;
+      // A worker holding the previous credential must discard its response.
+      // Clear its history indicator under the same organization lock. Keep
+      // the request timestamp so open drawers can observe the cancellation.
+      let historyReset = false;
+      if (old && !old.retired && old.credentialRevision !== credentialRevision) {
+        const stale = await tx.directConversation.updateMany({
+          where: {
+            integrationId,
+            organizationId,
+            archiveGeneration: old.archiveGeneration,
+            recoveryStatus: { in: ['running', 'failed'] },
+          },
+          data: { recoveryStatus: null, syncSeq: old.syncSeq + 1n },
+        });
+        historyReset = stale.count > 0;
+      }
       const { archiveGeneration } = await tx.directMessageCapability.upsert({
         where: { integrationId },
         create: { ...binding, probeId },
@@ -1217,6 +1233,7 @@ export class IntegrationRepository {
         update: {
           probeId,
           probedAt: null,
+          ...(historyReset && { syncSeq: { increment: 1 } }),
           retryIntake: old?.status === 'ready' || !!old?.retryIntake,
         },
       });
@@ -1309,8 +1326,7 @@ export class IntegrationRepository {
         }))
       )
         return;
-      // Keep the original dispatch timestamp. Entry and retry share the
-      // same five-minute cooldown even if Temporal rejected the request.
+      // Keep the dispatch timestamp so a failed enqueue permits one fresh retry.
       const { syncSeq } = await tx.directMessageCapability.update({
         where: { integrationId },
         data: { syncSeq: { increment: 1 } },

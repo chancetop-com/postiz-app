@@ -1,3 +1,6 @@
+import { supportsConversationFolders } from '@gitroom/helpers/utils/direct-message-recovery';
+import { Logger } from '@nestjs/common';
+import { providerReset } from './provider-reset';
 import type { Integration } from '@prisma/client';
 import {
   RecoveryError,
@@ -6,7 +9,7 @@ import {
   type RecoveryProvider,
 } from './social.integrations.interface';
 
-function key(value: unknown) {
+function validKey(value: unknown): value is string {
   if (
     typeof value !== 'string' ||
     !value ||
@@ -16,8 +19,22 @@ function key(value: unknown) {
     value === '..' ||
     value === '.'
   )
-    throw Error('Invalid Graph identifier');
+    return false;
+  return true;
+}
+
+function key(value: unknown) {
+  if (!validKey(value)) throw Error('Invalid Graph identifier');
   return value;
+}
+
+function reportSkipped(kind: 'summary' | 'message', count: number) {
+  if (count > 0)
+    Logger.warn({
+      operation: 'directMessageSync',
+      reason: 'invalid_' + kind,
+      count,
+    });
 }
 
 export function metaRecovery(
@@ -30,11 +47,16 @@ export function metaRecovery(
   const linked = channel.providerIdentifier === 'instagram';
   const standalone = channel.providerIdentifier === 'instagram-standalone';
   const instagram = standalone || linked;
+  const grouped = supportsConversationFolders(channel.providerIdentifier);
   const host = standalone ? 'graph.instagram.com' : 'graph.facebook.com';
   const graph = 'https://' + host + '/' + version + '/';
   const token = linked ? channel.token.split('___')[0] : channel.token;
   let owner = linked ? undefined : standalone ? 'me' : key(account);
-  async function read(path: string, query: Record<string, string>) {
+  async function read(
+    path: string,
+    query: Record<string, string>,
+    singleMessage = false
+  ) {
     await current();
     const response = await fetch(
       graph + path + '?' + new URLSearchParams(query),
@@ -44,12 +66,29 @@ export function metaRecovery(
         redirect: 'error',
       }
     );
-    if (response.status === 429) throw new RecoveryError('throttled');
+    const limited = () =>
+      new RecoveryError('throttled', providerReset(response.headers, account));
+    if (response.status === 429) throw limited();
     const data = await response.json();
-    if ([4, 17, 32, 341, 613, 80006].includes(data?.error?.code))
-      throw new RecoveryError('throttled');
+    const isLimited = (code: number) =>
+      [4, 17, 32, 341, 613, 80001, 80002, 80006].includes(code);
+    if (
+      isLimited(data?.error?.code) ||
+      (query.ids &&
+        query.ids.split(',').some((id) => isLimited(data?.[id]?.error?.code)))
+    )
+      throw limited();
     if (query.after && data?.error?.code === 100)
       throw new RecoveryError('cursor');
+    // An individual object can disappear after Graph listed it. Never
+    // suppress an authorization failure, a throttle or a transient error.
+    if (
+      singleMessage &&
+      response.status === 400 &&
+      data?.error?.code === 100 &&
+      data.error.error_subcode === 33
+    )
+      return null;
     if (!response.ok || data?.error) throw Error('Graph read unavailable');
     return data;
   }
@@ -72,7 +111,9 @@ export function metaRecovery(
     });
   }
   return {
-    folders: ['inbox', 'requests', 'spam'],
+    // Instagram Login returns the same threads for every folder value.
+    // 'inbox' is only the local checkpoint key for its unfiltered stream.
+    folders: grouped ? ['inbox', 'requests', 'spam'] : ['inbox'],
     async resolve(correspondentId) {
       const page = await conversations({
         user_id: key(correspondentId),
@@ -87,7 +128,7 @@ export function metaRecovery(
       const result = await conversations({
         fields: 'id,updated_time',
         limit: '100',
-        folder,
+        ...(grouped && { folder }),
         ...(cursor && { after: cursor }),
       });
       // Never persist or follow paging.next. It can contain credentials.
@@ -103,22 +144,30 @@ export function metaRecovery(
           next.includes('://'))
       )
         throw Error('Invalid Graph page');
-      return {
-        next,
-        summaries: result.data.map((item: any) => {
-          const updatedAt = new Date(item.updated_time);
-          if (!Number.isFinite(+updatedAt)) throw Error('Invalid update time');
-          return { id: key(item.id), updatedAt };
-        }),
-      };
+      if (!Array.isArray(result.data)) throw Error('Invalid Graph list');
+      const summaries: { id: string; updatedAt: Date }[] = [];
+      for (const item of result.data) {
+        const updatedAt = new Date(item?.updated_time);
+        if (
+          validKey(item?.id) &&
+          item.updated_time &&
+          Number.isFinite(+updatedAt)
+        )
+          summaries.push({ id: item.id, updatedAt });
+      }
+      reportSkipped('summary', result.data.length - summaries.length);
+      return { next, summaries };
     },
     async messages(thread) {
       const result = await read(encodeURIComponent(key(thread)), {
         fields: 'messages.limit(20){id,created_time}',
       });
-      const ids: string[] = result.messages.data
-        .slice(0, 20)
-        .map((item: any) => key(item.id));
+      if (!Array.isArray(result.messages?.data))
+        throw Error('Invalid Graph history');
+      const items = result.messages.data.slice(0, 20);
+      const ids = Array.from(
+        new Set<string>(items.map((item: any) => item?.id).filter(validKey))
+      );
       if (!ids.length) return [];
       const fields =
         'id,created_time,from,to,message,attachments{id,name,image_data,video_data,file_url},shares{id,name,description,type,url}' +
@@ -131,14 +180,20 @@ export function metaRecovery(
       );
       const events: DirectMessageEvent[] = [];
       for (const id of ids) {
-        if ([4, 17, 32, 341, 613, 80006].includes(batch?.[id]?.error?.code))
-          throw new RecoveryError('throttled');
         const m =
           batch?.[id]?.id === id
             ? batch[id]
-            : await read(encodeURIComponent(id), { fields });
-        if (m?.id !== id || m.to?.data?.length !== 1)
-          throw Error('Invalid Graph message');
+            : await read(encodeURIComponent(id), { fields }, true);
+        // A malformed delivery (notably an outgoing item with no recipient)
+        // cannot be attributed. Keep its valid siblings and never invent a peer.
+        if (
+          m?.id !== id ||
+          !m.from?.id ||
+          !Array.isArray(m.to?.data) ||
+          m.to.data.length !== 1 ||
+          !m.to.data[0]?.id
+        )
+          continue;
         const sender = m.from;
         const recipient = m.to.data[0];
         const is_echo = String(sender?.id) === account;
@@ -158,7 +213,7 @@ export function metaRecovery(
             },
           ],
         });
-        if (!event || 'targetId' in event) throw Error('Invalid conversation');
+        if (!event || 'targetId' in event) continue;
         const name = (is_echo ? recipient : sender).name;
         events.push({
           ...event,
@@ -169,6 +224,7 @@ export function metaRecovery(
               : undefined,
         });
       }
+      reportSkipped('message', items.length - events.length);
       return events;
     },
   };

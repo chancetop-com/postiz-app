@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { SyncNotice } from '@gitroom/frontend/components/direct-messages/sync.notice';
 import { watchInbox } from '@gitroom/frontend/components/direct-messages/inbox.stream';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
@@ -939,6 +940,47 @@ it.each([
   }
 );
 
+it('shows the provider retry deadline without requiring a refresh', async () => {
+  vi.useFakeTimers();
+  try {
+    function Enabled() {
+      return (
+        <VariableContextComponent
+          {...useVariables()}
+          directMessages
+          directMessagesAutomations
+        >
+          <SyncNotice
+            integrationId="shop"
+            failed
+            empty={false}
+            progress={[
+              {
+                version: '1',
+                status: 'failed',
+                folder: 'inbox',
+                error: 'throttled',
+                retryAt: new Date(Date.now() + 2000).toISOString(),
+              },
+            ]}
+          />
+        </VariableContextComponent>
+      );
+    }
+    render(<Enabled />);
+    const button = screen.getByRole('button', {
+      name: 'Retry',
+    }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    await advance(1000);
+    expect(screen.getByText(/Retry in 1 s/)).toBeTruthy();
+    await advance(1000);
+    expect(button.disabled).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it('renders import progress, preserves rows through failure, and offers only a failed-sync retry', async () => {
   const stream = feed();
   const requests: string[] = [];
@@ -948,9 +990,24 @@ it('renders import progress, preserves rows through failure, and offers only a f
     const url = new URL(path, 'https://example.test');
     if (path === '/direct-messages/events') return stream.response;
     if (init.method === 'POST') {
-      requests.push(url.searchParams.get('mode')!);
-      return Response.json({ queued: true });
+      const mode = url.searchParams.get('mode')!;
+      requests.push(mode);
+      return Response.json({
+        queued: true,
+        ...(mode === 'detail' && { historyRequestedAt: 12345 }),
+      });
     }
+    if (path.includes('/changes?') && url.searchParams.has('conversationId'))
+      return Response.json({
+        version,
+        conversation: {
+          ...row('42', version, 'Question', 2),
+          recoveryRequestedAt: new Date(12345).toISOString(),
+          recoveryStatus: 'completed',
+        },
+        messages: [],
+        cursor: null,
+      });
     if (path.includes('/messages?'))
       return Response.json({
         messages: [
@@ -1005,6 +1062,14 @@ it('renders import progress, preserves rows through failure, and offers only a f
   fireEvent.click(screen.getByText('Question'));
   expect(await screen.findByText('Local message')).toBeTruthy();
   expect(requests).toEqual(['entry', 'retry', 'detail']);
+  expect(
+    await screen.findByText('Checking for earlier messages…')
+  ).toBeTruthy();
+  stream.send((version = '5'));
+  await waitFor(() =>
+    expect(screen.queryByText('Checking for earlier messages…')).toBeNull()
+  );
+  expect(screen.getByText('Local message')).toBeTruthy();
 });
 
 async function advance(ms: number) {
@@ -1295,7 +1360,9 @@ it('DM review - failed entry dispatch when a previous sync finished', async () =
   stream.send('5', 'ready');
   stream.send('6');
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-  expect(await screen.findByText('Try again in five minutes.')).toBeTruthy();
+  expect(
+    await screen.findByText('A sync has already been requested.')
+  ).toBeTruthy();
   expect(modes).toEqual(['entry', 'entry']);
   progress = true;
   stream.send('7');

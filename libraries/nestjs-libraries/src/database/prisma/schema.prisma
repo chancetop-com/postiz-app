@@ -2176,6 +2176,7 @@ model DirectMessageSync {
   organizationId    String
   archiveGeneration String
   folder            DirectMessageFolder
+  recoveryRunId     String?
   cursor            String?
   error             DirectMessageSyncError?
   scanned           Int                     @default(0)
@@ -2289,6 +2290,7 @@ model DirectConversation {
   folderObservedAt       DateTime?
   recoveredThrough       DateTime?
   recoveryRequestedAt    DateTime?
+  recoveryStatus         DirectMessageSyncStatus?
   firstInboundAt         DateTime?
   latestAction           DirectMessageAction?
   latestActionAt         DateTime?

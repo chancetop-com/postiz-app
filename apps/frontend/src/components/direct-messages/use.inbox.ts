@@ -39,6 +39,8 @@ export interface Conversation {
   previewType?: string;
   lastActivityAt: string;
   unreadCount: number;
+  recoveryStatus?: Sync['status'] | null;
+  recoveryRequestedAt?: string | null;
 }
 
 interface ConversationPage extends Watermark {
@@ -349,9 +351,11 @@ export function useHistory(
     new URLSearchParams({ integrationId, conversationId: id }).toString()
   );
   const baseline = result.data?.[0];
-  useRecovery(
+  const recovery = useRecovery(
     integrationId,
-    !!baseline && !baseline.hasOlder && baseline.messages.length < 20,
+    !!baseline &&
+      (baseline.conversation?.recoveryStatus === 'failed' ||
+        (!baseline.hasOlder && baseline.messages.length < 20)),
     id
   );
   const applied = updates?.watermark ?? baseline;
@@ -432,6 +436,14 @@ export function useHistory(
   const compare = (a: Message, b: Message) =>
     Date.parse(a.occurredAt) - Date.parse(b.occurredAt) ||
     (a.id === b.id ? 0 : a.id > b.id ? 1 : -1);
+  const conversation = updates?.conversation ?? baseline?.conversation;
+  const observed = Date.parse(conversation?.recoveryRequestedAt ?? '') || 0;
+  // An existing short conversation may still show the previous attempt's status
+  // while the stream catches up with a newly queued request.
+  const waiting =
+    recovery.pending &&
+    recovery.requestedAt !== undefined &&
+    observed < recovery.requestedAt;
   const messages = updates
     ? merge([...loaded, ...updates.messages])
         .filter((item) => !more || !first || compare(item, first) >= 0)
@@ -440,6 +452,10 @@ export function useHistory(
   return {
     ...result,
     messages,
+    checkingHistory: waiting || conversation?.recoveryStatus === 'running',
+    historyFailed:
+      recovery.failed ||
+      (!waiting && conversation?.recoveryStatus === 'failed'),
     applyReply(policy: ReplyPolicy, message?: Message) {
       if (!baseline) return;
       const observedAt = Date.now();
@@ -456,6 +472,6 @@ export function useHistory(
       }));
     },
     policy: updates?.policy ?? baseline,
-    conversation: updates?.conversation ?? baseline?.conversation,
+    conversation,
   };
 }

@@ -107,19 +107,43 @@ export class DirectMessageService {
         this.repository.claimRecovery(tx, capability, mode, conversationId)
     );
     if (!claim) return { queued: false };
+    if ('signal' in claim && claim.signal) publishInboxChange(claim.signal);
     try {
       await queueRecovery(this.temporal, claim);
     } catch {
       // The same launch failure is visible after a reload and to other
       // tabs. A short-history request must not fail an entire channel.
-      if ('request' in claim && claim.request)
-        await this.integrations.failRecoveryDispatch(
-          claim.request.claim,
-          claim.request.requestedAt
+      if ('conversationId' in claim) {
+        const signal = await this.authorized(
+          organizationId,
+          integrationId,
+          true,
+          (tx, scope) =>
+            this.repository.finishHistory(tx, scope, claim, 'failed')
         );
+        if (signal) publishInboxChange(signal);
+      }
+      if ('request' in claim && claim.request) {
+        const request = claim.request;
+        if (claim.retryVersion || claim.deferredEntry) {
+          await this.authorized(organizationId, integrationId, true, (tx) =>
+            this.repository.releaseRecoveryRequest(tx, request.claim, request)
+          );
+        } else {
+          await this.integrations.failRecoveryDispatch(
+            request.claim,
+            new Date(request.requestedAt)
+          );
+        }
+      }
       throw new ServiceUnavailableException();
     }
-    return { queued: true };
+    return {
+      queued: true,
+      ...('historyRequestedAt' in claim && {
+        historyRequestedAt: claim.historyRequestedAt,
+      }),
+    };
   }
 
   async editLabel(
@@ -486,9 +510,7 @@ export class DirectMessageService {
       integrationId,
       true,
       (tx, capability) => {
-        if (
-          !directMessagesAutomationsEnabledFor(capability.providerIdentifier)
-        )
+        if (!directMessagesAutomationsEnabledFor(capability.providerIdentifier))
           throw new NotFoundException();
         return this.repository.advanceRead(
           tx,

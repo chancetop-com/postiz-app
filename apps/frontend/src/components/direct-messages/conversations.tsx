@@ -80,7 +80,7 @@ export function Conversations({
   filters?: string;
   initialId?: string;
 }) {
-  const state = useConversationFilters(initial);
+  const state = useConversationFilters(initial, platform);
   const { filters, clear, setLabels } = state;
   const t = useT();
   const [generation, reset] = useState(0);
@@ -203,6 +203,7 @@ function ConversationList({
   }, [running, onSync, integrationId]);
   const notice = (failed || running) && (
     <SyncNotice
+      key={sync?.map((item) => item.retryAt).join(',')}
       integrationId={integrationId}
       failed={failed}
       empty={!rows.length}

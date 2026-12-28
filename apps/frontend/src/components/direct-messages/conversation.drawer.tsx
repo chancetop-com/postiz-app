@@ -354,6 +354,19 @@ function History({
     : 0;
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
+      {(result.checkingHistory || result.historyFailed) && (
+        <div
+          role="status"
+          className="shrink-0 px-4 py-2 text-center text-xs text-newTextColor/70"
+        >
+          {result.checkingHistory
+            ? t('dm_history_loading', 'Checking for earlier messages…')
+            : t(
+                'dm_history_failed',
+                'Earlier messages could not be loaded. Reopen this conversation to retry.'
+              )}
+        </div>
+      )}
       <div
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 [overflow-anchor:none] mobile:p-3"
         ref={history}

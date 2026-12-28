@@ -10,6 +10,8 @@ export interface Watermark {
 }
 export interface Sync {
   scanned?: number;
+  retryAt?: string;
+  error?: 'throttled' | 'unavailable' | null;
   completedThrough?: string | null;
   folder: string;
   status: 'running' | 'completed' | 'failed';

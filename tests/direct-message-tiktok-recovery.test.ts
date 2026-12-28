@@ -25,7 +25,10 @@ describe.runIf(!!dmDatabase)('TikTok Business recovery', () => {
   const jobs: RecoveryJob[] = [];
   let rejectDispatch = false;
   const captures: unknown[] = [];
-  const review = { read: 'message.list.read', accountType: 'user.account.type' };
+  const review = {
+    read: 'message.list.read',
+    accountType: 'user.account.type',
+  };
   const at = Date.now() - 10000;
   const thread = 'abc+02==';
   const history = (row: string, before?: string) =>
@@ -212,11 +215,9 @@ describe.runIf(!!dmDatabase)('TikTok Business recovery', () => {
     expect((await history(partial.conversations[0].id)).messages).toMatchObject(
       [{ text: 'Order ' + thread }]
     );
-    expect(await (await recover('retry')).json()).toEqual({ queued: false });
     const second = await start();
     vi.stubEnv('DIRECT_MESSAGES_WEBHOOKS_ONLY', '0');
     try {
-      vi.setSystemTime(Date.now() + 300001);
       interrupt = false;
       expect(await (await recover('retry')).json()).toEqual({ queued: true });
       expect((await run(second)).outcome).toBe('completed');
@@ -238,7 +239,12 @@ describe.runIf(!!dmDatabase)('TikTok Business recovery', () => {
         BigInt(partial.sync[0].version)
       );
       expect(complete.conversations).toHaveLength(2);
-      expect((await run(second)).details).toBe(0);
+      // A delayed copy of the successful retry must not start another scan.
+      expect((await run(second)).outcome).toBe('skipped');
+      const fresh = await second.app
+        .get(DirectMessageSyncActivity)
+        .syncDirectMessages({ ...jobs[0], correlationId: randomUUID() });
+      expect(fresh).toMatchObject({ outcome: 'completed', details: 0 });
       expect(contents).toEqual([thread, 'restored']);
       expect(times[1] - times[0]).toBeGreaterThanOrEqual(90);
       expect(times[2] - times[1]).toBeGreaterThanOrEqual(90);
@@ -362,7 +368,10 @@ describe.runIf(!!dmDatabase)('TikTok Business recovery', () => {
       data: { activeSends: 4 },
     });
     const detail = 'detail&conversationId=' + row.id;
-    expect(await (await recover(detail)).json()).toEqual({ queued: true });
+    expect(await (await recover(detail)).json()).toMatchObject({
+      queued: true,
+      historyRequestedAt: expect.any(Number),
+    });
     provider = async (q) => {
       if (q.get('conversation_id') !== thread)
         throw Error('Unexpected conversation');
@@ -695,17 +704,11 @@ describe.runIf(!!dmDatabase)('TikTok Business recovery', () => {
       scanned: 0,
       completedThrough: new Date(+retryAt - 5000).toISOString(),
     });
+    expect(await (await recover('retry')).json()).toEqual({ queued: true });
     expect(await (await recover('retry')).json()).toEqual({ queued: false });
-    vi.useFakeTimers({ toFake: ['Date'] });
-    try {
-      vi.setSystemTime(Date.now() + 300001);
-      expect(await (await recover('retry')).json()).toEqual({ queued: true });
-      requests.length = 0;
-      expect(await run()).toMatchObject({ outcome: 'completed' });
-      expect(requests.length).toBeGreaterThan(0);
-      expect((await list()).sync[0].status).toBe('completed');
-    } finally {
-      vi.useRealTimers();
-    }
+    requests.length = 0;
+    expect(await run()).toMatchObject({ outcome: 'completed' });
+    expect(requests.length).toBeGreaterThan(0);
+    expect((await list()).sync[0].status).toBe('completed');
   });
 });

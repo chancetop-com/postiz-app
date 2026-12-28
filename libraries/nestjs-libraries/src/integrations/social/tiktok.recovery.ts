@@ -1,3 +1,4 @@
+import { providerReset } from './provider-reset';
 import type { Integration } from '@prisma/client';
 import { timer } from '@gitroom/helpers/utils/timer';
 import { z } from 'zod';
@@ -76,9 +77,14 @@ export function tiktokRecovery(
         signal: AbortSignal.timeout(10000),
       }
     );
-    if (response.status === 429) throw new RecoveryError('throttled');
+    const limited = () =>
+      new RecoveryError(
+        'throttled',
+        providerReset(response.headers, accountId)
+      );
+    if (response.status === 429) throw limited();
     const result = await response.json();
-    if (isTikTokThrottle(result?.code)) throw new RecoveryError('throttled');
+    if (isTikTokThrottle(result?.code)) throw limited();
     if (params.cursor && result?.code === 40002)
       throw new RecoveryError('cursor');
     if (!response.ok || result?.code !== 0)

@@ -18,6 +18,7 @@ export function useRecovery(
   const requested = useRef(false);
   const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState(false);
+  const [requestedAt, setRequestedAt] = useState<number>();
   const recoveryPath =
     '/direct-messages/recovery?' +
     new URLSearchParams({
@@ -36,11 +37,12 @@ export function useRecovery(
       .then(async (response) => {
         if (!response.ok) throw response;
         const data = await response.json();
+        setRequestedAt(data.historyRequestedAt);
         setPending(!!data.queued);
       })
       .catch(() => setFailed(true));
   }, [ready, enabled, fetch, recoveryPath, conversationId]);
-  return { pending, failed };
+  return { pending, failed, requestedAt };
 }
 
 export function SyncNotice({
@@ -58,7 +60,22 @@ export function SyncNotice({
   const fetch = useFetch();
   const { directMessagesAutomations: enabled } = useVariables();
   const [busy, setBusy] = useState(false);
-  const [wait, setWait] = useState(false);
+  const version = progress.map((p) => p.version).join(',');
+  const [duplicateVersion, setDuplicateVersion] = useState<string>();
+  const [now, setNow] = useState(Date.now);
+  const until = Math.max(
+    0,
+    ...progress.map((item) => Date.parse(item.retryAt ?? '') || 0)
+  );
+  const remaining = Math.max(0, Math.ceil((until - now) / 1000));
+  useEffect(() => {
+    if (!until || until <= Date.now()) return;
+    const timer = setInterval(() => {
+      setNow(Date.now());
+      if (Date.now() >= until) clearInterval(timer);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [until]);
   async function retry() {
     setBusy(true);
     try {
@@ -71,9 +88,11 @@ export function SyncNotice({
         { method: 'POST' },
         { returnHandledResponse: true }
       );
-      setWait(!response.ok || !(await response.json()).queued);
+      setDuplicateVersion(
+        response.ok && !(await response.json()).queued ? version : undefined
+      );
     } catch {
-      setWait(true);
+      setDuplicateVersion(undefined);
     } finally {
       setBusy(false);
     }
@@ -89,11 +108,17 @@ export function SyncNotice({
     >
       {failed ? (
         <>
-          {wait
-            ? t('dm_sync_wait', 'Try again in five minutes.')
+          {remaining > 0
+            ? t(
+                'dm_sync_limit',
+                'Platform rate limit. Retry in {{seconds}} s.',
+                { seconds: remaining }
+              )
+            : duplicateVersion === version
+            ? t('dm_sync_queued', 'A sync has already been requested.')
             : t('dm_sync_failed', 'Some conversations could not be synced.')}
           {enabled && (
-            <Button disabled={busy} onClick={retry}>
+            <Button disabled={busy || remaining > 0} onClick={retry}>
               {t('collaboration_retry', 'Retry')}
             </Button>
           )}

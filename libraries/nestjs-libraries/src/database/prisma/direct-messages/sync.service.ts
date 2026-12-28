@@ -1,3 +1,9 @@
+import {
+  recoveryDelays,
+  folderRetry,
+  latestRecoveryVersion,
+  type FolderFailures,
+} from './recovery.policy';
 import { randomUUID } from 'node:crypto';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type {
@@ -26,6 +32,9 @@ type Result = {
   scanned?: number;
   details?: number;
   retryAfterMs?: number;
+  retryVersion?: string;
+  waitingForBackoff?: boolean;
+  folderFailures?: FolderFailures;
 };
 const throttle = 300_000;
 
@@ -71,7 +80,10 @@ export class DirectMessageSyncService {
   ) {
     const { integrationId } = job;
     const row = await this.current(job, true, (tx, scope) =>
-      this.repository.saveRecovery(tx, scope, folder, data)
+      this.repository.saveRecovery(tx, scope, folder, {
+        ...data,
+        recoveryRunId: job.correlationId,
+      })
     );
     publishInboxChange({ integrationId, version: String(row.syncSeq) });
     return row;
@@ -131,7 +143,10 @@ export class DirectMessageSyncService {
       const lease = await this.current(job, true, async (tx, scope) => {
         const now = Date.now();
         if (scope.syncLeaseUntil && +scope.syncLeaseUntil > now)
-          return { outcome: 'busy', retryAfterMs: 30000 };
+          return {
+            outcome: 'busy',
+            retryAfterMs: job.conversationId ? 1000 : 30000,
+          };
         if (scope.syncBackoffUntil && +scope.syncBackoffUntil > now)
           return {
             outcome: 'throttled',
@@ -146,6 +161,7 @@ export class DirectMessageSyncService {
       if (lease.outcome)
         return (result = {
           outcome: lease.outcome,
+          ...(lease.outcome === 'throttled' && { waitingForBackoff: true }),
           retryAfterMs: lease.retryAfterMs,
         });
       try {
@@ -154,6 +170,34 @@ export class DirectMessageSyncService {
           leaseId,
           revision: lease.revision,
         }));
+      } catch (error) {
+        // A long history read can lose its lease to another worker. Retry
+        // only the same outstanding request under an unchanged grant.
+        if (
+          error instanceof NotFoundException &&
+          job.conversationId &&
+          job.historyRequestedAt
+        ) {
+          const pending = await this.current(job, false, async (tx, scope) => {
+            if (
+              scope.syncLeaseId === leaseId ||
+              scope.credentialRevision !== lease.revision
+            )
+              return false;
+            const row = await this.repository.historyTarget(
+              tx,
+              scope,
+              job.conversationId
+            );
+            return (
+              row.recoveryStatus === 'running' &&
+              row.recoveryRequestedAt?.getTime() === job.historyRequestedAt
+            );
+          });
+          if (pending)
+            return (result = { outcome: 'busy', retryAfterMs: 1000 });
+        }
+        throw error;
       } finally {
         await this.repository.releaseRecovery(job.integrationId, leaseId);
       }
@@ -181,20 +225,70 @@ export class DirectMessageSyncService {
     }
   }
 
-  private backoff(job: Attempt) {
-    return this.current(job, true, (tx) =>
+  private async backoff(job: Attempt, error: RecoveryError) {
+    const now = Date.now();
+    const delay =
+      error.resetAt && error.resetAt > now ? error.resetAt - now : throttle;
+    await this.current(job, true, (tx) =>
       this.repository.updateRecoveryLease(tx, job.integrationId, {
-        syncBackoffUntil: new Date(Date.now() + throttle),
+        syncBackoffUntil: new Date(now + delay),
       })
     );
+    return delay;
+  }
+
+  private async finishHistory(job: Attempt, status: 'completed' | 'failed') {
+    const { conversationId, historyRequestedAt } = job;
+    if (!conversationId || !historyRequestedAt) return;
+    const signal = await this.current(job, true, (tx, scope) =>
+      this.repository.finishHistory(
+        tx,
+        scope,
+        { conversationId, historyRequestedAt },
+        status
+      )
+    );
+    if (signal) publishInboxChange(signal);
   }
 
   private async scan(job: Attempt): Promise<Result> {
     const { scope, channel, previous } = await this.current(
       job,
-      false,
-      (tx, scope) => this.repository.recoveryState(tx, scope)
+      true,
+      (tx, scope) =>
+        this.repository.recoveryState(tx, scope, !job.conversationId)
     );
+    // A newer manual retry or daily pass owns progress after this workflow slept.
+    const ownsRunningPage = previous.some(
+      (p) => p.status === 'running' && p.recoveryRunId === job.correlationId
+    );
+    if (job.continuing && !ownsRunningPage) return { outcome: 'skipped' };
+    // Detail updates advance the channel version but never its folder
+    // checkpoints. If another scan advanced those, it covered this entry.
+    if (
+      job.deferredEntry &&
+      !ownsRunningPage &&
+      !job.retryVersion &&
+      previous.length &&
+      job.deferredEntry.version !== latestRecoveryVersion(previous)
+    ) {
+      const reservation = job.deferredEntry;
+      if (previous.some((row) => row.status === 'failed')) {
+        await this.current(job, true, (tx, current) =>
+          this.repository.releaseRecoveryRequest(tx, current, reservation)
+        );
+      }
+      return { outcome: 'skipped' };
+    }
+    if (
+      job.retryVersion &&
+      previous.length &&
+      !ownsRunningPage &&
+      !previous.some(
+        (p) => p.status === 'failed' && String(p.syncSeq) === job.retryVersion
+      )
+    )
+      return { outcome: 'skipped' };
     const provider = this.manager.getSocialIntegration(
       scope.providerIdentifier
     );
@@ -214,33 +308,70 @@ export class DirectMessageSyncService {
     if (!source) return { outcome: 'skipped' };
     if (job.conversationId) {
       const row = await this.current(job, false, (tx) =>
-        this.repository.shortHistory(tx, scope, job.conversationId)
+        this.repository.historyTarget(tx, scope, job.conversationId)
       );
-      if (!row) return { outcome: 'skipped' };
+      // Only legacy, untimestamped jobs have no admission record to check.
+      if (!job.historyRequestedAt && row._count.messages >= 20)
+        return { outcome: 'skipped' };
+      if (
+        job.historyRequestedAt &&
+        (row.recoveryRequestedAt?.getTime() !== job.historyRequestedAt ||
+          row.recoveryStatus !== 'running')
+      )
+        return { outcome: 'skipped' };
       try {
         const thread =
           row.platformConversationId ??
           (await source.resolve?.(row.correspondentId));
-        if (!thread) return { outcome: 'skipped' };
+        if (!thread) {
+          await this.finishHistory(job, 'completed');
+          return { outcome: 'skipped' };
+        }
         const messages = await source.messages(thread);
+        // Check the whole batch before any write. An unrelated conversation
+        // must not be adopted by a local placeholder.
+        if (messages.some((m) => m.correspondentId !== row.correspondentId)) {
+          await this.finishHistory(job, 'failed');
+          return { outcome: 'skipped' };
+        }
         for (const message of messages) {
-          if (message.correspondentId !== row.correspondentId)
-            throw new NotFoundException();
           await this.archive.archive(scope, message, job.leaseId);
         }
+        await this.finishHistory(job, 'completed');
         return { outcome: 'completed', details: 1 };
       } catch (error) {
+        if (error instanceof NotFoundException) throw error;
+        if ((job.failures ?? 0) >= recoveryDelays.length)
+          await this.finishHistory(job, 'failed');
         if (error instanceof RecoveryError && error.reason === 'throttled') {
-          await this.backoff(job);
-          return { outcome: 'throttled', retryAfterMs: throttle };
+          const retryAfterMs = await this.backoff(job, error);
+          return { outcome: 'throttled', retryAfterMs };
         }
-        throw error;
+        return { outcome: 'failed' };
       }
     }
     let scanned = 0;
     let details = 0;
     let pages = 0;
-    let failed = false;
+    const folderFailures: FolderFailures = { ...job.folderFailures };
+    const failed: DirectMessageSync[] = [];
+    const seen = new Map<string, number>();
+    const rejected = new Set<string>();
+    const startedAt = new Date();
+    // Finish healthy pages before spending a retry on a failed folder.
+    const nextPage = (): Result => ({
+      outcome: 'continue',
+      scanned,
+      details,
+      folderFailures,
+    });
+    const failedPass = (retryAfterMs?: number): Result => ({
+      outcome: retryAfterMs === undefined ? 'failed' : 'throttled',
+      scanned,
+      details,
+      folderFailures,
+      ...folderRetry(failed, folderFailures, retryAfterMs),
+    });
     const pending: DirectMessageSync[] = [];
     // Resume oldest page first. A folder that repeatedly fails must
     // not keep its healthy siblings out of the following day's scan.
@@ -258,6 +389,14 @@ export class DirectMessageSyncService {
       );
     });
     for (const row of incomplete) {
+      if (
+        row.status === 'failed' &&
+        row.recoveryRunId === job.correlationId &&
+        (job.continuing || folderFailures[row.folder] > recoveryDelays.length)
+      ) {
+        failed.push(row);
+        continue;
+      }
       pending.push(
         await this.progress(job, row.folder, {
           status: 'running',
@@ -273,7 +412,7 @@ export class DirectMessageSyncService {
           status: 'running',
           endedAt: null,
           error: null,
-          startedAt: new Date(),
+          startedAt,
           scanned: 0,
           cursor: null,
         })
@@ -282,50 +421,83 @@ export class DirectMessageSyncService {
     // Each folder takes one page before any folder can take its second.
     const replayed = new Set<DirectMessageFolder>();
     while (pending.length) {
-      if (scanned > 400 || details >= 100 || ++pages > 25)
-        return { outcome: 'continue', scanned, details };
+      if (scanned > 400 || details >= 100 || ++pages > 25) return nextPage();
       const row = pending.shift()!;
       const { folder, cursor } = row;
       try {
-        const { summaries, next } = await source.list(
+        const { summaries: page, next } = await source.list(
           folder,
           cursor,
           row.scanned
         );
-        if (summaries.length > 100) throw Error('Invalid page');
-        scanned += summaries.length;
+        if (page.length > 100) throw Error('Invalid page');
+        scanned += page.length;
+        const unique = new Map<string, (typeof page)[number]>();
+        for (const item of page) {
+          const prior = unique.get(item.id);
+          if (!prior || prior.updatedAt < item.updatedAt)
+            unique.set(item.id, item);
+        }
+        const summaries = [...unique.values()];
+        const observation = row.startedAt!;
+
         const changed = await this.current(job, false, (tx) =>
           this.repository.changedSummaries(
             tx,
             scope,
-            summaries,
-            row.completedThrough
+            summaries.filter(
+              (s) =>
+                !rejected.has(s.id) &&
+                (seen.get(s.id) ?? -Infinity) < +s.updatedAt
+            ),
+            row.completedThrough,
+            observation
           )
         );
         // Keep the entire page at its previous cursor if the detail budget
         // cannot cover it. Its older syncSeq gives it priority on resume.
-        if (details + changed.length > 100)
-          return { outcome: 'continue', scanned, details };
+        if (details + changed.length > 100) return nextPage();
+        let interrupted: RecoveryError | undefined;
+        const saved: typeof changed = [];
         for (const summary of changed) {
           details++;
-          for (const event of await source.messages(summary.id)) {
-            await this.archive.archive(scope, event, job.leaseId);
+          try {
+            const messages = await source.messages(summary.id);
+            for (const event of messages)
+              await this.archive.archive(scope, event, job.leaseId);
+            saved.push(summary);
+            seen.set(summary.id, +summary.updatedAt);
+          } catch (error) {
+            if (error instanceof NotFoundException) throw error;
+            if (error instanceof RecoveryError) {
+              // Preserve the completed prefix before honoring a provider pause.
+              interrupted = error;
+              break;
+            }
+            // Keep the cursor while still checkpointing healthy conversations.
+            rejected.add(summary.id);
           }
         }
+        const healthy = interrupted
+          ? saved
+          : summaries.filter((s) => !rejected.has(s.id));
         const version = await this.current(job, true, (tx) =>
           this.repository.recordSummaries(
             tx,
             scope,
             folder,
-            row.startedAt,
-            summaries,
-            changed
+            observation,
+            healthy,
+            saved
           )
         );
         if (version)
           publishInboxChange({ integrationId: job.integrationId, version });
+        if (interrupted) throw interrupted;
+        if (healthy.length !== summaries.length)
+          throw Error('Incomplete history');
         const progress = await this.progress(job, folder, {
-          scanned: row.scanned + summaries.length,
+          scanned: row.scanned + page.length,
           cursor: next ?? null,
           ...(next
             ? { status: 'running' }
@@ -354,29 +526,32 @@ export class DirectMessageSyncService {
           );
           continue;
         }
+        // Only the folder that issued the failed read spends an attempt.
+        folderFailures[folder] = (folderFailures[folder] ?? 0) + 1;
         if (error instanceof RecoveryError && error.reason === 'throttled') {
-          await this.backoff(job);
-          for (const paused of [row, ...pending])
-            await this.progress(job, paused.folder, {
-              status: 'failed',
-              error: 'throttled',
-              endedAt: new Date(),
-            });
-          return {
-            outcome: 'throttled',
-            retryAfterMs: throttle,
-            scanned,
-            details,
-          };
+          const retryAfterMs = await this.backoff(job, error);
+          for (const paused of [row, ...pending]) {
+            failed.push(
+              await this.progress(job, paused.folder, {
+                status: 'failed',
+                error: 'throttled',
+                endedAt: new Date(),
+              })
+            );
+          }
+          return failedPass(retryAfterMs);
         }
-        failed = true;
-        await this.progress(job, folder, {
-          status: 'failed',
-          error: 'unavailable',
-          endedAt: new Date(),
-        });
+        failed.push(
+          await this.progress(job, folder, {
+            status: 'failed',
+            error: 'unavailable',
+            endedAt: new Date(),
+          })
+        );
       }
     }
-    return { outcome: failed ? 'failed' : 'completed', scanned, details };
+    return failed.length
+      ? failedPass()
+      : { outcome: 'completed', scanned, details };
   }
 }

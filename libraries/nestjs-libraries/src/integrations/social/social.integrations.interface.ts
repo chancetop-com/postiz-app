@@ -104,7 +104,10 @@ export interface ReactionDispatch {
 export type InboxEvent = DirectMessageEvent | DirectReactionEvent;
 
 export class RecoveryError extends Error {
-  constructor(readonly reason: 'cursor' | 'throttled') {
+  constructor(
+    readonly reason: 'cursor' | 'throttled',
+    readonly resetAt?: number
+  ) {
     super('Recovery interrupted');
   }
 }

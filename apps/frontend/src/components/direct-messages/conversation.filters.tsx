@@ -1,5 +1,6 @@
 'use client';
 
+import { supportsConversationFolders } from '@gitroom/helpers/utils/direct-message-recovery';
 import { SearchIcon } from '@gitroom/frontend/components/ui/icons';
 import { Slider } from '@gitroom/react/form/slider';
 import { Button } from '@gitroom/react/form/button';
@@ -9,7 +10,7 @@ import { useCallback, useState } from 'react';
 import { useDebounce } from 'use-debounce';
 import type { Label } from './use.inbox';
 
-export function useConversationFilters(initial: string) {
+export function useConversationFilters(initial: string, platform?: string) {
   const [{ params, labels }, setState] = useState(() => ({
     params: new URLSearchParams(initial),
     labels: [] as Label[],
@@ -20,6 +21,8 @@ export function useConversationFilters(initial: string) {
   const keyword = params.get('keyword') ?? '';
   const [debounced] = useDebounce(keyword.trim(), 300);
   const query = new URLSearchParams(params);
+  if (platform && !supportsConversationFolders(platform))
+    query.delete('folder');
   if (keyword.trim() && debounced) query.set('keyword', debounced);
   else query.delete('keyword');
   function update(name: string, value: string) {
@@ -75,7 +78,7 @@ export function ConversationFilters({
             className="min-w-0 flex-1 bg-transparent placeholder:text-newTextColor/60"
           />
         </label>
-        {platform && platform !== 'tiktok-business' && (
+        {supportsConversationFolders(platform) && (
           <SegmentedControl
             label={t('direct_messages_folder', 'Folder')}
             value={folder}

@@ -1,3 +1,6 @@
+import { latestRecoveryVersion } from './recovery.policy';
+import type { HistoryRequest, RecoveryReservation } from './recovery.job';
+import { supportsConversationFolders } from '@gitroom/helpers/utils/direct-message-recovery';
 import { adoptEchoMedia, echoFileSelect } from './manual.media.repository';
 import { finishReply, confirmationPending } from './manual.reply.repository';
 import { archiveReceipt, pendingReceipts } from './receipt.repository';
@@ -65,6 +68,13 @@ const labels = {
   memberships: { select: { label: { select: { id: true, name: true } } } },
 } as const;
 
+function conversationFolder(
+  platform: string,
+  folder: DirectMessageFolder | null
+) {
+  return supportsConversationFolders(platform) ? folder : null;
+}
+
 function summary(
   row: Prisma.DirectConversationGetPayload<{ include: typeof labels }>
 ) {
@@ -73,7 +83,9 @@ function summary(
     readThroughAt: row.readThroughAt,
     labels: row.memberships.map((m) => m.label),
     id: row.id,
-    folder: row.folder,
+    folder: conversationFolder(row.platform, row.folder),
+    recoveryStatus: row.recoveryStatus,
+    recoveryRequestedAt: row.recoveryRequestedAt,
     platform: row.platform,
     correspondentId: row.correspondentId,
     name: row.name,
@@ -395,8 +407,30 @@ export class DirectMessageRepository {
     });
   }
 
-  async recoveryState(tx: Tx, scope: DirectMessageCapability) {
+  async recoveryState(
+    tx: Tx,
+    scope: DirectMessageCapability,
+    channelScan: boolean
+  ) {
     const { integrationId, organizationId, archiveGeneration } = scope;
+    // A legacy folder cursor cannot resume an unfiltered Instagram Login scan.
+    if (channelScan && scope.providerIdentifier === 'instagram-standalone') {
+      const where = { integrationId, organizationId, archiveGeneration };
+      const legacy = await tx.directMessageSync.deleteMany({
+        where: { ...where, folder: { not: 'inbox' } },
+      });
+      if (legacy.count) {
+        await tx.directMessageSync.deleteMany({ where });
+        await tx.directConversation.updateMany({
+          where: { ...where, folder: { not: null } },
+          data: {
+            folder: null,
+            folderObservedAt: null,
+            syncSeq: await this.nextVersion(tx, scope),
+          },
+        });
+      }
+    }
     return {
       scope,
       previous: await tx.directMessageSync.findMany({
@@ -484,7 +518,8 @@ export class DirectMessageRepository {
     tx: Tx,
     { integrationId, archiveGeneration, providerIdentifier }: ArchiveScope,
     summaries: { id: string; updatedAt: Date }[],
-    completedThrough: Date | null
+    completedThrough: Date | null,
+    observedAt: Date
   ) {
     const rows = await tx.directConversation.findMany({
       where: {
@@ -492,11 +527,13 @@ export class DirectMessageRepository {
         archiveGeneration,
         platformConversationId: { in: summaries.map((s) => s.id) },
       },
-      select: { platformConversationId: true, recoveredThrough: true },
+      select: {
+        platformConversationId: true,
+        recoveredThrough: true,
+        folderObservedAt: true,
+      },
     });
-    const known = new Map(
-      rows.map((r) => [r.platformConversationId, r.recoveredThrough])
-    );
+    const known = new Map(rows.map((r) => [r.platformConversationId, r]));
     // An overlap repairs late provider changes. Graph ordering is not
     // established for any folder so older pages must still be inspected.
     const overlap =
@@ -504,7 +541,15 @@ export class DirectMessageRepository {
       completedThrough &&
       +completedThrough - 2 * 86_400_000;
     return summaries.filter(({ id, updatedAt }) => {
-      const recovered = known.get(id);
+      const prior = known.get(id);
+      const recovered = prior?.recoveredThrough;
+      // Resume without re-reading successful siblings, even across workers.
+      if (
+        recovered &&
+        prior.folderObservedAt?.getTime() === +observedAt &&
+        updatedAt <= recovered
+      )
+        return false;
       return (
         !recovered ||
         updatedAt > recovered ||
@@ -538,27 +583,73 @@ export class DirectMessageRepository {
     }
     if (scope.providerIdentifier === 'tiktok-business' || !summaries.length)
       return;
+    const candidates = {
+      ...where,
+      platformConversationId: { in: summaries.map((s) => s.id) },
+    };
+    const label = conversationFolder(scope.providerIdentifier, folder);
+    // All folders in a pass share a timestamp. Once ambiguous, stay
+    // unclassified until the next pass rather than trusting the last folder.
+    const earlier = {
+      OR: [
+        { folderObservedAt: null },
+        { folderObservedAt: { lt: observedAt } },
+      ],
+    };
     const syncSeq = await this.nextVersion(tx, scope);
+    const conflict =
+      label &&
+      (await tx.directConversation.updateMany({
+        where: {
+          ...candidates,
+          folderObservedAt: observedAt,
+          folder: { not: label },
+        },
+        data: { folder: null, syncSeq },
+      }));
     const updated = await tx.directConversation.updateMany({
       where: {
-        ...where,
-        platformConversationId: { in: summaries.map((s) => s.id) },
+        ...candidates,
         AND: [
-          { OR: [{ folder: null }, { folder: { not: folder } }] },
-          {
-            OR: [
-              { folderObservedAt: null },
-              { folderObservedAt: { lte: observedAt } },
-            ],
-          },
+          earlier,
+          label
+            ? { OR: [{ folder: null }, { folder: { not: label } }] }
+            : { folder: { not: null } },
         ],
       },
-      data: { folder, folderObservedAt: observedAt, syncSeq },
+      data: { folder: label, folderObservedAt: observedAt, syncSeq },
     });
-    if (updated.count) return String(syncSeq);
+    // A marker-only write need not republish unchanged conversations.
+    await tx.directConversation.updateMany({
+      where: { ...candidates, ...earlier, folder: label },
+      data: { folderObservedAt: observedAt },
+    });
+    if (updated.count || conflict?.count) return String(syncSeq);
   }
 
-  async shortHistory(
+  async finishHistory(
+    tx: Tx,
+    scope: ArchiveScope,
+    { conversationId: id, historyRequestedAt: requestedAt }: HistoryRequest,
+    status: 'completed' | 'failed'
+  ) {
+    const { integrationId, organizationId, archiveGeneration } = scope;
+    const syncSeq = await this.nextVersion(tx, scope);
+    const result = await tx.directConversation.updateMany({
+      where: {
+        id,
+        integrationId,
+        organizationId,
+        archiveGeneration,
+        recoveryRequestedAt: new Date(requestedAt),
+        recoveryStatus: 'running',
+      },
+      data: { recoveryStatus: status, syncSeq },
+    });
+    if (result.count) return { integrationId, version: String(syncSeq) };
+  }
+
+  async historyTarget(
     tx: Tx,
     { integrationId, organizationId, archiveGeneration }: ArchiveScope,
     id: string
@@ -570,11 +661,12 @@ export class DirectMessageRepository {
         correspondentId: true,
         platformConversationId: true,
         recoveryRequestedAt: true,
+        recoveryStatus: true,
         _count: { select: { messages: true } },
       },
     });
     if (!row) throw new NotFoundException();
-    return row._count.messages < 20 ? row : undefined;
+    return row;
   }
 
   async claimRecovery(
@@ -591,25 +683,60 @@ export class DirectMessageRepository {
     } = capability;
     const where = { integrationId, organizationId, archiveGeneration };
     const now = Date.now();
+    // Admit short histories once. An existing request can cross 20 during
+    // a partial write. Its retry must still finish the original batch.
     if (mode === 'detail') {
-      const target = await this.shortHistory(tx, capability, conversationId);
+      const target = await this.historyTarget(tx, capability, conversationId);
       if (
-        !target ||
-        (target.recoveryRequestedAt &&
-          now - +target.recoveryRequestedAt < 300_000)
+        target.recoveryStatus !== 'failed' &&
+        (target._count.messages >= 20 ||
+          (target.recoveryRequestedAt &&
+            target.recoveryStatus &&
+            now - +target.recoveryRequestedAt < 300_000))
       )
         return;
+      const syncSeq = await this.nextVersion(tx, capability);
       await tx.directConversation.update({
         where: { id: conversationId },
-        data: { recoveryRequestedAt: new Date(now) },
+        data: {
+          recoveryRequestedAt: new Date(now),
+          recoveryStatus: 'running',
+          syncSeq,
+        },
       });
-      return { ...where, conversationId };
+      return {
+        ...where,
+        conversationId,
+        historyRequestedAt: now,
+        signal: { integrationId, version: String(syncSeq) },
+      };
     }
-    if (syncRequestedAt && now - +syncRequestedAt < 300_000) return;
+    // An entry or detail can queue behind another lease or a provider pause.
+    // The workflow checks both before issuing any provider read.
+    const paused =
+      capability.syncBackoffUntil && +capability.syncBackoffUntil > now;
+    const busy = capability.syncLeaseUntil && +capability.syncLeaseUntil > now;
+    if (mode === 'retry' && paused) return;
     const folders = await tx.directMessageSync.findMany({ where });
+    let requestedAt = new Date(now);
+    let retryVersion: string | undefined;
     if (mode === 'retry') {
-      if (!folders.some((f) => f.status === 'failed')) return;
+      const failed = folders.filter((f) => f.status === 'failed');
+      if (!failed.length) return;
+      retryVersion = latestRecoveryVersion(failed);
+      const lastFailure = Math.max(
+        ...failed.map((f) => f.endedAt?.getTime() ?? 0)
+      );
+      // Elect one retry per failure under the same channel lock as entry.
+      if (
+        syncRequestedAt &&
+        +syncRequestedAt > lastFailure &&
+        now - +syncRequestedAt < 300_000
+      )
+        return;
+      requestedAt = new Date(Math.max(now, lastFailure + 1));
     } else if (mode === 'entry') {
+      if (syncRequestedAt && now - +syncRequestedAt < 300_000) return;
       if (
         folders.length &&
         folders.every(
@@ -623,16 +750,56 @@ export class DirectMessageRepository {
     }
     await tx.directMessageCapability.update({
       where: { integrationId },
-      data: { syncRequestedAt: new Date(now) },
+      data: { syncRequestedAt: requestedAt },
     });
     const { probeId, providerIdentifier, internalId } = capability;
+    const reservation: RecoveryReservation = {
+      requestedAt: requestedAt.getTime(),
+      previousRequestedAt: syncRequestedAt?.getTime() ?? null,
+    };
     return {
       ...where,
+      retryVersion,
+      ...(mode === 'entry' &&
+        (busy || paused) && {
+          deferredEntry: {
+            ...reservation,
+            version: latestRecoveryVersion(folders),
+          },
+        }),
       request: {
         claim: { ...where, probeId, providerIdentifier, internalId },
-        requestedAt: new Date(now),
+        ...reservation,
       },
     };
+  }
+
+  async releaseRecoveryRequest(
+    tx: Tx,
+    {
+      integrationId,
+      organizationId,
+      archiveGeneration,
+      probeId,
+    }: ArchiveScope & { probeId: string },
+    { requestedAt, previousRequestedAt }: RecoveryReservation
+  ) {
+    // A rejected or superseded request must not block retry. Never
+    // release the reservation of a newer request or another binding.
+    return tx.directMessageCapability.updateMany({
+      where: {
+        integrationId,
+        organizationId,
+        archiveGeneration,
+        probeId,
+        syncRequestedAt: new Date(requestedAt),
+        retired: false,
+      },
+      data: {
+        syncRequestedAt:
+          previousRequestedAt === null ? null : new Date(previousRequestedAt),
+      },
+    });
   }
 
   async nextVersion(
@@ -1395,7 +1562,7 @@ export class DirectMessageRepository {
     if (
       folder !== undefined &&
       folder !== 'all' &&
-      (scope.providerIdentifier === 'tiktok-business' ||
+      (!supportsConversationFolders(scope.providerIdentifier) ||
         (folder !== 'inbox' && folder !== 'requests' && folder !== 'spam'))
     )
       throw new NotFoundException();
@@ -1423,7 +1590,12 @@ export class DirectMessageRepository {
 
   private async sync(
     tx: Tx,
-    { integrationId, organizationId, archiveGeneration }: ArchiveScope,
+    {
+      integrationId,
+      organizationId,
+      archiveGeneration,
+      syncBackoffUntil,
+    }: DirectMessageCapability,
     through: bigint
   ) {
     const rows = await tx.directMessageSync.findMany({
@@ -1446,6 +1618,9 @@ export class DirectMessageRepository {
     });
     return rows.map(({ syncSeq, ...progress }) => ({
       ...progress,
+      ...(progress.status === 'failed' &&
+        syncBackoffUntil &&
+        +syncBackoffUntil > Date.now() && { retryAt: syncBackoffUntil }),
       version: String(syncSeq),
     }));
   }
