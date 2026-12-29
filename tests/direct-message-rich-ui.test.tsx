@@ -151,7 +151,9 @@ it.each(['facebook', 'tiktok-business'])(
         name: 'Ada Liu',
         username: facebook ? null : 'ada.shop',
         platform,
-        picture: facebook ? 'https://scontent.fbcdn.net/ada' : null,
+        picture: facebook
+          ? 'https://scontent.fbcdn.net/ada'
+          : 'https://images.test/ada.jpg',
         mutualFollow: facebook ? null : true,
       },
       [{ text: 'Order' }]
@@ -166,6 +168,7 @@ it.each(['facebook', 'tiktok-business'])(
       expect(
         dialog.getByRole('link', { name: '@ada.shop' }).getAttribute('href')
       ).toBe('https://www.tiktok.com/@ada.shop');
+      expect(dialog.getByText('AL')).toBeTruthy();
       expect(dialog.getByText('Following each other')).toBeTruthy();
     }
   }

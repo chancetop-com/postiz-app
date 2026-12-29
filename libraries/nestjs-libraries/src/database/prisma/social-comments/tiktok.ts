@@ -712,6 +712,7 @@ const comment = z.object({
   unique_identifier: id.nullish(),
   username: z.string().nullish(),
   display_name: z.string().nullish(),
+  profile_image: z.string().nullish().catch(undefined),
   text: z.string().nullish(),
   status: z.string().nullish(),
   create_time: timestamp.optional(),
@@ -734,6 +735,7 @@ function message(
   rootId?: string
 ): SocialComment {
   const photo = assetUrl(item.image_url);
+  const avatar = assetUrl(item.profile_image);
   const authorId = item.unique_identifier ?? undefined;
   const parentId = item.parent_comment_id || rootId;
   const status = item.status?.toLowerCase();
@@ -746,11 +748,12 @@ function message(
     text: item.text ?? undefined,
     publishedAt: iso(item.create_time),
     author:
-      authorId || item.username || item.display_name
+      authorId || item.username || item.display_name || avatar
         ? {
             id: authorId,
             username: item.username ?? undefined,
             name: item.display_name ?? undefined,
+            avatar,
           }
         : null,
     ownership: authorId

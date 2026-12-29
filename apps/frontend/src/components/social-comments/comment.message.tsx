@@ -98,7 +98,7 @@ export function Message({
               : '[&>span]:!size-[37px] [&>span]:!text-[13px]'
           )}
         >
-          <Avatar row={profile} decorative />
+          <Avatar row={profile} source="comment" decorative />
         </span>
         <span className={compact ? 'contents' : 'min-w-0 flex-1'}>
           <span className="flex min-h-[26px] min-w-0 flex-wrap items-center gap-x-2 gap-y-1">

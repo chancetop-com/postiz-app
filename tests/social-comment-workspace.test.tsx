@@ -180,6 +180,31 @@ it('links public handles and owned Facebook Pages without guessing visitor profi
   }
 });
 
+it('shows TikTok comment avatars and retries a refreshed URL after an image fails', () => {
+  const message = (avatar?: string, platform = 'tiktok-business') => (
+    <Message
+      platform={platform}
+      item={{ id: '42', text: 'Hello', author: { name: 'Mia Lin', avatar } }}
+    />
+  );
+  const { rerender } = render(message());
+  expect(screen.getByText('ML')).toBeTruthy();
+
+  const url = 'https://images.test/mia.jpg';
+  rerender(message(url));
+  const image = screen.getByAltText('Mia Lin');
+  expect(image.getAttribute('src')).toBe(url);
+  expect(image.getAttribute('referrerpolicy')).toBe('no-referrer');
+  fireEvent.error(image);
+  expect(screen.getByText('ML')).toBeTruthy();
+
+  const refreshed = url + '?x-expires=2100000000';
+  rerender(message(refreshed));
+  expect(screen.getByAltText('Mia Lin').getAttribute('src')).toBe(refreshed);
+  rerender(message(refreshed, 'instagram'));
+  expect(screen.getByText('ML')).toBeTruthy();
+});
+
 function row(id: string, text: string): Discussion {
   return {
     id,

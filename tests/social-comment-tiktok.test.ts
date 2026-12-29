@@ -1455,6 +1455,8 @@ describe.runIf(!!dmDatabase)('TikTok Business owned discussions', () => {
 
   it('pages short native video and discussion lists, using embedded replies before paging each visible root independently', async () => {
     const shop = await channel([read]);
+    const avatar =
+      'https://images.test/guest.jpg?x-expires=2100000000&x-signature=a%2Bb';
     const requests = platform(shop.account, [read], (url) => {
       const after = url.searchParams.get('cursor');
       if (url.pathname.endsWith('/video/list/'))
@@ -1482,10 +1484,17 @@ describe.runIf(!!dmDatabase)('TikTok Business owned discussions', () => {
                   text: 'Hope',
                   status: 'FRIENDS_ONLY',
                   unique_identifier: 'guest',
+                  profile_image: avatar,
                   reply_count: 4,
                   replies: [
-                    { comment_id: '23', text: 'one' },
-                    { comment_id: '24', text: 'two' },
+                    {
+                      comment_id: '23',
+                      username: 'jo',
+                      profile_image:
+                        'https://images.test/jo.jpg?access_token=bad',
+                      text: 'one',
+                    },
+                    { comment_id: '24', text: 'two', profile_image: {} },
                     { comment_id: '25', text: 'three' },
                   ],
                 },
@@ -1506,7 +1515,12 @@ describe.runIf(!!dmDatabase)('TikTok Business owned discussions', () => {
           : {
               replies: [
                 { comment_id: '25', text: 'three' },
-                { comment_id: '26', text: 'four' },
+                {
+                  comment_id: '26',
+                  text: 'four',
+                  username: 'lee',
+                  profile_image: 'https://images.test/lee.jpg',
+                },
               ],
               has_more: true,
               cursor: 'replies-2',
@@ -1531,17 +1545,24 @@ describe.runIf(!!dmDatabase)('TikTok Business owned discussions', () => {
         root: {
           visibility: 'friends_only',
           text: 'Hope',
-          author: { id: 'guest' },
+          author: { id: 'guest', avatar },
         },
         replies: [{ id: '23' }, { id: '24' }, { id: '25' }],
       },
       { id: '29', replyCursor: null },
     ]);
+    expect(page.rows[0].replies[0].author).toEqual({ username: 'jo' });
     expect((await get('discussions?visibility=hidden')).rows).toMatchObject([
       { id: '28', root: { hidden: true }, replyCursor: null },
     ]);
     const next = await get('replies', page.rows[0].replyCursor);
-    expect(next.rows).toMatchObject([{ id: '26', rootId: '22' }]);
+    expect(next.rows).toMatchObject([
+      {
+        id: '26',
+        rootId: '22',
+        author: { avatar: 'https://images.test/lee.jpg' },
+      },
+    ]);
     expect((await get('replies', next.cursor)).rows).toMatchObject([
       { id: '27' },
     ]);
@@ -3298,7 +3319,14 @@ describe.runIf(!!dmDatabase)('TikTok Business owned discussions', () => {
               comment_id: '540',
               text: 'Seen',
               reply_count: 1,
-              replies: [{ comment_id: '541', text: 'Reply' }],
+              replies: [
+                {
+                  comment_id: '541',
+                  text: 'Reply',
+                  display_name: 'Mia',
+                  profile_image: 'https://images.test/mia.jpg',
+                },
+              ],
             },
           ],
         };
@@ -3313,7 +3341,13 @@ describe.runIf(!!dmDatabase)('TikTok Business owned discussions', () => {
       if (!(await worker.importSocialComments(job!))) break;
     const saved = await (await shop.http(shop.path + 'discussions')).json();
     expect(saved.rows).toMatchObject([
-      { id: '540', post: { id: '123' }, replies: [{ id: '541' }] },
+      {
+        id: '540',
+        post: { id: '123' },
+        replies: [
+          { id: '541', author: { avatar: 'https://images.test/mia.jpg' } },
+        ],
+      },
     ]);
     expect(
       calls

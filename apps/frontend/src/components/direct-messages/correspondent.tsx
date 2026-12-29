@@ -24,11 +24,16 @@ export function identity(row: Profile) {
 export function Avatar({
   row,
   decorative = false,
+  source = 'conversation',
 }: {
   row: Profile;
   decorative?: boolean;
+  source?: 'conversation' | 'comment';
 }) {
   const [failed, setFailed] = useState<string>();
+  const canShowPicture =
+    row.platform === 'facebook' ||
+    (source === 'comment' && row.platform === 'tiktok-business');
   const initials = (row.name || row.username || row.correspondentId)
     .trim()
     .split(/\s+/)
@@ -41,7 +46,7 @@ export function Avatar({
       aria-hidden={decorative || undefined}
       className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-btnSimple text-sm font-semibold text-btnText"
     >
-      {row.platform === 'facebook' && row.picture && failed !== row.picture ? (
+      {canShowPicture && row.picture && failed !== row.picture ? (
         <img
           className="size-full object-cover"
           src={row.picture}
