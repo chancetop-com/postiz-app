@@ -1,14 +1,22 @@
-import React, { FC, useCallback, useEffect, useMemo } from 'react';
+import React, {
+  FC,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+} from 'react';
 import { HttpStatusCode } from 'axios';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { IntegrationContext } from '@gitroom/frontend/components/launches/helpers/use.integration';
-import { useSWRConfig } from 'swr';
+import { SWRConfig, useSWRConfig } from 'swr';
 import {
   pickerChannels,
   usePickerChannels,
 } from '../launches/helpers/use-picker-channels';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { continueProviderList } from '@gitroom/frontend/components/new-launch/providers/continue-provider/list';
+import type { ContinueProviderProps } from '@gitroom/frontend/components/new-launch/providers/continue-provider/with-continue-provider';
 import { newDayjs } from '@gitroom/frontend/components/layout/set.timezone';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
@@ -21,11 +29,9 @@ export const Null: FC<{
 }> = () => null;
 
 export const ContinueProvider: FC = () => {
-  const { mutate } = useSWRConfig();
   const searchParams = useSearchParams();
   const added = searchParams.get('added');
   const continueId = searchParams.get('continue');
-  const router = useRouter();
   const user = useUser();
   const { data: integrations, isLoading } = usePickerChannels(true, {
     revalidateOnFocus: false,
@@ -36,13 +42,6 @@ export const ContinueProvider: FC = () => {
     refreshWhenOffline: false,
     fallbackData: [],
   });
-  const refreshList = useCallback(() => {
-    mutate('/integrations/list');
-    const url = new URL(window.location.href);
-    url.searchParams.delete('added');
-    url.searchParams.delete('continue');
-    router.push(url.toString());
-  }, []);
   const Provider = useMemo(() => {
     if (!added) {
       return Null;
@@ -52,7 +51,6 @@ export const ContinueProvider: FC = () => {
     );
   }, [added]);
 
-  // the modal reads the list once, when it opens
   if (!added || !continueId || !integrations || isLoading) {
     return null;
   }
@@ -60,7 +58,7 @@ export const ContinueProvider: FC = () => {
   const { connectedIds, used } = pickerChannels(integrations);
   return (
     <ContinueModal
-      refreshList={refreshList}
+      key={`${added}:${continueId}`}
       added={added}
       continueId={continueId}
       integrations={connectedIds}
@@ -73,18 +71,21 @@ export const ContinueProvider: FC = () => {
   );
 };
 
-const ModalContent: FC<{
+interface PickerProps {
   continueId: string;
-  added: any;
-  provider: any;
-  closeModal: () => void;
+  added: string;
+  provider: FC<ContinueProviderProps> & { multiple?: boolean };
   integrations: string[];
   channelQuota: { used: number; total: number };
-}> = ({
+}
+
+const ModalContent: FC<
+  PickerProps & { refreshChannelsAndCloseIfActive: () => void }
+> = ({
   continueId,
   added,
   provider: Provider,
-  closeModal,
+  refreshChannelsAndCloseIfActive,
   integrations,
   channelQuota,
 }) => {
@@ -111,17 +112,20 @@ const ModalContent: FC<{
             'warning'
           );
         }
-        closeModal();
+        refreshChannelsAndCloseIfActive();
         return;
       }
       if (data?.pages) {
         const result = await response.json();
-        toaster.show(pageSelectionMessage(result, data.pages), result.failed.length ? 'warning' : 'success');
+        toaster.show(
+          pageSelectionMessage(result, data.pages),
+          result.failed.length ? 'warning' : 'success'
+        );
         if (!result.saved.length) return;
       }
-      closeModal();
+      refreshChannelsAndCloseIfActive();
     },
-    [fetch, continueId, closeModal, toaster]
+    [fetch, continueId, refreshChannelsAndCloseIfActive, toaster]
   );
 
   return (
@@ -162,30 +166,45 @@ const ModalContent: FC<{
   );
 };
 
-const ContinueModal: FC<{
-  continueId: string;
-  added: any;
-  provider: any;
-  integrations: string[];
-  channelQuota: { used: number; total: number };
-  refreshList: () => void;
-}> = (props) => {
-  const modals = useModals();
+const ContinueModal: FC<PickerProps> = (props) => {
+  const { openModal, closeById } = useModals();
+  const { mutate } = useSWRConfig();
+  const id = useId();
+  // Background list updates must not restart an open selection.
+  const [picker] = useState(props);
 
   useEffect(() => {
-    modals.openModal({
+    let active = true;
+    openModal({
+      id,
       title: 'Configure Channel',
+      onClose: () => {
+        active = false;
+        const url = new URL(window.location.href);
+        url.searchParams.delete('added');
+        url.searchParams.delete('continue');
+        // Clear the picker route before another badge click can supersede it.
+        window.history.replaceState(null, '', url);
+      },
+      // Provider keys are shared across logins. Fetch candidates anew on every open.
       children: (close) => (
-        <ModalContent
-          {...props}
-          closeModal={() => {
-            props.refreshList();
-            close();
-          }}
-        />
+        <SWRConfig value={{ provider: () => new Map() }}>
+          <ModalContent
+            {...picker}
+            refreshChannelsAndCloseIfActive={() => {
+              mutate('/integrations/list');
+              // A save can finish after the user dismissed this picker.
+              if (active) close();
+            }}
+          />
+        </SWRConfig>
       ),
     });
-  }, []);
+    return () => {
+      if (active) closeById(id);
+      active = false;
+    };
+  }, [closeById, id, mutate, openModal, picker]);
 
   return null;
 };
