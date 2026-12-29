@@ -1185,7 +1185,7 @@ function Discussions({
             </div>
             {current.post.access === 'collaborator' && (
               <p
-                className="rounded-md bg-newTableHeader p-3 text-sm"
+                className="mt-4 rounded-md bg-newTableHeader p-3 text-sm"
                 role="status"
               >
                 {t(
