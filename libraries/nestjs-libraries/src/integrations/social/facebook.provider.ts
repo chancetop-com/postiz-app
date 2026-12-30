@@ -1,4 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
+import { parseMetaError } from './meta.publishing.error';
 import { pageOwnsProducts } from './meta.template';
 import { uploadMetaAttachment, sendMetaReply } from './meta.reply';
 import type {
@@ -37,6 +38,7 @@ import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id'
 import dayjs from 'dayjs';
 import {
   BadBody,
+  type ProviderError,
   Disconnect,
   RefreshToken,
   PublishedWithError,
@@ -81,6 +83,46 @@ import {
 // v27 adds the PagePost AI-disclosure edit, and the v26 protocol changes
 // already apply to v25, so there is no second contract to keep.
 export const META_GRAPH_API_VERSION = 'v27.0';
+
+const facebookPageErrors = {
+  INVALID_COLLABORATOR_ID: (id?: string) =>
+    'Invalid Facebook collaborator Page ID' +
+    (id ? ' (' + id + ')' : '') +
+    ". Use the collaborator's numeric Facebook Page ID (not a personal profile ID or a 615... Page URL ID).",
+  INVALID_LOCATION_ID: (id?: string) =>
+    'Invalid Facebook Location ID' +
+    (id ? ' (' + id + ')' : '') +
+    '. Choose a Facebook Page ID that has a physical address set (not a personal profile ID or a 615... Page URL ID).',
+};
+
+type FacebookErrorCode =
+  | keyof typeof facebookPageErrors
+  | 'INVALID_PARAMETER'
+  | 'INVALID_PRESET'
+  | 'COLLABORATOR_QUOTA_EXCEEDED'
+  | 'MISSING_PERMISSION'
+  | 'RATE_LIMITED'
+  | 'SERVICE_UNAVAILABLE';
+
+function withPageContext(
+  err: BadBody,
+  field: keyof typeof facebookPageErrors,
+  id: string
+) {
+  if (err.code === field) return err.withMessage(facebookPageErrors[field](id));
+  // A lone #100 on a dedicated write identifies the failed operation, but
+  // cannot prove that the ID itself was invalid.
+  if (err.code !== 'INVALID_PARAMETER') return err;
+  return err.withMessage(
+    field === 'INVALID_COLLABORATOR_ID'
+      ? 'Facebook could not invite Page ' +
+          id +
+          '. Check the Page ID and whether the Page can receive invitations.'
+      : 'Facebook could not set Location ID ' +
+          id +
+          ". Check the Page ID and the Page's physical address."
+  );
+}
 
 const validSubscriptionField = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-zA-Z0-9_]{1,100}$/.test(value);
@@ -263,13 +305,27 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
 
   override handleErrors(
     body: string,
-    status: number
-  ):
-    | {
-        type: 'refresh-token' | 'bad-body' | 'retry';
-        value: string;
-      }
-    | undefined {
+    status: number,
+    url?: string
+  ): ProviderError | undefined {
+    const { providerCode, providerSubcode, singleField, text } =
+      parseMetaError(body);
+    const failure = (
+      code: FacebookErrorCode,
+      value: string,
+      type: 'bad-body' | 'retry' = 'bad-body'
+    ): ProviderError => ({ type, code, value, providerCode, providerSubcode });
+
+    if (status >= 500) {
+      // Keep the transport's existing retry policy for HTTP 500. In
+      // particular a failed write with retry:false is still unconfirmed.
+      return failure(
+        'SERVICE_UNAVAILABLE',
+        'Facebook is temporarily unavailable, please try again later',
+        status === 500 ? 'retry' : 'bad-body'
+      );
+    }
+
     // Access token validation errors - require re-authentication
     if (body.indexOf('Error validating access token') > -1) {
       return {
@@ -299,22 +355,28 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       };
     }
 
-    if (body.indexOf('(#200)') > -1) {
-      return {
-        type: 'bad-body' as const,
-        value:
-          'Facebook rejected the post due to missing permissions. Make sure your Facebook account has full content access to the Page, then reconnect the channel.',
-      };
+    if (
+      providerCode === 200 ||
+      providerCode === 10 ||
+      text.includes('(#200)') ||
+      text.includes('(#100) No permission to publish the video')
+    ) {
+      return failure(
+        'MISSING_PERMISSION',
+        'Facebook rejected the post due to missing permissions. Make sure your Facebook account has full content access to the Page, then reconnect the channel.'
+      );
     }
-
-    // Collaborator invitations are limited per Page per rolling24 hours; keep
-    // an exhausted quota distinct from the permission and ID errors.
-    if (/collaborator/i.test(body) && /(limit|quota|too many)/i.test(body)) {
-      return {
-        type: 'bad-body' as const,
-        value:
-          'Facebook limits each Page to ten collaborator invitations in a rolling twenty-four-hour window, please try again later',
-      };
+    if (/collaborator/i.test(text) && /(limit|quota|too many)/i.test(text)) {
+      return failure(
+        'COLLABORATOR_QUOTA_EXCEEDED',
+        'Facebook limits each Page to ten collaborator invitations in a rolling twenty-four-hour window, please try again later'
+      );
+    }
+    if (status === 429 || [4, 17, 32, 613].includes(providerCode ?? 0)) {
+      return failure(
+        'RATE_LIMITED',
+        'Facebook request limit reached, please try again later'
+      );
     }
 
     if (body.indexOf('1366046') > -1) {
@@ -437,20 +499,14 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
           'Confirm your identity before you can publish as this Page. Open the Facebook app on your phone and follow the instructions',
       };
     }
-    if (body.indexOf('(#100) No permission to publish the video') > -1) {
-      return {
-        type: 'bad-body' as const,
-        value: 'Facebook return: No permission to publish the video',
-      };
-    }
-    if (/"error_subcode":459\b/.test(body)) {
+    if (providerSubcode === 459) {
       return {
         type: 'bad-body' as const,
         value:
           'Facebook is asking you to resolve a security check. Log in at facebook.com, complete it, then try again',
       };
     }
-    if (/"error_subcode":492\b/.test(body)) {
+    if (providerSubcode === 492) {
       return {
         type: 'bad-body' as const,
         value:
@@ -464,10 +520,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
           'Facebook Page permissions are missing, please reconnect the channel and allow all permissions',
       };
     }
-    if (
-      /"error_subcode":33\b/.test(body) &&
-      body.indexOf('does not exist') > -1
-    ) {
+    if (providerSubcode === 33 && text.includes('does not exist')) {
       return {
         type: 'bad-body' as const,
         value:
@@ -480,11 +533,54 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         value: 'Facebook is temporarily unavailable, please try again later',
       };
     }
-    if (body.indexOf('490') > -1) {
+    if (
+      providerCode === 190 ||
+      providerCode === 102 ||
+      providerSubcode === 490
+    ) {
       return {
         type: 'refresh-token' as const,
         value: 'Access token expired, please re-authenticate',
       };
+    }
+
+    if (
+      (status === 400 || status === 422) &&
+      (providerCode === 100 || providerCode === undefined)
+    ) {
+      const field = singleField({
+        target_id:
+          /param\s+target_id\b/i.test(text) ||
+          (!!url &&
+            /\/collaborators\/?$/.test(url) &&
+            /(?:not\s+a\s+valid|invalid)\s+page\s+id/i.test(text)),
+        place: /param\s+place\b|invalid\s+place\b|valid\s+place\b/i.test(text),
+        text_format_preset_id: /text_format_preset_id/i.test(text),
+      });
+      if (field === 'target_id') {
+        return failure(
+          'INVALID_COLLABORATOR_ID',
+          facebookPageErrors.INVALID_COLLABORATOR_ID()
+        );
+      }
+      if (field === 'place') {
+        return failure(
+          'INVALID_LOCATION_ID',
+          facebookPageErrors.INVALID_LOCATION_ID()
+        );
+      }
+      if (field === 'text_format_preset_id') {
+        return failure(
+          'INVALID_PRESET',
+          'Facebook rejected the selected background.'
+        );
+      }
+      if (providerCode === 100) {
+        return failure(
+          'INVALID_PARAMETER',
+          'Facebook rejected an invalid parameter. Check your post settings.'
+        );
+      }
     }
 
     if (status === 401) {
@@ -1095,12 +1191,9 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         { method: 'POST', retry: false },
         'invite video collaborator'
       );
-    } catch (err: any) {
-      if (
-        err instanceof BadBody &&
-        (err.details?.[0] as any)?.outcome === 'rejected'
-      ) {
-        throw err;
+    } catch (err) {
+      if (err instanceof BadBody && err.outcome === 'rejected') {
+        throw withPageContext(err, 'INVALID_COLLABORATOR_ID', targetId);
       }
       if (err instanceof RefreshToken || err instanceof Disconnect) {
         throw err;
@@ -1123,7 +1216,9 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         this.identifier,
         JSON.stringify({ targetId }),
         '{}',
-        `Facebook may have received the collaborator invitation for Page ${targetId}, but Postiz could not confirm the collaborator invitation state. Check the Page before trying again to avoid a duplicate invitation`
+        `Facebook may have received the collaborator invitation for Page ${targetId}, but Postiz could not confirm the collaborator invitation state. Check the Page before trying again to avoid a duplicate invitation`,
+        undefined,
+        { code: 'INVITATION_UNCONFIRMED' }
       );
     }
   }
@@ -1277,10 +1372,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       // anything else (a 5xx or a lost response) may have published the
       // Reel. The status read is the supported query that establishes the
       // result, so a live Reel completes instead of failing.
-      if (
-        err instanceof BadBody &&
-        (err.details?.[0] as any)?.outcome === 'rejected'
-      ) {
+      if (err instanceof BadBody && err.outcome === 'rejected') {
         throw err;
       }
       if (
@@ -1495,9 +1587,8 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         pendingData.postDbId,
         pendingData.videoId,
         releaseURL,
-        `Facebook published the video but a follow-up step failed: ${
-          (err as Error)?.message || 'unknown error'
-        }`
+        'Facebook published the video but a follow-up step failed',
+        err
       );
     }
 
@@ -1526,7 +1617,9 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         this.identifier,
         JSON.stringify({ videoId }),
         '{}',
-        `Facebook published the video but did not return a single post_id for the associated Page post; the selected location cannot be applied`
+        'Facebook did not return a post_id for the associated Page post. The selected location could not be applied.',
+        undefined,
+        { code: 'MISSING_POST_ID' }
       );
     }
 
@@ -1563,13 +1656,20 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     place: string,
     accessToken: string
   ) {
-    await this.updatePublishedPost(
-      postId,
-      META_GRAPH_API_VERSION,
-      { place },
-      'update page post place',
-      accessToken
-    );
+    try {
+      await this.updatePublishedPost(
+        postId,
+        META_GRAPH_API_VERSION,
+        { place },
+        'update page post place',
+        accessToken
+      );
+    } catch (err) {
+      if (err instanceof BadBody) {
+        throw withPageContext(err, 'INVALID_LOCATION_ID', place);
+      }
+      throw err;
+    }
   }
 
   async postPending(
@@ -1851,11 +1951,8 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
           pendingData.postDbId,
           pendingData.lastPostId,
           `https://www.facebook.com/stories/${pendingData.lastPostId}`,
-          `Facebook published ${pendingData.publishedCount} of ${
-            pendingData.items.length
-          } story items but the next item failed: ${
-            (err as Error)?.message || 'unknown error'
-          }`
+          `Facebook published ${pendingData.publishedCount} of ${pendingData.items.length} story items but the next item failed`,
+          err
         );
       }
       throw err;
@@ -1884,9 +1981,8 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
           pendingData.postDbId,
           storyPostId,
           releaseURL,
-          `Facebook published the story but did not add the AI generated label: ${
-            (err as Error)?.message || 'unknown error'
-          }`
+          'Facebook published the story but did not add the AI generated label',
+          err
         );
       }
     }
@@ -2153,24 +2249,12 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       //   - malformed id  -> HTTP 400, code 100, message names
       //                      "text_format_preset_id" explicitly
       //   - retired numeric id -> HTTP 500, code 1, generic "unknown error"
-      //     (our fetch() retries 500s and then reports it with the body stripped)
-      // So retry once without the preset on an explicit preset error or a
-      // generic/unknown failure, but never on a recognized auth/token error
-      // (dropping the background can't fix that). A retry that only succeeds once
-      // the preset is removed confirms the preset was the cause.
-      const isPresetRejection = (err: any): boolean => {
-        const detail = `${err?.details?.[0]?.json ?? ''} ${err?.message ?? ''}`;
-        if (
-          /access token|re-authenticate|revoked|"code":\s*190\b/i.test(detail)
-        ) {
-          return false;
-        }
-        return (
-          /text_format_preset_id/i.test(detail) ||
-          /"code":\s*1\b/.test(detail) ||
-          String(err?.message) === 'Unknown Error'
-        );
-      };
+      // Only retry the observed preset failures. A generic parameter
+      // error could be a different option, including the selected place.
+      const isPresetRejection = (err: unknown) =>
+        err instanceof BadBody &&
+        (err.code === 'INVALID_PRESET' ||
+          (err.httpStatus === 500 && err.info.providerCode === 1));
 
       let feedResult: any;
       try {

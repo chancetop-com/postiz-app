@@ -35,8 +35,10 @@ const err2207051 = () =>
   Response.json(
     {
       error: {
-        message: 'action is blocked',
+        code: 100,
+        message: 'An unknown error occurred',
         error_subcode: 2207051,
+        error_data: { blame_field_specs: [['location_id']] },
       },
     },
     { status: 400 }

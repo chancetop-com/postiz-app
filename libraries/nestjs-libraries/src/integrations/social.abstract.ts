@@ -114,14 +114,36 @@ export class PublishedWithError extends ApplicationFailure {
     public readonly postDbId: string,
     public readonly releaseId: string,
     public readonly releaseURL: string,
-    message = ''
+    message = '',
+    cause?: unknown
   ) {
-    super(
-      truncateForTemporal(message, MAX_FAILURE_MESSAGE),
-      'published_with_error',
-      true,
-      [{ identifier, postDbId, releaseId, releaseURL }]
+    // Never pass a transport exception or an unmapped response through to
+    // the calendar. Legacy callers only supply a message for internal use.
+    const followUp = cause instanceof BadBody ? cause : undefined;
+    const summary = truncateForTemporal(
+      cause === undefined
+        ? message
+        : followUp?.code
+        ? message + ': ' + followUp.message
+        : message + '. Check the published content before trying again.',
+      MAX_FAILURE_MESSAGE
     );
+    super(summary, 'published_with_error', true, [
+      {
+        identifier,
+        postDbId,
+        releaseId,
+        releaseURL,
+        ...(cause !== undefined && { displayMessage: summary }),
+        ...(followUp && {
+          code: followUp.code,
+          httpStatus: followUp.httpStatus,
+          providerCode: followUp.info.providerCode,
+          providerSubcode: followUp.info.providerSubcode,
+          json: followUp.info.json,
+        }),
+      },
+    ]);
   }
 }
 
@@ -137,16 +159,74 @@ export function rangeReadFailure(response: {
   });
 }
 
+type FailureMetadata = {
+  code?: string;
+  providerCode?: number;
+  providerSubcode?: number;
+  httpStatus?: number;
+};
+
+export type ProviderError = FailureMetadata & {
+  type: 'refresh-token' | 'bad-body' | 'retry' | 'disconnect';
+  value: string;
+};
+
+type BadBodyDetails = FailureMetadata & {
+  identifier: string;
+  json: string;
+  body: string;
+  outcome?: 'unconfirmed' | 'rejected';
+};
+
 export class BadBody extends ApplicationFailure {
-  constructor(identifier: string, json: string, body: BodyInit, message = '', outcome?: 'unconfirmed' | 'rejected') {
+  static metadata(httpStatus: number, error?: ProviderError): FailureMetadata {
+    return {
+      httpStatus,
+      code: error?.code,
+      providerCode: error?.providerCode,
+      providerSubcode: error?.providerSubcode,
+    };
+  }
+
+  constructor(
+    identifier: string,
+    json: string,
+    body: BodyInit,
+    message = '',
+    outcome?: BadBodyDetails['outcome'],
+    metadata: FailureMetadata = {}
+  ) {
     super(truncateForTemporal(message, MAX_FAILURE_MESSAGE), 'bad_body', true, [
       {
         identifier,
         ...(outcome && { outcome }),
+        ...metadata,
         json: truncateForTemporal(json, MAX_FAILURE_FIELD),
         body: truncateForTemporal(body, MAX_FAILURE_FIELD),
-      },
+      } satisfies BadBodyDetails,
     ]);
+  }
+
+  get info(): BadBodyDetails {
+    return this.details![0] as BadBodyDetails;
+  }
+
+  get code() {
+    return this.info.code;
+  }
+
+  get httpStatus() {
+    return this.info.httpStatus;
+  }
+
+  get outcome() {
+    return this.info.outcome;
+  }
+
+  // Keep the original stack, outcome and already bounded diagnostic payload.
+  withMessage(message: string) {
+    this.message = truncateForTemporal(message, MAX_FAILURE_MESSAGE);
+    return this;
   }
 }
 
@@ -179,12 +259,7 @@ export abstract class SocialAbstract {
     body: string,
     status: number,
     url?: string
-  ):
-    | {
-        type: 'refresh-token' | 'bad-body' | 'retry' | 'disconnect';
-        value: string;
-      }
-    | undefined {
+  ): ProviderError | undefined {
     return undefined;
   }
 
@@ -708,17 +783,24 @@ export abstract class SocialAbstract {
       json = '{}';
     }
 
-    if (totalRetries > 2) {
-      // Include the platform's actual response body so the failure is
-      // diagnosable, instead of an empty '{}'.
-      throw new BadBody(identifier, json, options.body || '{}', message);
-    }
-
     const handleError = this.handleErrors(
       json || '{}',
       request.status,
       stripQuery(url)
     );
+    const metadata = BadBody.metadata(request.status, handleError);
+
+    if (totalRetries > 2) {
+      // Keep the status, message and body from the same response.
+      throw new BadBody(
+        identifier,
+        json,
+        options.body || '{}',
+        handleError?.value || message,
+        undefined,
+        metadata
+      );
+    }
 
     if (
       retry !== false &&
@@ -774,7 +856,8 @@ export abstract class SocialAbstract {
       handleError?.value || 'Unknown Error',
       retry === false && [400, 401, 403, 404, 422, 429].includes(request.status)
         ? 'rejected'
-        : undefined
+        : undefined,
+      metadata
     );
   }
 

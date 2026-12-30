@@ -307,6 +307,19 @@ describe('Facebook Collaborators setting', () => {
     expectNoProviderRequests();
   });
 
+  it('shows the unified Page ID guide with Coca-Cola in manual mode', () => {
+    renderSettings();
+
+    openAdd();
+
+    expect(
+      screen.getByText("How to find a collaborator's Facebook Page ID")
+    ).toBeTruthy();
+    expect(screen.getByText(/No physical address is required/i)).toBeTruthy();
+    expect(screen.getByText('view_all_page_id=820882001277849')).toBeTruthy();
+    expectNoProviderRequests();
+  });
+
   it('shows Collaborators for a Reel and an ordinary Video only', () => {
     const settings = renderSettings({ post_type: 'post' });
     expect(screen.queryByText('Collaborators')).toBeNull();

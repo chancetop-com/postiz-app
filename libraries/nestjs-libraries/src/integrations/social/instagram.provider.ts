@@ -6,6 +6,7 @@ import {
 import { sendMetaReaction } from './direct.reactions';
 import { uploadMetaAttachment, sendMetaReply } from './meta.reply';
 import type { ManualDispatch, DirectUpload, ReactionDispatch } from './social.integrations.interface';
+import { parseMetaError } from './meta.publishing.error';
 import { metaRecovery } from './meta.recovery';
 import { probeInstagramPage } from './instagram.messaging';
 import { fetchCollaboration } from './meta.collaboration';
@@ -32,6 +33,7 @@ import { timer } from '@gitroom/helpers/utils/timer';
 import dayjs from 'dayjs';
 import {
   BadBody,
+  type ProviderError,
   Disconnect,
   SocialAbstract,
   ValidityMedia,
@@ -184,24 +186,96 @@ export class InstagramProvider
   public override handleErrors(
     body: string,
     status: number
-  ):
-    | {
-        type: 'refresh-token' | 'bad-body' | 'retry' | 'disconnect';
-        value: string;
+  ): ProviderError | undefined {
+    const { providerCode, providerSubcode, text, singleField } =
+      parseMetaError(body);
+    const reason = providerSubcode ?? providerCode;
+    const failure = (
+      code:
+        | 'INVALID_LOCATION_ID'
+        | 'INVALID_COLLABORATOR'
+        | 'COLLABORATORS_NOT_ALLOWED'
+        | 'INVALID_PARAMETER'
+        | 'RATE_LIMITED'
+        | 'MEDIA_CREATION_FAILED'
+        | 'REQUEST_BLOCKED',
+      value: string
+    ): ProviderError => ({
+      type: 'bad-body',
+      code,
+      value,
+      providerCode,
+      providerSubcode,
+    });
+
+    // These responses govern container retries and publication checks.
+    // A field name in the same response must never change that decision.
+    if (reason === 2207032) {
+      return failure(
+        'MEDIA_CREATION_FAILED',
+        'Failed to create media, please try again'
+      );
+    }
+    if (reason === 2207051) {
+      return failure('REQUEST_BLOCKED', 'Instagram blocked your request');
+    }
+    if (reason === 2207042) {
+      return failure(
+        'RATE_LIMITED',
+        'You have reached the maximum of 25 posts per day, allowed for your account'
+      );
+    }
+
+    const parameterError = status === 400 || status === 422 || status === 200;
+    if (
+      parameterError &&
+      (providerCode === undefined ||
+        [1, 100, 2207018, 2207019].includes(providerCode))
+    ) {
+      if (reason === 2207018) {
+        return failure(
+          'INVALID_COLLABORATOR',
+          'One of the collaborators could not be tagged, please check the username is correct, the account is public, and that it allows collaborator invites'
+        );
       }
-    | undefined {
+      const missingLocation =
+        /INSTAGRAM_PLATFORM_API__INVALID_LOCATION_ID|cannot\s+process\s+location\s+id/i.test(
+          text
+        );
+      const field = singleField({
+        location_id: missingLocation || /param\s+location_id\b/i.test(text),
+        collaborators: /param\s+collaborators\b/i.test(text),
+      });
+      if (
+        reason === 2207019 ||
+        (providerSubcode === undefined && field === 'location_id')
+      ) {
+        return failure(
+          'INVALID_LOCATION_ID',
+          reason === 2207019 || missingLocation
+            ? 'The selected Page has no valid location data, please choose another location'
+            : 'Invalid Instagram Location ID. Choose a numeric Facebook Page ID that has a physical address set (not a personal profile ID or a 615... Page URL ID).'
+        );
+      }
+      if (providerSubcode === undefined && field === 'collaborators') {
+        if (/param\s+collaborators\s+is\s+not\s+allowed/i.test(text)) {
+          return failure(
+            'COLLABORATORS_NOT_ALLOWED',
+            'Collaborators are not allowed for carousel'
+          );
+        }
+        return failure(
+          'INVALID_COLLABORATOR',
+          'Invalid Instagram collaborator username. Check the username, that the account is public, and that it allows collaborator invites.'
+        );
+      }
+    }
+
     if (body.indexOf('2207099') > -1) {
       return {
         type: 'bad-body' as const,
         value:
           'Instagram does not accept an audio volume of 0, please raise the audio volume or remove the audio',
-      };
-    }
-    if (body.indexOf('INSTAGRAM_PLATFORM_API__INVALID_LOCATION_ID') > -1) {
-      return {
-        type: 'bad-body' as const,
-        value:
-          'The selected Page has no valid location data, please choose another location',
       };
     }
     if (body.indexOf('An unknown error occurred') > -1) {
@@ -272,13 +346,6 @@ export class InstagramProvider
       return {
         type: 'bad-body' as const,
         value: 'Media expired, please upload again',
-      };
-    }
-
-    if (body.indexOf('2207032') > -1) {
-      return {
-        type: 'bad-body' as const,
-        value: 'Failed to create media, please try again',
       };
     }
 
@@ -405,14 +472,6 @@ export class InstagramProvider
       };
     }
 
-    if (body.indexOf('2207042') > -1) {
-      return {
-        type: 'bad-body' as const,
-        value:
-          'You have reached the maximum of 25 posts per day, allowed for your account',
-      };
-    }
-
     if (body.indexOf('(#200)') > -1) {
       return {
         type: 'bad-body' as const,
@@ -461,13 +520,6 @@ export class InstagramProvider
       return {
         type: 'bad-body' as const,
         value: 'Invalid Instagram image resolution max: 1920x1080px',
-      };
-    }
-
-    if (body.indexOf('2207051') > -1) {
-      return {
-        type: 'bad-body' as const,
-        value: 'Instagram blocked your request',
       };
     }
 
@@ -525,21 +577,12 @@ export class InstagramProvider
       };
     }
 
-    if (body.indexOf('2207018') > -1) {
-      return {
-        type: 'bad-body' as const,
-        value:
-          'One of the collaborators could not be tagged, please check the username is correct, the account is public, and that it allows collaborator invites',
-      };
+    if (parameterError && providerCode === 100) {
+      return failure(
+        'INVALID_PARAMETER',
+        'Instagram rejected an invalid parameter. Check your post settings.'
+      );
     }
-
-    if (body.indexOf('param collaborators is not allowed') > -1) {
-      return {
-        type: 'bad-body' as const,
-        value: 'Collaborators are not allowed for carousel',
-      };
-    }
-
     return undefined;
   }
 
@@ -900,7 +943,10 @@ export class InstagramProvider
     ).json();
 
     if (status_code === 'ERROR' || status_code === 'EXPIRED') {
-      const handleError = this.handleErrors(status || '', 200);
+      const handleError = this.handleErrors(
+        typeof status === 'string' ? status : JSON.stringify(status ?? {}),
+        200
+      );
       if (handleError?.type === 'disconnect') {
         throw new Disconnect(
           this.identifier,
@@ -913,9 +959,9 @@ export class InstagramProvider
         this.identifier,
         JSON.stringify({ status_code, status }),
         '{}',
-        handleError?.value ||
-          (status !== status_code && status) ||
-          'Instagram could not process the media'
+        handleError?.value || 'Instagram could not process the media',
+        undefined,
+        BadBody.metadata(200, handleError)
       );
     }
 
@@ -1012,15 +1058,7 @@ export class InstagramProvider
   }
 
   private isTransientMediaError(err: unknown): boolean {
-    if (!(err instanceof BadBody)) return false;
-    const details = err.details?.[0] as { json?: string } | undefined;
-    if (!details?.json) return false;
-    try {
-      const { error } = JSON.parse(details.json);
-      return Number(error?.error_subcode ?? error?.code) === 2207032;
-    } catch {
-      return false;
-    }
+    return err instanceof BadBody && err.code === 'MEDIA_CREATION_FAILED';
   }
 
   // Recreating an unpublished container is safe. A publish write must never
@@ -1399,7 +1437,7 @@ export class InstagramProvider
         throw err;
       }
 
-      if (!(err instanceof BadBody) || !err.message.includes('blocked')) {
+      if (!(err instanceof BadBody) || err.code !== 'REQUEST_BLOCKED') {
         throw err;
       }
 

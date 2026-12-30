@@ -273,6 +273,17 @@ describe('Facebook Location setting', () => {
     expectNoProviderRequests();
   });
 
+  it('shows the unified Page ID guide with Disneyland in manual mode', () => {
+    renderSettings();
+
+    openLocationPicker();
+
+    expect(screen.getByText('How to find a Facebook Page ID')).toBeTruthy();
+    expect(screen.getByText(/physical address/i)).toBeTruthy();
+    expect(screen.getByText('view_all_page_id=11081890741')).toBeTruthy();
+    expectNoProviderRequests();
+  });
+
   it('renders a location loaded after mount, e.g. from a draft', () => {
     const settings = renderSettings();
 

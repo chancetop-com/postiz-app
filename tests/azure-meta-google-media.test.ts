@@ -62,6 +62,13 @@ function params(request: Request) {
   return Object.fromEntries(new URL(request.url).searchParams);
 }
 
+const invalidPlace = {
+  error: {
+    code: 100,
+    message: '(#100) Param place must be a valid place tag ID',
+  },
+};
+
 function rejection(message: RegExp, error: unknown) {
   return {
     type: 'bad_body',
@@ -332,10 +339,67 @@ describe('Facebook Page Blob media', () => {
         post([], 'post', { location }),
         integration
       )
-    ).rejects.toMatchObject(rejection(/unknown error/i, error));
+    ).rejects.toMatchObject(rejection(/invalid facebook location id/i, error));
     expect(requests).toHaveLength(1);
     expect(await requests[0].json()).toMatchObject({ place: location.id });
   });
+
+  it('classifies a Param place rejection on Feed as a Location ID error', async () => {
+    const error = invalidPlace;
+    const requests = platform(host, ['account/feed', error, 400]);
+    await expect(
+      provider.postPending(
+        'account',
+        'token',
+        post([], 'post', { location }),
+        integration
+      )
+    ).rejects.toMatchObject({
+      ...rejection(/location id/i, error),
+      code: 'INVALID_LOCATION_ID',
+    });
+    expect(requests).toHaveLength(1);
+  });
+
+  it('fails immediately with a Location ID error instead of retrying without the preset', async () => {
+    const error = invalidPlace;
+    const requests = platform(host, ['account/feed', error, 400]);
+    await expect(
+      provider.postPending(
+        'account',
+        'token',
+        post([], 'post', {
+          text_format_preset_id: '106018623298955',
+          location,
+        }),
+        integration
+      )
+    ).rejects.toMatchObject(rejection(/invalid facebook location id/i, error));
+    expect(requests).toHaveLength(1);
+  });
+
+  it.each([
+    'Invalid parameter',
+    'Param place cannot be combined with text_format_preset_id',
+  ])(
+    'does not blame a location for an ambiguous Feed error (%s)',
+    async (message) => {
+      const error = { error: { code: 100, message } };
+      const requests = platform(host, ['account/feed', error, 400]);
+      await expect(
+        provider.postPending(
+          'account',
+          'token',
+          post([], 'post', { location }),
+          integration
+        )
+      ).rejects.toMatchObject({
+        code: 'INVALID_PARAMETER',
+        message: expect.stringMatching(/invalid parameter/i),
+      });
+      expect(requests).toHaveLength(1);
+    }
+  );
 
   it('keeps the background-preset fallback and still sends place on the retry', async () => {
     const error = {
@@ -1092,8 +1156,10 @@ describe('Facebook Reel publishing', () => {
     await expect(
       provider.finalizePost('token', confirmed, integration)
     ).rejects.toMatchObject({
-      ...rejection(/unknown error/i, error),
-      details: [expect.objectContaining({ outcome: 'rejected' })],
+      ...rejection(/invalid parameter/i, error),
+      details: [
+        expect.objectContaining({ outcome: 'rejected', providerSubcode: 1 }),
+      ],
     });
 
     // the parameter is never dropped to publish another way, and the failed
@@ -1103,6 +1169,38 @@ describe('Facebook Reel publishing', () => {
     );
     expect(finishCalls).toHaveLength(1);
     expect(params(finishCalls[0]).is_ai_generated).toBe('true');
+  });
+
+  it('classifies a Param place rejection on Reel finish as a Location ID error', async () => {
+    const location = {
+      id: '153817204635459',
+      name: 'Empire State Building',
+    };
+    const error = invalidPlace;
+    platform(
+      host,
+      startReel(),
+      uploadReel,
+      videoReady('ready'),
+      videoReady('ready'),
+      ['account/video_reels', error, 400]
+    );
+
+    const [submission] = await provider.postPending(
+      'account',
+      'token',
+      post([video], 'reel', { location }),
+      integration
+    );
+    const confirmed = await confirmReelPublish(submission.pendingData);
+
+    await expect(
+      provider.finalizePost('token', confirmed, integration)
+    ).rejects.toMatchObject({
+      ...rejection(/invalid facebook location id/i, error),
+      code: 'INVALID_LOCATION_ID',
+      details: [expect.objectContaining({ outcome: 'rejected' })],
+    });
   });
 
   it('never replays a finish whose response was lost', async () => {
@@ -1595,6 +1693,64 @@ describe('Facebook Reel collaborators', () => {
     });
   });
 
+  it('reports an invalid collaborator target_id with the failing Page ID', async () => {
+    const fake = statefulReel({
+      rejectInvite: {
+        target: '11081890741',
+        status: 400,
+        body: {
+          error: {
+            code: 100,
+            message: 'Invalid parameter',
+            error_data: { blame_field_specs: [['target_id']] },
+          },
+        },
+      },
+    });
+    const [submission] = await submit({ collaborators });
+
+    await expect(drive(submission.pendingData)).rejects.toMatchObject({
+      type: 'bad_body',
+      message: expect.stringMatching(
+        /invalid facebook collaborator page id \(11081890741\)/i
+      ),
+      code: 'INVALID_COLLABORATOR_ID',
+      details: [
+        expect.objectContaining({
+          outcome: 'rejected',
+          code: 'INVALID_COLLABORATOR_ID',
+          providerCode: 100,
+          httpStatus: 400,
+          json: expect.stringContaining('target_id'),
+        }),
+      ],
+    });
+    expect(fake.finishPosts()).toHaveLength(0);
+  });
+
+  it('surfaces the failing collaborator Page ID on an unmapped 400 rejection instead of Unknown Error', async () => {
+    const fake = statefulReel({
+      rejectInvite: {
+        target: '820882001277849',
+        status: 400,
+        body: {
+          error: {
+            code: 100,
+            message: 'Target cannot be added',
+          },
+        },
+      },
+    });
+    const [submission] = await submit({ collaborators });
+
+    await expect(drive(submission.pendingData)).rejects.toMatchObject({
+      type: 'bad_body',
+      message: expect.stringMatching(/could not invite.*820882001277849/i),
+      details: [expect.objectContaining({ outcome: 'rejected' })],
+    });
+    expect(fake.finishPosts()).toHaveLength(0);
+  });
+
   it('does not invite anyone when no collaborator is selected', async () => {
     const fake = statefulReel();
     const [submission] = await submit({});
@@ -1930,10 +2086,36 @@ describe('Facebook ordinary Video options', () => {
       releaseId: 'fb-video',
       releaseURL: 'https://www.facebook.com/reel/fb-video',
       message: expect.stringMatching(/post_id/i),
+      details: [
+        expect.objectContaining({
+          displayMessage: expect.stringMatching(/post_id/i),
+        }),
+      ],
     });
 
     // no compound id is fabricated, no place update is attempted
     expect(fake.placeUpdates()).toHaveLength(0);
+    expect(fake.videoPosts()).toHaveLength(1);
+  });
+
+  it('retains unmapped diagnostics privately while giving the publisher a safe summary', async () => {
+    const fake = statefulVideo({
+      rejectPlace: {
+        status: 400,
+        body: { error: { code: 9876, message: 'internal platform details' } },
+      },
+    });
+    const [submission] = await submit({ location });
+    await expect(drive(submission.pendingData)).rejects.toMatchObject({
+      type: 'published_with_error',
+      details: [
+        expect.objectContaining({
+          json: expect.stringContaining('internal platform details'),
+          displayMessage:
+            'Facebook published the video but a follow-up step failed. Check the published content before trying again.',
+        }),
+      ],
+    });
     expect(fake.videoPosts()).toHaveLength(1);
   });
 
@@ -1962,6 +2144,53 @@ describe('Facebook ordinary Video options', () => {
     expect(fake.placeUpdates()).toHaveLength(0);
   });
 
+  it.each([
+    [503, 100, 'Invalid place parameter', /temporarily unavailable/i],
+    [502, 1, 'Bad Gateway', /temporarily unavailable/i],
+    [400, 200, 'Denied', /missing permissions/i],
+    [400, 4, 'Too many requests', /limit/i],
+  ] as const)(
+    'keeps the real cause when updating a live video (%i, code %i)',
+    async (status, code, message, expected) => {
+      const fake = statefulVideo({
+        rejectPlace: { status, body: { error: { code, message } } },
+      });
+      const [submission] = await submit({ location });
+      await expect(drive(submission.pendingData)).rejects.toMatchObject({
+        type: 'published_with_error',
+        releaseId: 'fb-video',
+        message: expect.stringMatching(expected),
+      });
+      expect(fake.videoPosts()).toHaveLength(1);
+    }
+  );
+
+  it('keeps an exhausted HTTP 500 retry on the place update distinct from a bad Page ID', async () => {
+    vi.useFakeTimers();
+    const fake = statefulVideo({
+      rejectPlace: {
+        status: 500,
+        body: { error: { code: 1, message: 'Unknown' } },
+      },
+    });
+    const [submission] = await submit({ location });
+    const result = expect(drive(submission.pendingData)).rejects.toMatchObject({
+      type: 'published_with_error',
+      releaseId: 'fb-video',
+      details: [
+        expect.objectContaining({
+          code: 'SERVICE_UNAVAILABLE',
+          httpStatus: 500,
+          displayMessage: expect.stringMatching(/temporarily unavailable/i),
+        }),
+      ],
+    });
+    await vi.runAllTimersAsync();
+    await result;
+    expect(fake.videoPosts()).toHaveLength(1);
+    expect(fake.placeUpdates()).toHaveLength(4);
+  });
+
   it('preserves the published video when the location update fails', async () => {
     const fake = statefulVideo({
       rejectPlace: {
@@ -1975,9 +2204,30 @@ describe('Facebook ordinary Video options', () => {
       type: 'published_with_error',
       releaseId: 'fb-video',
       releaseURL: 'https://www.facebook.com/reel/fb-video',
-      message: expect.stringMatching(/published the video/i),
+      message: expect.stringMatching(
+        /invalid facebook location id \(153817204635459\)/i
+      ),
     });
 
+    expect(fake.videoPosts()).toHaveLength(1);
+    expect(fake.placeUpdates()).toHaveLength(1);
+  });
+
+  it('surfaces the failing Location ID on an unmapped 400 rejection during ordinary Video place update', async () => {
+    const fake = statefulVideo({
+      rejectPlace: {
+        status: 400,
+        body: { error: { code: 100, message: 'Unsupported place object' } },
+      },
+    });
+    const [submission] = await submit({ location });
+
+    await expect(drive(submission.pendingData)).rejects.toMatchObject({
+      type: 'published_with_error',
+      releaseId: 'fb-video',
+      releaseURL: 'https://www.facebook.com/reel/fb-video',
+      message: expect.stringMatching(/could not set.*153817204635459/i),
+    });
     expect(fake.videoPosts()).toHaveLength(1);
     expect(fake.placeUpdates()).toHaveLength(1);
   });
@@ -2069,11 +2319,13 @@ describe('Facebook video Story options and collaborators', () => {
             finishCount > options.rejectFinishAfter
           ) {
             return Response.json(
-              { error: { code: 100, message: 'Invalid parameter' } },
-              { status: 400 }
+              options.rejectFinish?.body ?? {
+                error: { code: 100, message: 'Invalid parameter' },
+              },
+              { status: options.rejectFinish?.status ?? 400 }
             );
           }
-          if (options.rejectFinish) {
+          if (options.rejectFinish && options.rejectFinishAfter == null) {
             return Response.json(options.rejectFinish.body, {
               status: options.rejectFinish.status,
             });
@@ -2345,6 +2597,41 @@ describe('Facebook video Story options and collaborators', () => {
     expect(fake.uploads()).toHaveLength(2);
   });
 
+  it('marks the Location error safe to show with the last live Story and keeps raw diagnostics private', async () => {
+    const fake = statefulStory({
+      rejectFinishAfter: 1,
+      rejectFinish: {
+        status: 400,
+        body: {
+          error: {
+            code: 100,
+            message: 'Param place must be a valid place tag ID',
+            fbtrace_id: 'not-for-display',
+          },
+        },
+      },
+    });
+    const [submission] = await provider.postPending(
+      'account',
+      'token',
+      post([video, secondVideo], 'story', { location }),
+      integration
+    );
+    await expect(driveStory(submission.pendingData)).rejects.toMatchObject({
+      type: 'published_with_error',
+      releaseId: 'story-post-fb-story-0',
+      details: [
+        expect.objectContaining({
+          displayMessage: expect.stringMatching(
+            /published 1 of 2 story items.*invalid facebook location id/i
+          ),
+          code: 'INVALID_LOCATION_ID',
+        }),
+      ],
+    });
+    expect(fake.finishPosts()).toHaveLength(2);
+  });
+
   it('preserves the items already published when a later Story item fails', async () => {
     const fake = statefulStory({ rejectFinishAfter: 1 });
     const [submission] = await provider.postPending(
@@ -2500,6 +2787,7 @@ describe('Facebook video Story options and collaborators', () => {
 
     await expect(driveStory(submission.pendingData)).rejects.toMatchObject({
       type: 'bad_body',
+      message: expect.stringMatching(/invalid facebook location id/i),
       details: [expect.objectContaining({ outcome: 'rejected' })],
     });
 

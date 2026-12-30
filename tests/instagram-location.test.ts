@@ -539,7 +539,11 @@ describe('Instagram invalid location error', () => {
       400
     );
 
-    expect(result).toEqual({ type: 'bad-body', value: message });
+    expect(result).toMatchObject({
+      type: 'bad-body',
+      code: 'INVALID_LOCATION_ID',
+      value: message,
+    });
   });
 
   it('rejects postPending with a non-retryable bad body when the location is invalid', async () => {
@@ -578,6 +582,190 @@ describe('Instagram invalid location error', () => {
     expect(calls).toBe(1);
     expect(error).toBeInstanceOf(BadBody);
     expect(error.message).toBe(message);
+    expect(error).toMatchObject({
+      code: 'INVALID_LOCATION_ID',
+      httpStatus: 400,
+    });
     expect(error.type).toBe('bad_body');
+  });
+
+  it('classifies error_subcode 2207019 as a non-retryable location error even when message is generic', () => {
+    const result = new InstagramProvider().handleErrors(
+      JSON.stringify({
+        error: {
+          message: 'An unknown error occurred',
+          code: 100,
+          error_subcode: 2207019,
+          error_user_title: 'Cannot process location ID provided',
+        },
+      }),
+      400
+    );
+
+    expect(result).toMatchObject({
+      type: 'bad-body',
+      code: 'INVALID_LOCATION_ID',
+      value: message,
+    });
+  });
+
+  it.each([
+    [2207018, 'INVALID_COLLABORATOR'],
+    [2207019, 'INVALID_LOCATION_ID'],
+  ])(
+    'honors subcode %i even with generic Graph code 1',
+    (error_subcode, code) => {
+      const result = new InstagramProvider().handleErrors(
+        JSON.stringify({
+          error: {
+            code: 1,
+            error_subcode,
+            message: 'An unknown error occurred',
+          },
+        }),
+        400
+      );
+      expect(result).toMatchObject({
+        type: 'bad-body',
+        code,
+        providerCode: 1,
+        providerSubcode: error_subcode,
+      });
+    }
+  );
+
+  it('does not blame a field for a quota error or a combination of two fields', () => {
+    const provider = new InstagramProvider();
+    const classify = (error: object) =>
+      provider.handleErrors(
+        JSON.stringify({ error: { code: 100, ...error } }),
+        400
+      );
+    expect(
+      classify({
+        error_subcode: 2207042,
+        error_data: { blame_field_specs: [['location_id']] },
+      })?.code
+    ).toBe('RATE_LIMITED');
+    expect(
+      classify({
+        message:
+          'Param location_id and Param collaborators cannot be used together',
+      })?.code
+    ).toBe('INVALID_PARAMETER');
+    expect(
+      classify({
+        message: 'Param location_id cannot be combined with collaborators',
+      })?.code
+    ).toBe('INVALID_PARAMETER');
+  });
+
+  it('preserves the classified failure if an HTTP 200 container status reports an error', async () => {
+    const status = JSON.stringify({
+      error: {
+        code: 1,
+        error_subcode: 2207019,
+        message: 'An unknown error occurred',
+      },
+    });
+    vi.stubGlobal('fetch', async () =>
+      respond({ status_code: 'ERROR', status })
+    );
+    await expect(
+      provider().checkPostStatus(
+        'token',
+        { type: 'graph.facebook.com', postType: 'single', containers: ['c1'] },
+        integration('instagram')
+      )
+    ).rejects.toMatchObject({
+      code: 'INVALID_LOCATION_ID',
+      message,
+      details: [
+        expect.objectContaining({
+          httpStatus: 200,
+          providerCode: 1,
+          providerSubcode: 2207019,
+        }),
+      ],
+    });
+  });
+
+  it('prefers the structured field over ambiguous wording and ignores digits in a trace id', () => {
+    const result = new InstagramProvider().handleErrors(
+      JSON.stringify({
+        error: {
+          code: 100,
+          message: 'Param location_id or other fields invalid',
+          error_data: { blame_field_specs: [['collaborators', 0]] },
+          fbtrace_id: '2207019',
+        },
+      }),
+      400
+    );
+    expect(result?.code).toBe('INVALID_COLLABORATOR');
+  });
+
+  it('classifies Param location_id errors distinctly from collaborator errors', () => {
+    const result = new InstagramProvider().handleErrors(
+      JSON.stringify({
+        error: {
+          code: 100,
+          message: '(#100) Param location_id is not a valid ID',
+          error_data: { blame_field_specs: [['location_id']] },
+        },
+      }),
+      400
+    );
+
+    expect(result?.type).toBe('bad-body');
+    expect(result?.value).toMatch(/location id/i);
+    expect(result?.value).not.toMatch(/collaborator/i);
+  });
+
+  it('classifies collaborator errors distinctly while preserving the carousel rule', () => {
+    const ig = new InstagramProvider();
+
+    const subcodeResult = ig.handleErrors(
+      JSON.stringify({
+        error: {
+          code: 100,
+          error_subcode: 2207018,
+          message: 'An unknown error occurred',
+        },
+      }),
+      400
+    );
+    expect(subcodeResult).toMatchObject({
+      type: 'bad-body',
+      code: 'INVALID_COLLABORATOR',
+      providerSubcode: 2207018,
+    });
+    expect(subcodeResult?.value).toMatch(/collaborator/i);
+    expect(subcodeResult?.value).not.toMatch(/location id/i);
+
+    const paramResult = ig.handleErrors(
+      JSON.stringify({
+        error: {
+          code: 100,
+          message: '(#100) Param collaborators is invalid',
+        },
+      }),
+      400
+    );
+    expect(paramResult?.type).toBe('bad-body');
+    expect(paramResult?.value).toMatch(/collaborator username/i);
+    expect(paramResult?.value).not.toMatch(/location id/i);
+
+    const carouselResult = ig.handleErrors(
+      JSON.stringify({
+        error: { code: 100, message: 'Param collaborators is not allowed' },
+      }),
+      400
+    );
+    expect(carouselResult).toMatchObject({
+      code: 'COLLABORATORS_NOT_ALLOWED',
+      type: 'bad-body',
+      value: 'Collaborators are not allowed for carousel',
+    });
   });
 });

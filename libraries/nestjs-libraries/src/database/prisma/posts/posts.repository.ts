@@ -239,7 +239,7 @@ export class PostsRepository {
 
   // Post.error persists the raw serialized workflow failure; only curated
   // provider messages are surfaced to the calendar and the public API —
-  // bad_body failures whose message came from a provider handleErrors
+  // explicitly marked partial releases and bad_body failures from a provider handleErrors
   // mapping or a hand-written provider throw (unmapped API responses carry
   // the 'Unknown Error' placeholder instead). Internal debug strings (e.g.
   // 'No Post') and unmapped failures come out as null, except the two
@@ -278,6 +278,12 @@ export class PostsRepository {
     }
     try {
       const parsed = JSON.parse(error);
+      // Scoped publications keep the release and failure together. Never
+      // expose the raw exception message or the platform response here.
+      if (parsed?.cause?.type === 'published_with_error') {
+        const display = parsed.cause.details?.[0]?.displayMessage;
+        return typeof display === 'string' && display ? display : null;
+      }
       const [type, message] = parsed?.cause?.failure?.message
         ? [parsed?.cause?.type, parsed?.cause?.failure?.message]
         : [

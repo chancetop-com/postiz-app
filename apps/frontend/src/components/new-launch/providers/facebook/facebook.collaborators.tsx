@@ -14,7 +14,7 @@ import {
   searchModeButtonClass,
 } from '@gitroom/frontend/components/new-launch/providers/search.ui';
 import { useProviderSearch } from '@gitroom/frontend/components/new-launch/providers/page.search.hooks';
-import { FacebookCollaboratorGuide } from '@gitroom/frontend/components/new-launch/providers/facebook/facebook.collaborator.guide';
+import { PageIdLookupGuide } from '@gitroom/frontend/components/new-launch/providers/page.id.guide';
 
 export interface FacebookCollaboratorSelection {
   id: string;
@@ -292,7 +292,7 @@ export const FacebookCollaborators: FC<{
                 )}
               </div>
 
-              <FacebookCollaboratorGuide />
+              <PageIdLookupGuide variant="collaborator" />
 
               <div className="flex gap-[8px]">
                 <button

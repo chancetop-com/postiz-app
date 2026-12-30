@@ -817,6 +817,47 @@ it.each(['rejected', 'legacy finalize', 'timeout', 'unconfirmed'])(
   }
 );
 
+it('shows the failed Facebook invitation on the calendar without losing the published video', async () => {
+  const { publish, record, posts, graph } = publishing(
+    true,
+    undefined,
+    'facebook',
+    new FacebookProvider()
+  );
+  record.settings = '{"post_type":"video","collaborators":[{"id":"42"}]}';
+  record.image = '[{"path":"https://media.test/video.mp4"}]';
+  record.tags = [];
+  graph
+    .mockResolvedValueOnce(Response.json({ id: '111' }))
+    .mockResolvedValueOnce(
+      Response.json(
+        {
+          error: {
+            code: 100,
+            message: 'Param target_id is not a valid page ID',
+            fbtrace_id: 'not-for-display',
+          },
+        },
+        { status: 400 }
+      )
+    );
+
+  await publish();
+  const [card] = await posts.getPosts('workspace', {
+    startDate: record.publishDate.toISOString(),
+    endDate: record.publishDate.toISOString(),
+  } as any);
+  expect(card).toMatchObject({
+    state: 'ERROR',
+    releaseURL: 'https://www.facebook.com/reel/111',
+    error: expect.stringMatching(
+      /published the video.*collaborator Page ID \(42\)/i
+    ),
+  });
+  expect(card.error).not.toContain('not-for-display');
+  expect(graph).toHaveBeenCalledTimes(2);
+});
+
 it.each(['current', 'rescheduled', 'replaced', 'repeat'])(
   'preserves only the matching Facebook receipt after a failed follow-up (%s)',
   async (scenario) => {
