@@ -1,3 +1,4 @@
+import SafeImage from '@gitroom/react/helpers/safe.image';
 import { PlatformIcon } from '@gitroom/frontend/components/ui/platform.icon.component';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useState } from 'react';
@@ -25,10 +26,12 @@ export function Avatar({
   row,
   decorative = false,
   source = 'conversation',
+  size = 'md',
 }: {
   row: Profile;
   decorative?: boolean;
   source?: 'conversation' | 'comment';
+  size?: 'sm' | 'md';
 }) {
   const [failed, setFailed] = useState<string>();
   const canShowPicture =
@@ -44,10 +47,13 @@ export function Avatar({
   return (
     <span
       aria-hidden={decorative || undefined}
-      className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-btnSimple text-sm font-semibold text-btnText"
+      className={
+        'flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-btnSimple font-semibold text-btnText ' +
+        (size === 'sm' ? 'size-7 text-xs' : 'size-11 text-sm')
+      }
     >
       {canShowPicture && row.picture && failed !== row.picture ? (
-        <img
+        <SafeImage
           className="size-full object-cover"
           src={row.picture}
           alt={identity(row)}

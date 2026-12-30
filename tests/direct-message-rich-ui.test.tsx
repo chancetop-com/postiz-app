@@ -111,6 +111,20 @@ it.each(['instagram', 'instagram-standalone'])(
   }
 );
 
+it('distinguishes a mention, an unidentified Story and a reply, including expired previews', async () => {
+  const dialog = await openDrawer({ platform: 'instagram' }, [
+    { story: {}, display: { storyKind: 'mention' } },
+    { story: {}, display: { storyKind: 'story' } },
+    { story: { id: '42' }, display: { storyKind: 'reply' } },
+  ]);
+  const log = within(dialog.getByRole('log'));
+  expect(log.getByText('Mention in an Instagram Story')).toBeTruthy();
+  expect(log.getByText('Instagram Story')).toBeTruthy();
+  expect(log.getByText('Reply to an Instagram Story')).toBeTruthy();
+  expect(log.getAllByText('Story expired or unavailable')).toHaveLength(3);
+  expect(log.queryByText('Message unavailable')).toBeNull();
+});
+
 it('shows quotes, stickers, cards and platform markers without a download for a private share', async () => {
   const dialog = await openDrawer({ platform: 'tiktok-business' }, [
     { quote: { text: 'Two coffees?', type: 'text' }, text: 'Yes' },
@@ -160,15 +174,16 @@ it.each(['facebook', 'tiktok-business'])(
     );
     expect(dialog.getByText('Ada Liu').closest('a')).toBeNull();
     expect(dialog.getByText('scoped-18').closest('a')).toBeNull();
+    const header = dialog.getByRole('heading', { level: 2 }).closest('header')!;
     if (facebook) {
       expect(dialog.queryByRole('link')).toBeNull();
       fireEvent.error(dialog.getByRole('img', { name: 'Ada Liu' }));
-      expect(dialog.getByText('AL')).toBeTruthy();
+      expect(within(header).getByText('AL')).toBeTruthy();
     } else {
       expect(
         dialog.getByRole('link', { name: '@ada.shop' }).getAttribute('href')
       ).toBe('https://www.tiktok.com/@ada.shop');
-      expect(dialog.getByText('AL')).toBeTruthy();
+      expect(within(header).getByText('AL')).toBeTruthy();
       expect(dialog.getByText('Following each other')).toBeTruthy();
     }
   }
@@ -380,4 +395,124 @@ it('stops at a failed page and never resumes the jump on retry', async () => {
   fireEvent.click(retry);
   await dialog.findByText('Earlier middle');
   expect(older.mock.calls).toEqual([['one'], ['one']]);
+});
+
+it('renders TikTok sticker images and falls back to the label on load error', async () => {
+  const stickerUrl = 'https://p16.tiktokcdn.com/sticker.webp';
+  const dialog = await openDrawer({ platform: 'tiktok-business' }, [
+    { type: 'sticker', stickerId: 'stk-9', display: { stickerUrl } },
+  ]);
+  const img = dialog.getByRole('img', { name: 'Sticker' });
+  expect(img.getAttribute('src')).toBe(stickerUrl);
+  expect(img.className).toContain('max-h-28');
+  expect(img.className).toContain('max-w-28');
+  expect(img.className).toContain('object-contain');
+  fireEvent.error(img);
+  expect(dialog.getByText(/stk-9/)).toBeTruthy();
+});
+
+it('reports an unavailable image-only card but keeps a caption when its cover fails', async () => {
+  const dialog = await openDrawer({ platform: 'facebook' }, [
+    {
+      type: 'template',
+      display: {
+        cards: [
+          { kind: 'card', imageUrl: 'https://shop.example/only.png' },
+          {
+            kind: 'card',
+            imageUrl: 'https://shop.example/cover.png',
+            title: 'Still useful',
+          },
+        ],
+      },
+    },
+  ]);
+  const log = dialog.getByRole('log');
+  const images = log.querySelectorAll('img[alt=""]');
+  expect(images).toHaveLength(2);
+  images.forEach((image) => fireEvent.error(image));
+  expect(
+    within(log).getByText(
+      'This card cannot be displayed here. View it in the original app.'
+    )
+  ).toBeTruthy();
+  expect(within(log).getByText('Still useful')).toBeTruthy();
+});
+
+it('renders location cards, differentiates unavailable card vs share copy, and labels unsupported messages', async () => {
+  const mapsUrl = 'https://www.google.com/maps/search/?api=1&query=37.7,-122.4';
+  const dialog = await openDrawer({ platform: 'facebook' }, [
+    {
+      type: 'sharedContent',
+      display: {
+        cards: [
+          {
+            kind: 'location',
+            title: 'Office',
+            subtitle: '37.70000, -122.40000',
+            url: mapsUrl,
+          },
+          { kind: 'card', unavailable: true },
+          { kind: 'post', unavailable: true },
+        ],
+      },
+    },
+    { type: 'unsupported' },
+  ]);
+  const log = within(dialog.getByRole('log'));
+  expect(log.getByText('Location')).toBeTruthy();
+  expect(log.getByText('Office').closest('a')?.getAttribute('href')).toBe(
+    mapsUrl
+  );
+  expect(
+    log.getByText(
+      'This card cannot be displayed here. View it in the original app.'
+    )
+  ).toBeTruthy();
+  expect(log.getByText('Private, deleted or unavailable')).toBeTruthy();
+  expect(
+    log.getByText('Unsupported message type. View it in the original app.')
+  ).toBeTruthy();
+});
+
+it('shows a bottom-aligned decorative correspondent avatar on inbound messages only', async () => {
+  const picture = 'https://scontent.fbcdn.net/ada';
+  const dialog = await openDrawer(
+    { platform: 'facebook', name: 'Ada Liu', picture },
+    [
+      { id: 'in-1', direction: 'inbound', text: 'Hello there' },
+      { id: 'out-1', direction: 'outbound', text: 'Hi back' },
+    ]
+  );
+  const log = dialog.getByRole('log');
+  const inboundRow = log.querySelector('[data-message-id="in-1"]')!;
+  const outboundRow = log.querySelector('[data-message-id="out-1"]')!;
+  const avatar = inboundRow.querySelector('[aria-hidden="true"]');
+  expect(avatar?.className).toContain('size-7');
+  const img = avatar?.querySelector('img');
+  expect(dialog.getAllByRole('img', { name: 'Ada Liu' })).toHaveLength(1);
+  expect(img?.getAttribute('src')).toBe(picture);
+  const alignRow = avatar?.parentElement;
+  expect(alignRow?.className).toContain('items-end');
+  expect(alignRow?.className).not.toContain('items-center');
+  expect(alignRow?.textContent).toContain('Hello there');
+  const time = inboundRow.querySelector('time')!;
+  expect(alignRow?.className).toContain('grid-cols-[auto_minmax(0,1fr)]');
+  expect(time.parentElement?.className).toContain('col-start-2');
+  expect(
+    outboundRow.querySelector('span[aria-hidden="true"].size-7')
+  ).toBeNull();
+  expect(outboundRow.querySelector('img')).toBeNull();
+
+  cleanup();
+  const igDialog = await openDrawer(
+    { platform: 'instagram', name: 'Ada Liu' },
+    [{ id: 'ig-1', direction: 'inbound', text: 'Question' }]
+  );
+  const igInbound = igDialog
+    .getByRole('log')
+    .querySelector('[data-message-id="ig-1"]')!;
+  const initialsAvatar = igInbound.querySelector('[aria-hidden="true"]');
+  expect(initialsAvatar?.className).toContain('size-7');
+  expect(initialsAvatar?.textContent).toBe('AL');
 });

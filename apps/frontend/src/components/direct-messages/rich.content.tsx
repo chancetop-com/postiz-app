@@ -1,5 +1,6 @@
 'use client';
 
+import SafeImage from '@gitroom/react/helpers/safe.image';
 import { Fragment, useState } from 'react';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import {
@@ -8,6 +9,7 @@ import {
 } from '@gitroom/frontend/components/ui/media.viewer';
 import { PlayIcon } from '@gitroom/frontend/components/ui/icons';
 import { VideoFrame } from '@gitroom/react/helpers/video.frame';
+import { stickerImageClass } from './message.attachments';
 import { hint } from './drawer.hint';
 import type { Message } from './use.inbox';
 
@@ -53,7 +55,13 @@ export function MessageText({ text }: { text: string }) {
     });
 }
 
-function Story({ url }: { url?: string }) {
+function Story({
+  url,
+  kind,
+}: {
+  url?: string;
+  kind?: Message['display']['storyKind'];
+}) {
   const t = useT();
   const [failed, setFailed] = useState(false);
   const label = t('dm_instagram_story', 'Instagram Story');
@@ -91,7 +99,7 @@ function Story({ url }: { url?: string }) {
                 </span>
               </>
             ) : (
-              <img
+              <SafeImage
                 src={url}
                 loading="lazy"
                 alt={label}
@@ -122,9 +130,87 @@ function Story({ url }: { url?: string }) {
         </>
       )}
       <figcaption className="px-3 py-2 text-xs font-medium">
-        {t('dm_story_reply', 'Reply to an Instagram Story')}
+        {kind === 'mention'
+          ? t('dm_story_mention', 'Mention in an Instagram Story')
+          : kind === 'story'
+          ? label
+          : t('dm_story_reply', 'Reply to an Instagram Story')}
       </figcaption>
     </figure>
+  );
+}
+
+function StickerImage({
+  url,
+  stickerId,
+}: {
+  url?: string;
+  stickerId?: string;
+}) {
+  const t = useT();
+  const [failed, setFailed] = useState(false);
+  const valid = !failed ? webLink(url) : undefined;
+  if (valid)
+    return (
+      <SafeImage
+        src={valid.href}
+        referrerPolicy="no-referrer"
+        loading="lazy"
+        alt={t('dm_sticker', 'Sticker')}
+        onError={() => setFailed(true)}
+        className={stickerImageClass}
+      />
+    );
+  return (
+    <span className="max-w-full rounded-lg bg-btnSimple px-3 py-1.5 text-sm [overflow-wrap:anywhere]">
+      {stickerId === '369239263222822' ? (
+        <span
+          className="text-3xl"
+          role="img"
+          aria-label={t('dm_sticker', 'Sticker')}
+        >
+          👍
+        </span>
+      ) : (
+        <>
+          {t('dm_sticker', 'Sticker')} {stickerId}
+        </>
+      )}
+    </span>
+  );
+}
+
+function UnavailableCard() {
+  const t = useT();
+  return t(
+    'dm_unavailable_card',
+    'This card cannot be displayed here. View it in the original app.'
+  );
+}
+
+function CardImage({
+  url,
+  onlyContent,
+}: {
+  url: string;
+  onlyContent: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (failed)
+    return onlyContent ? (
+      <div className="px-3 pt-3">
+        <UnavailableCard />
+      </div>
+    ) : null;
+  return (
+    <SafeImage
+      src={url}
+      onError={() => setFailed(true)}
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      alt=""
+      className="max-h-48 w-full object-contain"
+    />
   );
 }
 
@@ -143,6 +229,7 @@ export function RichContent({
     post: t('dm_shared_post', 'Shared post'),
     reel: t('dm_reel', 'Reel'),
     link: t('dm_link', 'Shared link'),
+    location: t('dm_location', 'Location'),
     card: t('dm_card', 'Message card'),
     product: t('dm_product', 'Product'),
     qa: t('dm_qa', 'Q&A'),
@@ -150,7 +237,7 @@ export function RichContent({
   return (
     <>
       {story ? (
-        <Story key={story.url} url={story.url} />
+        <Story key={story.url} url={story.url} kind={display?.storyKind} />
       ) : (
         quote && (
           <Quote
@@ -184,21 +271,11 @@ export function RichContent({
         !message.attachments?.some(
           (file) => file.state === 'stored' || file.state === 'remote'
         ) && (
-          <span className="max-w-full rounded-lg bg-btnSimple px-3 py-1.5 text-sm [overflow-wrap:anywhere]">
-            {message.stickerId === '369239263222822' ? (
-              <span
-                className="text-3xl"
-                role="img"
-                aria-label={t('dm_sticker', 'Sticker')}
-              >
-                👍
-              </span>
-            ) : (
-              <>
-                {t('dm_sticker', 'Sticker')} {message.stickerId}
-              </>
-            )}
-          </span>
+          <StickerImage
+            key={display?.stickerUrl}
+            url={display?.stickerUrl}
+            stickerId={message.stickerId}
+          />
         )}
       {display?.cards?.map((card, index) => {
         const url = !card.unavailable ? webLink(card.url) : undefined;
@@ -216,17 +293,16 @@ export function RichContent({
                   : undefined
               }
             >
-              {card.imageUrl && (
-                <img
+              {!card.unavailable && card.imageUrl && (
+                <CardImage
                   key={card.imageUrl}
-                  src={card.imageUrl}
-                  onError={(event) => {
-                    event.currentTarget.hidden = true;
-                  }}
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                  alt=""
-                  className="max-h-48 w-full object-cover"
+                  url={card.imageUrl}
+                  onlyContent={
+                    !card.title &&
+                    !card.subtitle &&
+                    !card.buttons?.length &&
+                    !url
+                  }
                 />
               )}
               <div className="space-y-1 p-3">
@@ -235,9 +311,15 @@ export function RichContent({
                 </div>
                 {card.unavailable ? (
                   <div>
-                    {t(
-                      'dm_unavailable_share',
-                      'Private, deleted or unavailable'
+                    {card.kind === 'post' ||
+                    card.kind === 'reel' ||
+                    card.kind === 'link' ? (
+                      t(
+                        'dm_unavailable_share',
+                        'Private, deleted or unavailable'
+                      )
+                    ) : (
+                      <UnavailableCard />
                     )}
                   </div>
                 ) : (

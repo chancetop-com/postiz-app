@@ -1,5 +1,13 @@
 import type { DirectMessageAttachmentEvent } from './direct-message-content';
 
+export function isMetaCdnHost(host: string) {
+  return (
+    /(^|\.)(fbcdn\.net|cdninstagram\.com|fbsbx\.com)$/i.test(host) ||
+    host === 'lookaside.instagram.com' ||
+    host === 'lookaside.facebook.com'
+  );
+}
+
 export function metaAttachmentUrl(raw: unknown): raw is string {
   if (
     typeof raw !== 'string' ||
@@ -17,9 +25,8 @@ export function metaAttachmentUrl(raw: unknown): raw is string {
     !Array.from(url.searchParams.keys()).some((key) =>
       /^(access_token|authorization|appsecret_proof)$/i.test(key)
     ) &&
-    /(^|\.)(fbcdn\.net|cdninstagram\.com|facebook\.com|instagram\.com|fbsbx\.com)$/.test(
-      url.hostname
-    )
+    (isMetaCdnHost(url.hostname) ||
+      /(^|\.)(facebook\.com|instagram\.com)$/.test(url.hostname))
   );
 }
 
@@ -36,13 +43,56 @@ export function directMetaMedia(
     return false;
   const url = new URL(source);
   return (
-    (/(\.|^)(fbcdn\.net|cdninstagram\.com|fbsbx\.com)$/.test(url.hostname) ||
-      ['lookaside.instagram.com', 'lookaside.facebook.com'].includes(
-        url.hostname
-      )) &&
+    isMetaCdnHost(url.hostname) &&
     !Array.from(url.searchParams.keys()).some((key) =>
       /^(token|oauth_token|refresh_token|client_secret)$/i.test(key)
     )
+  );
+}
+
+export function metaList(value: any): any[] {
+  return Array.isArray(value)
+    ? value
+    : Array.isArray(value?.data)
+    ? value.data
+    : [];
+}
+
+export function metaStory(message: any) {
+  const reply = message?.reply_to?.story ?? message?.story?.reply_to;
+  if (reply) return { kind: 'reply' as const, id: reply.id, url: reply.url };
+  const item = metaList(message?.attachments).find((a) =>
+    ['story', 'story_mention', 'ig_story'].includes(a?.type)
+  );
+  if (!item && !message?.story) return;
+  return {
+    kind:
+      item?.type === 'story_mention'
+        ? ('mention' as const)
+        : ('story' as const),
+    id: message.story?.id ?? item?.payload?.id ?? item?.id,
+    url: message.story?.url ?? item?.payload?.url ?? item?.url,
+  };
+}
+
+export function isRestrictedShare(item: any) {
+  return !!(
+    item?.is_private ||
+    item?.is_deleted ||
+    item?.payload?.is_private ||
+    item?.payload?.is_deleted
+  );
+}
+
+export function metaStickerId(item: any) {
+  return item?.payload?.sticker_id ?? item?.image_data?.sticker_id;
+}
+
+export function isMetaSticker(item: any) {
+  return (
+    item?.type === 'sticker' ||
+    !!metaStickerId(item) ||
+    item?.image_data?.render_as_sticker === true
   );
 }
 
@@ -52,21 +102,14 @@ export function metaMessageAttachments(
   message: any,
   instagram: boolean
 ): DirectMessageAttachmentEvent[] {
-  if (instagram && (message?.reply_to?.story || message?.story)) return [];
-  const items = message?.attachments?.data ?? message?.attachments;
-  if (!Array.isArray(items)) return [];
   // Some Story mentions include an image preview alongside the reference.
-  if (
-    instagram &&
-    items.some((item) =>
-      ['story', 'story_mention', 'ig_story'].includes(item?.type)
-    )
-  )
-    return [];
+  if (instagram && metaStory(message)) return [];
+  const items = metaList(message?.attachments);
   const attachments: DirectMessageAttachmentEvent[] = [];
   const stickers = new Set<string>();
+  const stickerUrls = new Set<string>();
   items.forEach((item, ordinal) => {
-    if (!item || item.payload?.is_private || item.payload?.is_deleted) return;
+    if (!item || isRestrictedShare(item)) return;
     const shared = ['post', 'ig_post', 'share', 'reel', 'ig_reel'].includes(
       item.type
     );
@@ -77,11 +120,14 @@ export function metaMessageAttachments(
     )
       return;
     const direct = !shared && item.payload?.url;
+    const imageUrl = metaAttachmentUrl(item.image_data?.animated_gif_url)
+      ? item.image_data.animated_gif_url
+      : item.image_data?.url;
     const kind = direct
       ? item.type === 'sticker'
         ? 'image'
         : item.type
-      : item.image_data?.url
+      : imageUrl
       ? 'image'
       : item.video_data?.url
       ? 'video'
@@ -92,23 +138,36 @@ export function metaMessageAttachments(
       : undefined;
     const sourceUrl =
       direct ||
-      item.image_data?.url ||
+      imageUrl ||
       item.video_data?.url ||
       item.audio_data?.url ||
       item.file_url;
     if (!kind || !metaAttachmentUrl(sourceUrl)) return;
-    if (
-      item.type === 'sticker' ||
-      item.payload?.sticker_id ||
-      message.sticker_id
-    ) {
-      const id = String(
-        item.payload?.sticker_id ?? message.sticker_id ?? sourceUrl
-      );
+    const stickerId = metaStickerId(item) ?? message.sticker_id;
+    if (isMetaSticker(item) || message.sticker_id) {
+      stickerUrls.add(sourceUrl);
+      const id = String(stickerId ?? sourceUrl);
       if (stickers.has(id)) return;
       stickers.add(id);
     }
     attachments.push({ kind, ordinal, sourceUrl });
   });
-  return attachments;
+  // Graph can return the sticker URL alone. Keep it behind the same
+  // attachment read check as an image_data preview.
+  if (
+    !attachments.length &&
+    !instagram &&
+    directMetaMedia('facebook', message?.sticker)
+  )
+    attachments.push({ kind: 'image', ordinal: 0, sourceUrl: message.sticker });
+  // A legacy image sibling can precede its sticker and omit sticker_id.
+  // Collapse only the matching image URL, keeping other provider ordinals.
+  if (!stickerUrls.size) return attachments;
+  const seen = new Set<string>();
+  return attachments.filter(({ kind, sourceUrl }) => {
+    if (kind !== 'image' || !stickerUrls.has(sourceUrl)) return true;
+    if (seen.has(sourceUrl)) return false;
+    seen.add(sourceUrl);
+    return true;
+  });
 }

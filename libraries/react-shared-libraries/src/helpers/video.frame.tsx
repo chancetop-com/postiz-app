@@ -7,6 +7,7 @@ export const VideoFrame: FC<{
   className?: string;
   label?: string;
   onError?: () => void;
+  onLoadedMetadata?: () => void;
 }> = (props) => {
   const { url } = props;
   return (
@@ -14,6 +15,7 @@ export const VideoFrame: FC<{
       className={props.className ?? 'w-full h-full object-cover rounded-[4px]'}
       aria-label={props.label}
       onError={props.onError}
+      onLoadedMetadata={props.onLoadedMetadata}
       src={url + '#t=0.1'}
       preload="metadata"
       autoPlay={!!props?.autoplay}

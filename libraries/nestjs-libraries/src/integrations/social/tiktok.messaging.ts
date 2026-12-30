@@ -100,21 +100,25 @@ const delivery = z.object({
   user_openid: identifier,
   content: z.string(),
 });
+const optionalIdentifier = z.preprocess(
+  (value) => (value === '' || value === null ? undefined : value),
+  identifier.optional()
+);
 const message = z.object({
   from_user: participant,
   to_user: participant,
-  from: identifier.optional(),
-  to: identifier.optional(),
-  unique_identifier: identifier.optional(),
+  from: optionalIdentifier,
+  to: optionalIdentifier,
+  unique_identifier: optionalIdentifier,
   message_id: identifier,
-  conversation_id: identifier.optional(),
+  conversation_id: optionalIdentifier,
   conversation_type: z.string().nullish(),
   timestamp: z.number().int().positive().max(253402300799999),
   type: z.string().min(1),
   reaction: z.unknown(),
   reactions: z.unknown(),
   is_mutual_follow: z.boolean().nullish(),
-  text: z.object({ body: z.string() }).optional(),
+  text: z.union([z.object({ body: z.string() }), z.string()]).nullish(),
 });
 
 // Business Messaging envelopes contain a serialized content object. Reject a

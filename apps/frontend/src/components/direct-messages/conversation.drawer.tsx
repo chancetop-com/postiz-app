@@ -182,6 +182,7 @@ export function ConversationDetail({
       </ConversationHeader>
       <History
         key={'history:' + integrationId + ':' + row.id}
+        correspondent={current}
         result={history}
         reply={reply}
         refresh={refresh}
@@ -246,7 +247,7 @@ function InteractionLabel({ message }: { message: Message }) {
     label = t('direct_message_quick_reply', 'Quick reply');
   } else return null;
   return (
-    <span className="max-w-[80%] text-xs text-newTextColor/70 [overflow-wrap:anywhere]">
+    <span className="col-start-2 max-w-[80%] text-xs text-newTextColor/70 [overflow-wrap:anywhere]">
       {label}
     </span>
   );
@@ -295,6 +296,11 @@ function MessageBody({
         >
           {message.text ? (
             <MessageText text={message.text} />
+          ) : message.type === 'unsupported' ? (
+            t(
+              'dm_unsupported_message',
+              'Unsupported message type. View it in the original app.'
+            )
           ) : (
             t('direct_message_unavailable', 'Message unavailable')
           )}
@@ -313,6 +319,7 @@ function MessageBody({
 }
 
 function History({
+  correspondent,
   reply,
   refresh,
   canReact,
@@ -322,6 +329,7 @@ function History({
   integrationId,
   id,
 }: {
+  correspondent: Profile;
   integrationId: string;
   id: string;
   reply: ReturnType<typeof useReplyWindow>;
@@ -390,66 +398,84 @@ function History({
             )}
           />
         )}
-        {messages.map((message) => (
-          <div
-            key={message.id}
-            data-message-id={message.id}
-            tabIndex={-1}
-            data-highlighted={highlight === message.id || undefined}
-            data-inbound-id={
-              message.direction === 'inbound' ? message.id : undefined
-            }
-            className={
-              'group/message mb-3 flex flex-col gap-1 rounded-xl outline-none transition-colors duration-300 motion-reduce:transition-none data-[highlighted=true]:bg-boxFocused ' +
-              (message.direction === 'outbound' ? 'items-end' : 'items-start')
-            }
-          >
-            <InteractionLabel message={message} />
-            <SendStatus
-              message={message}
-              conversationId={id}
-              integrationId={integrationId}
-              reply={reply}
-              onResult={(policy, item) => {
-                result.applyReply(policy, item);
-                refresh();
-              }}
+        {messages.map((message) => {
+          const inbound = message.direction === 'inbound';
+          return (
+            <div
+              key={message.id}
+              data-message-id={message.id}
+              tabIndex={-1}
+              data-highlighted={highlight === message.id || undefined}
+              data-inbound-id={inbound ? message.id : undefined}
+              className={
+                'group/message mb-3 items-end gap-y-1 rounded-xl outline-none transition-colors duration-300 motion-reduce:transition-none data-[highlighted=true]:bg-boxFocused ' +
+                (inbound
+                  ? 'grid grid-cols-[auto_minmax(0,1fr)] gap-x-2'
+                  : 'flex flex-col')
+              }
             >
-              {(status, indicator) => (
-                <>
-                  <MessageBody
-                    message={message}
-                    indicator={indicator}
-                    locate={locate}
-                  >
-                    <MessageAttachments
-                      items={messageFiles(message)}
-                      open={select}
-                    />
-                    <MessageReactions
+              <InteractionLabel message={message} />
+              <SendStatus
+                message={message}
+                conversationId={id}
+                integrationId={integrationId}
+                reply={reply}
+                onResult={(policy, item) => {
+                  result.applyReply(policy, item);
+                  refresh();
+                }}
+              >
+                {(status, indicator) => {
+                  const body = (
+                    <MessageBody
                       message={message}
-                      enabled={canReact}
-                      onQuote={
-                        onQuote &&
-                        message.quoteTarget &&
-                        canQuoteMessage(platform, message.type)
-                          ? () => onQuote(message)
-                          : undefined
-                      }
-                      integrationId={integrationId}
-                      conversationId={id}
-                      onResult={result.applyReply}
-                    />
-                  </MessageBody>
-                  <div className="flex max-w-full flex-wrap items-center gap-1 text-xs">
-                    <MessageTime value={message.occurredAt} />
-                    {status}
-                  </div>
-                </>
-              )}
-            </SendStatus>
-          </div>
-        ))}
+                      indicator={indicator}
+                      locate={locate}
+                    >
+                      <MessageAttachments
+                        items={messageFiles(message)}
+                        open={select}
+                        sticker={message.type === 'sticker'}
+                      />
+                      <MessageReactions
+                        message={message}
+                        enabled={canReact}
+                        onQuote={
+                          onQuote &&
+                          message.quoteTarget &&
+                          canQuoteMessage(platform, message.type)
+                            ? () => onQuote(message)
+                            : undefined
+                        }
+                        integrationId={integrationId}
+                        conversationId={id}
+                        onResult={result.applyReply}
+                      />
+                    </MessageBody>
+                  );
+                  return (
+                    <>
+                      {inbound ? (
+                        <>
+                          <Avatar row={correspondent} size="sm" decorative />
+                          <div className="flex min-w-0 flex-col items-start">
+                            {body}
+                          </div>
+                        </>
+                      ) : (
+                        body
+                      )}
+                      <div className="col-start-2 flex max-w-full flex-wrap items-center gap-1 text-xs">
+                        <MessageTime value={message.occurredAt} />
+                        {status}
+                      </div>
+                    </>
+                  );
+                }}
+              </SendStatus>
+            </div>
+          );
+        })}
       </div>
       {selected && (
         <AttachmentViewer

@@ -1664,5 +1664,10 @@
   "auto_link_preview_description": "Publicações sem mídia no Facebook e no LinkedIn recebem um cartão de prévia para o primeiro link no texto. Cada canal exibe esse link na configuração «URL da prévia do link», onde você pode alterá-lo ou apagar o conteúdo do campo para não exibir nenhum cartão. Isso se aplica a publicações criadas no editor, pela API pública ou pelo MCP.",
   "auto_link_preview_note": "O campo é preenchido automaticamente com o primeiro link da publicação. Altere o link para exibir outro cartão ou apague o conteúdo do campo para não exibir nenhum cartão.",
   "sign_in_failed_try_again": "Não foi possível iniciar sua sessão. O login pode ter expirado ou continuado em outro navegador. Tente novamente.",
-  "settings_update_failed": "Não foi possível atualizar as configurações"
+  "settings_update_failed": "Não foi possível atualizar as configurações",
+  "dm_story_mention": "Menção em um story do Instagram",
+  "dm_story_reply": "Resposta a um story do Instagram",
+  "dm_location": "Localização",
+  "dm_unavailable_card": "Este cartão não pode ser exibido aqui. Veja no aplicativo original.",
+  "dm_unsupported_message": "Tipo de mensagem não compatível. Veja no aplicativo original."
 }

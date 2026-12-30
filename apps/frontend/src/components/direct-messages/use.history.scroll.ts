@@ -144,6 +144,22 @@ export function useHistoryScroll(result: ReturnType<typeof useHistory>) {
       load(node);
   });
 
+  // Rows can resize after loading, expiry or a failed media request. Observe
+  // the resulting layout so every media type preserves the same reading anchor.
+  useLayoutEffect(() => {
+    const node = history.current;
+    if (!node || !pages || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      if (pending.current || jump.current) return;
+      if (readTo) restorePosition(node, anchor.current);
+      else node.scrollTop = node.scrollHeight - node.clientHeight;
+      automaticTop.current = node.scrollTop;
+    });
+    for (const row of Array.from(node.children))
+      if (row.hasAttribute('data-message-id')) observer.observe(row);
+    return () => observer.disconnect();
+  }, [messages, pages, readTo]);
+
   return {
     history,
     highlight,

@@ -1,3 +1,4 @@
+import { hasStory } from './message.context';
 import { declineSendGrant } from './manual.reply.repository';
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import { canSend } from './send.permission';
@@ -475,10 +476,7 @@ export class DirectMessageService {
       if (!change) return;
       const { attachments, ...signal } = change;
       publishInboxChange(signal);
-      if (
-        ('storyId' in event && event.storyId) ||
-        ('storyUrl' in event && event.storyUrl)
-      )
+      if (!('targetId' in event) && hasStory(event))
         await this.dispatch.removeStories(signal.messageId);
       await Promise.all(
         attachments.map(({ id }) =>

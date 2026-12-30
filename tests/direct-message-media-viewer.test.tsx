@@ -153,8 +153,21 @@ it('shows a private video frame only while visible and keeps playback in the vie
   expect(calls.at(-1)).toContain(
     '/attachments/attachment-1?integrationId=channel'
   );
+  const slot = button.querySelector('span')!;
+  fireEvent.loadedMetadata(button.querySelector('video')!);
+  expect(slot.style.height).toBe('');
+  vi.spyOn(slot, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, 0, 180, 320)
+  );
   visible(false);
   await waitFor(() => expect(revoke).toHaveBeenCalledWith('blob:video/mp4'));
+  expect(slot.style.height).toBe('320px');
+  expect(slot.style.width).toBe('180px');
+  visible(true);
+  await waitFor(() => expect(button.querySelector('video')).toBeTruthy());
+  expect(slot.style.height).toBe('320px');
+  fireEvent.loadedMetadata(button.querySelector('video')!);
+  expect(slot.style.height).toBe('');
 });
 
 it('opens the conversation gallery, zooms, navigates photos and videos, then dismisses only the viewer', async () => {
@@ -302,3 +315,100 @@ it.each(['allowed', 'cors', 'expired'] as const)(
     ).toBe(true);
   }
 );
+
+it('uses natural aspect ratio bounds for photos and transparent compact sizing for sticker attachments', async () => {
+  const row = {
+    id: 'conversation',
+    name: 'Alex',
+    platform: 'facebook',
+    version: '1',
+    unreadCount: 0,
+    correspondentId: '123',
+    lastActivityAt: new Date().toISOString(),
+  };
+  const messages = [
+    {
+      id: 'photo-msg',
+      version: '1',
+      direction: 'inbound',
+      type: 'image',
+      occurredAt: new Date(1000).toISOString(),
+      attachments: [
+        {
+          id: 'att-photo',
+          ordinal: 0,
+          kind: 'image',
+          mimeType: 'image/png',
+          state: 'stored',
+        },
+      ],
+    },
+    {
+      id: 'sticker-msg',
+      version: '1',
+      direction: 'inbound',
+      type: 'sticker',
+      occurredAt: new Date(2000).toISOString(),
+      attachments: [
+        {
+          id: 'att-sticker',
+          ordinal: 0,
+          kind: 'image',
+          mimeType: 'image/png',
+          state: 'stored',
+        },
+      ],
+    },
+  ];
+  vi.stubGlobal('fetch', async (path: string) => {
+    if (!path.includes('attachments/'))
+      return Response.json({
+        messages,
+        conversation: row,
+        version: '1',
+        checkpoint: 'x',
+      });
+    return new Response('media', { headers: { 'content-type': 'image/png' } });
+  });
+  vi.stubGlobal(
+    'URL',
+    class extends URL {
+      static createObjectURL = vi.fn(() => 'blob:image/png');
+      static revokeObjectURL = vi.fn();
+    }
+  );
+  render(
+    <SWRConfig value={{ provider: () => new Map() }}>
+      <ConversationDrawer
+        id={row.id}
+        catalog={[]}
+        refresh={vi.fn()}
+        row={row}
+        version="1"
+        integrationId="channel"
+        invalidate={vi.fn()}
+        opener={document.createElement('button')}
+        close={vi.fn()}
+      />
+    </SWRConfig>
+  );
+  const buttons = await screen.findAllByRole('button', { name: 'Image' });
+  expect(buttons).toHaveLength(2);
+  const [photoBtn, stickerBtn] = buttons;
+  expect(photoBtn.className).not.toContain('h-36');
+  expect(photoBtn.className).not.toContain('w-60');
+  expect(photoBtn.querySelector('span')?.className).toContain('min-h-0');
+  expect(photoBtn.querySelector('span')?.className).toContain(
+    'overflow-hidden'
+  );
+  const photoImg = await within(photoBtn).findByRole('img');
+  expect(photoImg.className).toContain('object-contain');
+  expect(photoImg.className).not.toContain('object-cover');
+  expect(photoImg.className).not.toContain('min-h-[64px]');
+  expect(photoImg.className).not.toContain('min-w-[80px]');
+  expect(stickerBtn.className).toContain('bg-transparent');
+  const stickerImg = await within(stickerBtn).findByRole('img');
+  expect(stickerImg.className).toContain('max-h-28');
+  expect(stickerImg.className).toContain('max-w-28');
+  expect(stickerImg.className).toContain('object-contain');
+});

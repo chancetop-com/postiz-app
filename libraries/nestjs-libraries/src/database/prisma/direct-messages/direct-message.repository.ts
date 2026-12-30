@@ -18,7 +18,8 @@ import { replyPolicy } from './reply.policy';
 import type { SocialProvider } from '../../../integrations/social/social.integrations.interface';
 import type { DirectMessageProvider } from '@gitroom/helpers/utils/automations.enabled';
 import { previouslyErased } from './deletion.tombstones';
-import { missingContext } from './message.context';
+import type { MessagePreviewType } from '../../../integrations/social/direct-message-content';
+import { hasStory, messageDisplay, missingContext } from './message.context';
 import {
   archiveCursor,
   ChangesQuery,
@@ -125,7 +126,15 @@ async function listSummaries(tx: Tx, rows: Parameters<typeof summary>[0][]) {
       integrationId: rows[0].integrationId,
       id: { in: missing.map((row) => row.lastMessageId) },
     },
-    select: { id: true, conversationId: true, type: true, text: true },
+    select: {
+      id: true,
+      conversationId: true,
+      type: true,
+      text: true,
+      storyId: true,
+      storyUrl: true,
+      display: true,
+    },
   });
   const latest = new Map(messages.map((message) => [message.id, message]));
   return rows.map((row) => {
@@ -134,7 +143,9 @@ async function listSummaries(tx: Tx, rows: Parameters<typeof summary>[0][]) {
     return {
       ...summary(row),
       preview: previewText(message.text),
-      previewType: message.type,
+      previewType: (hasStory(message)
+        ? 'story'
+        : message.type) satisfies MessagePreviewType,
     };
   });
 }
@@ -222,12 +233,12 @@ export function detail(
     acceptedAt: row.acceptedAt,
     deliveredAt: row.deliveredAt,
     readAt: row.readAt,
-    ...((row.storyId || row.storyUrl) && {
+    ...(hasStory(row) && {
       story: { id: row.storyId, url: row.storyUrl },
     }),
     ...(row.replyToId && { quote: quote ?? { unavailable: true } }),
     ...(row.stickerId && { stickerId: row.stickerId }),
-    ...(row.display && { display: row.display }),
+    ...(row.display && { display: messageDisplay(row) }),
     reactions: 'reactions' in row ? row.reactions : [],
     reactionTarget: supportsReaction(row),
     ...(hasQuoteTarget(row) && { quoteTarget: true }),
@@ -1123,11 +1134,11 @@ export class DirectMessageRepository {
     const identity = observedIdentity(current, event);
     const bind = platformConversationId && current?.placeholderKey;
     const missing =
-      existing &&
-      (existing.origin === 'manual' ||
-        existing.direction !== direction ||
-        existing.storyId ||
-        existing.storyUrl)
+      hasStory(event) ||
+      (existing &&
+        (existing.origin === 'manual' ||
+          existing.direction !== direction ||
+          hasStory(existing)))
         ? []
         : event.attachments?.filter(
             (item) =>
@@ -1145,10 +1156,8 @@ export class DirectMessageRepository {
       direction === 'outbound' &&
       platformMessageId &&
       existing.platformMessageId === platformMessageId &&
-      !existing.storyUrl &&
-      !existing.storyId &&
-      !event.storyUrl &&
-      !event.storyId &&
+      !hasStory(existing) &&
+      !hasStory(event) &&
       (await adoptEchoMedia(
         tx,
         current!.id,
@@ -1275,7 +1284,12 @@ export class DirectMessageRepository {
     // A partial event can look like an ordinary image until Graph returns
     // the Story. Hide it and cancel capture atomically, retaining the object
     // key and any active lease until the bytes have actually been removed.
-    if (existing?.attachments.length && (context?.storyId || context?.storyUrl))
+    if (
+      existing?.attachments.length &&
+      context &&
+      hasStory(event) &&
+      !hasStory(existing)
+    )
       await tx.directMessageAttachment.updateMany({
         where: { messageId: id },
         data: {

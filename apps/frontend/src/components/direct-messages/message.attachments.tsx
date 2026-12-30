@@ -124,23 +124,32 @@ function useFile(path: string) {
   return { src: data, error };
 }
 
-// Scope binary data to the visible item. The drawer's history cache must not
-// retain a gallery of large blobs after the viewer closes.
-function Preview({
-  item,
-  thumbnail = false,
-}: {
+export const stickerImageClass =
+  'block h-auto max-h-28 w-auto max-w-28 object-contain';
+const mediaClass =
+  'block h-auto max-h-80 w-auto max-w-[min(100%,15rem)] object-contain';
+
+type PreviewProps = {
   item: Item;
   thumbnail?: boolean;
-}) {
+  sticker?: boolean;
+  onMediaLoad?: () => void;
+};
+
+// Scope binary data to the visible item. The drawer's history cache must not
+// retain a gallery of large blobs after the viewer closes.
+function Preview(props: PreviewProps) {
   return (
-    <SWRConfig key={item.id + item.state} value={{ provider: () => new Map() }}>
-      <Media item={item} thumbnail={thumbnail} />
+    <SWRConfig
+      key={props.item.id + props.item.state}
+      value={{ provider: () => new Map() }}
+    >
+      <Media {...props} />
     </SWRConfig>
   );
 }
 
-function Media({ item, thumbnail }: { item: Item; thumbnail: boolean }) {
+function Media({ item, thumbnail, sticker, onMediaLoad }: PreviewProps) {
   const t = useT();
   const remote = item.state === 'remote';
   const { src, error } = useFile(remote ? item.path + '&preview=1' : item.path);
@@ -149,14 +158,26 @@ function Media({ item, thumbnail }: { item: Item; thumbnail: boolean }) {
     if (remote && item.expire) item.expire();
     else fail(true);
   }
+  const placeholderClass =
+    thumbnail && item.kind !== 'audio'
+      ? 'inline-grid size-full place-items-center px-2 text-center'
+      : undefined;
   if (error || failed)
     return (
-      <span role="status">
+      <span role="status" className={placeholderClass}>
         {t('dm_file_unavailable', 'Attachment unavailable')}
       </span>
     );
   if (!src)
-    return <span className="animate-pulse">{t('loading', 'Loading...')}</span>;
+    return (
+      <span
+        className={
+          (placeholderClass ? placeholderClass + ' ' : '') + 'animate-pulse'
+        }
+      >
+        {t('loading', 'Loading...')}
+      </span>
+    );
   if (item.kind === 'audio')
     return (
       <audio
@@ -170,16 +191,17 @@ function Media({ item, thumbnail }: { item: Item; thumbnail: boolean }) {
     );
   if (thumbnail && item.kind === 'video')
     return (
-      <span className="relative grid size-full place-items-center">
+      <span className="relative grid min-h-0 min-w-0 max-w-full grid-cols-1 place-items-center overflow-hidden">
         <VideoFrame
           url={src}
           label={t('collaboration_video', 'Video')}
-          className="absolute size-full object-cover"
+          className={mediaClass}
           onError={unavailable}
+          onLoadedMetadata={onMediaLoad}
         />
         <span
           aria-hidden="true"
-          className="relative grid size-10 place-items-center rounded-full bg-black/60 text-white group-hover:bg-black/75"
+          className="pointer-events-none absolute grid size-10 place-items-center rounded-full bg-black/60 text-white group-hover:bg-black/75"
         >
           <PlayIcon size={22} />
         </span>
@@ -192,7 +214,8 @@ function Media({ item, thumbnail }: { item: Item; thumbnail: boolean }) {
         alt={t('collaboration_image', 'Image')}
         referrerPolicy="no-referrer"
         onError={unavailable}
-        className="size-full object-cover"
+        onLoad={onMediaLoad}
+        className={sticker ? stickerImageClass : mediaClass}
       />
     );
   return (
@@ -205,22 +228,43 @@ function Media({ item, thumbnail }: { item: Item; thumbnail: boolean }) {
   );
 }
 
-function Thumbnail({ item }: { item: Item }) {
+function Thumbnail({ item, sticker }: { item: Item; sticker: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [visible, setVisible] = useState(
     () => typeof IntersectionObserver === 'undefined'
   );
+  // Reserve space on the first visit and keep the measured size when the
+  // preview is released. Re-entering the viewport must not shrink the row.
+  const [size, setSize] = useState<
+    { width: number; height: number } | undefined
+  >(sticker ? { width: 96, height: 96 } : { width: 192, height: 144 });
   useEffect(() => {
     if (!window.IntersectionObserver) return;
-    const observer = new IntersectionObserver(([entry]) =>
-      setVisible(entry.isIntersecting)
-    );
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting && ref.current) {
+        const rect = ref.current.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0)
+          setSize({ width: rect.width, height: rect.height });
+      }
+      setVisible(entry.isIntersecting);
+    });
     observer.observe(ref.current!);
     return () => observer.disconnect();
   }, []);
   return (
-    <span ref={ref} className="grid size-full place-items-center">
-      {visible && <Preview item={item} thumbnail />}
+    <span
+      ref={ref}
+      style={size}
+      className="grid min-h-0 min-w-0 max-w-full grid-cols-1 place-items-center overflow-hidden"
+    >
+      {visible && (
+        <Preview
+          item={item}
+          thumbnail
+          sticker={sticker}
+          onMediaLoad={() => setSize(undefined)}
+        />
+      )}
     </span>
   );
 }
@@ -228,9 +272,11 @@ function Thumbnail({ item }: { item: Item }) {
 export function MessageAttachments({
   items,
   open,
+  sticker = false,
 }: {
   items: Item[];
   open: (id: string) => void;
+  sticker?: boolean;
 }) {
   const t = useT();
   return (
@@ -269,6 +315,7 @@ export function MessageAttachments({
           item.kind === 'image'
             ? t('collaboration_image', 'Image')
             : t('collaboration_video', 'Video');
+        const isSticker = sticker && item.kind === 'image';
         return (
           <button
             type="button"
@@ -276,9 +323,12 @@ export function MessageAttachments({
             aria-label={label}
             aria-haspopup="dialog"
             onClick={() => open(item.id)}
-            className="group grid h-36 w-60 max-w-full cursor-pointer place-items-center overflow-hidden rounded-xl bg-btnSimple text-sm focus-visible:ring-2 focus-visible:ring-btnPrimary"
+            className={
+              'group inline-grid min-h-0 max-w-full cursor-pointer place-items-center overflow-hidden rounded-xl text-sm focus-visible:ring-2 focus-visible:ring-btnPrimary ' +
+              (isSticker ? 'bg-transparent' : 'bg-btnSimple')
+            }
           >
-            <Thumbnail item={item} />
+            <Thumbnail item={item} sticker={isSticker} />
           </button>
         );
       })}

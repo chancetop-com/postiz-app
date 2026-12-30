@@ -585,6 +585,8 @@ const row = {
 it.each([
   ['en', 'image', null, '[Image]'],
   ['zh', 'audio', null, '[音频消息]'],
+  ['en', 'story', null, '[Instagram Story]'],
+  ['zh', 'story', null, '[Instagram 快拍]'],
   ['en', 'unknown', null, '[Message unavailable]'],
   ['en', 'image', 'Summer trip', 'Summer trip'],
   ['en', 'text', 'Image', 'Image'],

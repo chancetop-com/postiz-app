@@ -58,6 +58,8 @@ function previewLabel(
     case 'sharedContent':
     case 'template':
       return t('dm_card', 'Message card');
+    case 'story':
+      return t('dm_instagram_story', 'Instagram Story');
     case 'postback':
       return t('direct_message_button_selected', 'Button selected');
     default:

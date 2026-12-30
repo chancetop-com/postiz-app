@@ -521,5 +521,10 @@
     "start_writing_your_post": "დაიწყეთ თქვენი პოსტის წერა წინასწარი ხედვისთვის",
     "faq_can_i_trust_postiz_gitroom": "Შემიძლია ვენდო Postiz-ს?",
   "sign_in_failed_try_again": "შესვლა ვერ მოხერხდა. შესაძლოა, შესვლას ვადა გაუვიდა ან სხვა ბრაუზერში გაგრძელდა. გთხოვთ, სცადოთ თავიდან.",
-  "settings_update_failed": "პარამეტრების განახლება ვერ მოხერხდა"
+  "settings_update_failed": "პარამეტრების განახლება ვერ მოხერხდა",
+  "dm_story_mention": "მოხსენიება Instagram-ის ისტორიაში",
+  "dm_story_reply": "პასუხი Instagram-ის ისტორიაზე",
+  "dm_location": "მდებარეობა",
+  "dm_unavailable_card": "ეს ბარათი აქ ვერ გამოჩნდება. იხილეთ საწყის აპში.",
+  "dm_unsupported_message": "შეტყობინების მხარდაუჭერელი ტიპი. იხილეთ საწყის აპში."
 }

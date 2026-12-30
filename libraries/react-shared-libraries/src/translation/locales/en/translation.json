@@ -1896,5 +1896,9 @@
   "auto_link_preview_description": "Facebook and LinkedIn posts without media get a link preview card for the first link in their text. Each channel shows the link in its Link preview URL setting, where you can change it or clear it for no card. Applies to posts created in the editor, the public API and MCP.",
   "auto_link_preview_note": "Filled automatically from the first link in the post. Change it for another card, or clear it for no card.",
   "sign_in_failed_try_again": "We could not sign you in. The sign-in may have expired or continued in another browser. Please try again.",
-  "settings_update_failed": "Could not update settings"
+  "settings_update_failed": "Could not update settings",
+  "dm_story_mention": "Mention in an Instagram Story",
+  "dm_location": "Location",
+  "dm_unavailable_card": "This card cannot be displayed here. View it in the original app.",
+  "dm_unsupported_message": "Unsupported message type. View it in the original app."
 }

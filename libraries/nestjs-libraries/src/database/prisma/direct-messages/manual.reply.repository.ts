@@ -1,3 +1,4 @@
+import { hasStory } from './message.context';
 import { pendingReactions } from './reaction.repository';
 import { pendingReceipts } from './receipt.repository';
 import {
@@ -180,13 +181,7 @@ export async function finishReply(
       echo?.attachments[0]?.state === 'remote'
         ? echo.attachments
         : confirmation?.attachments;
-    if (
-      media?.length &&
-      !echo?.storyId &&
-      !echo?.storyUrl &&
-      !confirmation?.storyId &&
-      !confirmation?.storyUrl
-    )
+    if (media?.length && !hasStory(echo) && !hasStory(confirmation))
       await adoptEchoMedia(
         tx,
         target.id,

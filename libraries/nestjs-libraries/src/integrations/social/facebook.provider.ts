@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, Logger } from '@nestjs/common';
 import { parseMetaError } from './meta.publishing.error';
 import { pageOwnsProducts } from './meta.template';
 import { uploadMetaAttachment, sendMetaReply } from './meta.reply';
@@ -8,7 +8,11 @@ import type {
   DirectUpload,
   ReactionDispatch,
 } from './social.integrations.interface';
-import { metaImageUrl, metaMessageContent } from './direct-message-content';
+import {
+  metaFallbackSummary,
+  metaImageUrl,
+  metaMessageContent,
+} from './direct-message-content';
 import { metaReceipts } from './meta.receipts';
 import {
   AnalyticsBreakdown,
@@ -3175,6 +3179,10 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
             mid.includes('\0'))
         )
           continue;
+        if (direction === 'inbound') {
+          const fallback = metaFallbackSummary(message, object, content);
+          if (fallback) Logger.log(fallback);
+        }
         const postbackPayload = quickReplyPayload(message);
         const eventKey = mid
           ? undefined

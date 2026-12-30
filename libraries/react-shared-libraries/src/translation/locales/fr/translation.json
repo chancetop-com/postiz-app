@@ -1664,5 +1664,10 @@
   "auto_link_preview_description": "Dans les publications Facebook et LinkedIn sans média, une carte d’aperçu s’affiche pour le premier lien du texte. Pour chaque canal, ce lien apparaît dans le paramètre « URL de l’aperçu du lien », où vous pouvez le modifier ou l’effacer pour ne pas afficher de carte. Cette fonctionnalité s’applique aux publications créées dans l’éditeur, via l’API publique ou via MCP.",
   "auto_link_preview_note": "Ce champ est renseigné automatiquement avec le premier lien de la publication. Modifiez-le pour afficher une autre carte ou effacez-le pour ne pas afficher de carte.",
   "sign_in_failed_try_again": "Nous n'avons pas pu vous connecter. La connexion a peut-être expiré ou s'est poursuivie dans un autre navigateur. Veuillez réessayer.",
-  "settings_update_failed": "Impossible de mettre à jour les paramètres"
+  "settings_update_failed": "Impossible de mettre à jour les paramètres",
+  "dm_story_mention": "Mention dans une story Instagram",
+  "dm_story_reply": "Réponse à une story Instagram",
+  "dm_location": "Localisation",
+  "dm_unavailable_card": "Cette carte ne peut pas être affichée ici. Consultez-la dans l’application d’origine.",
+  "dm_unsupported_message": "Type de message non pris en charge. Consultez-le dans l’application d’origine."
 }

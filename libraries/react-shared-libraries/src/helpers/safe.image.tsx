@@ -15,6 +15,7 @@ const SafeImage: FC<SafeImageProps> = ({
   className,
   style,
   onError,
+  onLoad,
   loading,
   referrerPolicy,
 }) => {
@@ -27,6 +28,7 @@ const SafeImage: FC<SafeImageProps> = ({
       className={className}
       style={style}
       onError={onError}
+      onLoad={onLoad}
       loading={loading}
       referrerPolicy={referrerPolicy}
     />

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 // Geometry, hit testing and multi-touch need a real layout engine.
 it.runIf(process.env.CHROME_PATH)(
-  'keeps the zoom target under the pointer, bounds panning and resets before pinching the next photo',
+  'supports zoom and pan in the viewer and keeps media, avatars and times aligned in history',
   async () => {
     const { chromium } = await import('playwright');
     const { build } = await import('esbuild');
@@ -26,7 +26,7 @@ it.runIf(process.env.CHROME_PATH)(
       tailwind({
         ...config,
         content: [
-          'apps/frontend/src/components/direct-messages/message.attachments.tsx',
+          'apps/frontend/src/components/direct-messages/*.tsx',
           'apps/frontend/src/components/ui/media.viewer.tsx',
         ],
       }),
@@ -45,12 +45,58 @@ it.runIf(process.env.CHROME_PATH)(
         hasTouch: true,
       });
       page.setDefaultTimeout(4000);
+      const portrait = await sharp({
+        create: { width: 540, height: 960, channels: 3, background: 'blue' },
+      })
+        .png()
+        .toBuffer();
+      const square = await sharp({
+        create: {
+          width: 240,
+          height: 240,
+          channels: 4,
+          background: 'transparent',
+        },
+      })
+        .png()
+        .toBuffer();
       await page.route('**/*', (route) => {
         const { pathname } = new URL(route.request().url());
         if (pathname === '/')
           return route.fulfill({
             contentType: 'text/html',
             body: '<!doctype html><div id="root"></div>',
+          });
+        if (
+          pathname.startsWith(
+            '/direct-messages/conversations/conversation/messages/'
+          )
+        )
+          return route.fulfill({
+            contentType: 'image/png',
+            body: pathname.endsWith('sticker') ? square : portrait,
+          });
+        if (pathname.endsWith('/conversation/messages'))
+          return route.fulfill({
+            json: {
+              version: '1',
+              hasOlder: false,
+              messages: ['image', 'sticker'].map((type) => ({
+                id: type,
+                type,
+                version: '1',
+                direction: 'inbound',
+                occurredAt: new Date().toISOString(),
+                attachments: [
+                  {
+                    id: type,
+                    kind: 'image',
+                    state: 'stored',
+                    mimeType: 'image/png',
+                  },
+                ],
+              })),
+            },
           });
         if (pathname.startsWith('/attachments/'))
           return route.fulfill({ contentType: 'image/png', body });
@@ -127,6 +173,57 @@ it.runIf(process.env.CHROME_PATH)(
       expect(await photo.isVisible()).toBe(true);
       await page.mouse.click(130, 150);
       await page.getByRole('dialog').waitFor({ state: 'detached' });
+
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto('http://127.0.0.1/?conversation');
+      await page.addStyleTag({ content: css });
+      await page.addScriptTag({ content: bundle.outputFiles[0].text });
+      for (const width of [1000, 360]) {
+        await page.setViewportSize({ width, height: 740 });
+        for (const [id, w, h] of [
+          ['image', 180, 320],
+          ['sticker', 112, 112],
+        ] as const) {
+          const row = page.locator('[data-message-id="' + id + '"]');
+          const thumbnail = row.getByRole('img');
+          await thumbnail.evaluate((element) =>
+            (element as HTMLImageElement).decode()
+          );
+          const media = (await thumbnail.boundingBox())!;
+          const avatar = (await row
+            .locator('span[aria-hidden].size-7')
+            .boundingBox())!;
+          const time = (await row.locator('time').boundingBox())!;
+          expect(media.width).toBeCloseTo(w, 0);
+          expect(media.height).toBeCloseTo(h, 0);
+          expect(avatar.y + avatar.height).toBeCloseTo(
+            media.y + media.height,
+            0
+          );
+          expect(time.x).toBeCloseTo(media.x, 0);
+          expect(time.y).toBeGreaterThan(avatar.y + avatar.height);
+          expect(media.x + media.width).toBeLessThanOrEqual(width);
+        }
+      }
+      // Push the photo offscreen, then revisit it. Releasing the binary
+      // preview should leave the original height in the scrollable history.
+      const log = page.getByRole('log');
+      const photoRow = log.locator('[data-message-id="image"]');
+      const slot = photoRow.getByRole('button', { name: 'Image' });
+      await page.setViewportSize({ width: 360, height: 236 });
+      await log.evaluate((node) => {
+        node.scrollTop = node.scrollHeight;
+      });
+      await photoRow.locator('img').waitFor({ state: 'detached' });
+      expect((await slot.boundingBox())?.height).toBeCloseTo(320, 0);
+      await log.evaluate((node) => {
+        node.scrollTop = 0;
+      });
+      await photoRow
+        .getByRole('img')
+        .evaluate((el) => (el as HTMLImageElement).decode());
+      expect((await slot.boundingBox())?.height).toBeCloseTo(320, 0);
+      expect(await log.evaluate((node) => node.scrollTop)).toBe(0);
     } finally {
       await browser.close();
     }

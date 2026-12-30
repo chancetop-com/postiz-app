@@ -52,11 +52,37 @@ export function metaRecovery(
   const graph = 'https://' + host + '/' + version + '/';
   const token = linked ? channel.token.split('___')[0] : channel.token;
   let owner = linked ? undefined : standalone ? 'me' : key(account);
+  const attachmentFields = ['audio_data', 'generic_template'];
+  const shareFields = ['link'];
+  const messageFields = [instagram ? 'is_unsupported' : 'sticker'];
+  const optional = new Set([
+    ...attachmentFields,
+    ...shareFields,
+    ...messageFields,
+  ]);
+  function details() {
+    const extra = (fields: string[]) =>
+      fields
+        .filter((field) => optional.has(field))
+        .map((name) => ',' + name)
+        .join('');
+    return (
+      'id,created_time,from,to,message,' +
+      'attachments{id,name,image_data,video_data,file_url' +
+      extra(attachmentFields) +
+      '},' +
+      'shares{id,name,description' +
+      extra(shareFields) +
+      ',type,url}' +
+      (instagram ? ',story' : '') +
+      extra(messageFields)
+    );
+  }
   async function read(
     path: string,
     query: Record<string, string>,
     singleMessage = false
-  ) {
+  ): Promise<any> {
     await current();
     const response = await fetch(
       graph + path + '?' + new URLSearchParams(query),
@@ -89,6 +115,19 @@ export function metaRecovery(
       data.error.error_subcode === 33
     )
       return null;
+    // Some Graph hosts reject the entire selection for one unknown field.
+    // Drop only the named optional field, at most once per field per provider.
+    if (
+      query.fields === details() &&
+      response.status === 400 &&
+      data?.error?.code === 100
+    ) {
+      const field = /\bfield\s+['"(\x60]*([a-z_]+)\b/i.exec(
+        data.error.message
+      )?.[1];
+      if (field && optional.delete(field))
+        return read(path, { ...query, fields: details() }, singleMessage);
+    }
     if (!response.ok || data?.error) throw Error('Graph read unavailable');
     return data;
   }
@@ -169,21 +208,31 @@ export function metaRecovery(
         new Set<string>(items.map((item: any) => item?.id).filter(validKey))
       );
       if (!ids.length) return [];
-      const fields =
-        'id,created_time,from,to,message,attachments{id,name,image_data,video_data,file_url},shares{id,name,description,type,url}' +
-        (instagram ? ',story' : '');
-      const batch = await read('', { ids: ids.join(','), fields }).catch(
-        (error) => {
-          if (error instanceof RecoveryError) throw error;
-          return null;
-        }
-      );
+      const batch = await read('', {
+        ids: ids.join(','),
+        fields: details(),
+      }).catch((error) => {
+        if (error instanceof RecoveryError) throw error;
+        return null;
+      });
       const events: DirectMessageEvent[] = [];
+      let unsupportedWithoutParticipants = 0;
       for (const id of ids) {
         const m =
           batch?.[id]?.id === id
             ? batch[id]
-            : await read(encodeURIComponent(id), { fields }, true);
+            : await read(encodeURIComponent(id), { fields: details() }, true);
+        // An explicitly unsupported stub with no participants cannot be
+        // attributed. Do not infer a sender or flag this as malformed data.
+        if (
+          m?.id === id &&
+          m.is_unsupported === true &&
+          !m.from?.id &&
+          !m.to?.data?.length
+        ) {
+          unsupportedWithoutParticipants++;
+          continue;
+        }
         // A malformed delivery (notably an outgoing item with no recipient)
         // cannot be attributed. Keep its valid siblings and never invent a peer.
         if (
@@ -224,7 +273,10 @@ export function metaRecovery(
               : undefined,
         });
       }
-      reportSkipped('message', items.length - events.length);
+      reportSkipped(
+        'message',
+        items.length - events.length - unsupportedWithoutParticipants
+      );
       return events;
     },
   };

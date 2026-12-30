@@ -1664,5 +1664,10 @@
   "auto_link_preview_description": "Las publicaciones de Facebook y LinkedIn sin contenido multimedia muestran una tarjeta de vista previa del primer enlace del texto. Cada canal muestra ese enlace en el ajuste «URL de vista previa del enlace», donde puedes cambiarlo o borrarlo para que no se muestre ninguna tarjeta. Se aplica a las publicaciones creadas en el editor, mediante la API pública o mediante MCP.",
   "auto_link_preview_note": "Este campo se rellena automáticamente con el primer enlace de la publicación. Cámbialo para mostrar otra tarjeta o bórralo para que no se muestre ninguna.",
   "sign_in_failed_try_again": "No pudimos iniciar tu sesión. Es posible que el inicio de sesión haya caducado o continuado en otro navegador. Inténtalo de nuevo.",
-  "settings_update_failed": "No se pudo actualizar la configuración"
+  "settings_update_failed": "No se pudo actualizar la configuración",
+  "dm_story_mention": "Mención en una historia de Instagram",
+  "dm_story_reply": "Respuesta a una historia de Instagram",
+  "dm_location": "Ubicación",
+  "dm_unavailable_card": "Esta tarjeta no se puede mostrar aquí. Mírala en la aplicación original.",
+  "dm_unsupported_message": "Tipo de mensaje no compatible. Míralo en la aplicación original."
 }

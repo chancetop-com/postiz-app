@@ -3,7 +3,10 @@
 import { useInboxFetch } from './inbox.shared';
 import type { Attachment } from './message.attachments';
 import { useRecovery } from './sync.notice';
-import type { MessageDisplay } from '@gitroom/nestjs-libraries/integrations/social/direct-message-content';
+import type {
+  MessageDisplay,
+  MessagePreviewType,
+} from '@gitroom/nestjs-libraries/integrations/social/direct-message-content';
 import type { ReplyPolicy } from './reply.composer';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useEffect, useRef, useState } from 'react';
@@ -36,7 +39,7 @@ export interface Conversation {
   picture?: string;
   correspondentId: string;
   preview?: string | null;
-  previewType?: string;
+  previewType?: MessagePreviewType;
   lastActivityAt: string;
   unreadCount: number;
   recoveryStatus?: Sync['status'] | null;

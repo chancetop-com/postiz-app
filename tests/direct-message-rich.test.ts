@@ -128,6 +128,142 @@ describe.runIf(!!dmDatabase)('Direct message context', () => {
     }
   );
 
+  it.each([linked, standalone])(
+    'retains expired %s Story mentions across sparse redelivery and later Graph context',
+    async (platform) => {
+      const shop = await channel(platform, '18122');
+      const mid = 'expired-story';
+      await shop.deliver({
+        mid,
+        attachments: [
+          {
+            type: 'story_mention',
+            payload: { url: 'https://other.example/expired' },
+          },
+        ],
+      });
+      expect((await shop.list()).conversations).toMatchObject([
+        { previewType: 'story', unreadCount: 1 },
+      ]);
+      await shop.deliver({
+        mid,
+        reply_to: { mid: 'not-an-ordinary-quote' },
+        attachments: [{ type: 'image', payload: { url: story.url } }],
+      });
+      const initial = (await shop.history()).messages;
+      expect(initial).toMatchObject([
+        {
+          display: { storyKind: 'mention' },
+          story: { id: null, url: null },
+          attachments: [],
+        },
+      ]);
+      expect(initial[0].quote).toBeUndefined();
+      await shop.deliver({ mid, story });
+      expect((await shop.history()).messages).toMatchObject([
+        {
+          display: { storyKind: 'mention' },
+          story,
+          attachments: [],
+        },
+      ]);
+      expect((await shop.list()).conversations[0].unreadCount).toBe(1);
+    }
+  );
+
+  it('removes an earlier image and quote when an expired Story is recognized later', async () => {
+    const shop = await channel(linked, '18123');
+    const mid = 'late-story';
+    await shop.deliver({
+      mid,
+      reply_to: { mid: 'ordinary' },
+      attachments: [{ type: 'image', payload: { url: story.url } }],
+    });
+    expect((await shop.history()).messages[0].attachments).toHaveLength(1);
+    await shop.deliver({
+      mid,
+      attachments: [{ type: 'ig_story', payload: {} }],
+    });
+    const { messages } = await shop.history();
+    expect(messages).toMatchObject([
+      {
+        display: { storyKind: 'story' },
+        story: { id: null, url: null },
+        attachments: [],
+      },
+    ]);
+    expect(messages[0].quote).toBeUndefined();
+    expect((await shop.list()).conversations[0].previewType).toBe('story');
+  });
+
+  it.each([true, false])(
+    'keeps one sticker without the duplicate share (share first %s)',
+    async (shareFirst) => {
+      const shop = await channel('facebook', '18124');
+      const mid = 'sticker-share';
+      const share = { mid, shares: { data: [{ id: '333' }] } };
+      const sticker = {
+        mid,
+        attachments: [
+          {
+            type: 'image',
+            payload: {
+              sticker_id: '333',
+              url: 'https://scontent.fbcdn.net/333.png',
+            },
+          },
+        ],
+      };
+      for (const item of shareFirst ? [share, sticker] : [sticker, share])
+        await shop.deliver(item);
+      const { messages } = await shop.history();
+      expect(messages).toMatchObject([{ type: 'sticker', stickerId: '333' }]);
+      expect(messages[0].display?.cards).toBeUndefined();
+      expect((await shop.list()).conversations).toMatchObject([
+        { previewType: 'sticker', unreadCount: 1 },
+      ]);
+    }
+  );
+
+  it.each([true, false])(
+    'discards a separate sticker CDN link in either order (link first %s)',
+    async (linkFirst) => {
+      const shop = await channel('facebook', '18125');
+      const mid = 'sticker-link';
+      const url = 'https://scontent.fbcdn.net/sticker.png';
+      const link = { mid, shares: { data: [{ type: 'link', url }] } };
+      const sticker = { mid, sticker: url };
+      for (const item of linkFirst ? [link, sticker] : [sticker, link])
+        await shop.deliver(item);
+      const { messages } = await shop.history();
+      expect(messages).toMatchObject([
+        { type: 'sticker', attachments: [{ kind: 'image', state: 'remote' }] },
+      ]);
+      expect(messages[0].display?.cards).toBeUndefined();
+      expect(JSON.stringify(messages)).not.toContain(url);
+    }
+  );
+
+  it('hides a legacy duplicate sticker card without waiting for a redelivery', async () => {
+    const shop = await channel('facebook', '18126');
+    await shop.deliver({ mid: 'legacy-card', sticker_id: '333' });
+    const { messages } = await shop.history();
+    await inbox.db.directMessage.update({
+      where: { id: messages[0].id },
+      data: {
+        display: {
+          cards: [
+            { kind: 'post', unavailable: true },
+            { kind: 'link', title: 'Shop', url: 'https://example.com/shop' },
+          ],
+        },
+      },
+    });
+    expect((await shop.history()).messages[0].display.cards).toEqual([
+      { kind: 'link', title: 'Shop', url: 'https://example.com/shop' },
+    ]);
+  });
+
   it('quotes only local messages from the same conversation, including when a missing quote arrives later', async () => {
     const shop = await channel('facebook', '18002');
     const other = await channel('facebook', '18003');
