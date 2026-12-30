@@ -73,10 +73,9 @@ docker-compose*.yml
 Dockerfile.dev
 
 # Packaging scripts, tests, provenance, and metadata under k8s/ while keeping
-# the release Dockerfile and ACR application task
+# the local multi-stage Dockerfile
 k8s/**
 !k8s/Dockerfile
-!k8s/build-app.yaml
 
 # Non-deployed sub-application source trees; keep package.json manifests so
 # `pnpm install --frozen-lockfile` validates all workspace importers

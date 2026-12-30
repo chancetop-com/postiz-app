@@ -9,8 +9,9 @@ import { afterEach, expect, it, vi } from 'vitest';
 vi.mock('../apps/backend/src/app.module', async () => {
   const { Module } = await import('@nestjs/common');
   const { RootController } = await import('../apps/backend/src/api/routes/root.controller');
+  const { ReadinessService } = await import('../apps/backend/src/services/readiness.service');
   class AppModule {}
-  Module({ controllers: [RootController] })(AppModule);
+  Module({ controllers: [RootController], providers: [ReadinessService] })(AppModule);
   return { AppModule };
 });
 vi.mock('@gitroom/nestjs-libraries/chat/start.mcp', () => ({

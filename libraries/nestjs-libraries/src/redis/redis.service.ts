@@ -1,4 +1,5 @@
 import { Redis } from 'ioredis';
+import { POSTIZ_REDIS_PREFIX } from './redis.prefix';
 
 // Create a mock Redis implementation for testing environments
 class MockRedis {
@@ -77,7 +78,13 @@ type RedisClient = Redis & {
 };
 
 function createRedisClient(url: string): RedisClient {
-  const client = new Redis(url, { maxRetriesPerRequest: null, connectTimeout: 10000 });
+  const client = new Redis(url, {
+    maxRetriesPerRequest: null,
+    connectTimeout: 10000,
+  });
+  // URL query options win over constructor defaults. Fix the key prefix
+  // before defining Lua commands. Pub/Sub channels are named separately.
+  client.options.keyPrefix = POSTIZ_REDIS_PREFIX;
   client.defineCommand('replaceIfEqual', {
     numberOfKeys: 1,
     lua: `if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end

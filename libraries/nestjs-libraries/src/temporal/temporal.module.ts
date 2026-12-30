@@ -6,6 +6,8 @@ import {
   queueRunsWorkflows,
 } from '@gitroom/nestjs-libraries/temporal/worker.queues';
 
+const shutdownGraceTime = '20s';
+
 export const getTemporalModule = (
   isWorkers: boolean,
   path?: string,
@@ -20,9 +22,8 @@ export const getTemporalModule = (
     .map((s) => s.trim())
     .filter(Boolean);
 
-  // How many worker servers share each (non-excluded) queue. Per-server
-  // concurrency is divided by this so the GLOBAL concurrency stays correct.
-  // 1 server => 1 (full), 2 servers => 2 (half each), 3 servers => 3, etc.
+  // Configured per Worker. A rolling surge doesn't adjust this automatically,
+  // so two Workers can each use the full provider limit while they overlap.
   const divider = Math.max(
     1,
     Number(process.env.WORKER_CONCURRENCY_DIVIDER) || 1
@@ -58,10 +59,8 @@ export const getTemporalModule = (
               }))
               .filter(({ taskQueue }) => !excludeQueues.includes(taskQueue))
               .map(({ integration, taskQueue }) => {
-                // Split the per-provider cap across the servers sharing this
-                // queue. Floor (never below 1) so the global total never exceeds
-                // the provider's limit. Providers whose limit is smaller than the
-                // server count must be pinned via EXCLUDE_QUEUE instead.
+                // Each consumer gets at least one slot. Use EXCLUDE_QUEUE on
+                // other groups to pin a low-limit queue to a single consumer.
                 const concurrency = integration.maxConcurrentJob
                   ? Math.max(
                       1,
@@ -82,6 +81,7 @@ export const getTemporalModule = (
                   activityClasses: activityClasses!,
                   autoStart: true,
                   workerOptions: {
+                    shutdownGraceTime,
                     maxConcurrentActivityTaskExecutions: concurrency || 1000000,
                     // By default the SDK throttles heartbeat sends to 60s, so
                     // against the workflow's heartbeatTimeout one dropped send
@@ -101,6 +101,7 @@ export const getTemporalModule = (
                 activityClasses: activityClasses!,
                 autoStart: true,
                 workerOptions: {
+                  shutdownGraceTime,
                   maxConcurrentActivityTaskExecutions: 10,
                   maxTaskQueueActivitiesPerSecond: perSecond,
                 },

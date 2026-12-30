@@ -100,32 +100,32 @@ GRANT USAGE ON SCHEMA public TO viewer;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO viewer;
 SQL
 
-printf '%s\n' '#!/bin/sh' 'exec corepack pnpm "$@"' > "$work/pnpm"
-chmod +x "$work/pnpm"
-startup() {
-  PATH="$work:$PATH" sh var/docker/entrypoint.sh touch "$work/$1.ok" </dev/null > "$work/$1.log" 2>&1
+# Rehearse the same root database task separately from startup. These are
+# loopback fixture databases. Jenkins also checks the selected cluster target.
+synchronize() {
+  corepack pnpm run prisma-db-push </dev/null > "$work/$1.log" 2>&1
 }
 started() {
-  startup "$1" || { cat "$work/$1.log"; exit 1; }
+  sh var/docker/entrypoint.sh touch "$work/$1.ok" </dev/null
   test -e "$work/$1.ok"
-  grep -F '[startup-sync] database schema is in sync' "$work/$1.log"
 }
 converged() {
   corepack pnpm exec prisma migrate diff --from-schema-datasource "$schema" \
     --to-schema-datamodel "$schema" --exit-code
 }
 target fresh
+synchronize fresh
 started fresh
 converged
 target upgraded
+synchronize upgraded
 started upgraded
 converged
 [[ "$(snapshot upgraded)" == "$rows" ]]
 target denied viewer
-if startup denied; then echo 'Unexpected startup success' >&2; exit 1; else echo "Denied exit $?"; fi
+if synchronize denied; then echo 'Unexpected synchronization success' >&2; exit 1; else echo "Denied exit $?"; fi
 test ! -e "$work/denied.ok"
 grep -im1 -E 'permission denied|must be owner' "$work/denied.log"
-grep -F '[startup-sync] refusing to start' "$work/denied.log"
 [[ "$(snapshot denied)" == "$rows" ]]
 diagnosis=$(sql denied <<'SQL'
 SET ROLE viewer;
@@ -139,8 +139,10 @@ echo "$diagnosis"
 [[ "$diagnosis" == 'denied|viewer|t|f|postgres' ]]
 target denied
 if converged; then echo 'Expected outstanding DDL' >&2; exit 1; else [[ $? -eq 2 ]]; fi
+synchronize repaired
 started repaired
 converged
+synchronize repeated
 started repeated
 grep -i 'already in sync' "$work/repeated.log"
 converged

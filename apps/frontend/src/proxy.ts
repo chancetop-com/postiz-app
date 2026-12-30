@@ -32,6 +32,14 @@ async function handleProxy(request: NextRequest): Promise<NextResponse> {
     topResponse.headers.set(cookieName, lng);
   }
 
+  // Never forward a sign-in URL (including a mixed-in invitation) to
+  // another page or send its query as a referrer on subresource requests.
+  if (nextUrl.pathname === '/sso' || nextUrl.pathname === '/auth/sso') {
+    topResponse.headers.set('Referrer-Policy', 'no-referrer');
+    topResponse.headers.set('Cache-Control', 'no-store');
+    return topResponse;
+  }
+
   // Login providers share callback URLs with channel binding/settings. Route
   // only login callbacks to the client exchange, which has sessionStorage.
   const loginState = nextUrl.searchParams.get('state');

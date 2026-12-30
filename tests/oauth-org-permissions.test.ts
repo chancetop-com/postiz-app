@@ -396,6 +396,15 @@ describe.skipIf(!dbUrl)(
         email: `super-${platformSuperId}@example.test`,
       });
 
+      // The iframe's browser session and allowed parent never substitute
+      // for a public API key or an authorized OAuth bearer token.
+      const sessionOnly = await request('GET', '/public/v1/me', {
+        auth: ssoAuth,
+        showorg: orgId,
+        headers: { origin: 'https://am.connexup-uat.net' },
+      });
+      expect(sessionOnly.status).toBe(401);
+
       const approveAndExchange = async (sessionToken: string) => {
         const approveRes = await request('POST', '/oauth/authorize', {
           auth: sessionToken,

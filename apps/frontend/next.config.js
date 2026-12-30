@@ -31,6 +31,7 @@ const baseNextConfig = {
       },
     ];
   },
+  serverExternalPackages: ['@azure/storage-blob'],
   reactStrictMode: false,
   transpilePackages: ['crypto-hash'],
   async redirects() {
@@ -45,6 +46,11 @@ const baseNextConfig = {
   },
   async rewrites() {
     return [
+      {
+        // Array rewrites run after the local .next/static filesystem check.
+        source: '/_next/static/:asset+',
+        destination: '/api/retained-assets/:asset+',
+      },
       {
         source: '/uploads/:path*',
         destination:

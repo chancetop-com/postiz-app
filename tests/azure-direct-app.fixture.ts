@@ -2,13 +2,16 @@ import { PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import cookieParser from 'cookie-parser';
 import { vi } from 'vitest';
+import { getCorsOptionsDelegate } from '@gitroom/backend/cors.config';
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import { databaseCreditService } from './media-credit.fixture';
 import sharp from 'sharp';
 import { startDirectBlobOrigin } from './azure-direct-blob.fixture';
 
 export async function startDirectUploadApp(
-  blobOptions?: Parameters<typeof startDirectBlobOrigin>[0],
+  blobOptions?: Parameters<typeof startDirectBlobOrigin>[0] & {
+    basePath?: 'dev' | 'uat';
+  },
   provider: 'azure' | 'cloudflare' = 'azure',
   getTemporalClient: () => unknown = () => null
 ) {
@@ -30,7 +33,7 @@ export async function startDirectUploadApp(
       1
     ).toString('base64')};BlobEndpoint=${originUrl}`
   );
-  vi.stubEnv('AZURE_BASEPATH', 'dev');
+  vi.stubEnv('AZURE_BASEPATH', blobOptions?.basePath ?? 'dev');
   vi.stubEnv('AZURE_CONTAINER', 'postiz');
   vi.stubEnv('JWT_SECRET', 'local-azure-session-test');
   const { Test } = await import('@nestjs/testing');
@@ -87,6 +90,7 @@ export async function startDirectUploadApp(
     .useMocker(() => ({}))
     .compile();
   const app = mod.createNestApplication({ logger: false });
+  app.enableCors(getCorsOptionsDelegate());
   app.use(
     '/azure-test-page',
     (_req: unknown, res: import('express').Response) =>

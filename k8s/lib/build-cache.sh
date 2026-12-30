@@ -2,8 +2,7 @@
 # ============================================================
 # Shared build-cache constants, digest, and validation helpers (ADR-0001).
 #
-# Can be sourced as a library by k8s/build-local.sh, k8s/build-postiz.sh,
-# and k8s/publish-and-deploy.sh, or executed directly as a CLI:
+# Used by local Docker and Jenkins builds, or directly as a CLI:
 #
 #   ./k8s/lib/build-cache.sh base-tag [--repo DIR]
 #   ./k8s/lib/build-cache.sh deps-hash [--repo DIR] [--base-tag TAG]
@@ -20,10 +19,6 @@
 #   2  usage error, non-git repository, or dirty worktree without --allow-dirty
 # ============================================================
 
-# Centralized ACR and local repository names (ADR-0001).
-BUILD_CACHE_ACR_NAME_DEFAULT="FBRDevAcr"
-BUILD_CACHE_ACR_HOST_DEFAULT="fbrdevacr.azurecr.io"
-BUILD_CACHE_APP_REPO="app/postiz"
 BUILD_CACHE_LOCAL_APP_REPO="postiz-candidate"
 BUILD_CACHE_LOCAL_BASE_REPO="postiz-base"
 BUILD_CACHE_LOCAL_DEPS_REPO="postiz-deps"
@@ -65,7 +60,6 @@ BUILD_CACHE_REQUIRED_INPUTS=(
   var/docker/nginx.conf
   var/docker/ecosystem.config.cjs
   k8s/Dockerfile
-  k8s/build-app.yaml
 )
 
 # Canonical ordered file inputs hashed into the dependencies cache digest.
@@ -123,18 +117,6 @@ build_cache_sha256_file() {
 # Print the 64-character lowercase hex SHA-256 digest of a string.
 build_cache_sha256_string() {
   printf '%s' "${1:-}" | _build_cache_sha256_stdin
-}
-
-build_cache_validate_publish_tag() {
-  local tag="$1" state="$2"
-  if [[ ! "$tag" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$ ]]; then
-    echo "build-postiz: invalid image tag: $tag" >&2
-    return 2
-  fi
-  if [ "$state" = dirty ] && [ "$tag" = latest ]; then
-    echo "build-postiz: a dirty build cannot be published as latest" >&2
-    return 2
-  fi
 }
 
 # A forced rebuild can replace a parent without changing its input tag.
@@ -219,6 +201,17 @@ build_cache_prisma_version() {
   }
   _build_cache_validate_semver "Prisma" "$ver" || return 1
   printf '%s\n' "$ver"
+}
+
+# Jenkins uses the repository pins to bootstrap its workspace tools.
+build_cache_check_node_tools() {
+  local node_version pnpm_version
+  node_version=$(build_cache_node_version .) || return 1
+  pnpm_version=$(build_cache_pnpm_version .) || return 1
+  if [[ $(node --version) != "v$node_version" || $(pnpm --version) != "$pnpm_version" ]]; then
+    echo "Expected Node $node_version and pnpm $pnpm_version in the job workspace" >&2
+    return 1
+  fi
 }
 
 # Emit the starting line, stage name and base of each FROM instruction.
@@ -448,7 +441,7 @@ build_cache_check_worktree() {
   return 0
 }
 
-# Compute default candidate/publish image tag from HEAD short SHA, appending
+# Compute default local candidate image tag from HEAD short SHA, appending
 # "-dirty" automatically when the working tree is dirty and --allow-dirty is set.
 # Usage: build_cache_default_tag [repo_root] [--allow-dirty|1]
 build_cache_default_tag() {

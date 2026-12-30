@@ -4,7 +4,7 @@ import {
   DeleteObjectCommand,
 } from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
-import { BlobServiceClient } from '@azure/storage-blob';
+import { azureContainer } from './azure.container';
 import { createWriteStream } from 'node:fs';
 import { mkdir, open, rm } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
@@ -100,38 +100,35 @@ function dmStore(key: string): PrivateMediaStore {
   };
 }
 
+// SDK errors carry the full request, including the raw attachment address.
+// Preserve the HTTP status for operators but never propagate the request.
+function attachmentFailure(error: unknown): never {
+  const status = (error as { statusCode?: number } | undefined)?.statusCode;
+  const suffix = Number.isInteger(status) ? ` (HTTP ${status})` : '';
+  throw new Error('Azure attachment request failed' + suffix);
+}
+
 function azureDmStore(key: string): PrivateMediaStore {
-  const base = process.env.AZURE_BASEPATH?.trim().replace(/^\/+|\/+$/g, '');
-  const name = process.env.AZURE_CONTAINER?.trim();
-  if (
-    !name ||
-    !process.env.AZURE_CONNECTIONURL ||
-    (base && !base.split('/').every((part) => /^[\w-]+$/.test(part)))
-  )
-    throw Error('Invalid Azure storage configuration');
-  const container = BlobServiceClient.fromConnectionString(
-    process.env.AZURE_CONNECTIONURL
-  ).getContainerClient(name);
-  if (new URL(container.url).protocol !== 'https:')
-    throw Error('HTTPS required');
-  // Use the same encryption and access policy as publishing media. The
-  // dm prefix organizes objects but does not restrict direct blob access.
-  const blob = container.getBlockBlobClient(
-    [base, 'dm', key].filter(Boolean).join('/')
-  );
+  const { container, keyPrefix } = azureContainer();
+  // The dm prefix separates objects, not anonymous read permissions.
+  const blob = container.getBlockBlobClient(keyPrefix + 'dm/' + key);
   return {
     async write(body, signal) {
-      await blob.uploadStream(body, 4 * 1024 * 1024, 2, {
-        abortSignal: signal,
-      });
+      await blob
+        .uploadStream(body, 4 * 1024 * 1024, 2, {
+          abortSignal: signal,
+        })
+        .catch(attachmentFailure);
     },
     async read(start, length) {
-      const { readableStreamBody } = await blob.download(start, length);
+      const { readableStreamBody } = await blob
+        .download(start, length)
+        .catch(attachmentFailure);
       if (!readableStreamBody) throw Error('Missing attachment');
       return readableStreamBody as Readable;
     },
     async remove() {
-      await blob.deleteIfExists();
+      await blob.deleteIfExists().catch(attachmentFailure);
     },
   };
 }

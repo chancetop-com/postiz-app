@@ -62,9 +62,9 @@ export async function uploadAzureMedia<P extends UploadPurpose>(
   if (!grant.ok) throw new Error('Could not authorize the media upload.');
   const { uploadId, uploadUrl } = await grant.json();
   const { BlockBlobClient } = await import('@azure/storage-blob');
-  const blob = new BlockBlobClient(uploadUrl);
-  let uploadError: unknown;
+  let uploadFailed = false;
   try {
+    const blob = new BlockBlobClient(uploadUrl);
     await blob.uploadData(file, {
       blockSize,
       maxSingleShotSize: blockSize,
@@ -72,11 +72,13 @@ export async function uploadAzureMedia<P extends UploadPurpose>(
       blobHTTPHeaders: { blobContentType: contentType },
       onProgress: (event) => options.onProgress?.(event.loadedBytes),
     });
-  } catch (error) {
+  } catch {
     // A lost PUT response can make the SDK retry a write that already committed.
     // With a create-only SAS that retry is refused. Confirmation checks the actual blob.
-    if (options.signal?.aborted) throw error;
-    uploadError = error;
+    // Never forward the SDK error to Uppy. It contains the signed request.
+    if (options.signal?.aborted)
+      throw new DOMException('Upload cancelled.', 'AbortError');
+    uploadFailed = true;
   }
   // Retry a lost confirmation response with the same authority. Issuing a
   // second grant here would create a different media record.
@@ -88,7 +90,8 @@ export async function uploadAzureMedia<P extends UploadPurpose>(
   try {
     return await recoverUploadCompletion(confirm, confirm, options.signal);
   } catch (error) {
-    if (error instanceof UploadHttpError && uploadError) throw uploadError;
+    if (error instanceof UploadHttpError && uploadFailed)
+      throw new Error('Could not upload media.');
     throw error;
   }
 }

@@ -4,6 +4,7 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import { CreateOrgUserDto } from '@gitroom/nestjs-libraries/dtos/auth/create.org.user.dto';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
+import { ssoMerchantOwnerWhere } from '../browser-publishing/channel-access';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
 
 @Injectable()
@@ -251,6 +252,34 @@ export class OrganizationRepository {
       },
       select: {
         id: true,
+      },
+    });
+  }
+
+  getSsoWorkspaces(userId: string | undefined, merchantId: string) {
+    return this._organization.model.organization.findMany({
+      where: {
+        deletedAt: null,
+        OR: [
+          // A binding can survive a missing account. Do not provision a
+          // second workspace or sign in as a different owner in that case.
+          { browserPublishing: { merchantId } },
+          ...(userId ? [{ users: { some: { ...ssoMerchantOwnerWhere, userId } } }] : []),
+        ],
+      },
+      take: 2, // More than one match is ambiguous.
+      select: {
+        id: true,
+        browserPublishing: { select: { merchantId: true } },
+        users: {
+          where: ssoMerchantOwnerWhere,
+          select: {
+            userId: true,
+            user: {
+              select: { providerId: true, providerName: true, email: true },
+            },
+          },
+        },
       },
     });
   }

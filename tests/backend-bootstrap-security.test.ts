@@ -15,6 +15,9 @@ vi.mock('../apps/backend/src/app.module', async () => {
   const { RootController } = await import(
     '../apps/backend/src/api/routes/root.controller'
   );
+  const { ReadinessService } = await import(
+    '../apps/backend/src/services/readiness.service'
+  );
 
   const rawBodyProbe = (req: { rawBody?: Buffer }) => ({
     isBuffer: Buffer.isBuffer(req.rawBody),
@@ -73,7 +76,10 @@ vi.mock('../apps/backend/src/app.module', async () => {
   );
 
   class AppModule {}
-  Module({ controllers: [RootController, ProbeController] })(AppModule);
+  Module({
+    controllers: [RootController, ProbeController],
+    providers: [ReadinessService],
+  })(AppModule);
   return { AppModule };
 });
 

@@ -1,5 +1,5 @@
 import { createServer, Server } from 'node:http';
-import { AddressInfo } from 'node:net';
+import { localAuthService } from './fixtures/merchant-auth-service';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -20,7 +20,7 @@ import { HttpExceptionFilter } from '@gitroom/nestjs-libraries/services/exceptio
 import { UsersService } from '@gitroom/nestjs-libraries/database/prisma/users/users.service';
 import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
 import { AuthService as AuthChecker } from '@gitroom/helpers/auth/auth.service';
-import { getCorsOptions } from '@gitroom/backend/cors.config';
+import { getCorsOptionsDelegate } from '@gitroom/backend/cors.config';
 
 process.env.JWT_SECRET = 'ticket-02-http-secret';
 process.env.FRONTEND_URL = 'http://localhost:4302';
@@ -30,6 +30,7 @@ type User = {
   id: string;
   email: string;
   providerName: Provider;
+  providerId?: string;
   activated: boolean;
   isSuperAdmin?: boolean;
 };
@@ -63,6 +64,7 @@ const buildWorld = () => {
           id: `user-${body.providerId}`,
           email: body.email,
           providerName: body.provider,
+          providerId: body.providerId,
           activated: body.provider !== 'LOCAL',
         };
         const org = { id: `org-${body.providerId}`, name: body.company };
@@ -101,11 +103,11 @@ const startExchange = () => {
       res.end(JSON.stringify({ merchant_id: 'merchant-acme', merchant_name: 'Acme Ltd' }));
     });
   });
-  return new Promise<{ server: Server; url: string }>((resolve) => {
+  return new Promise<{ server: Server; restore: () => void }>((resolve) => {
     server.listen(0, '127.0.0.1', () => {
       resolve({
         server,
-        url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/verify`,
+        restore: localAuthService(server).restore,
       });
     });
   });
@@ -136,14 +138,14 @@ let baseUrl = '';
 
 beforeAll(async () => {
   exchange = await startExchange();
-  vi.stubEnv('SSO_SERVER_URL', exchange.url);
+  vi.stubEnv('SSO_SERVER_URL', 'https://auth-service/auth/code/redeem');
   const moduleRef = await Test.createTestingModule({
     imports: [MerchantSessionModule],
   })
     .useMocker(() => ({}))
     .compile();
   app = moduleRef.createNestApplication({ logger: false });
-  app.enableCors(getCorsOptions());
+  app.enableCors(getCorsOptionsDelegate());
   app.use(cookieParser());
   app.useGlobalPipes(new ValidationPipe({ transform: true }));
   app.useGlobalFilters(new HttpExceptionFilter());
@@ -162,6 +164,7 @@ beforeEach(() => {
 afterAll(async () => {
   await app?.close();
   if (exchange) {
+    exchange.restore();
     await new Promise<void>((resolve) => {
       exchange.server.close(() => resolve());
       exchange.server.closeAllConnections();
@@ -209,7 +212,7 @@ describe('merchant SSO over HTTP', () => {
   });
 
   it('rejects a missing or blank auth_code at the request boundary', async () => {
-    for (const payload of [{}, { auth_code: '' }]) {
+    for (const payload of [{}, { auth_code: '' }, { auth_code: '   ' }]) {
       const res = await post('/auth/sso', payload, { Origin: 'http://localhost:4302' });
       expect(res.status).toBe(400);
       expect(res.headers.get('auth')).toBeNull();
@@ -217,9 +220,10 @@ describe('merchant SSO over HTTP', () => {
     }
   });
 
-  it('starts the session without showorg when an existing merchant has no organisations', async () => {
+  it('refuses the session when an existing merchant has no workspace', async () => {
     const user: User = {
       id: 'user-no-org',
+      providerId: 'merchant-acme',
       email: 'merchant-acme@sso.merchant',
       providerName: Provider.GENERIC,
       activated: true,
@@ -228,11 +232,67 @@ describe('merchant SSO over HTTP', () => {
     world.byProvider.set(`${Provider.GENERIC}:merchant-acme`, user);
 
     const res = await postSso('code-no-org');
-    expect(res.status).toBe(200);
-    expect(JSON.parse(await res.text())).toEqual({ login: true });
-    expect(res.headers.get('auth')).toBeTruthy();
+    expect(res.status).toBe(400);
+    expect(res.headers.get('auth')).toBeNull();
     expect(res.headers.get('showorg')).toBeNull();
     expect(world.organizationService.createOrgAndUser).not.toHaveBeenCalled();
+  });
+
+  it('does not accept another merchant account with the same generic provider ID', async () => {
+    const original = await postSso(randomUUID());
+    const user = world.byProvider.get('GENERIC:merchant-acme')!;
+    user.email = 'other@sso.merchant';
+    const next = await post('/auth/sso', { auth_code: randomUUID() }, {
+      auth: original.headers.get('auth')!, showorg: original.headers.get('showorg')!,
+    });
+    expect(next.status).toBe(400);
+    expect(next.headers.has('auth')).toBe(false);
+    expect(next.headers.has('showorg')).toBe(false);
+  });
+
+  it('keeps rejected or repeated codes and transport details out of logs and the response', async () => {
+    const input = randomUUID();
+    const logs: unknown[] = [];
+    const spies = (['log', 'error', 'warn', 'debug', 'info'] as const).map((level) =>
+      vi.spyOn(console, level).mockImplementation((...values) => { logs.push(...values); })
+    );
+    try {
+      const first = await postSso(input);
+      expect(first.status).toBe(200);
+      const replay = await post('/auth/sso', { auth_code: input }, {
+        auth: first.headers.get('auth')!, showorg: first.headers.get('showorg')!,
+      });
+      expect(replay.status).toBe(400);
+      expect(replay.headers.has('auth')).toBe(false);
+      expect(replay.headers.has('showorg')).toBe(false);
+      expect(replay.headers.get('cache-control')).toContain('no-store');
+      expect((await replay.text()).includes(input)).toBe(false);
+      expect(JSON.stringify(logs).includes(input)).toBe(false);
+    } finally {
+      spies.forEach((spy) => spy.mockRestore());
+    }
+  });
+
+  it.each([
+    ['https://postiz.connexup-dev.net', 'https://postiz.connexup-uat.net'],
+    ['https://postiz.connexup-uat.net', 'https://postiz.connexup-dev.net'],
+  ])('grants browser CORS to %s independently of frame permission', async (site, other) => {
+    const saved = process.env.FRONTEND_URL;
+    process.env.FRONTEND_URL = site;
+    try {
+      for (const origin of [site, other, 'https://am.connexup-uat.net', 'https://merchant.connexup-dev.net',
+        'https://merchant.connexup-uat.net', 'http://localhost:6274']) {
+        const preflight = await fetch(baseUrl + '/auth/sso', {
+          method: 'OPTIONS',
+          headers: { Origin: origin, 'Access-Control-Request-Method': 'POST' },
+        });
+        expect(preflight.headers.get('access-control-allow-origin')).toBe(
+          origin === site ? site : null
+        );
+      }
+    } finally {
+      process.env.FRONTEND_URL = saved;
+    }
   });
 
   it('exposes the session headers to a cross-origin caller and allows them on requests', async () => {
@@ -283,6 +343,17 @@ describe('tab session and request identity over HTTP', () => {
 
   const self = (headers: Record<string, string>) =>
     fetch(baseUrl + '/user/self', { headers });
+
+  it('ignores an invitation and refuses to guess between two owned workspaces', async () => {
+    const withInvite = await postSso(randomUUID());
+    expect(withInvite.status).toBe(200);
+    expect(withInvite.headers.get('showorg')).toBe('org-merchant-acme');
+    world.memberships.get('uo-b')!.role = Role.SUPERADMIN;
+    const ambiguous = await postSso(randomUUID());
+    expect(ambiguous.status).toBe(400);
+    expect(ambiguous.headers.has('auth')).toBe(false);
+    expect(ambiguous.headers.has('showorg')).toBe(false);
+  });
 
   it('selects the organisation sent by the tab header, independently per tab', async () => {
     const auth = authHeader();
@@ -507,25 +578,15 @@ describe('tab session and request identity over HTTP', () => {
     expect(otherBody.impersonate).toBe(true);
   });
 
-  it('fails SsoService.verifyToken when SSO_SERVER_URL is unset or merchant fields are incomplete', async () => {
-    const prevUrl = process.env.SSO_SERVER_URL;
-    const sso = new SsoService();
+  it('does not issue a session when the redemption URL is absent', async () => {
+    const previous = process.env.SSO_SERVER_URL;
     try {
       delete process.env.SSO_SERVER_URL;
-      await expect(sso.verifyToken('code')).rejects.toThrow(/SSO_SERVER_URL/);
-
-      process.env.SSO_SERVER_URL = 'https://sso.example.invalid/exchange';
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async () =>
-          Response.json({ merchant_id: 'm-1' }, { status: 200 })
-        )
-      );
-      await expect(sso.verifyToken('code')).rejects.toThrow(/incomplete/);
+      const response = await postSso(randomUUID());
+      expect(response.status).toBe(400);
+      expect(response.headers.has('auth')).toBe(false);
     } finally {
-      vi.unstubAllGlobals();
-      if (prevUrl === undefined) delete process.env.SSO_SERVER_URL;
-      else process.env.SSO_SERVER_URL = prevUrl;
+      process.env.SSO_SERVER_URL = previous;
     }
   });
 });

@@ -361,17 +361,16 @@ export class AuthController {
     @Body() body: SsoLoginDto,
     @Res({ passthrough: false }) response: Response
   ) {
+    response.header('Cache-Control', 'no-store');
     try {
       const result = await this._authService.ssoLogin(body.auth_code);
       const jwt = await this._authService.signJwt(result.user);
 
       response.header('auth', jwt);
-      if (result.orgId) {
-        response.header('showorg', result.orgId);
-      }
+      response.header('showorg', result.orgId);
       response.status(200).json({ login: true });
-    } catch (e: any) {
-      response.status(400).send(e.message);
+    } catch {
+      response.status(400).type('text/plain').send('Invalid or expired SSO token');
     }
   }
 }

@@ -17,8 +17,10 @@ import { VideoModule } from '@gitroom/nestjs-libraries/videos/video.module';
 import { HealthController } from '@gitroom/orchestrator/health.controller';
 
 import { PaymentActivity } from './activities/payment.activity';
+import { WorkerQueueProbeActivity } from './activities/worker-queue-probe.activity';
 
 const activities = [
+  WorkerQueueProbeActivity,
   SocialCommentImportActivity,
   DirectMessageSyncActivity,
   PaymentActivity,

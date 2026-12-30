@@ -1,7 +1,8 @@
 import { Subject } from 'rxjs';
+import { POSTIZ_REDIS_PREFIX } from '../../../redis/redis.prefix';
 import { ioRedis } from '../../../redis/redis.service';
 
-export const topic = 'direct-messages:changes';
+export const topic = `${POSTIZ_REDIS_PREFIX}direct-messages:changes`;
 export type InboxChange = {
   integrationId: string;
   version: string;

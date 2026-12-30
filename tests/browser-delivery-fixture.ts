@@ -69,7 +69,7 @@ export async function deliveryFixture(postizUrl: string, fault?: ReportFault, al
     ...(process.env.BROWSER_TRACER_REDIS_URL
       ? {
           GATEWAY_REDIS_URL: process.env.BROWSER_TRACER_REDIS_URL,
-          GATEWAY_REDIS_CHANNEL: alias,
+          GATEWAY_REDIS_CHANNEL: `postiz:test:publish-task-gateway-web-api:${alias}`,
         }
       : {}),
   };

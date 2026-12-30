@@ -45,9 +45,16 @@ describe.runIf(!!dmDatabase)('Facebook Page comments', () => {
     vi.stubEnv('MIGRATE_PROVIDERS', '');
     vi.stubEnv('META_COMMENTS_ENABLED', '1');
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    // A Mentions lookup can still be in flight when a browser case closes.
+    // Keep the network closed until the next Page fixture installs its double.
+    vi.stubGlobal('fetch', async () => {
+      throw new Error('Page fixture closed');
+    });
+  });
   afterAll(async () => {
     await inbox?.close();
+    vi.unstubAllGlobals();
     if (uploadRoot) rmSync(uploadRoot, { recursive: true, force: true });
     vi.unstubAllEnvs();
   });

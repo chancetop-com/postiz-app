@@ -234,7 +234,7 @@ describe('PSA-2026-X4710P & PSA-2026-6B4FK5: Auth plain-text errors, Redis OAuth
         id: 'org-new',
         users: [{ user: { id: 'user-new', email: 'new@example.test', providerName: 'GOOGLE' } }],
       }),
-      getOrgsByUserId: vi.fn().mockResolvedValue([{ id: 'org-sso-1' }]),
+      getSsoWorkspaceId: vi.fn().mockResolvedValue('org-sso-1'),
       getActiveMembership: vi.fn().mockResolvedValue(false),
       addUserToOrg: vi.fn().mockResolvedValue(false),
       getCount: vi.fn().mockResolvedValue(1),
@@ -358,7 +358,7 @@ describe('PSA-2026-X4710P & PSA-2026-6B4FK5: Auth plain-text errors, Redis OAuth
 
     // Independent merchant SSO flow
     const sso = buildAuth({
-      user: { id: 'sso-u-1', email: 'm-1@sso.merchant', providerName: 'GENERIC' },
+      user: { id: 'sso-u-1', email: 'm-1@sso.merchant', providerName: 'GENERIC', providerId: 'm-1', activated: true },
       ssoService: {
         verifyToken: vi.fn().mockResolvedValue({ merchantId: 'm-1', merchantName: 'Merchant 1' }),
       },

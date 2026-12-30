@@ -9,7 +9,7 @@ context="$work/context"
 mkdir -p "$context/k8s"
 cp "$repo/.dockerignore" "$repo/Dockerfile.dev.dockerignore" "$context/"
 
-# Columns are the expected inclusion in the release and development images.
+# Columns are the expected inclusion in the local and development images.
 cat > "$work/cases" <<'CASES'
 yes yes package.json
 yes yes pnpm-lock.yaml
@@ -20,7 +20,7 @@ yes yes libraries/nestjs-libraries/src/database/prisma/schema.prisma
 yes yes apps/commands/package.json
 yes yes apps/sdk/package.json
 yes yes apps/extension/package.json
-yes yes k8s/build-app.yaml
+no  yes k8s/jenkins/Dockerfile
 no  yes apps/commands/src/main.ts
 no  yes apps/sdk/src/main.ts
 no  yes apps/extension/src/index.ts

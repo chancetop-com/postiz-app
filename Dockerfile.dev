@@ -29,6 +29,6 @@ RUN NODE_OPTIONS="--max-old-space-size=4096" pnpm run build
 
 # USER www  # Run as root for PVC write permissions
 
-# The configured entrypoint syncs the database schema before the app starts.
+# Only the local pm2 wrapper prepares the development schema.
 ENTRYPOINT ["/app/var/docker/entrypoint.sh"]
 CMD ["sh", "-c", "nginx && pnpm run pm2"]

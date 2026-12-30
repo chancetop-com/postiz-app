@@ -1,56 +1,48 @@
 // @vitest-environment jsdom
-import React, { useEffect } from 'react';
+import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 
 const push = vi.fn();
 const replace = vi.fn();
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace, push }),
-  useSearchParams: () => new URLSearchParams('auth_code=url-code'),
 }));
 
 vi.mock('@gitroom/react/helpers/variable.context', () => ({
-  useVariables: () => ({ backendUrl: '', isGeneral: false, ssoParentOrigins: '' }),
-}));
-
-vi.mock('@gitroom/frontend/app/(app)/auth/return.url.component', () => ({
-  useReturnUrl: () => ({ getAndClear: () => null }),
-}));
-
-vi.mock('@gitroom/react/helpers/delete.dialog', () => ({
-  deleteDialog: vi.fn(async () => false),
+  useVariables: () => ({
+    backendUrl: '',
+    isGeneral: false,
+    ssoParentOrigins: '',
+  }),
 }));
 
 import LayoutContext from '@gitroom/frontend/components/layout/layout.context';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import SsoLoginPage from '@gitroom/frontend/app/(app)/sso/page';
 
-type FetchFn = (url: string, options?: RequestInit) => Promise<Response>;
-
-let request: FetchFn | undefined;
-const Harness = () => {
-  const fetch = useFetch();
-  useEffect(() => {
-    request = fetch as FetchFn;
-  }, [fetch]);
-  return null;
-};
-
-const renderShell = () => {
-  render(
-    <LayoutContext>
-      <Harness />
-    </LayoutContext>
-  );
-};
-
+function renderShell(page?: React.ReactNode) {
+  return renderHook(useFetch, {
+    wrapper: ({ children }) => (
+      <LayoutContext>
+        {page}
+        {children}
+      </LayoutContext>
+    ),
+  }).result;
+}
 
 beforeEach(() => {
   replace.mockReset();
   push.mockReset();
-  request = undefined;
+  window.history.replaceState(null, '', '/sso?auth_code=url-code');
   window.sessionStorage.clear();
   window.localStorage.clear();
 });
@@ -65,17 +57,19 @@ describe('sessionStorage contract', () => {
     window.sessionStorage.setItem('auth', 'jwt-a');
     window.sessionStorage.setItem('showorg', 'org-a');
     window.sessionStorage.setItem('impersonate', 'imp-a');
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json([]));
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json([]));
     vi.stubGlobal('fetch', fetchMock);
-    renderShell();
+    const request = renderShell();
 
-    await request!('/posts', { method: 'GET' });
+    await request.current('/posts', { method: 'GET' });
 
     const [, init] = fetchMock.mock.calls[0];
-    const headers = init!.headers as Record<string, string>;
-    expect(headers.auth).toBe('jwt-a');
-    expect(headers.showorg).toBe('org-a');
-    expect(headers.impersonate).toBe('imp-a');
+    const headers = new Headers(init?.headers);
+    expect(headers.get('auth')).toBe('jwt-a');
+    expect(headers.get('showorg')).toBe('org-a');
+    expect(headers.get('impersonate')).toBe('imp-a');
   });
 
   it('a manual organisation switch changes the organisation of the next request', async () => {
@@ -87,27 +81,27 @@ describe('sessionStorage contract', () => {
     );
     fetchMock.mockResolvedValueOnce(Response.json([]));
     vi.stubGlobal('fetch', fetchMock);
-    renderShell();
+    const request = renderShell();
 
-    await request!('/user/change-org', {
+    await request.current('/user/change-org', {
       method: 'POST',
       body: JSON.stringify({ id: 'org-new' }),
     });
     expect(window.sessionStorage.getItem('showorg')).toBe('org-new');
 
-    await request!('/posts');
+    await request.current('/posts');
     const [, init] = fetchMock.mock.calls[1];
-    expect((init!.headers as Record<string, string>).showorg).toBe('org-new');
+    expect(new Headers(init?.headers).get('showorg')).toBe('org-new');
   });
 
   it('sends no identity headers when the tab has no session', async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
-      Response.json({ register: false })
-    );
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ register: false }));
     vi.stubGlobal('fetch', fetchMock);
-    renderShell();
+    const request = renderShell();
 
-    await request!('/auth/can-register');
+    await request.current('/auth/can-register');
 
     const headers = new Headers(fetchMock.mock.calls[0][1]?.headers);
     for (const name of ['auth', 'showorg', 'impersonate']) {
@@ -123,12 +117,28 @@ describe('SSO with an existing session', () => {
     window.sessionStorage.setItem('impersonate', 'imp-previous');
   };
 
-  it('leaves the old session untouched when the SSO exchange fails', async () => {
+  it.each([
+    [
+      'missing identity',
+      () => Response.json({ login: true }, { headers: { showorg: 'org-b' } }),
+    ],
+    [
+      'missing workspace',
+      () => Response.json({ login: true }, { headers: { auth: 'jwt-b' } }),
+    ],
+    [
+      'rejected login',
+      () =>
+        Response.json(
+          { login: false },
+          { headers: { auth: 'jwt-b', showorg: 'org-b' } }
+        ),
+    ],
+    ['invalid code', () => new Response('invalid code', { status: 400 })],
+  ] as const)('clears the previous identity on %s', async (_, response) => {
     seed();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => new Response('invalid code', { status: 400 }))
-    );
+    const exchange = vi.fn(async () => response());
+    vi.stubGlobal('fetch', exchange);
 
     render(
       <LayoutContext>
@@ -136,39 +146,41 @@ describe('SSO with an existing session', () => {
       </LayoutContext>
     );
 
-    expect(await screen.findByText('invalid code')).toBeTruthy();
-    expect(window.sessionStorage.getItem('auth')).toBe('jwt-previous');
-    expect(window.sessionStorage.getItem('showorg')).toBe('org-previous');
-    expect(window.sessionStorage.getItem('impersonate')).toBe('imp-previous');
+    await screen.findByRole('alert');
+    expect(exchange).toHaveBeenCalledOnce();
     expect(replace).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem('auth')).toBeNull();
+    expect(window.sessionStorage.getItem('showorg')).toBeNull();
+    expect(window.sessionStorage.getItem('impersonate')).toBeNull();
   });
 
   it('moves the tab from merchant A to merchant B on a successful exchange', async () => {
     seed();
-    const fetchMock = vi.fn<typeof fetch>()
+    const fetchMock = vi
+      .fn<typeof fetch>()
       .mockImplementationOnce(async () => {
-        expect(window.sessionStorage.getItem('auth')).toBe('jwt-previous');
-        return Response.json({ login: true }, {
-          headers: { auth: 'jwt-b', showorg: 'org-b' },
-        });
+        expect(window.sessionStorage.getItem('auth')).toBeNull();
+        return Response.json(
+          { login: true },
+          {
+            headers: { auth: 'jwt-b', showorg: 'org-b' },
+          }
+        );
       })
       .mockResolvedValueOnce(Response.json([]));
     vi.stubGlobal('fetch', fetchMock);
 
-    render(
-      <LayoutContext>
-        <SsoLoginPage />
-        <Harness />
-      </LayoutContext>
-    );
+    const request = renderShell(<SsoLoginPage />);
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/analytics'));
     expect(window.sessionStorage.getItem('auth')).toBe('jwt-b');
     expect(window.sessionStorage.getItem('showorg')).toBe('org-b');
     expect(window.localStorage.getItem('auth')).toBeNull();
     expect(window.localStorage.getItem('showorg')).toBeNull();
-    await request!('/posts');
+    await request.current('/posts');
     const headers = new Headers(fetchMock.mock.calls[1][1]?.headers);
+    expect(headers.has('impersonate')).toBe(false);
     expect(headers.get('auth')).toBe('jwt-b');
     expect(headers.get('showorg')).toBe('org-b');
   });

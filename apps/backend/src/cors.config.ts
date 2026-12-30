@@ -17,6 +17,11 @@ export const trustedOrigins = (path?: string): string[] => {
   const frontendUrl = normalizeOrigin(process.env.FRONTEND_URL);
   const mainUrl = normalizeOrigin(process.env.MAIN_URL);
   const cleanPath = path?.split('?')[0];
+  // Embedding permission does not grant access to the application's session.
+  if (cleanPath === '/auth/sso' || cleanPath === '/auth/sso/') {
+    return frontendUrl ? [frontendUrl] : [];
+  }
+
   const canvaOrigin = normalizeOrigin(
     process.env.CANVA_APP_ORIGIN
   )?.toLowerCase();

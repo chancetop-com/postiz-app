@@ -1,5 +1,7 @@
 # SSO 迁移计划 — Postiz iframe 嵌入方案
 
+> 历史迁移方案。DEV 与 UAT 以 [Merchant 嵌入登录的配置与验收](merchant-sso.md) 为准。当前登录页已停用消息登录。
+
 > 目标：将 Postiz 以 iframe 方式嵌入到父应用中，实现 SSO 单点登录。
 > 约束：**不修改父页面**，仅修改 Postiz 项目本身。
 

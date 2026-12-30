@@ -40,6 +40,8 @@ module.exports = {
     },
     {
       name: 'orchestrator',
+      // Let Temporal drain (20s) and Nest close before PM2 sends SIGKILL.
+      kill_timeout: 30000,
       script: '/app/apps/orchestrator/dist/apps/orchestrator/src/main.js',
       cwd: '/app',
       exec_mode: 'fork',

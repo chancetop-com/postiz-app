@@ -1,7 +1,7 @@
-import { IsNotEmpty, IsString } from 'class-validator';
+import { IsString, Matches } from 'class-validator';
 
 export class SsoLoginDto {
-  @IsNotEmpty()
+  @Matches(/\S/)
   @IsString()
   auth_code: string;
 }

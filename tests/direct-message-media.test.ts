@@ -4,6 +4,11 @@ import { DirectMessageMediaRecovery } from '@gitroom/backend/direct-message-medi
 import { PlatformPrivacyController } from '@gitroom/backend/api/routes/platform-privacy.controller';
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { Readable } from 'node:stream';
+import { startDirectBlobOrigin } from './azure-direct-blob.fixture';
+import {
+  privateMediaStore,
+  writePrivateUpload,
+} from '@gitroom/nestjs-libraries/upload/direct-message.storage';
 import { azureInbox } from './direct-message-azure';
 import { DirectMessageDeletionActivity } from '@gitroom/orchestrator/activities/direct-message-deletion.activity';
 import { DirectMessageDeletionService } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/deletion.service';
@@ -51,6 +56,8 @@ import {
   startInbox,
   signedMetaRequest,
 } from './direct-message-harness';
+
+const anonymous = globalThis.fetch;
 
 describe.skipIf(!dmDatabase)('Private inbox attachments', () => {
   const workflow = { start: vi.fn().mockResolvedValue({}) };
@@ -811,6 +818,114 @@ describe.skipIf(!dmDatabase)('Private inbox attachments', () => {
       azure.restore();
     }
   });
+
+  it.each(['dev', 'uat'])(
+    'protects the %s inbox API while complete Blob links stay readable until cleanup',
+    async (environment) => {
+      const origin = await startDirectBlobOrigin();
+      const other = environment === 'dev' ? 'uat' : 'dev';
+      const read = (name: string, base = environment) =>
+        anonymous(origin.url + '/postiz/' + base + '/dm/' + name);
+      vi.stubEnv('STORAGE_PROVIDER', 'azure');
+      vi.stubEnv('AZURE_CONTAINER', 'postiz');
+      vi.stubEnv('AZURE_BASEPATH', environment);
+      vi.stubEnv(
+        'AZURE_CONNECTIONURL',
+        'DefaultEndpointsProtocol=https;AccountName=testaccount;AccountKey=' +
+          Buffer.alloc(32, 1).toString('base64') +
+          ';BlobEndpoint=' +
+          origin.url
+      );
+      vi.stubEnv('DIRECT_MESSAGES_WEBHOOKS_ONLY', '0');
+      vi.stubEnv('NEXT_PUBLIC_BACKEND_URL', 'https://inbox.example/api');
+      vi.stubGlobal('fetch', async () => new Response(png));
+      try {
+        const target = await capture();
+        const { owner, path, initial, attachmentId, integrationId } = target;
+        const stranger = await inbox.workspace();
+        const workspace = owner.organization.id;
+        const conversation = initial.conversation.id;
+        const attachment = [workspace, conversation, attachmentId].join('/');
+        vi.stubEnv('AZURE_BASEPATH', other);
+        const control = Buffer.from('different bytes');
+        await writePrivateUpload(privateMediaStore(attachment), control);
+        vi.stubEnv('AZURE_BASEPATH', environment);
+        await target.transfer();
+        const response = await owner.http(path);
+        expect(response.status).toBe(200);
+        expect(Buffer.from(await response.arrayBuffer()).equals(png)).toBe(
+          true
+        );
+        expect((await stranger.http(path)).status).toBe(404);
+        expect(
+          (await owner.http(path.replace(conversation, randomUUID()))).status
+        ).toBe(404);
+        expect(
+          JSON.stringify(await target.history()).includes(origin.url)
+        ).toBe(false);
+
+        const image = new Blob([new Uint8Array(png)], { type: 'image/png' });
+        const draft = new FormData();
+        draft.set('file', image, 'image.png');
+        const query = '?integrationId=' + integrationId;
+        const upload = await owner.http(
+          '/direct-messages/conversations/' + conversation + '/uploads' + query,
+          { method: 'POST', body: draft }
+        );
+        expect(upload.status).toBe(201);
+        const { uploadId } = await upload.json();
+        const card = new FormData();
+        card.set(
+          'template',
+          JSON.stringify({
+            name: 'Cover',
+            type: 'generic',
+            content: { title: 'Photo' },
+          })
+        );
+        card.set('image', image, 'cover.png');
+        const saved = await owner.http('/direct-messages/templates' + query, {
+          method: 'POST',
+          body: card,
+        });
+        expect(saved.status).toBe(201);
+        const { content } = await saved.json();
+        const filename = new URL(content.imageUrl).pathname.split('/').pop();
+        expect(filename).toMatch(/^[a-f0-9-]{36}\.png$/);
+
+        const erase = await revoke(target, 'unlink');
+        expect((await owner.http(path)).ok).toBe(false);
+        const files = [
+          attachment,
+          [workspace, conversation, uploadId].join('/'),
+          [workspace, integrationId, 'templates', filename].join('/'),
+        ];
+        for (const key of files) {
+          const direct = await read(key);
+          expect(direct.status).toBe(200);
+          expect(Buffer.from(await direct.arrayBuffer()).equals(png)).toBe(
+            true
+          );
+        }
+        await erase();
+        for (const key of files) expect((await read(key)).status).toBe(404);
+        const sibling = await read(attachment, other);
+        expect(Buffer.from(await sibling.arrayBuffer()).equals(control)).toBe(
+          true
+        );
+      } finally {
+        vi.stubEnv('STORAGE_PROVIDER', undefined);
+        vi.stubEnv('AZURE_CONTAINER', undefined);
+        vi.stubEnv('AZURE_BASEPATH', undefined);
+        vi.stubEnv('AZURE_CONNECTIONURL', undefined);
+        vi.stubEnv('DIRECT_MESSAGES_WEBHOOKS_ONLY', '1');
+        vi.stubEnv('NEXT_PUBLIC_BACKEND_URL', undefined);
+        vi.unstubAllGlobals();
+        await origin.close();
+      }
+    },
+    30000
+  );
 
   it.each(['unlink', 'membership', 'session'] as const)(
     'serves private R2 bytes only while authorized and closes a stalled stream after %s revocation',

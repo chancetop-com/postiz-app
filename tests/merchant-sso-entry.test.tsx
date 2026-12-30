@@ -1,63 +1,53 @@
 // @vitest-environment jsdom
 import React from 'react';
+import { redirect } from 'next/navigation';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, waitFor } from '@testing-library/react';
-
-/**
- * Ticket 04: the three entry points a parent app may use.
- *
- * - `/auth/sso?token=...` is the legacy handoff. It must forward the token to
- *   the new page as `auth_code`, encoded.
- * - `/sso?auth_code=...` exchanges on mount.
- * - `/sso` also accepts an `SSO_TOKEN` message from a configured parent origin.
- *
- * The URL code is authoritative: a message arriving on the same page load must
- * not start a second exchange. The parent app is external and unchanged, so
- * these are the only shapes we accept.
- */
+import { merchantLoginResponse } from './merchant-login-response';
 
 const replace = vi.fn();
 const push = vi.fn();
 const fetchMock = vi.fn();
-let search = '';
 let isGeneral = false;
 let ssoParentOrigins = '';
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace, push }),
-  useSearchParams: () => new URLSearchParams(search),
-  redirect: (url: string): never => {
-    throw new Error('NEXT_REDIRECT:' + url);
-  },
-}));
-
-vi.mock('@gitroom/helpers/utils/custom.fetch', () => ({
-  useFetch: () => fetchMock,
-}));
+vi.mock('next/navigation', async (importOriginal) => {
+  const navigation = await importOriginal<typeof import('next/navigation')>();
+  return {
+    ...navigation,
+    useRouter: () => ({ replace, push }),
+    redirect: vi.fn(navigation.redirect),
+  };
+});
 
 vi.mock('@gitroom/react/helpers/variable.context', () => ({
-  useVariables: () => ({ isGeneral, ssoParentOrigins }),
+  useVariables: () => ({
+    isGeneral,
+    ssoParentOrigins,
+    backendUrl: 'https://wrong.example.invalid/api',
+  }),
 }));
 
 import SsoRedirectPage from '@gitroom/frontend/app/(app)/auth/sso/page';
 import SsoLoginPage from '@gitroom/frontend/app/(app)/sso/page';
 
-const exchangeBodies = () =>
-  fetchMock.mock.calls
-    .filter(([url]) => url === '/auth/sso')
-    .map(([, init]) => JSON.parse(init.body).auth_code);
-
 beforeEach(() => {
+  vi.mocked(redirect).mockClear();
   replace.mockReset();
   push.mockReset();
   fetchMock.mockReset();
-  search = '';
+  vi.stubGlobal('fetch', fetchMock);
+  window.history.replaceState(null, '', '/sso');
+  document.cookie = 'mode=dark;path=/';
   isGeneral = false;
   ssoParentOrigins = '';
 });
 
 afterEach(() => {
   cleanup();
+  window.sessionStorage.clear();
+  document.cookie = 'mode=;path=/;max-age=0';
+  vi.unstubAllGlobals();
 });
 
 describe('/auth/sso legacy handoff', () => {
@@ -74,73 +64,92 @@ describe('/auth/sso legacy handoff', () => {
     async (_, params, target) => {
       await expect(
         SsoRedirectPage({ searchParams: Promise.resolve(params) })
-      ).rejects.toThrow(new Error('NEXT_REDIRECT:' + target));
+      ).rejects.toThrow();
+      expect(redirect).toHaveBeenCalledWith(target);
     }
   );
 });
 
 describe('/sso URL code precedence', () => {
-  it('exchanges the URL code once and ignores parent messages', async () => {
-    search = 'auth_code=url-code';
-    ssoParentOrigins = 'https://parent.example';
-    fetchMock.mockImplementation(
-      async () => new Response(null, { status: 200 })
+  it('removes the query before surrounding telemetry effects can read the page URL', async () => {
+    const captured: boolean[] = [];
+    function PageView(): null {
+      React.useEffect(() => {
+        captured.push(Boolean(window.location.search));
+      }, []);
+      return null;
+    }
+    window.history.replaceState(null, '', '/sso?auth_code=url-code');
+    fetchMock.mockResolvedValue(new Response(null, { status: 400 }));
+    const view = render(
+      <>
+        <PageView />
+        <SsoLoginPage />
+      </>
     );
-
-    render(<SsoLoginPage />);
-
-    window.dispatchEvent(
-      new MessageEvent('message', {
-        origin: 'https://parent.example',
-        data: { type: 'SSO_TOKEN', auth_code: 'message-code' },
-      })
-    );
-
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/analytics'));
-    expect(exchangeBodies()).toEqual(['url-code']);
-  });
-
-  it('falls back to a parent message when the URL code is blank', async () => {
-    search = 'auth_code=';
-    ssoParentOrigins = 'https://parent.example';
-    fetchMock.mockImplementation(
-      async () => new Response(null, { status: 200 })
-    );
-
-    render(<SsoLoginPage />);
-
-    window.dispatchEvent(
-      new MessageEvent('message', {
-        origin: 'https://parent.example',
-        data: { type: 'SSO_TOKEN', auth_code: 'message-code' },
-      })
-    );
-
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/analytics'));
-    expect(exchangeBodies()).toEqual(['message-code']);
+    await view.findByRole('alert');
+    expect(captured).toEqual([false]);
+    expect(document.cookie).toContain('mode=dark');
   });
 
   it.each([
-    ['another message type', { type: 'OTHER', auth_code: 'nope' }],
-    ['a missing code', { type: 'SSO_TOKEN' }],
-    ['a blank code', { type: 'SSO_TOKEN', auth_code: '' }],
-    ['a bare string payload', 'SSO_TOKEN'],
-  ])('ignores %s', async (_label, data) => {
-    ssoParentOrigins = 'https://parent.example';
-    fetchMock.mockImplementation(
-      async () => new Response(null, { status: 200 })
-    );
+    { general: false, target: '/analytics' },
+    { general: true, target: '/launches' },
+  ])(
+    'exchanges the URL once and opens $target in light mode',
+    async ({ general, target }) => {
+      window.history.replaceState(null, '', '/sso?auth_code=url-code');
+      isGeneral = general;
+      ssoParentOrigins = 'https://parent.example';
+      fetchMock.mockImplementation(async () => merchantLoginResponse());
 
-    render(<SsoLoginPage />);
+      render(
+        <React.StrictMode>
+          <SsoLoginPage />
+        </React.StrictMode>
+      );
+      sendLoginMessage(ssoParentOrigins);
 
-    window.dispatchEvent(
-      new MessageEvent('message', {
-        origin: 'https://parent.example',
-        data,
-      })
-    );
+      await waitFor(() => expect(replace).toHaveBeenCalledWith(target));
+      expect(window.location.search).toBe('');
+      expect(document.cookie).toContain('mode=light');
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [url, request] = fetchMock.mock.calls[0];
+      expect(url).toBe('/api/auth/sso');
+      expect(request).toMatchObject({
+        credentials: 'omit',
+        redirect: 'error',
+        method: 'POST',
+        referrerPolicy: 'no-referrer',
+      });
+      expect(JSON.parse(request.body)).toEqual({ auth_code: 'url-code' });
+    }
+  );
 
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(replace).not.toHaveBeenCalled();
-  });
+  it.each(['', '?auth_code=', '?auth_code=a&auth_code=b'])(
+    'rejects an absent or ambiguous URL code and ignores message login (%s)',
+    async (query) => {
+      window.history.replaceState(null, '', '/sso' + query);
+      ssoParentOrigins = 'https://parent.example';
+      fetchMock.mockImplementation(async () => merchantLoginResponse());
+
+      const page = render(<SsoLoginPage />);
+      sendLoginMessage(ssoParentOrigins);
+      sendLoginMessage('https://untrusted.example');
+
+      await page.findByRole('alert');
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(replace).not.toHaveBeenCalled();
+      expect(document.cookie).toContain('mode=dark');
+    }
+  );
 });
+
+function sendLoginMessage(origin: string) {
+  window.dispatchEvent(
+    new MessageEvent('message', {
+      origin,
+      data: { type: 'SSO_TOKEN', auth_code: 'message-code' },
+    })
+  );
+}

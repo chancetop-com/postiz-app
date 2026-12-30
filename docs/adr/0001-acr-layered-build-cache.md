@@ -1,6 +1,10 @@
 # 0001. 使用三层 ACR 缓存镜像与根构建上下文加速 Postiz 构建
 
-Status: 云端构建部分已于 2026-12-02 更新，本地继续复用缓存镜像。
+Status: 已由 Jenkins 发布流程取代。本地 Docker 构建继续复用分层缓存。
+
+## 2026-12-31 更新
+
+DEV 和 UAT 日常发布改用 [Jenkins 构建流程](../../k8s/README.md#日常发布)。Jenkins 使用冻结锁文件，完成三应用编译、生产依赖裁剪后，把独立目录和[固定 Dockerfile](../../k8s/jenkins/Dockerfile)交给 ACR。数据库同步在 Jenkins 更新应用镜像前执行。发布镜像启动和重启都不再执行同步。手动发布入口和专用 ACR Task 已移除。以下历史决定中的多阶段 Dockerfile 仅用于[本地 Docker 验证](../../k8s/README.md#本地-docker-验证)。
 
 ## 2026-12-02 更新
 

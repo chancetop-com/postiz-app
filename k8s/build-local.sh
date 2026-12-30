@@ -21,9 +21,6 @@
 # No NEXT_PUBLIC_* value is baked into any image: the runtime reads the
 # deployment's ConfigMap/Secret and passes public values to client code through
 # VariableContext. The build only receives NODE_ENV and cache base image refs.
-#
-# For publishing use ./k8s/build-postiz.sh, for deployment
-# ./k8s/deploy-postiz.sh. Neither is implied by this script.
 # ============================================================
 set -euo pipefail
 
@@ -319,5 +316,4 @@ echo "Image ID  : $IMAGE_ID"
 echo "Provenance: $PROVENANCE"
 echo ""
 echo "This script did not publish or deploy anything."
-echo "Publish: ./k8s/build-postiz.sh --local $TAG"
-echo "Deploy : ./k8s/deploy-postiz.sh --image <registry>/${BUILD_CACHE_APP_REPO}:<tag>"
+echo "For release use Build Now in the postiz-dev or postiz-uat Jenkins job."

@@ -1,6 +1,6 @@
 import { recheckInbox } from '../direct-messages/inbox.signals';
 import { CreateOrgUserDto } from '@gitroom/nestjs-libraries/dtos/auth/create.org.user.dto';
-import { HttpException, Injectable } from '@nestjs/common';
+import { ForbiddenException, HttpException, Injectable } from '@nestjs/common';
 import { OrganizationRepository } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.repository';
 import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
 import { AddTeamMemberDto } from '@gitroom/nestjs-libraries/dtos/settings/add.team.member.dto';
@@ -10,6 +10,7 @@ import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import dayjs from 'dayjs';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { Organization, ShortLinkPreference, User } from '@prisma/client';
+import { resolveMerchantOwner } from '../browser-publishing/channel-access';
 import { AutopostService } from '@gitroom/nestjs-libraries/database/prisma/autopost/autopost.service';
 
 @Injectable()
@@ -113,6 +114,26 @@ export class OrganizationService {
 
   getUserOrg(id: string) {
     return this._organizationRepository.getUserOrg(id);
+  }
+
+  async getSsoWorkspaceId(userId: string | undefined, merchantId: string) {
+    const workspaces = await this._organizationRepository.getSsoWorkspaces(
+      userId,
+      merchantId
+    );
+    if (!userId && !workspaces.length) return null; // First login only.
+    const [workspace] = workspaces;
+    if (
+      workspaces.length !== 1 ||
+      !workspace.users.some((member) => member.userId === userId)
+    ) {
+      throw new ForbiddenException('Merchant workspace mismatch');
+    }
+    const owner = resolveMerchantOwner(workspace);
+    if (owner.kind !== 'resolved' || owner.merchantId !== merchantId) {
+      throw new ForbiddenException('Merchant owner mismatch');
+    }
+    return workspace.id;
   }
 
   getOrgsByUserId(userId: string) {

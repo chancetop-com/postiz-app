@@ -164,8 +164,44 @@ it.runIf(databaseUrl && process.env.AZURE_UPLOAD_TEST_CHROMIUM)(
       headless: true,
     });
     try {
-      const page = await browser.newPage({ ignoreHTTPSErrors: true });
+      const page = await browser.newPage({
+        ignoreHTTPSErrors: true,
+        serviceWorkers: 'block',
+      });
+      await page.route('**/*', (route) =>
+        [server.baseUrl, origin.url].includes(
+          new URL(route.request().url()).origin
+        )
+          ? route.continue()
+          : route.abort()
+      );
       page.setDefaultTimeout(15000);
+      // Check the console boundary without retaining URLs or full arguments.
+      let loggedUpload = false;
+      await page.addInitScript(() => {
+        const output = console.log;
+        console.log = (...args) => {
+          if (
+            args.some(
+              (value) =>
+                value &&
+                typeof value === 'object' &&
+                ('successful' in value || 'failed' in value)
+            )
+          ) {
+            output('upload-batch-exposed');
+            return;
+          }
+          output(...args);
+        };
+      });
+      page.on('console', (message) => {
+        if (
+          message.text() === 'upload-batch-exposed' ||
+          message.text().includes('sig=')
+        )
+          loggedUpload = true;
+      });
       const errors: string[] = [];
       page.on('response', (response) =>
         errors.push(response.status() + ' ' + new URL(response.url()).pathname)
@@ -217,6 +253,7 @@ it.runIf(databaseUrl && process.env.AZURE_UPLOAD_TEST_CHROMIUM)(
           throw Error(errors.join(', ') || error.message);
         });
       const [saved] = JSON.parse(await page.locator('output').innerText());
+      expect(loggedUpload).toBe(false);
       expect(confirmations).toHaveLength(2);
       expect(confirmations[0]).toBe(confirmations[1]);
       const read = await fetch(saved.path);
@@ -328,6 +365,97 @@ it('can confirm already committed bytes after SAS expiration while an unused gra
     expect(completed.status).toBe(201);
     const { path } = await completed.json();
     expect(Buffer.from(await (await fetch(path)).arrayBuffer())).toEqual(png);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('permits the matching Postiz browser to preflight API and Blob uploads', async () => {
+  const preflight = (
+    url: string,
+    origin: string,
+    method: string,
+    headers: string
+  ) =>
+    fetch(url, {
+      method: 'OPTIONS',
+      headers: {
+        origin,
+        'access-control-request-method': method,
+        'access-control-request-headers': headers,
+      },
+    });
+  const api = server.baseUrl + '/media/azure/uploads';
+  const { uploadUrl } = await (await post('', request)).json();
+  for (const environment of ['dev', 'uat']) {
+    const browser = `https://postiz.connexup-${environment}.net`;
+    vi.stubEnv('FRONTEND_URL', browser);
+    const issue = await preflight(
+      api,
+      browser,
+      'POST',
+      'auth,showorg,content-type'
+    );
+    expect(issue.status).toBe(204);
+    expect(issue.headers.get('access-control-allow-origin')).toBe(browser);
+    const wrong = environment === 'dev' ? 'uat' : 'dev';
+    const cross = await preflight(
+      api,
+      `https://postiz.connexup-${wrong}.net`,
+      'POST',
+      'auth'
+    );
+    expect(cross.headers.has('access-control-allow-origin')).toBe(false);
+
+    const put = await preflight(
+      uploadUrl,
+      browser,
+      'PUT',
+      'content-type,x-ms-blob-type,x-ms-version'
+    );
+    expect(put.status).toBe(204);
+    expect(put.headers.get('access-control-allow-origin')).toBe(browser);
+    expect(put.headers.get('access-control-allow-methods')).toContain('PUT');
+    expect(put.headers.get('access-control-allow-headers')).toContain(
+      'x-ms-version'
+    );
+  }
+  const rejected = await preflight(
+    uploadUrl,
+    'https://untrusted.example',
+    'PUT',
+    'content-type'
+  );
+  expect(rejected.headers.has('access-control-allow-origin')).toBe(false);
+});
+
+it('denies reuse of a create grant for another object, workspace, prefix, overwrite or expired PUT', async () => {
+  const signed = async () =>
+    new URL((await (await post('', request)).json()).uploadUrl);
+  const grant = await signed();
+  const put = async (path: string, token = grant.search) => {
+    const response = await fetch(originUrl + path + token, {
+      method: 'PUT',
+      headers: { 'x-ms-blob-type': 'BlockBlob' },
+      body: new Uint8Array(png),
+    });
+    return response.status;
+  };
+  for (const path of [
+    grant.pathname.replace(/[^/]+$/, 'different.png'),
+    grant.pathname.replace(merchantId, otherMerchantId),
+    grant.pathname.replace('/dev/', '/uat/'),
+  ]) {
+    expect(await put(path)).toBe(403);
+    expect((await fetch(originUrl + path)).status).toBe(404);
+  }
+  expect(await put(grant.pathname)).toBe(201);
+  expect(await put(grant.pathname)).toBe(403);
+  const expired = await signed();
+  vi.useFakeTimers({ toFake: ['Date'] });
+  try {
+    vi.setSystemTime(Date.parse(expired.searchParams.get('se')!));
+    expect(await put(expired.pathname, expired.search)).toBe(403);
   } finally {
     vi.useRealTimers();
   }

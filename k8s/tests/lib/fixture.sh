@@ -36,15 +36,10 @@ TEST_FIXTURE_BASE_FILES=(
   var/docker/ecosystem.config.cjs
 )
 
-TEST_FIXTURE_DOCKERFILES=(
-  k8s/Dockerfile
-  k8s/build-app.yaml
-)
-
 # Usage: setup_test_fixture_repo <dest_dir> <test_name> [k8s_source_dir]
-# When k8s_source_dir is provided, copies real k8s Dockerfiles, lib/, and
-# entrypoints into the fixture; otherwise creates minimal placeholder
-# Dockerfiles for digest/validation testing.
+# When k8s_source_dir is provided, copies real k8s Dockerfile, lib/, and
+# the local build script into the fixture; otherwise creates minimal placeholder
+# Dockerfile for digest/validation testing.
 setup_test_fixture_repo() {
   local dest="$1"
   local author_name="$2"
@@ -80,31 +75,25 @@ PKGEOF
 
   if [ -n "$k8s_src" ]; then
     mkdir -p "$dest/k8s/lib"
-    for rel in "${TEST_FIXTURE_DOCKERFILES[@]}"; do
-      cp "$k8s_src/$(basename -- "$rel")" "$dest/$rel"
-    done
+    cp "$k8s_src/Dockerfile" "$dest/k8s/Dockerfile"
     cp "$k8s_src/lib/build-cache.sh" "$dest/k8s/lib/build-cache.sh"
-    cp "$k8s_src/lib/acr-run.sh" "$dest/k8s/lib/"
-    cp "$k8s_src/lib/candidate-source.cjs" "$dest/k8s/lib/"
     cp "$k8s_src/lib/json.sh" "$dest/k8s/lib/json.sh"
     cp "$k8s_src/build-local.sh" "$dest/k8s/build-local.sh"
-    cp "$k8s_src/build-postiz.sh" "$dest/k8s/build-postiz.sh"
-    cp "$k8s_src/deploy-postiz.sh" "$dest/k8s/deploy-postiz.sh"
-    cp "$k8s_src/publish-and-deploy.sh" "$dest/k8s/publish-and-deploy.sh"
-    chmod +x \
-      "$dest/k8s/lib/build-cache.sh" \
-      "$dest/k8s/build-local.sh" \
-      "$dest/k8s/build-postiz.sh" \
-      "$dest/k8s/deploy-postiz.sh" \
-      "$dest/k8s/publish-and-deploy.sh"
+    chmod +x "$dest/k8s/lib/build-cache.sh" "$dest/k8s/build-local.sh"
     cp "$k8s_src/../.gitignore" "$dest/.gitignore"
   else
-    for rel in "${TEST_FIXTURE_DOCKERFILES[@]}"; do
-      mkdir -p "$dest/$(dirname -- "$rel")"
-      printf 'fixture %s\n' "$rel" > "$dest/$rel"
-    done
+    mkdir -p "$dest/k8s"
+    echo "fixture Dockerfile" > "$dest/k8s/Dockerfile"
   fi
 
   git -C "$dest" add -A
   git -C "$dest" commit -q -m "fixture initial"
+}
+
+# Enter a disposable Jenkins source checkout with the candidate scripts.
+setup_jenkins_fixture() {
+  local repo=$1
+  setup_test_fixture_repo "${WORKSPACE:?}/source" 'Postiz Web' "$repo/k8s"
+  cd "$WORKSPACE/source"
+  cp -R "$repo/k8s/jenkins" k8s/
 }

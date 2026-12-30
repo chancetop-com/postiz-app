@@ -15,6 +15,7 @@ import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/o
 import { AuthService as AuthChecker } from '@gitroom/helpers/auth/auth.service';
 import { SELF_REGISTRATION_ENABLED } from '@gitroom/helpers/auth/self.registration';
 import { AuthProviderManager } from '@gitroom/backend/services/auth/providers/providers.manager';
+import { SSO_MERCHANT_EMAIL_SUFFIX } from '@gitroom/nestjs-libraries/database/prisma/browser-publishing/channel-access';
 import { SsoService } from '@gitroom/backend/services/auth/sso.service';
 import dayjs from 'dayjs';
 import { ForgotReturnPasswordDto } from '@gitroom/nestjs-libraries/dtos/auth/forgot-return.password.dto';
@@ -796,19 +797,29 @@ export class AuthService {
   async ssoLogin(ssoToken: string) {
     const { merchantId, merchantName } = await this._ssoService.verifyToken(ssoToken);
 
+    const email = merchantId + SSO_MERCHANT_EMAIL_SUFFIX;
     const existing = await this._userService.getUserByProvider(merchantId, Provider.GENERIC);
-    if (existing) {
-      const orgs = await this._organizationService.getOrgsByUserId(existing.id);
-      return {
-        user: existing,
-        orgId: orgs[0]?.id ?? null,
-      };
+    if (
+      existing &&
+      (!existing.activated ||
+        existing.deletedAt ||
+        existing.providerName !== Provider.GENERIC ||
+        existing.providerId !== merchantId ||
+        existing.email !== email)
+    ) {
+      throw new ForbiddenException('Merchant account mismatch');
     }
+    const orgId = await this._organizationService.getSsoWorkspaceId(
+      existing?.id,
+      merchantId
+    );
+    if (existing && orgId) return { user: existing, orgId };
+    if (existing || orgId) throw new ForbiddenException('Merchant workspace mismatch');
 
     const create = await this._organizationService.createOrgAndUser(
       {
         company: merchantName,
-        email: `${merchantId}@sso.merchant`,
+        email,
         password: '',
         provider: Provider.GENERIC,
         providerId: merchantId,
@@ -818,9 +829,9 @@ export class AuthService {
       'sso-client'
     );
 
-    return {
-      user: create.users[0].user,
-      orgId: create.id ?? null,
-    };
+    if (!create.id || create.users.length !== 1) {
+      throw new ForbiddenException('Merchant creation failed');
+    }
+    return { user: create.users[0].user, orgId: create.id };
   }
 }

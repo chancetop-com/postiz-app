@@ -18,6 +18,17 @@ export function authOrganizations(
   const members = () => [...memberships.values()];
   return new OrganizationService(
     {
+      async getSsoWorkspaces(userId: string | undefined) {
+        const owners = members().filter((m) => m.role === 'SUPERADMIN' && !m.disabled);
+        return owners
+          .filter((m) => m.userId === userId && orgs.has(m.organizationId))
+          .map((m) => ({
+            id: m.organizationId,
+            browserPublishing: null,
+            users: owners.filter((owner) => owner.organizationId === m.organizationId)
+              .map((owner) => ({ userId: owner.userId, user: users.get(owner.userId) })),
+          }));
+      },
       async getOrgsByUserId(userId: string) {
         return members()
           .filter((m) => m.userId === userId && orgs.has(m.organizationId))

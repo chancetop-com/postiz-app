@@ -10,11 +10,19 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const repoRoot = path.resolve(import.meta.dirname, '..');
+const { imageStartup } = createRequire(import.meta.url)(
+  '../k8s/tests/lib/dockerfile.cjs'
+);
+const repoRoot = fileURLToPath(new URL('../', import.meta.url));
 const entrypoint = path.join(repoRoot, 'var/docker/entrypoint.sh');
+const scripts = JSON.parse(
+  readFileSync(path.join(repoRoot, 'package.json'), 'utf8')
+).scripts;
 
 const sandboxes: string[] = [];
 
@@ -58,12 +66,7 @@ const sandbox = () => {
     [
       '#!/bin/sh',
       'printf \'pnpm %s\\n\' "$*" >> "$STARTUP_LOG"',
-      'if [ "$*" = "run prisma-db-push" ]; then',
-      '  echo "stub pnpm: sync requested"',
-      '  exit "${STUB_SYNC_EXIT:-0}"',
-      'fi',
-      'echo "stub pnpm: unexpected invocation: $*" >&2',
-      'exit 90',
+      'test "$*" = "run --parallel pm2"',
       '',
     ].join('\n')
   );
@@ -93,31 +96,87 @@ const sandbox = () => {
   const calls = () =>
     existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').filter(Boolean) : [];
 
-  return { root, app, run, calls, log };
+  return { root, app, run, calls, write };
 };
 
-describe('container startup database sync', () => {
-  it('runs the official root sync before starting the application', () => {
+function imageCommand(file: string) {
+  const dockerfile = readFileSync(path.join(repoRoot, file), 'utf8');
+  const { entrypoint, command } = imageStartup(dockerfile);
+  expect(entrypoint).toEqual(['/app/var/docker/entrypoint.sh']);
+  return command as string[];
+}
+
+describe('local development container startup', () => {
+  it.each([
+    { status: 0, calls: ['run prisma-db-push', 'run --parallel pm2'] },
+    { status: 18, calls: ['run prisma-db-push'] },
+  ])('only starts apps after local schema setup succeeds (exit $status)', ({ status, calls }) => {
     const box = sandbox();
+    box.write('nginx', '#!/bin/sh\nexit 0\n');
+    box.write('pm2', '#!/bin/sh\nexit 0\n');
+    box.write('pnpm', `#!/bin/sh
+case "$*" in
+  "run pm2") exec sh -c "$LOCAL_PM2" ;;
+  "run pm2-run") exec sh -c "$PM2_RUN" ;;
+  "run prisma-db-push") echo "$*" >> "$STARTUP_LOG"; exit "$SYNC_STATUS" ;;
+  "run --parallel pm2") echo "$*" >> "$STARTUP_LOG" ;;
+  *) exit 2 ;;
+esac
+`);
+    const result = box.run(imageCommand('Dockerfile.dev'), {
+      SYNC_STATUS: String(status),
+      LOCAL_PM2: scripts.pm2,
+      PM2_RUN: scripts['pm2-run'],
+    });
+    expect(result.status).toBe(status);
+    expect(box.calls()).toEqual(calls);
+  });
+});
 
-    const result = box.run([box.app, '--serve']);
-
-    expect(result.status).toBe(0);
-    expect(box.calls()).toEqual(['pnpm run prisma-db-push', 'app --serve']);
-    expect(result.stdout).toContain('pnpm run prisma-db-push');
-    expect(result.stdout).toContain('stub app started');
+describe('container startup after Jenkins synchronization', () => {
+  it('executes only the effective CMD in the final image stage', () => {
+    const box = sandbox();
+    const file = path.join(box.root, 'Dockerfile');
+    const relative = path.relative(repoRoot, file);
+    const stages = [
+      'FROM scratch AS builder',
+      'CMD ["sh", "-c", "exit 97"]',
+      '  fRoM scratch as runtime',
+      'ENTRYPOINT ["/app/var/docker/entrypoint.sh"]',
+      'HEALTHCHECK --interval=5s ' + '\\',
+      'CMD ["sh", "-c", "exit 98"]',
+    ].join('\n');
+    writeFileSync(file, stages);
+    expect(() => imageCommand(relative)).toThrow('Missing final stage CMD');
+    writeFileSync(file, stages + '\nCMD ["false"]\n  cmd ["app", "runtime"]\n');
+    expect(box.run(imageCommand(relative)).status).toBe(0);
+    expect(box.calls()).toEqual(['app runtime']);
   });
 
-  it('stops the container without starting the application when the sync fails', () => {
+  it.each(['k8s/Dockerfile', 'k8s/jenkins/Dockerfile'])('%s starts and restarts without requesting a schema push', (recipe) => {
     const box = sandbox();
 
-    const result = box.run([box.app], { STUB_SYNC_EXIT: '3' });
+    box.write('nginx', '#!/bin/sh\necho nginx >> "$STARTUP_LOG"\n');
+    box.write('pm2-runtime', '#!/bin/sh\necho "pm2-runtime $*" >> "$STARTUP_LOG"\n');
+    const command = imageCommand(recipe);
+    for (const mode of ['production', 'development']) {
+      expect(box.run(command, { NODE_ENV: mode }).status).toBe(0);
+    }
+    expect(box.calls()).toEqual([
+      'nginx',
+      'pm2-runtime ecosystem.config.cjs',
+      'nginx',
+      'pm2-runtime ecosystem.config.cjs',
+    ]);
+  });
 
-    expect(result.status).toBe(3);
-    expect(box.calls()).toEqual(['pnpm run prisma-db-push']);
-    expect(result.stdout).not.toContain('stub app started');
-    expect(result.stderr).toMatch(/sync/i);
-    expect(result.stderr).toMatch(/refus/i);
+  it('launches the PM2 variant without running database tooling', () => {
+    const box = sandbox();
+    box.write('pm2', '#!/bin/sh\nexit 0\n');
+    const result = box.run(['sh', '-c', scripts['pm2-run']]);
+
+    expect(box.calls()).toEqual(['pnpm run --parallel pm2']);
+    expect(result.status).toBe(0);
   });
 
   it('serves the deployed GTM script and clears stale assets on failure or disablement', () => {
@@ -188,7 +247,7 @@ describe('container startup database sync', () => {
     const result = box.run([box.app], { STUB_APP_EXIT: '7' });
 
     expect(result.status).toBe(7);
-    expect(box.calls()).toEqual(['pnpm run prisma-db-push', 'app']);
+    expect(box.calls()).toEqual(['app']);
   });
 
   it('refuses to run without a command instead of exiting zero', () => {

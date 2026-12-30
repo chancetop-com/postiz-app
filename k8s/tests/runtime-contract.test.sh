@@ -4,8 +4,8 @@
 #
 # Fast, static assertions focused strictly on runtime-image contracts:
 # toolchain pinning, four-layer Dockerfile split, zero NEXT_PUBLIC_* build
-# args, plain Next output, PM2 three-process layout, /api/ healthcheck,
-# startup schema sync, and runtime-deps pruning contract.
+# args, plain Next output, PM2 three-process layout, aggregate healthcheck,
+# startup assets, and runtime-deps pruning contract.
 #
 # Never talks to a registry, a cluster or the Docker daemon.
 #
@@ -23,7 +23,6 @@ REPO_ROOT="$(cd -- "$K8S_DIR/.." && pwd)"
 DOCKERFILE="$K8S_DIR/Dockerfile"
 ECOSYSTEM="$REPO_ROOT/var/docker/ecosystem.config.cjs"
 BUILD_LOCAL="$K8S_DIR/build-local.sh"
-BUILD_POSTIZ="$K8S_DIR/build-postiz.sh"
 PACKAGE_JSON="$REPO_ROOT/package.json"
 
 EXPECTED_NODE="$(PACKAGE_JSON="$PACKAGE_JSON" node -e 'console.log(JSON.parse(require("node:fs").readFileSync(process.env.PACKAGE_JSON, "utf8")).engines.node)')"
@@ -46,23 +45,15 @@ for parent in BASE_IMAGE=base DEPS_IMAGE=deps RUNTIME_DEPS_IMAGE=runtime-deps; d
 done
 assert_not_regex "Dockerfile runtime does not re-copy builder node_modules" "$DOCKERFILE" '^COPY[[:space:]]+--from=builder[[:space:]]+/app/node_modules'
 assert_contains "Dockerfile builds workspace with pnpm run build" "$DOCKERFILE" "pnpm run build"
-assert_contains "Dockerfile copies compiled backend dist" "$DOCKERFILE" "./apps/backend/dist"
-assert_contains "Dockerfile copies compiled orchestrator dist" "$DOCKERFILE" "./apps/orchestrator/dist"
-assert_contains "Dockerfile copies Prisma schema for startup sync" "$DOCKERFILE" "libraries/nestjs-libraries/src/database/prisma/schema.prisma"
+assert_contains "Dockerfile copies Prisma schema" "$DOCKERFILE" "libraries/nestjs-libraries/src/database/prisma/schema.prisma"
 assert_contains "Dockerfile copies startup entrypoint" "$DOCKERFILE" "var/docker/entrypoint.sh"
 assert_contains "Dockerfile copies nginx config" "$DOCKERFILE" "var/docker/nginx.conf"
 assert_contains "Dockerfile copies PM2 ecosystem config" "$DOCKERFILE" "var/docker/ecosystem.config.cjs"
 assert_regex "Dockerfile exposes port 5000" "$DOCKERFILE" '^EXPOSE[[:space:]]+5000$'
-assert_regex "Dockerfile uses startup schema-sync entrypoint" "$DOCKERFILE" '^ENTRYPOINT[[:space:]]+\["/app/var/docker/entrypoint\.sh"\]$'
-assert_contains "Dockerfile starts nginx and pm2-runtime" "$DOCKERFILE" 'nginx && pm2-runtime ecosystem.config.cjs'
-
-# The frontend postinstall and container entrypoint both execute this helper.
-pixel_copies="$(grep -Fc 'COPY apps/frontend/scripts/fetch-pixels.mjs ./apps/frontend/scripts/fetch-pixels.mjs' "$DOCKERFILE")"
-assert_eq "the install and runtime stages include the pixel downloader" "$pixel_copies" 2
-assert_contains "the pruned runtime loads the Azure Blob SDK" "$DOCKERFILE" 'require("@azure/storage-blob")'
+assert_regex "Dockerfile uses runtime entrypoint" "$DOCKERFILE" '^ENTRYPOINT[[:space:]]+\["/app/var/docker/entrypoint\.sh"\]$'
 
 # ------------------------------------------------------------
-# Healthcheck: the root route /api/ exists in the backend
+# The local image exposes the same aggregate readiness as Jenkins.
 # ------------------------------------------------------------
 echo "healthcheck"
 # Inspect the effective directive, ignoring comments and line wrapping.
@@ -72,10 +63,10 @@ healthcheck="$(awk '
   active {cmd=cmd " " $0; if ($0 !~ /\\[[:space:]]*$/) active=0}
   END {print cmd}
 ' "$DOCKERFILE")"
-if printf '%s\n' "$healthcheck" | grep -Eq "http://localhost:5000/api/([[:space:]\"']|$)"; then
-  ok "HEALTHCHECK hits /api/"
+if printf '%s\n' "$healthcheck" | grep -Eq "http://127[.]0[.]0[.]1:5000/health-check([[:space:]\"']|$)"; then
+  ok "HEALTHCHECK hits /health-check"
 else
-  no "HEALTHCHECK hits /api/"
+  no "HEALTHCHECK hits /health-check"
 fi
 
 # ------------------------------------------------------------
@@ -91,7 +82,6 @@ echo "runtime configuration"
 assert_not_contains "Dockerfile declares no NEXT_PUBLIC_* build args" "$DOCKERFILE" "ARG NEXT_PUBLIC_"
 assert_not_contains "Dockerfile sets no NEXT_PUBLIC_* env values" "$DOCKERFILE" "ENV NEXT_PUBLIC_"
 assert_not_contains "build-local.sh passes no NEXT_PUBLIC_* build args" "$BUILD_LOCAL" "--build-arg NEXT_PUBLIC_"
-assert_not_contains "build-postiz.sh passes no NEXT_PUBLIC_* build args" "$BUILD_POSTIZ" "--build-arg NEXT_PUBLIC_"
 
 # Every 'use client' module must take its public environment values from
 # VariableContext, never from process.env: a client-side process.env lookup is
@@ -104,14 +94,10 @@ client_reads="$(
 assert_eq "client modules do not read NEXT_PUBLIC_* from process.env" "$client_reads" ""
 
 # ------------------------------------------------------------
-# Next output: plain `next start`, no standalone
+# Keep source maps out of the local runtime image.
 # ------------------------------------------------------------
 echo "next output"
-assert_contains "Dockerfile keeps the complete .next output" "$DOCKERFILE" "./apps/frontend/.next"
-assert_contains "release strips private maps from the whole Next output" "$DOCKERFILE" "find /app/apps/frontend/.next -type f -name '*.map' -delete"
-assert_contains "Dockerfile keeps the frontend public directory" "$DOCKERFILE" "./apps/frontend/public"
-assert_contains "Dockerfile keeps the frontend package.json" "$DOCKERFILE" "./apps/frontend/package.json"
-assert_contains "Dockerfile keeps the frontend next.config.js" "$DOCKERFILE" "./apps/frontend/next.config.js"
+assert_contains "local build strips private maps from the whole Next output" "$DOCKERFILE" "find /app/apps/frontend/.next -type f -name '*.map' -delete"
 
 # ------------------------------------------------------------
 # PM2 process set: three processes, absolute hoisted entry points

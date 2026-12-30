@@ -33,7 +33,7 @@ export const setSentryUserContext = (params: {
 // A recorded query string can start with the parameter and can be encoded,
 // a token response is JSON, and JSON logged inside an object arrives escaped.
 const secretNames =
-  'access_token|refresh_token|client_secret|fb_exchange_token|input_token|hub\\.verify_token';
+  'auth_code|access_token|refresh_token|client_secret|fb_exchange_token|input_token|hub\\.verify_token';
 const secretParams = new RegExp(
   String.raw`((?:^|[?&\s/#;"]|%3[Ff]|%26)(?:${secretNames})(?:=|%3[Dd]))(?:[^&#\s"'%\\]|%(?!2[36])[0-9A-Fa-f]{2})*`,
   'gi'

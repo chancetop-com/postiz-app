@@ -90,6 +90,23 @@ describe('proxy runtime anti-framing headers', () => {
     }
   );
 
+  it.each([
+    ['https://postiz.connexup-dev.net', 'https://merchant.connexup-dev.net'],
+    ['https://postiz.connexup-uat.net', 'https://am.connexup-uat.net'],
+  ])('keeps SSO handoffs private and limits embedding at %s', async (site, parents) => {
+    vi.stubEnv('FRONTEND_URL', site);
+    vi.stubEnv('FRAME_ANCESTORS_EXTRA', parents);
+    for (const path of ['/sso?auth_code=synthetic&org=unrelated', '/auth/sso?token=synthetic']) {
+      const response = await proxy(new NextRequest(new URL(path, site)));
+      expect(response.headers.has('location')).toBe(false);
+      expect(response.headers.get('content-security-policy')).toBe(
+        "frame-ancestors 'self' " + parents
+      );
+      expect(response.headers.get('referrer-policy')).toBe('no-referrer');
+      expect(response.headers.get('cache-control')).toContain('no-store');
+    }
+  });
+
   it('emits configured parent origins dynamically at request time across routes and updates when env changes', async () => {
     vi.stubEnv('FRONTEND_URL', 'http://localhost:4200');
     vi.stubEnv('DISABLE_REGISTRATION', 'true');

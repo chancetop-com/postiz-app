@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
-import { type AddressInfo } from 'node:net';
+import { localAuthService } from './fixtures/merchant-auth-service';
 import {
   MiddlewareConsumer,
   Module,
@@ -49,6 +49,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
     let authMiddleware: AuthMiddleware;
     let app: INestApplication;
     let ssoServer: Server;
+    let ssoFixture: ReturnType<typeof localAuthService>;
     let baseUrl = '';
 
     const sentEmails: Array<{ to: string; subject: string; html: string }> = [];
@@ -56,7 +57,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
     let oauthProviderUser = { id: 'gh-user-1', email: 'oauth@example.test' };
 
     const startSsoStub = () =>
-      new Promise<{ server: Server; url: string }>((resolve) => {
+      new Promise<Server>((resolve) => {
         const server = createServer((req, res) => {
           let body = '';
           req.on('data', (chunk) => (body += chunk));
@@ -76,10 +77,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           });
         });
         server.listen(0, '127.0.0.1', () => {
-          resolve({
-            server,
-            url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/verify`,
-          });
+          resolve(server);
         });
       });
 
@@ -123,13 +121,13 @@ describe.skipIf(!process.env.DATABASE_URL)(
       );
       orgService = new OrganizationService(orgRepo, notificationStub);
 
-      const sso = await startSsoStub();
-      ssoServer = sso.server;
+      ssoServer = await startSsoStub();
+      ssoFixture = localAuthService(ssoServer);
 
       vi.stubEnv('JWT_SECRET', 'ticket-05-postgres-secret');
       vi.stubEnv('FRONTEND_URL', 'https://postiz.example.com');
       vi.stubEnv('NOT_SECURED', '');
-      vi.stubEnv('SSO_SERVER_URL', sso.url);
+      vi.stubEnv('SSO_SERVER_URL', 'https://auth-service/auth/code/redeem');
 
       const emailServiceStub = {
         hasProvider: () => true,
@@ -209,6 +207,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
     afterAll(async () => {
       vi.unstubAllEnvs();
       await app?.close();
+      ssoFixture?.restore();
       if (ssoServer) {
         await new Promise<void>((resolve) => {
           ssoServer.close(() => resolve());
@@ -685,6 +684,38 @@ describe.skipIf(!process.env.DATABASE_URL)(
         iat: decodedFresh.iat - 5,
       });
       await assertMiddlewareRejects({ auth: freshAfterWait });
+    });
+
+    it('does not silently create a fresh identity for an already bound merchant', async () => {
+      currentSsoMerchant = { id: randomUUID(), name: 'Studio' };
+      await db.organization.create({
+        data: {
+          name: 'Original Studio',
+          browserPublishing: { create: { merchantId: currentSsoMerchant.id } },
+        },
+      });
+      const response = await postJson('/auth/sso', { auth_code: randomUUID() });
+      expect(response.status).toBe(400);
+      expect(response.headers.has('auth')).toBe(false);
+      expect(response.headers.has('showorg')).toBe(false);
+    });
+
+    it('rejects a workspace bound to a different merchant even with a valid older session', async () => {
+      currentSsoMerchant = { id: randomUUID(), name: 'Studio' };
+      const first = await postJson('/auth/sso', { auth_code: randomUUID() });
+      expect(first.status).toBe(200);
+      const org = first.headers.get('showorg')!;
+      await db.browserPublishingMerchant.create({
+        data: { organizationId: org, merchantId: randomUUID(), enabled: false },
+      });
+      const next = await postJson(
+        '/auth/sso',
+        { auth_code: randomUUID() },
+        { auth: first.headers.get('auth')!, showorg: org }
+      );
+      expect(next.status).toBe(400);
+      expect(next.headers.has('auth')).toBe(false);
+      expect(next.headers.has('showorg')).toBe(false);
     });
 
     it('Scenario 5: merchant GENERIC SSO account keeps sessionsValidAfter NULL across tabs and blocks updatePassword', async () => {

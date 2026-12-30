@@ -2,11 +2,13 @@
 
 **Version 1.5 · Squashed release and upgrade checks** · [Platform App Review Guide](platform-app-review-guide.md) · [Local acceptance and reproduction](social-comment-acceptance.md)
 
+> **Historical release only.** The schema, FBR revision, startup synchronization and rollback guidance below apply to the pinned release. For current DEV and UAT releases, follow the [Web deployment and recovery guide](../k8s/README.md). Use **Build Now** in `postiz-dev` or `postiz-uat`. Jenkins compiles the application, calls `az acr build` to package and push the image, then synchronizes the database before updating the Deployment. Current pods check readiness at `/health-check` on port 5000 and do not run schema synchronization on restart.
+
 | Component | Compatible revision and contract |
 | --- | --- |
 | Postiz | Use the full six-setting release SHA from the handoff. The release uses Prisma schema blob `fb85c09867060c0be1fc13c14c76cf4fe9236c5a`. It adds private comment upload metadata and the `remote` attachment state since `f32e36d32fccbd3dacb7e3b59bb5640d5d7152a9`. The [offline rehearsal](social-comment-acceptance.md#reproduce-offline) uses the release parent `1af0ed203eabc324d7a0f9222ea72bc2539a9e9b` for the pre-feature schema. Verify the actual deployed revision separately before rollout. |
 | FBR dev | `40cd782e0d98c856948e62d1910c64ca3ba3f318`, `azure/dev/kube/resource/app/postiz/04-postiz.yml`. Six string values default to `"false"` in `postiz-config`. The container imports `postiz-config`, then `postiz-secret`. This is a source change only. Check live overrides separately. |
-| Packaging | [Root build and deployment scripts](../k8s/README.md), Node 22.24.0, pnpm 10.6.1, Prisma 6.5.0. The [image](../k8s/Dockerfile) runs nginx, backend, frontend and orchestrator together. Use a single immutable build for all three processes. |
+| Packaging | Historical root build scripts, Node 22.24.0, pnpm 10.6.1, Prisma 6.5.0. The image runs nginx, backend, frontend and orchestrator together. Use a single immutable build for all three processes. |
 | Services | Existing Postiz PostgreSQL writer (rehearsed on 17), Redis (7), Temporal namespace and a worker on queue `main`. Preserve storage, identity, encryption and signing settings. Require a trusted public HTTPS endpoint for webhooks and a synchronized clock. |
 
 **Owner boundary.** All release, FBR, provider and recovery actions below are for the environment owner or their DBA. Local verification used only fixtures. No live environment or provider changes were made. Keep unapproved features off. Stop at the first unexpected result.
@@ -150,14 +152,7 @@ postiz_kubectl apply -f "$CONFIG_ONLY"
 
 Expect diff exit 0 for no change or 1 for a displayed difference. Stop on other statuses, any sensitive value or unrelated change. Record the approved configuration revision. Apply any separately approved secret changes through the existing owner process. Pods [read this environment at startup](https://kubernetes.io/docs/concepts/configuration/configmap/). For a config-only change repeat the backup and schema checks, then `postiz_kubectl rollout restart deployment/postiz` and `postiz_kubectl rollout status deployment/postiz --timeout=300s`. For an image change the next step creates the new pod.
 
-**Owner, clean Postiz release root, manual publish and rollout.** Use a unique approved tag `TAG`. If an approved build of `RELEASE` already exists, verify its provenance and digest and omit the publish command. The [publisher](../k8s/README.md) writes ACR and can update `latest`. Stop if its registry or tagging effect is unsuitable. Set `IMAGE` to the resulting immutable `registry/app/postiz@sha256:...` reference. Confirm no parallel rollout and that the freeze and recovery point remain valid. Expect a brief interruption with the single Recreate replica.
-
-```bash
-./k8s/build-postiz.sh "$TAG"
-postiz_kubectl set image deployment/postiz "postiz=$IMAGE"
-postiz_kubectl rollout status deployment/postiz --timeout=300s
-postiz_kubectl get pods -l app.kubernetes.io/name=postiz -o wide
-```
+**Historical rollout.** This release used a separately published image digest and a single Recreate replica. The manual publisher has been retired. For an investigation, recover the approved source revision, deployed image digest and rollout records from the original handoff. Use the [current Web guide](../k8s/README.md) for any new release.
 
 **Automatic, every container start.** The [entrypoint](../var/docker/entrypoint.sh) runs `pnpm run prisma-db-push` from `/app`, which runs `prisma db push --schema ./libraries/nestjs-libraries/src/database/prisma/schema.prisma`. Success continues through runtime script preparation, nginx and [PM2](../var/docker/ecosystem.config.cjs) with backend, frontend and orchestrator. Failure exits with the failing status before those processes start. Partial changes may already exist. On failure, timeout or restarts go directly to [startup recovery](#startup-recovery).
 

@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { Subject } from 'rxjs';
+import { POSTIZ_REDIS_PREFIX } from '../../../redis/redis.prefix';
 import { ioRedis } from '../../../redis/redis.service';
 import { InboxEvents } from '../direct-messages/inbox.events';
 import type { InboxSignal } from '../direct-messages/inbox.signals';
 
 const changes = new Subject<InboxSignal>();
-const topic = 'social-comments:changes';
+const topic = `${POSTIZ_REDIS_PREFIX}social-comments:changes`;
 
 @Injectable()
 export class CommentEvents extends InboxEvents {

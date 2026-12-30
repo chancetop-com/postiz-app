@@ -1,5 +1,4 @@
-# ACR builds the final runtime in one task. Local builds can select named
-# targets and override their parents with already-built local images.
+# Local builds can select cached stages. Jenkins uses k8s/jenkins/Dockerfile.
 ARG NODE_VERSION=22.24.0
 ARG BASE_IMAGE=base
 ARG DEPS_IMAGE=deps
@@ -12,8 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     nginx curl \
  && rm -rf /var/lib/apt/lists/*
 
-# Same pinned pnpm as the builder: the runtime entrypoint executes
-# `pnpm run prisma-db-push`, matching root package.json packageManager.
+# Use the same pinned pnpm as the builder and the root package manifest.
 ARG PNPM_PACKAGE=pnpm@10.6.1
 RUN npm --no-update-notifier --no-fund --global install "$PNPM_PACKAGE" pm2 \
  && npm cache clean --force
@@ -50,10 +48,10 @@ COPY apps/sdk/package.json ./apps/sdk/package.json
 COPY libraries/nestjs-libraries/src/database/prisma/schema.prisma \
      ./libraries/nestjs-libraries/src/database/prisma/schema.prisma
 
-# Frozen install generates the Prisma 6.5.0 client via root postinstall (local
+# Frozen install generates the pinned Prisma client via root postinstall (local
 # pinned CLI, no database connection). Explicitly ensure @prisma/engines
 # binaries exist as well because root pnpm.onlyBuiltDependencies skips its
-# postinstall script, and container startup schema sync needs schema-engine offline.
+# postinstall script. The runtime dependency checks run offline.
 RUN pnpm config set store-dir /pnpm-store \
  && pnpm install --frozen-lockfile \
  && node -e 'require("@prisma/engines").ensureBinariesExist().catch((err) => { console.error(err); process.exit(1); })'
@@ -88,9 +86,10 @@ FROM ${BASE_IMAGE} AS runtime-deps
 WORKDIR /app
 
 COPY --from=deps-prune /app/node_modules ./node_modules
+COPY --from=deps-prune /app/package.json ./package.json
 
 # Verify offline on the slim runtime base that:
-#   1. the pinned local Prisma 6.5.0 CLI executes without devDependencies or network
+#   1. the pinned local Prisma CLI executes without devDependencies or network
 #   2. both Query Engine and Schema Engine resolve locally from @prisma/engines
 #   3. the preserved Prisma client and the Azure Blob SDK load after pruning
 RUN set -eu \
@@ -98,7 +97,7 @@ RUN set -eu \
     HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 NO_PROXY= \
     /app/node_modules/.bin/prisma --version > /tmp/prisma-version.txt \
  && cat /tmp/prisma-version.txt \
- && grep -Eq '^prisma[[:space:]]*:[[:space:]]*6\.5\.0$' /tmp/prisma-version.txt \
+ && test "$(awk '$1 == "prisma" && $2 == ":" {print $3}' /tmp/prisma-version.txt)" = "$(node -p 'require("./package.json").dependencies.prisma')" \
  && grep -Eq '^Query Engine \(Node-API\)[[:space:]]*:.*@prisma/engines/' /tmp/prisma-version.txt \
  && grep -Eq '^Schema Engine[[:space:]]*:.*@prisma/engines/' /tmp/prisma-version.txt \
  && rm -f /tmp/prisma-version.txt \
@@ -162,8 +161,7 @@ COPY --from=release-files /app/apps/frontend/package.json ./apps/frontend/packag
 COPY --from=release-files /app/apps/frontend/next.config.js ./apps/frontend/next.config.js
 COPY --from=release-files /app/package.json ./
 
-# The container syncs the database schema before it starts the app, so the
-# runtime needs the schema, the root scripts, and the startup entrypoint.
+# Preserve the release schema alongside the generated Prisma client.
 COPY libraries/nestjs-libraries/src/database/prisma/schema.prisma \
      ./libraries/nestjs-libraries/src/database/prisma/schema.prisma
 COPY var/docker/entrypoint.sh ./var/docker/entrypoint.sh
@@ -179,13 +177,9 @@ COPY --chown=www:www var/docker/ecosystem.config.cjs ./ecosystem.config.cjs
 
 EXPOSE 5000
 
-# /api/ maps to the backend root route `GET /`, which exists in the source.
-# /api/health never had a controller and is not used any more.
-# This only proves the HTTP entry point answers; process, database, Temporal,
-# and MCP readiness are checked separately.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=5 \
-  CMD curl -f http://localhost:5000/api/ || exit 1
+  CMD curl -f http://127.0.0.1:5000/health-check || exit 1
 
-# The configured entrypoint syncs the database schema before the app starts.
+# Prepare runtime assets. Schema synchronization belongs to the Jenkins release.
 ENTRYPOINT ["/app/var/docker/entrypoint.sh"]
-CMD ["sh", "-c", "nginx && pm2-runtime ecosystem.config.cjs"]
+CMD ["sh", "-c", "nginx && exec pm2-runtime ecosystem.config.cjs"]

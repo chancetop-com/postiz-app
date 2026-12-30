@@ -1,5 +1,5 @@
 import {
-  BlobServiceClient,
+  type ContainerClient,
   BlobSASPermissions,
   SASProtocol,
   type BlockBlobClient,
@@ -22,6 +22,7 @@ import {
   MEDIA_SNIFF_BYTES,
 } from './custom.upload.validation';
 import type { AzureUploadRequest } from '@gitroom/helpers/utils/media.upload';
+import { azureContainer } from './azure.container';
 import { parseDataUrl } from './data.url';
 import { IUploadProvider, UploadedStream } from './upload.interface';
 
@@ -35,33 +36,14 @@ const storageTypes = new Set([
 ]);
 const { fileTypeFromBuffer } = require('file-type');
 
-function setting(name: string): string {
-  const value = process.env[name]?.trim();
-  if (!value) throw new Error(`Azure storage requires ${name}`);
-  return value;
-}
-
 export class AzureBlobStorage implements IUploadProvider {
-  private readonly container = BlobServiceClient.fromConnectionString(
-    setting('AZURE_CONNECTIONURL')
-  ).getContainerClient(setting('AZURE_CONTAINER'));
+  private readonly container: ContainerClient;
   private readonly keyPrefix: string;
 
   constructor() {
-    const basePath = process.env.AZURE_BASEPATH?.trim().replace(
-      /^\/+|\/+$/g,
-      ''
-    );
-    if (
-      basePath &&
-      !basePath.split('/').every((part) => /^[\w-]+$/.test(part))
-    ) {
-      throw new Error('Invalid AZURE_BASEPATH');
-    }
-    this.keyPrefix = basePath ? basePath + '/' : '';
-    if (new URL(this.container.url).protocol !== 'https:') {
-      throw new Error('Azure Blob storage requires an HTTPS endpoint');
-    }
+    const { container, keyPrefix } = azureContainer();
+    this.container = container;
+    this.keyPrefix = keyPrefix;
   }
 
   // The storage path uses the authenticated Postiz organization ID as merchantId.
@@ -286,7 +268,20 @@ export class AzureBlobStorage implements IUploadProvider {
   }
 
   isStoredUrl(url: string): boolean {
-    const base = this.publicUrl('').replace(/\/+$/, '');
-    return Boolean(base) && url.startsWith(`${base}/`);
+    const root = this.publicUrl('');
+    if (!url.startsWith(root)) return false;
+    const { origin, pathname } = new URL(url);
+    const normalized = origin + pathname;
+    if (!normalized.startsWith(root)) return false;
+    const key = normalized.slice(root.length);
+    // Older media was stored as workspace/filename without a base path.
+    // Neither layout includes other environment or inbox directories.
+    const workspaceMedia = /^[\w-]+\/[^/]+$/;
+    return (
+      !/%2f/i.test(key) &&
+      (workspaceMedia.test(key) ||
+        (key.startsWith(this.keyPrefix) &&
+          workspaceMedia.test(key.slice(this.keyPrefix.length))))
+    );
   }
 }

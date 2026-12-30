@@ -90,7 +90,7 @@ async function channel(tx, key, delta) {
   return result;
 }
 async function wake(change) {
-  return redis.publish('direct-messages:changes', JSON.stringify(change));
+  return redis.publish('postiz:direct-messages:changes', JSON.stringify(change));
 }
 const inbound = (text, fields = {}) => ({ text, ...fields });
 const outbound = (text, fields = {}) => ({ out: true, text, ...fields });
