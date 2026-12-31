@@ -1,7 +1,7 @@
 'use client';
 
 import { isExpiredMediaStatus } from '@gitroom/helpers/utils/direct-message.files';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   MediaViewer,
   ViewerMedia,
@@ -11,10 +11,13 @@ import useSWRMutation from 'swr/mutation';
 import { VideoFrame } from '@gitroom/react/helpers/video.frame';
 import SafeImage from '@gitroom/react/helpers/safe.image';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+import { MessageMediaCache, maxCachedImageBytes } from './message.media.cache';
+import { useMediaWindow } from './use.media.window';
+import { messagePlaceholder } from './message.placeholder';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { FiFileText, FiDownload, FiLoader } from '@meronex/icons/fi';
 import { PlayIcon } from '@gitroom/frontend/components/ui/icons';
-import type { Message } from './use.inbox';
+import type { Message, useHistory } from './use.inbox';
 
 export interface Attachment {
   id: string;
@@ -29,17 +32,55 @@ export interface Attachment {
   mimeType?: string;
   fileName?: string;
   byteSize?: number;
+  width?: number;
+  height?: number;
+  animated?: boolean;
+  hasPreview?: boolean;
+  retentionExpiresAt?: number;
 }
 
 type Item = Attachment & {
   path: string;
+  cache?: MessageMediaCache;
   expired?: boolean;
-  expire?: () => void;
+  expire: (status?: number) => void;
 };
 
 // Scope display failures to the open conversation. The thumbnail, viewer
 // and download action share the result without changing server history.
-export function useMessageFiles(integrationId: string, conversationId: string) {
+export function useMessageFiles(
+  integrationId: string,
+  conversationId: string,
+  { messages, policy, mutate }: ReturnType<typeof useHistory>,
+  invalidate: (denied?: boolean) => void
+) {
+  // The server timestamps the retention boundary and the reply window
+  // together. Anchor both to the same local observation, even on skewed clocks.
+  const offset =
+    policy?.observedAt != null
+      ? Date.parse(policy.serverTime) - policy.observedAt || 0
+      : 0;
+  const [localNow, tick] = useState(() => Date.now());
+  const now = localNow + offset;
+  // A drawer can stay open beyond the server's retention deadline. Use
+  // one timer for all rows, including the file open in the full viewer.
+  let next = Infinity;
+  for (const message of messages) {
+    for (const file of message.attachments ?? []) {
+      if (file.retentionExpiresAt && file.retentionExpiresAt > now)
+        next = Math.min(next, file.retentionExpiresAt);
+    }
+  }
+  useEffect(() => {
+    if (!Number.isFinite(next)) return;
+    const timer = setTimeout(
+      () => tick(Date.now()),
+      Math.min(2_147_483_647, Math.max(0, next - offset - Date.now()))
+    );
+    return () => clearTimeout(timer);
+  }, [next, offset, localNow]);
+  const [cache] = useState(() => new MessageMediaCache());
+  useEffect(() => () => cache.clear(), [cache]);
   const [expired, setExpired] = useState(() => new Set<string>());
   return (message: Message): Item[] => {
     const prefix =
@@ -50,10 +91,24 @@ export function useMessageFiles(integrationId: string, conversationId: string) {
       '/attachments/';
     return (message.attachments ?? []).map((file) => ({
       ...file,
-      ...(file.state === 'remote' && {
-        expired: expired.has(file.id),
-        expire: () => setExpired((current) => new Set(current).add(file.id)),
-      }),
+      cache,
+      ...(file.retentionExpiresAt &&
+        file.retentionExpiresAt <= now && {
+          state: 'retentionExpired' as const,
+        }),
+      expired: expired.has(file.id),
+      expire: (status?: number) => {
+        setExpired((current) => new Set(current).add(file.id));
+        if (status === 401 || status === 403) {
+          cache.clear();
+          invalidate(true);
+          return;
+        }
+        // A 404 can mean either a missing file or lost access. Recheck the
+        // conversation without aborting requests for unrelated attachments.
+        cache.removeImage(file.id);
+        if (status === 404) void mutate().catch(() => {});
+      },
       path:
         prefix +
         encodeURIComponent(file.id) +
@@ -63,11 +118,14 @@ export function useMessageFiles(integrationId: string, conversationId: string) {
   };
 }
 
+type RemoteFile = { src: string; preview?: string };
+
 async function fetchAttachment(
   fetch: ReturnType<typeof useFetch>,
   url: string,
-  signal: AbortSignal
-): Promise<Response | string> {
+  signal: AbortSignal,
+  expire: Item['expire']
+): Promise<Response | RemoteFile> {
   const response = await fetch(
     url,
     {
@@ -77,35 +135,71 @@ async function fetchAttachment(
     },
     { returnHandledResponse: true }
   );
-  if (!response.ok) throw Error('Attachment unavailable');
+  if (!response.ok) {
+    if (!signal.aborted && isExpiredMediaStatus(response.status))
+      expire(response.status);
+    throw Error('Attachment unavailable');
+  }
   if (response.headers.get('content-type')?.startsWith('application/json')) {
-    const { url: src } = await response.json();
+    const { url: src, previewUrl } = await response.json();
     if (typeof src !== 'string' || !src.startsWith('https://'))
       throw Error('Invalid attachment');
-    return src;
+    return {
+      src,
+      preview:
+        typeof previewUrl === 'string' && previewUrl.startsWith('https://')
+          ? previewUrl
+          : undefined,
+    };
   }
 
   return response;
 }
 
-function useFile(path: string) {
+// Signed CDN images can lack a byte count. Preload ordinary photos,
+// but defer unbounded animations until visible unless a preview exists.
+function smallImage(item: Attachment) {
+  if (item.kind !== 'image') return false;
+  if (item.byteSize == null)
+    return !item.animated && item.mimeType !== 'image/gif';
+  return item.byteSize <= maxCachedImageBytes;
+}
+
+function useFile(item: Item) {
   const fetch = useFetch();
   const controller = useRef<AbortController | null>(null);
   const blobUrl = useRef<string | undefined>(undefined);
+  const path = item.state === 'remote' ? item.path + '&preview=1' : item.path;
   const { data, error } = useSWR(
     path,
     async (url) => {
       const request = new AbortController();
       controller.current = request;
-      const response = await fetchAttachment(fetch, url, request.signal);
-      if (typeof response === 'string') return response;
-      const blob = await response.blob();
-      request.signal.throwIfAborted();
+      const { signal } = request;
+      if (item.state === 'remote') {
+        const response = await fetchAttachment(fetch, url, signal, item.expire);
+        if (!('src' in response)) throw Error('Expected remote media');
+        return { ...response, cached: false };
+      }
+      const load = async (abort: AbortSignal) => {
+        const response = await fetchAttachment(fetch, url, abort, item.expire);
+        if ('src' in response) throw Error('Expected private media');
+        return response.blob();
+      };
+      const { blob, cached } =
+        item.cache && smallImage(item)
+          ? await item.cache.image(item.id, load)
+          : { blob: await load(signal), cached: false };
+      signal.throwIfAborted();
       if (blobUrl.current) URL.revokeObjectURL(blobUrl.current);
       blobUrl.current = URL.createObjectURL(blob);
-      return blobUrl.current;
+      return { src: blobUrl.current, cached, preview: undefined };
     },
-    { revalidateOnFocus: false, shouldRetryOnError: false }
+    {
+      revalidateOnFocus: false,
+      revalidateOnReconnect: item.kind === 'audio',
+      shouldRetryOnError: false,
+    }
   );
   const mounted = useRef(true);
   useEffect(() => {
@@ -121,27 +215,30 @@ function useFile(path: string) {
       });
     };
   }, []);
-  return { src: data, error };
+  return { ...data, error };
 }
 
-export const stickerImageClass =
+const stickerImageClass =
   'block h-auto max-h-28 w-auto max-w-28 object-contain';
-const mediaClass =
-  'block h-auto max-h-80 w-auto max-w-[min(100%,15rem)] object-contain';
+const mediaClass = 'block size-full object-contain';
 
+type Dimensions = { width: number; height: number };
 type PreviewProps = {
   item: Item;
   thumbnail?: boolean;
   sticker?: boolean;
-  onMediaLoad?: () => void;
+  visible?: boolean;
+  onMediaLoad?: (size: Dimensions) => void;
+  release?: () => void;
 };
 
-// Scope binary data to the visible item. The drawer's history cache must not
-// retain a gallery of large blobs after the viewer closes.
+// The shared cache holds only small image bytes. SWR state and temporary
+// URLs belong to the mounted consumer, including the separate full viewer.
 function Preview(props: PreviewProps) {
+  const { id, state, hasPreview, animated } = props.item;
   return (
     <SWRConfig
-      key={props.item.id + props.item.state}
+      key={JSON.stringify([id, state, hasPreview, animated])}
       value={{ provider: () => new Map() }}
     >
       <Media {...props} />
@@ -149,34 +246,94 @@ function Preview(props: PreviewProps) {
   );
 }
 
-function Media({ item, thumbnail, sticker, onMediaLoad }: PreviewProps) {
+function ThumbnailImage({
+  src,
+  cached,
+  sticker,
+  label,
+  onLoad,
+  onError,
+}: {
+  src: string;
+  cached?: boolean;
+  sticker?: boolean;
+  label: string;
+  onLoad?: (size: Dimensions) => void;
+  onError: () => void;
+}) {
+  const [ready, setReady] = useState(false);
+  return (
+    <SafeImage
+      src={src}
+      alt={label}
+      referrerPolicy="no-referrer"
+      onError={onError}
+      onLoad={async ({ currentTarget: image }) => {
+        onLoad?.({ width: image.naturalWidth, height: image.naturalHeight });
+        if (image.decode) await image.decode().catch(() => {});
+        if (image.isConnected) setReady(true);
+      }}
+      className={
+        (sticker ? stickerImageClass : mediaClass) +
+        (cached
+          ? ''
+          : ' transition-opacity duration-150 motion-reduce:transition-none ' +
+            (ready ? 'opacity-100' : 'opacity-0'))
+      }
+    />
+  );
+}
+
+function Media({
+  item,
+  thumbnail,
+  sticker,
+  visible,
+  onMediaLoad,
+  release,
+}: PreviewProps) {
   const t = useT();
   const remote = item.state === 'remote';
-  const { src, error } = useFile(remote ? item.path + '&preview=1' : item.path);
+  const { src, error, preview, cached } = useFile(item);
   const [failed, fail] = useState(false);
+  const [previewFailed, failPreview] = useState(false);
+  const isVideo = item.kind === 'video';
+  const poster =
+    !previewFailed && (!item.animated || !visible) ? preview : undefined;
+  const showFrame =
+    thumbnail && isVideo && !poster && (!item.hasPreview || visible);
+  useEffect(() => {
+    if (showFrame && src && !failed && !visible && release)
+      return item.cache?.retainFrame(item.id, release);
+  }, [showFrame, src, failed, visible, item.cache, item.id, release]);
+
   function unavailable() {
-    if (remote && item.expire) item.expire();
-    else fail(true);
+    if (remote) item.expire();
+    else {
+      item.cache?.removeImage(item.id);
+      fail(true);
+    }
   }
-  const placeholderClass =
-    thumbnail && item.kind !== 'audio'
-      ? 'inline-grid size-full place-items-center px-2 text-center'
-      : undefined;
   if (error || failed)
     return (
-      <span role="status" className={placeholderClass}>
-        {t('dm_file_unavailable', 'Attachment unavailable')}
+      <span
+        role="status"
+        className={
+          thumbnail
+            ? 'inline-grid size-full place-items-center px-2 text-center'
+            : undefined
+        }
+      >
+        {messagePlaceholder(t('dm_file_unavailable', 'Attachment unavailable'))}
       </span>
     );
   if (!src)
     return (
       <span
-        className={
-          (placeholderClass ? placeholderClass + ' ' : '') + 'animate-pulse'
-        }
-      >
-        {t('loading', 'Loading...')}
-      </span>
+        aria-label={t('loading', 'Loading...')}
+        role="status"
+        className="block size-full motion-safe:animate-pulse"
+      />
     );
   if (item.kind === 'audio')
     return (
@@ -189,83 +346,171 @@ function Media({ item, thumbnail, sticker, onMediaLoad }: PreviewProps) {
         onError={unavailable}
       />
     );
-  if (thumbnail && item.kind === 'video')
+  if (!thumbnail)
     return (
-      <span className="relative grid min-h-0 min-w-0 max-w-full grid-cols-1 place-items-center overflow-hidden">
+      <ViewerMedia
+        ephemeral={remote}
+        kind={isVideo ? 'video' : 'image'}
+        src={src}
+        onError={unavailable}
+      />
+    );
+  const label = isVideo
+    ? t('collaboration_video', 'Video')
+    : t('collaboration_image', 'Image');
+  // A missing or broken poster must not trigger a large offscreen
+  // download. Delay the original until the row enters the viewport.
+  const imageSrc =
+    poster ??
+    (!isVideo && (!item.hasPreview || visible || smallImage(item))
+      ? src
+      : undefined);
+  return (
+    <>
+      {showFrame ? (
         <VideoFrame
           url={src}
-          label={t('collaboration_video', 'Video')}
+          label={label}
           className={mediaClass}
           onError={unavailable}
-          onLoadedMetadata={onMediaLoad}
+          onLoadedMetadata={({ currentTarget: video }) =>
+            onMediaLoad?.({
+              width: video.videoWidth,
+              height: video.videoHeight,
+            })
+          }
         />
+      ) : (
+        imageSrc && (
+          <ThumbnailImage
+            key={imageSrc}
+            src={imageSrc}
+            label={label}
+            cached={cached}
+            sticker={sticker}
+            onLoad={onMediaLoad}
+            onError={poster ? () => failPreview(true) : unavailable}
+          />
+        )
+      )}
+      {isVideo && (
         <span
           aria-hidden="true"
           className="pointer-events-none absolute grid size-10 place-items-center rounded-full bg-black/60 text-white group-hover:bg-black/75"
         >
           <PlayIcon size={22} />
         </span>
-      </span>
-    );
-  if (thumbnail)
-    return (
-      <SafeImage
-        src={src}
-        alt={t('collaboration_image', 'Image')}
-        referrerPolicy="no-referrer"
-        onError={unavailable}
-        onLoad={onMediaLoad}
-        className={sticker ? stickerImageClass : mediaClass}
-      />
-    );
+      )}
+    </>
+  );
+}
+
+function thumbnailSize(size: Dimensions | undefined, sticker: boolean) {
+  if (!size)
+    return sticker ? { width: 96, height: 96 } : { width: 192, height: 144 };
+  const { width, height } = size;
+  const scale = Math.min(
+    1,
+    (sticker ? 112 : 240) / width,
+    (sticker ? 112 : 320) / height
+  );
+  return { width: width * scale, height: height * scale };
+}
+
+function ThumbnailSlot({
+  width,
+  height,
+  sticker,
+  preload,
+  watchVisibility,
+  children,
+}: {
+  width?: number;
+  height?: number;
+  sticker: boolean;
+  preload: boolean;
+  watchVisibility: boolean;
+  children: (
+    props: Pick<PreviewProps, 'visible' | 'release' | 'onMediaLoad'>
+  ) => ReactNode;
+}) {
+  const [measured, measure] = useState<Dimensions>();
+  const { ref, active, visible, release } = useMediaWindow(
+    preload,
+    watchVisibility
+  );
+  const dimensions = width && height ? { width, height } : measured;
+  const size = thumbnailSize(dimensions, sticker);
   return (
-    <ViewerMedia
-      ephemeral={remote}
-      kind={item.kind === 'video' ? 'video' : 'image'}
-      src={src}
-      onError={unavailable}
-    />
+    <span
+      ref={ref}
+      style={{
+        width: size.width,
+        aspectRatio: size.width + ' / ' + size.height,
+      }}
+      className="relative grid min-h-0 max-w-full place-items-center overflow-hidden"
+    >
+      {active && (
+        <span className="absolute inset-0 grid min-h-0 min-w-0 grid-cols-1 grid-rows-1 place-items-center">
+          {children({
+            visible,
+            release,
+            onMediaLoad: (value) => {
+              if (!dimensions && value.width && value.height) measure(value);
+            },
+          })}
+        </span>
+      )}
+    </span>
+  );
+}
+
+// URL-only stickers use the browser's CDN cache, just like remote photos.
+export function InlineSticker({
+  src,
+  label,
+  onError,
+}: {
+  src: string;
+  label: string;
+  onError: () => void;
+}) {
+  return (
+    <ThumbnailSlot sticker preload watchVisibility={false}>
+      {({ onMediaLoad }) => (
+        <ThumbnailImage
+          src={src}
+          label={label}
+          sticker
+          onLoad={onMediaLoad}
+          onError={onError}
+        />
+      )}
+    </ThumbnailSlot>
   );
 }
 
 function Thumbnail({ item, sticker }: { item: Item; sticker: boolean }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [visible, setVisible] = useState(
-    () => typeof IntersectionObserver === 'undefined'
-  );
-  // Reserve space on the first visit and keep the measured size when the
-  // preview is released. Re-entering the viewport must not shrink the row.
-  const [size, setSize] = useState<
-    { width: number; height: number } | undefined
-  >(sticker ? { width: 96, height: 96 } : { width: 192, height: 144 });
-  useEffect(() => {
-    if (!window.IntersectionObserver) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting && ref.current) {
-        const rect = ref.current.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0)
-          setSize({ width: rect.width, height: rect.height });
-      }
-      setVisible(entry.isIntersecting);
-    });
-    observer.observe(ref.current!);
-    return () => observer.disconnect();
-  }, []);
+  const { id, cache, kind, width, height, hasPreview, animated } = item;
+  // The row outlives offscreen previews. Discard bytes when its attachment
+  // actually disappears, expires or changes from stored to remote.
+  useEffect(() => () => cache?.removeImage(id), [cache, id, item.state]);
+
+  const small = smallImage(item);
   return (
-    <span
-      ref={ref}
-      style={size}
-      className="grid min-h-0 min-w-0 max-w-full grid-cols-1 place-items-center overflow-hidden"
+    <ThumbnailSlot
+      width={width}
+      height={height}
+      sticker={sticker}
+      preload={!!hasPreview || small}
+      watchVisibility={
+        kind === 'video' || !!animated || (!!hasPreview && !small)
+      }
     >
-      {visible && (
-        <Preview
-          item={item}
-          thumbnail
-          sticker={sticker}
-          onMediaLoad={() => setSize(undefined)}
-        />
+      {(props) => (
+        <Preview {...props} item={item} thumbnail sticker={sticker} />
       )}
-    </span>
+    </ThumbnailSlot>
   );
 }
 
@@ -291,13 +536,17 @@ export function MessageAttachments({
               key={item.id}
               className="rounded-xl bg-btnSimple px-3 py-2 text-sm text-btnText"
             >
-              {item.state === 'pending'
-                ? t('dm_file_waiting', 'Waiting for attachment')
-                : item.state === 'retryable'
-                ? t('dm_file_retrying', 'Retrying attachment transfer')
-                : item.state === 'retentionExpired'
-                ? t('dm_file_retention', 'Removed by retention policy')
-                : t('dm_file_expired', 'Source expired')}
+              {messagePlaceholder(
+                item.state === 'pending'
+                  ? t('dm_file_waiting', 'Waiting for attachment')
+                  : item.state === 'retryable'
+                  ? t('dm_file_retrying', 'Retrying attachment transfer')
+                  : item.state === 'retentionExpired'
+                  ? t('dm_file_retention', 'Removed by retention policy')
+                  : item.state === 'stored'
+                  ? t('dm_file_unavailable', 'Attachment unavailable')
+                  : t('dm_file_expired', 'Source expired')
+              )}
             </span>
           );
         if (item.kind === 'audio')
@@ -368,7 +617,13 @@ export function AttachmentViewer({
       onClose={() => select()}
     >
       {item.expired ? (
-        <span role="status">{t('dm_file_expired', 'Source expired')}</span>
+        <span role="status">
+          {messagePlaceholder(
+            item.state === 'stored'
+              ? t('dm_file_unavailable', 'Attachment unavailable')
+              : t('dm_file_expired', 'Source expired')
+          )}
+        </span>
       ) : (
         <Preview item={item} />
       )}
@@ -426,12 +681,12 @@ function useDownload({ path, fileName, kind, state, expire }: Item) {
     async (url) => {
       controller.current?.abort();
       const { signal } = (controller.current = new AbortController());
-      const response = await fetchAttachment(fetch, url, signal);
+      const response = await fetchAttachment(fetch, url, signal, expire);
       let download;
-      if (typeof response === 'string') {
-        download = await directDownload(response, kind, signal);
+      if ('src' in response) {
+        download = await directDownload(response.src, kind, signal);
         if (!download) {
-          if (!signal.aborted) expire?.();
+          if (!signal.aborted) expire();
           return;
         }
       } else {
@@ -467,7 +722,9 @@ function Download({ item }: { item: Item }) {
     <>
       {failed && (
         <span role="alert">
-          {t('dm_file_unavailable', 'Attachment unavailable')}
+          {messagePlaceholder(
+            t('dm_file_unavailable', 'Attachment unavailable')
+          )}
         </span>
       )}
       <button

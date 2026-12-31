@@ -1,5 +1,24 @@
 export type ReplyFileKind = 'image' | 'audio' | 'video' | 'file';
 
+// Accept dimensions only as a usable pair. Never let a malformed delivery
+// overflow Prisma Int or reserve unbounded space in the conversation.
+export function mediaDimensions(
+  data: { width?: unknown; height?: unknown } | null | undefined
+) {
+  const dimension = (value: unknown) => {
+    const n =
+      typeof value === 'string' && /^\d{1,6}$/.test(value)
+        ? Number(value)
+        : value;
+    return typeof n === 'number' && Number.isInteger(n) && n > 0 && n <= 100000
+      ? n
+      : undefined;
+  };
+  const width = dimension(data?.width);
+  const height = dimension(data?.height);
+  return width && height ? { width, height } : {};
+}
+
 export function isExpiredMediaStatus(status: number) {
   return [401, 403, 404, 410].includes(status);
 }

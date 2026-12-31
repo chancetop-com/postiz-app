@@ -2,6 +2,7 @@
 
 import SafeImage from '@gitroom/react/helpers/safe.image';
 import { Fragment, useState } from 'react';
+import { messagePlaceholder } from './message.placeholder';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import {
   MediaViewer,
@@ -9,7 +10,7 @@ import {
 } from '@gitroom/frontend/components/ui/media.viewer';
 import { PlayIcon } from '@gitroom/frontend/components/ui/icons';
 import { VideoFrame } from '@gitroom/react/helpers/video.frame';
-import { stickerImageClass } from './message.attachments';
+import { InlineSticker } from './message.attachments';
 import { hint } from './drawer.hint';
 import type { Message } from './use.inbox';
 
@@ -73,7 +74,9 @@ function Story({
     <figure className="w-52 max-w-full overflow-hidden rounded-xl border border-newTableBorder bg-newBgColorInner text-sm">
       {!url || failed ? (
         <div className="p-3 text-newTextColor/75">
-          {t('dm_story_expired', 'Story expired or unavailable')}
+          {messagePlaceholder(
+            t('dm_story_expired', 'Story expired or unavailable')
+          )}
         </div>
       ) : (
         <>
@@ -152,13 +155,10 @@ function StickerImage({
   const valid = !failed ? webLink(url) : undefined;
   if (valid)
     return (
-      <SafeImage
+      <InlineSticker
         src={valid.href}
-        referrerPolicy="no-referrer"
-        loading="lazy"
-        alt={t('dm_sticker', 'Sticker')}
+        label={t('dm_sticker', 'Sticker')}
         onError={() => setFailed(true)}
-        className={stickerImageClass}
       />
     );
   return (
@@ -172,9 +172,9 @@ function StickerImage({
           👍
         </span>
       ) : (
-        <>
-          {t('dm_sticker', 'Sticker')} {stickerId}
-        </>
+        messagePlaceholder(
+          [t('dm_sticker', 'Sticker'), stickerId].filter(Boolean).join(' ')
+        )
       )}
     </span>
   );
@@ -182,9 +182,11 @@ function StickerImage({
 
 function UnavailableCard() {
   const t = useT();
-  return t(
-    'dm_unavailable_card',
-    'This card cannot be displayed here. View it in the original app.'
+  return messagePlaceholder(
+    t(
+      'dm_unavailable_card',
+      'This card cannot be displayed here. View it in the original app.'
+    )
   );
 }
 
@@ -261,9 +263,11 @@ export function RichContent({
               </span>
             )}
             {quote.text ||
-              (quote.unavailable
-                ? t('dm_quote_unavailable', 'Quoted message unavailable')
-                : t('dm_quoted_media', 'Quoted media'))}
+              messagePlaceholder(
+                quote.unavailable
+                  ? t('dm_quote_unavailable', 'Quoted message unavailable')
+                  : t('dm_quoted_media', 'Quoted media')
+              )}
           </Quote>
         )
       )}
@@ -314,9 +318,11 @@ export function RichContent({
                     {card.kind === 'post' ||
                     card.kind === 'reel' ||
                     card.kind === 'link' ? (
-                      t(
-                        'dm_unavailable_share',
-                        'Private, deleted or unavailable'
+                      messagePlaceholder(
+                        t(
+                          'dm_unavailable_share',
+                          'Private, deleted or unavailable'
+                        )
                       )
                     ) : (
                       <UnavailableCard />

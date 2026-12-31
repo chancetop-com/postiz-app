@@ -10,6 +10,7 @@ import { TemplatePicker, useTemplateSendAccess } from './template.library';
 import type { TemplateRef } from '@gitroom/helpers/utils/message.template';
 
 import { replyTextLimit } from '@gitroom/helpers/utils/direct-message.files';
+import { messagePlaceholder } from './message.placeholder';
 import { useReplyAttachments } from './reply.attachments';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { hint, toolStyle } from './drawer.hint';
@@ -904,7 +905,7 @@ function ReplyDraft({
             <p className="truncate">
               {quote.text ||
                 quote.display?.cards?.[0]?.title ||
-                t('dm_quoted_media', 'Quoted media')}
+                messagePlaceholder(t('dm_quoted_media', 'Quoted media'))}
             </p>
             {files.signature && (
               <p>

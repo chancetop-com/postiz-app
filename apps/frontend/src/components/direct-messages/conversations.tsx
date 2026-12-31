@@ -25,6 +25,7 @@ import {
   useCallback,
   useEffect,
 } from 'react';
+import { messagePlaceholder } from './message.placeholder';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import {
   ListState,
@@ -35,7 +36,7 @@ import { Conversation, useConversations } from './use.inbox';
 
 function LatestMessage({ row }: { row: Conversation }) {
   const t = useT();
-  return row.preview || `[${previewLabel(row.previewType, t)}]`;
+  return row.preview || messagePlaceholder(previewLabel(row.previewType, t));
 }
 
 function previewLabel(

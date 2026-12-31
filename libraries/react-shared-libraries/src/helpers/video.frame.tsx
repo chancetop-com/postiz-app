@@ -7,7 +7,7 @@ export const VideoFrame: FC<{
   className?: string;
   label?: string;
   onError?: () => void;
-  onLoadedMetadata?: () => void;
+  onLoadedMetadata?: React.ReactEventHandler<HTMLVideoElement>;
 }> = (props) => {
   const { url } = props;
   return (

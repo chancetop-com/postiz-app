@@ -1,3 +1,4 @@
+import { mediaDimensions } from '@gitroom/helpers/utils/direct-message.files';
 import type { DirectMessageAttachmentEvent } from './direct-message-content';
 
 export function isMetaCdnHost(host: string) {
@@ -150,7 +151,34 @@ export function metaMessageAttachments(
       if (stickers.has(id)) return;
       stickers.add(id);
     }
-    attachments.push({ kind, ordinal, sourceUrl });
+    const visual = kind === 'image' || kind === 'video';
+    const data = kind === 'video' ? item.video_data : item.image_data;
+    const animated =
+      kind === 'image' &&
+      (metaAttachmentUrl(data?.animated_gif_url) ||
+        metaAttachmentUrl(data?.animated_gif_preview_url));
+    const provider = instagram ? 'instagram' : 'facebook';
+    const previewUrl =
+      visual && directMetaMedia(provider, sourceUrl)
+        ? [
+            animated && data?.animated_gif_preview_url,
+            data?.preview_url,
+            data?.thumbnail_url,
+            item.payload?.preview_url,
+            item.payload?.thumbnail_url,
+          ].find((url) => url !== sourceUrl && directMetaMedia(provider, url))
+        : undefined;
+    attachments.push({
+      kind,
+      ordinal,
+      sourceUrl,
+      ...(visual && {
+        ...mediaDimensions(item.payload),
+        ...mediaDimensions(data),
+      }),
+      ...(animated && { animated: true }),
+      ...(previewUrl && { previewUrl }),
+    });
   });
   // Graph can return the sticker URL alone. Keep it behind the same
   // attachment read check as an image_data preview.

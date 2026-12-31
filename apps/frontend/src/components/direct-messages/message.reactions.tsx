@@ -9,9 +9,11 @@ import {
 import { hint } from './drawer.hint';
 import { EmojiIcon } from '@gitroom/frontend/components/ui/icons';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+import SafeImage from '@gitroom/react/helpers/safe.image';
 import { reactionEmojis } from '@gitroom/helpers/utils/direct-message-reactions';
 import type { ReplyPolicy } from './reply.composer';
 import { useEffect, useRef, useState } from 'react';
+import { messagePlaceholder } from './message.placeholder';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import type { Message } from './use.inbox';
 
@@ -19,9 +21,13 @@ function AiEmoji({ url }: { url: string }) {
   const t = useT();
   const [failed, setFailed] = useState(false);
   if (failed)
-    return <span>{t('dm_ai_emoji_missing', 'AI emoji unavailable')}</span>;
+    return (
+      <span>
+        {messagePlaceholder(t('dm_ai_emoji_missing', 'AI emoji unavailable'))}
+      </span>
+    );
   return (
-    <img
+    <SafeImage
       src={url}
       referrerPolicy="no-referrer"
       alt={t('dm_ai_emoji', 'AI emoji')}

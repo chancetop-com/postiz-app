@@ -466,9 +466,9 @@ export class DirectMessagesController {
     };
     const range = req.headers.range;
     if (req.query.preview === '1' && !range && download !== '1') {
-      const url = await this.media.preview(owner);
-      if (url)
-        return res.set('Cache-Control', 'private, no-store').json({ url });
+      const preview = await this.media.preview(owner);
+      if (preview)
+        return res.set('Cache-Control', 'private, no-store').json(preview);
     }
     const { size, body } = await this.media.open(owner, range);
     res.set({

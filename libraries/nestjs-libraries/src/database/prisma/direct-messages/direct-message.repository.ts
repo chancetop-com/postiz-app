@@ -1,7 +1,11 @@
 import { latestRecoveryVersion } from './recovery.policy';
 import type { HistoryRequest, RecoveryReservation } from './recovery.job';
 import { supportsConversationFolders } from '@gitroom/helpers/utils/direct-message-recovery';
-import { adoptEchoMedia, echoFileSelect } from './manual.media.repository';
+import {
+  adoptEchoMedia,
+  attachmentFileSelect,
+  echoFileSelect,
+} from './manual.media.repository';
 import { finishReply, confirmationPending } from './manual.reply.repository';
 import { archiveReceipt, pendingReceipts } from './receipt.repository';
 import {
@@ -18,7 +22,10 @@ import { replyPolicy } from './reply.policy';
 import type { SocialProvider } from '../../../integrations/social/social.integrations.interface';
 import type { DirectMessageProvider } from '@gitroom/helpers/utils/automations.enabled';
 import { previouslyErased } from './deletion.tombstones';
-import type { MessagePreviewType } from '../../../integrations/social/direct-message-content';
+import type {
+  DirectMessageAttachmentEvent,
+  MessagePreviewType,
+} from '../../../integrations/social/direct-message-content';
 import { hasStory, messageDisplay, missingContext } from './message.context';
 import {
   archiveCursor,
@@ -156,15 +163,7 @@ export const attachmentDetails = {
   attachments: {
     where: { state: { not: 'storyRemoval' } },
     orderBy: { ordinal: 'asc' },
-    select: {
-      id: true,
-      kind: true,
-      ordinal: true,
-      receivedAt: true,
-      state: true,
-      mimeType: true,
-      byteSize: true,
-    },
+    select: attachmentFileSelect,
   },
 } as const;
 
@@ -211,7 +210,8 @@ export function detail(
   row: DirectMessage | MessageDetails,
   quote?: Pick<DirectMessage, 'id' | 'text' | 'type'>
 ) {
-  const cutoff = mediaRetentionCutoff();
+  const now = Date.now();
+  const cutoff = mediaRetentionCutoff(now);
   return {
     id: row.id,
     occurredAt: row.occurredAt,
@@ -252,6 +252,16 @@ export function detail(
           fileName: attachmentFilename(file.mimeType),
         }),
       byteSize: file.byteSize,
+      ...(cutoff &&
+        file.receivedAt > cutoff &&
+        (file.state === 'stored' || file.state === 'remote') && {
+          retentionExpiresAt:
+            file.receivedAt.getTime() + (now - cutoff.getTime()),
+        }),
+      ...(file.width &&
+        file.height && { width: file.width, height: file.height }),
+      ...(file.animated && { animated: true }),
+      ...(file.previewUrl && file.state === 'remote' && { hasPreview: true }),
       state:
         cutoff && file.receivedAt <= cutoff && file.state !== 'sourceExpired'
           ? ('retentionExpired' as const)
@@ -259,6 +269,45 @@ export function detail(
     })),
     version: String(row.syncSeq),
   };
+}
+
+// Graph reads can add dimensions and previews after a URL-only webhook.
+// Enrich matching files once, without refreshing original URLs or retention.
+async function fillAttachmentMetadata(
+  tx: Tx,
+  files: MessageDetails['attachments'],
+  incoming: DirectMessageAttachmentEvent[]
+) {
+  let changed = false;
+  const cutoff = mediaRetentionCutoff();
+  for (const item of incoming) {
+    const file = files.find(
+      (entry) => entry.ordinal === item.ordinal && entry.kind === item.kind
+    );
+    if (
+      !file ||
+      file.state === 'sourceExpired' ||
+      file.state === 'retentionExpired' ||
+      file.state === 'storyRemoval'
+    )
+      continue;
+    const data = {
+      ...(!file.width &&
+        item.width &&
+        item.height && { width: item.width, height: item.height }),
+      ...(!file.animated && item.animated && { animated: true }),
+      ...(file.state === 'remote' &&
+        !file.previewUrl &&
+        item.previewUrl && { previewUrl: item.previewUrl }),
+    };
+    if (!Object.keys(data).length) continue;
+    const result = await tx.directMessageAttachment.updateMany({
+      where: { id: file.id, state: file.state, receivedAt: { gt: cutoff } },
+      data,
+    });
+    if (result.count) changed = true;
+  }
+  return changed;
 }
 
 @Injectable()
@@ -1081,7 +1130,7 @@ export class DirectMessageRepository {
           select:
             direction === 'outbound' && event.attachments?.length
               ? echoFileSelect
-              : { ordinal: true },
+              : attachmentFileSelect,
         },
       },
     });
@@ -1165,6 +1214,18 @@ export class DirectMessageRepository {
         platform,
         event.attachments
       ));
+    const enriched =
+      existing &&
+      !adopted &&
+      existing.direction === direction &&
+      !hasStory(existing) &&
+      !hasStory(event) &&
+      event.attachments?.length &&
+      (await fillAttachmentMetadata(
+        tx,
+        existing.attachments,
+        event.attachments
+      ));
     const addPayload =
       existing &&
       existing.direction === direction &&
@@ -1179,6 +1240,7 @@ export class DirectMessageRepository {
       existing &&
       !attribution &&
       !adopted &&
+      !enriched &&
       !addPayload &&
       !missing?.length &&
       !context &&
@@ -1224,7 +1286,12 @@ export class DirectMessageRepository {
         });
     if (
       existing &&
-      (adopted || addPayload || attribution || context || missing?.length)
+      (adopted ||
+        enriched ||
+        addPayload ||
+        attribution ||
+        context ||
+        missing?.length)
     )
       await tx.directMessage.update({
         where: { id },
@@ -1295,6 +1362,10 @@ export class DirectMessageRepository {
         data: {
           state: 'storyRemoval',
           sourceUrl: null,
+          previewUrl: null,
+          width: null,
+          height: null,
+          animated: false,
           mediaId: null,
           retryAt: new Date(),
         },

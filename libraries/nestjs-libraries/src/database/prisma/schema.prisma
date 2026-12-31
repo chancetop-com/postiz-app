@@ -2505,6 +2505,10 @@ model DirectMessageAttachment {
   ordinal     Int
   kind        DirectAttachmentKind
   sourceUrl   String?
+  previewUrl  String?
+  width       Int?
+  height      Int?
+  animated    Boolean               @default(false)
   mediaId     String?
   receivedAt  DateTime              @default(now())
   state       DirectAttachmentState @default(pending)

@@ -158,18 +158,26 @@ export function deferMedia(tx: Tx, cap: DirectMessageCapability, until: Date) {
   });
 }
 
-// Read the original upload and any in-flight echo from their parent
-// messages under the channel lock. Keep storage keys out of history queries.
-export const echoFileSelect = {
+export const attachmentFileSelect = {
   id: true,
   ordinal: true,
   kind: true,
   state: true,
   receivedAt: true,
-  storageKey: true,
-  transferUntil: true,
   mimeType: true,
   byteSize: true,
+  width: true,
+  height: true,
+  animated: true,
+  previewUrl: true,
+} as const;
+
+// Read the original upload and any in-flight echo from their parent
+// messages under the channel lock. Keep storage keys out of history queries.
+export const echoFileSelect = {
+  ...attachmentFileSelect,
+  storageKey: true,
+  transferUntil: true,
 } as const;
 
 type EchoFile = Prisma.DirectMessageAttachmentGetPayload<{
@@ -184,9 +192,10 @@ export async function adoptEchoMedia(
   files: (EchoFile | Pick<EchoFile, 'ordinal'>)[],
   provider: string,
   attachments?: Array<
-    Pick<DirectMessageAttachmentEvent, 'kind' | 'ordinal'> & {
-      sourceUrl?: string | null;
-    }
+    Pick<DirectMessageAttachmentEvent, 'kind' | 'ordinal'> &
+      Partial<
+        Pick<EchoFile, 'width' | 'height' | 'previewUrl' | 'animated'>
+      > & { sourceUrl?: string | null }
   >
 ) {
   const attachment = attachments?.[0];
@@ -214,6 +223,10 @@ export async function adoptEchoMedia(
     data: {
       state: 'remote',
       sourceUrl: attachment.sourceUrl,
+      previewUrl: attachment.previewUrl,
+      width: attachment.width ?? file.width,
+      height: attachment.height ?? file.height,
+      animated: attachment.animated ?? file.animated,
       storageKey: null,
       acquiredAt: null,
       byteSize: null,

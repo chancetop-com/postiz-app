@@ -1,3 +1,4 @@
+import { mediaDimensions } from '@gitroom/helpers/utils/direct-message.files';
 import { templateUrl } from '@gitroom/helpers/utils/message.template';
 import {
   isMetaCdnHost,
@@ -39,6 +40,10 @@ export interface DirectMessageAttachmentEvent {
   kind: DirectAttachmentKind;
   sourceUrl?: string;
   mediaId?: string;
+  width?: number;
+  height?: number;
+  previewUrl?: string;
+  animated?: boolean;
 }
 
 export interface MessageContent {
@@ -493,7 +498,9 @@ export function tiktokMessageContent(
       )
         break;
       result.type = type;
-      result.attachments = [{ ordinal: 0, kind: type, mediaId }];
+      result.attachments = [
+        { ordinal: 0, kind: type, mediaId, ...mediaDimensions(data[type]) },
+      ];
       break;
     }
     case 'SHARE_POST': {

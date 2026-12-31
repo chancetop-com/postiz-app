@@ -106,7 +106,7 @@ it.each(['instagram', 'instagram-standalone'])(
     expect(image.getAttribute('referrerpolicy')).toBe('no-referrer');
     expect(dialog.queryByRole('link', { name: /Download/ })).toBeNull();
     fireEvent.error(image);
-    expect(dialog.getByText('Story expired or unavailable')).toBeTruthy();
+    expect(dialog.getByText('[Story expired or unavailable]')).toBeTruthy();
     expect(dialog.getByText('When?')).toBeTruthy();
   }
 );
@@ -121,14 +121,15 @@ it('distinguishes a mention, an unidentified Story and a reply, including expire
   expect(log.getByText('Mention in an Instagram Story')).toBeTruthy();
   expect(log.getByText('Instagram Story')).toBeTruthy();
   expect(log.getByText('Reply to an Instagram Story')).toBeTruthy();
-  expect(log.getAllByText('Story expired or unavailable')).toHaveLength(3);
-  expect(log.queryByText('Message unavailable')).toBeNull();
+  expect(log.getAllByText('[Story expired or unavailable]')).toHaveLength(3);
+  expect(log.queryByText('[Message unavailable]')).toBeNull();
 });
 
 it('shows quotes, stickers, cards and platform markers without a download for a private share', async () => {
   const dialog = await openDrawer({ platform: 'tiktok-business' }, [
     { quote: { text: 'Two coffees?', type: 'text' }, text: 'Yes' },
     { quote: { unavailable: true }, text: 'Sorry!' },
+    { quote: { type: 'image' }, text: 'Nice!' },
     { type: 'sticker', stickerId: '369239263222822' },
     {
       type: 'sharedPost',
@@ -144,16 +145,17 @@ it('shows quotes, stickers, cards and platform markers without a download for a 
   ]);
   expect(dialog.getByText('Two coffees?').tagName).toBe('BLOCKQUOTE');
   expect(dialog.getByText('Quoted message')).toBeTruthy();
-  expect(dialog.getByText('Quoted message unavailable')).toBeTruthy();
+  expect(dialog.getByText('[Quoted message unavailable]')).toBeTruthy();
+  expect(dialog.getByText('[Quoted media]')).toBeTruthy();
   expect(dialog.getByText('👍')).toBeTruthy();
   expect(dialog.getByText('Shared post')).toBeTruthy();
-  expect(dialog.getByText('Private, deleted or unavailable')).toBeTruthy();
+  expect(dialog.getByText('[Private, deleted or unavailable]')).toBeTruthy();
   expect(dialog.getByText('Coffee?')).toBeTruthy();
   expect(dialog.getByText('Please')).toBeTruthy();
   expect(dialog.getByText('Marketing message')).toBeTruthy();
   expect(dialog.getByText(/AUTO_REPLY/)).toBeTruthy();
   expect(dialog.queryByRole('link')).toBeNull();
-  expect(dialog.queryByText('Message unavailable')).toBeNull();
+  expect(dialog.queryByText('[Message unavailable]')).toBeNull();
 });
 
 it.each(['facebook', 'tiktok-business'])(
@@ -218,7 +220,7 @@ it('opens the whole share card once in a new tab and keeps unavailable cards ine
   expect(card.querySelector('img')).toBeTruthy();
   expect(log.queryByText('www.instagram.com')).toBeNull();
   expect(
-    log.getByText('Private, deleted or unavailable').closest('a')
+    log.getByText('[Private, deleted or unavailable]').closest('a')
   ).toBeNull();
 });
 
@@ -408,7 +410,7 @@ it('renders TikTok sticker images and falls back to the label on load error', as
   expect(img.className).toContain('max-w-28');
   expect(img.className).toContain('object-contain');
   fireEvent.error(img);
-  expect(dialog.getByText(/stk-9/)).toBeTruthy();
+  expect(dialog.getByText('[Sticker stk-9]')).toBeTruthy();
 });
 
 it('reports an unavailable image-only card but keeps a caption when its cover fails', async () => {
@@ -433,7 +435,7 @@ it('reports an unavailable image-only card but keeps a caption when its cover fa
   images.forEach((image) => fireEvent.error(image));
   expect(
     within(log).getByText(
-      'This card cannot be displayed here. View it in the original app.'
+      '[This card cannot be displayed here. View it in the original app.]'
     )
   ).toBeTruthy();
   expect(within(log).getByText('Still useful')).toBeTruthy();
@@ -466,12 +468,12 @@ it('renders location cards, differentiates unavailable card vs share copy, and l
   );
   expect(
     log.getByText(
-      'This card cannot be displayed here. View it in the original app.'
+      '[This card cannot be displayed here. View it in the original app.]'
     )
   ).toBeTruthy();
-  expect(log.getByText('Private, deleted or unavailable')).toBeTruthy();
+  expect(log.getByText('[Private, deleted or unavailable]')).toBeTruthy();
   expect(
-    log.getByText('Unsupported message type. View it in the original app.')
+    log.getByText('[Unsupported message type. View it in the original app.]')
   ).toBeTruthy();
 });
 

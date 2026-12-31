@@ -297,6 +297,53 @@ describe.skipIf(!dmDatabase)('Private inbox attachments', () => {
     expect(localFiles(attachmentId)).toEqual([]);
   });
 
+  it('enriches a URL-only webhook once and protects the recovered preview like its original', async () => {
+    const { owner, deliver, history, initial, path, attachmentId } =
+      await capture('facebook', directPhoto);
+    const previewUrl = 'https://scontent.xx.fbcdn.net/preview?sig=private';
+    const replay = {
+      mid: 'picture',
+      text: 'Invoice',
+      attachments: {
+        data: [
+          {
+            image_data: {
+              url: directPhoto.payload.url + '2',
+              preview_url: previewUrl,
+              width: 540,
+              height: 960,
+            },
+          },
+        ],
+      },
+    };
+    await deliver(replay);
+    const updated = await history();
+    const message = updated.messages[0];
+    expect(message.version).not.toBe(initial.messages[0].version);
+    expect(message.attachments).toMatchObject([
+      {
+        id: attachmentId,
+        state: 'remote',
+        hasPreview: true,
+        width: 540,
+        height: 960,
+      },
+    ]);
+    expect(JSON.stringify(updated)).not.toMatch(
+      /fbcdn|previewUrl|private|sourceUrl/
+    );
+    const other = await shop();
+    expect((await other.owner.http(path + '&preview=1')).status).toBe(404);
+    expect(await (await owner.http(path + '&preview=1')).json()).toEqual({
+      url: directPhoto.payload.url,
+      previewUrl,
+    });
+    await deliver(replay);
+    expect((await history()).messages[0].version).toBe(message.version);
+    expect(localFiles(attachmentId)).toEqual([]);
+  });
+
   it('serves captured bytes only under an active parent including protected range reads and downloads', async () => {
     const { owner, history, path, transfer, initial, integrationId } =
       await capture();
@@ -1076,6 +1123,9 @@ describe.skipIf(!dmDatabase)('Private inbox attachments', () => {
       vi.stubEnv(setting, '1');
       vi.setSystemTime(now - 1);
       expect((await file.owner.http(file.path)).status).toBe(200);
+      expect(
+        (await file.history()).messages[0].attachments[0].retentionExpiresAt
+      ).toBe(now);
       vi.setSystemTime(now);
       expect((await file.owner.http(file.path)).status).toBe(404);
       expect(

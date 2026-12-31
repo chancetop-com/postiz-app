@@ -39,6 +39,7 @@ function expiredData(storageKey: string | null) {
   return {
     state: 'retentionExpired' as const,
     sourceUrl: null,
+    previewUrl: null,
     mediaId: null,
     retryAt: storageKey ? new Date() : null,
   };
@@ -334,6 +335,7 @@ export class DirectMessageMediaRepository {
       select: {
         state: true,
         sourceUrl: true,
+        previewUrl: true,
         storageKey: true,
         mimeType: true,
         byteSize: true,
@@ -460,6 +462,7 @@ export class DirectMessageMediaRepository {
             transferUntil: null,
             ...(state !== 'retryable' && {
               sourceUrl: null,
+              previewUrl: null,
               mediaId: null,
               retryAt: null,
             }),

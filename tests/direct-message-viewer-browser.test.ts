@@ -60,7 +60,13 @@ it.runIf(process.env.CHROME_PATH)(
       })
         .png()
         .toBuffer();
-      await page.route('**/*', (route) => {
+      let videoRequests = 0;
+      let photoRequests = 0;
+      let releasePhoto!: () => void;
+      const ready = new Promise<void>((resolve) => {
+        releasePhoto = resolve;
+      });
+      await page.route('**/*', async (route) => {
         const { pathname } = new URL(route.request().url());
         if (pathname === '/')
           return route.fulfill({
@@ -71,31 +77,69 @@ it.runIf(process.env.CHROME_PATH)(
           pathname.startsWith(
             '/direct-messages/conversations/conversation/messages/'
           )
-        )
+        ) {
+          if (pathname.endsWith('/video')) {
+            videoRequests++;
+            return route.fulfill({
+              contentType: 'video/mp4',
+              path: 'tests/fixtures/playback/blue.mp4',
+            });
+          }
+          if (pathname.endsWith('/image')) {
+            photoRequests++;
+            await ready;
+          }
           return route.fulfill({
             contentType: 'image/png',
             body: pathname.endsWith('sticker') ? square : portrait,
           });
+        }
         if (pathname.endsWith('/conversation/messages'))
           return route.fulfill({
             json: {
               version: '1',
               hasOlder: false,
-              messages: ['image', 'sticker'].map((type) => ({
-                id: type,
-                type,
-                version: '1',
-                direction: 'inbound',
-                occurredAt: new Date().toISOString(),
-                attachments: [
-                  {
-                    id: type,
-                    kind: 'image',
-                    state: 'stored',
-                    mimeType: 'image/png',
-                  },
-                ],
-              })),
+              messages: [
+                {
+                  id: 'video',
+                  type: 'video',
+                  version: '1',
+                  direction: 'inbound',
+                  occurredAt: new Date(0).toISOString(),
+                  attachments: [
+                    {
+                      id: 'video',
+                      kind: 'video',
+                      state: 'stored',
+                      mimeType: 'video/mp4',
+                    },
+                  ],
+                },
+                ...Array.from({ length: 30 }, (_, i) => ({
+                  id: 'prior-' + i,
+                  type: 'text',
+                  text: 'Earlier message',
+                  direction: 'outbound',
+                  version: '1',
+                  occurredAt: new Date(i).toISOString(),
+                })),
+                ...['image', 'sticker'].map((type) => ({
+                  id: type,
+                  type,
+                  version: '1',
+                  direction: 'inbound',
+                  occurredAt: new Date().toISOString(),
+                  attachments: [
+                    {
+                      id: type,
+                      kind: 'image',
+                      state: 'stored',
+                      mimeType: 'image/png',
+                      ...(type === 'image' && { width: 540, height: 960 }),
+                    },
+                  ],
+                })),
+              ],
             },
           });
         if (pathname.startsWith('/attachments/'))
@@ -178,6 +222,16 @@ it.runIf(process.env.CHROME_PATH)(
       await page.goto('http://127.0.0.1/?conversation');
       await page.addStyleTag({ content: css });
       await page.addScriptTag({ content: bundle.outputFiles[0].text });
+      const log = page.getByRole('log');
+      const photoRow = log.locator('[data-message-id="image"]');
+      const slot = photoRow.getByRole('button', { name: 'Image' });
+      await slot.waitFor();
+      await expect.poll(() => photoRequests).toBe(1);
+      const waiting = {
+        text: await slot.innerText(),
+        height: (await slot.boundingBox())!.height,
+      };
+      releasePhoto();
       for (const width of [1000, 360]) {
         await page.setViewportSize({ width, height: 740 });
         for (const [id, w, h] of [
@@ -205,25 +259,68 @@ it.runIf(process.env.CHROME_PATH)(
           expect(media.x + media.width).toBeLessThanOrEqual(width);
         }
       }
-      // Push the photo offscreen, then revisit it. Releasing the binary
-      // preview should leave the original height in the scrollable history.
-      const log = page.getByRole('log');
-      const photoRow = log.locator('[data-message-id="image"]');
-      const slot = photoRow.getByRole('button', { name: 'Image' });
+      // Push the photo offscreen briefly, then revisit it.
+      expect(waiting.text).toBe('');
+      expect(waiting.height).toBeCloseTo(320, 0);
       await page.setViewportSize({ width: 360, height: 236 });
       await log.evaluate((node) => {
         node.scrollTop = node.scrollHeight;
       });
-      await photoRow.locator('img').waitFor({ state: 'detached' });
+      await expect
+        .poll(async () => {
+          const media = await slot.boundingBox();
+          const viewport = await log.boundingBox();
+          return media!.y + media!.height < viewport!.y;
+        })
+        .toBe(true);
+      await slot.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+          )
+      );
       expect((await slot.boundingBox())?.height).toBeCloseTo(320, 0);
-      await log.evaluate((node) => {
-        node.scrollTop = 0;
-      });
+      await slot.evaluate((node) => node.scrollIntoView({ block: 'start' }));
       await photoRow
         .getByRole('img')
         .evaluate((el) => (el as HTMLImageElement).decode());
       expect((await slot.boundingBox())?.height).toBeCloseTo(320, 0);
+      expect(photoRequests).toBe(1);
+      expect(videoRequests).toBe(0);
+      // Go well outside the retention margin. The image element is
+      // released but its small bytes and dimensions can still be reused.
+      await log.evaluate((node) => {
+        node.scrollTop = 0;
+      });
+      await slot.locator('img').waitFor({ state: 'detached' });
+      expect((await slot.boundingBox())!.height).toBeCloseTo(320, 0);
       expect(await log.evaluate((node) => node.scrollTop)).toBe(0);
+      const video = log.locator('[data-message-id="video"] video');
+      await expect
+        .poll(() =>
+          video.evaluate((el) => (el as HTMLVideoElement).videoHeight)
+        )
+        .toBe(24);
+      const frame = await video.getAttribute('src');
+      await log.evaluate((node) => {
+        node.scrollTop = 200;
+      });
+      await expect
+        .poll(async () => (await video.boundingBox())!.y)
+        .toBeLessThan(0);
+      await log.evaluate((node) => {
+        node.scrollTop = 0;
+      });
+      expect(await video.getAttribute('src')).toBe(frame);
+      expect(videoRequests).toBe(1);
+      await slot.evaluate((node) => node.scrollIntoView({ block: 'start' }));
+      await slot.locator('img').evaluate((el) => el.decode());
+      await video.waitFor({ state: 'detached' });
+      expect((await slot.boundingBox())!.height).toBeCloseTo(320, 0);
+      expect(
+        await slot.locator('img').evaluate((el) => getComputedStyle(el).opacity)
+      ).toBe('1');
+      expect(photoRequests).toBe(1);
     } finally {
       await browser.close();
     }

@@ -164,7 +164,7 @@ describe.skipIf(!dmDatabase)('TikTok Business inbox media', () => {
     const { deliver, history } = await shop();
     const batch = [
       { type: 'text', text: { body: 'Look' } },
-      photo,
+      { ...photo, image: { ...photo.image, width: 640, height: 480 } },
       { ...clip, text: { body: 'Clip' } },
       {
         type: 'share_post',
@@ -181,7 +181,15 @@ describe.skipIf(!dmDatabase)('TikTok Business inbox media', () => {
       { text: 'Look', attachments: [] },
       {
         type: 'image',
-        attachments: [{ ordinal: 0, kind: 'image', state: 'pending' }],
+        attachments: [
+          {
+            ordinal: 0,
+            kind: 'image',
+            state: 'pending',
+            width: 640,
+            height: 480,
+          },
+        ],
       },
       {
         type: 'video',

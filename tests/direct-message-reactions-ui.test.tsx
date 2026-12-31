@@ -134,7 +134,7 @@ it('shows incoming TikTok emoji only on their target, with a fallback for expire
   const image = first.getByRole('img', { name: 'AI emoji' });
   expect(image.getAttribute('referrerpolicy')).toBe('no-referrer');
   fireEvent.error(image);
-  expect(first.getByText('AI emoji unavailable')).toBeTruthy();
+  expect(first.getByText('[AI emoji unavailable]')).toBeTruthy();
   expect(
     within(log.getByText('Second').parentElement!).queryByText('🥰')
   ).toBeNull();
@@ -244,6 +244,34 @@ it('hides the reaction picker on transition to the Human Agent window', async ()
   expect(screen.getByText(/Human Agent · Manual replies only/)).toBeTruthy();
   expect(screen.queryByRole('checkbox')).toBeNull();
   expect(log.queryByRole('button', { name: 'React' })).toBeNull();
+});
+
+it('brackets translated placeholders while preserving identical user text and existing brackets', async () => {
+  await i18next.changeLanguage('zh');
+  try {
+    const notice = '暂不支持此消息类型，请前往原平台查看';
+    const { log } = await open('facebook', [
+      { type: 'unsupported' },
+      { type: 'unsupported', text: notice },
+      { direction: 'outbound', type: 'text' },
+      { text: '[原文]' },
+    ]);
+    expect(log.getByText(`[${notice}]`)).toBeTruthy();
+    expect(log.getByText(notice)).toBeTruthy();
+    expect(log.getByText('[消息不可用]')).toBeTruthy();
+    expect(log.getByText('[原文]')).toBeTruthy();
+  } finally {
+    await i18next.changeLanguage('en');
+  }
+});
+
+it('brackets the quoted media placeholder in the reply composer', async () => {
+  const { log } = await open('facebook', [
+    { type: 'sticker', quoteTarget: true },
+  ]);
+  expect(log.getByText('[Sticker]')).toBeTruthy();
+  fireEvent.click(log.getByRole('button', { name: 'Quote reply' }));
+  expect(screen.getByText('[Quoted media]')).toBeTruthy();
 });
 
 it('quotes from the bubble, focuses the composer and cancels without losing text', async () => {

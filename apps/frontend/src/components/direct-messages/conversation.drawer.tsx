@@ -1,4 +1,5 @@
 'use client';
+import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { DrawerHint } from './drawer.hint';
 import { useDrawer } from './use.drawer';
 
@@ -20,6 +21,7 @@ import { useReadProgress } from './use.read.progress';
 import { useHistoryScroll } from './use.history.scroll';
 import { type ReactNode, useRef, useState } from 'react';
 import { ConversationLabels } from './conversation.labels';
+import { messagePlaceholder } from './message.placeholder';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { CloseIcon } from '@gitroom/frontend/components/ui/icons';
 import { ListState } from '@gitroom/frontend/components/collaboration/paginated.list';
@@ -157,6 +159,7 @@ export function ConversationDetail({
   setReviewUnknown: (value: boolean) => void;
 }) {
   const t = useT();
+  const user = useUser();
   const quoteAction = useRef<((message: Message) => void) | null>(null);
   const detail = history.conversation;
   const reply = useReplyWindow(history.policy);
@@ -181,9 +184,10 @@ export function ConversationDetail({
         />
       </ConversationHeader>
       <History
-        key={'history:' + integrationId + ':' + row.id}
+        key={JSON.stringify([user?.orgId, user?.id, integrationId, row.id])}
         correspondent={current}
         result={history}
+        invalidate={invalidate}
         reply={reply}
         refresh={refresh}
         integrationId={integrationId}
@@ -296,13 +300,15 @@ function MessageBody({
         >
           {message.text ? (
             <MessageText text={message.text} />
-          ) : message.type === 'unsupported' ? (
-            t(
-              'dm_unsupported_message',
-              'Unsupported message type. View it in the original app.'
-            )
           ) : (
-            t('direct_message_unavailable', 'Message unavailable')
+            messagePlaceholder(
+              message.type === 'unsupported'
+                ? t(
+                    'dm_unsupported_message',
+                    'Unsupported message type. View it in the original app.'
+                  )
+                : t('direct_message_unavailable', 'Message unavailable')
+            )
           )}
         </p>
       )}
@@ -326,6 +332,7 @@ function History({
   onQuote,
   platform,
   result,
+  invalidate,
   integrationId,
   id,
 }: {
@@ -335,6 +342,7 @@ function History({
   reply: ReturnType<typeof useReplyWindow>;
   refresh: () => void;
   result: ReturnType<typeof useHistory>;
+  invalidate: DrawerProps['invalidate'];
   canReact: boolean;
   platform: string;
   onQuote?: (message: Message) => void;
@@ -343,8 +351,8 @@ function History({
   const { history, readTo, highlight, locate, latest, events } =
     useHistoryScroll(result);
   const [selected, select] = useState<string>();
-  const messageFiles = useMessageFiles(integrationId, id);
   const { data, messages, error, isLoading, isValidating, mutate } = result;
+  const messageFiles = useMessageFiles(integrationId, id, result, invalidate);
   const older = data?.at(-1)?.hasOlder;
 
   if (isLoading) return <ListState />;

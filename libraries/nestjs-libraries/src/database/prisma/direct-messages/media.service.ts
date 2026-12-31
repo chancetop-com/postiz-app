@@ -95,7 +95,15 @@ export class DirectMessageMediaService {
         file.state === 'remote' &&
         directMetaMedia(capability.providerIdentifier, file.sourceUrl)
       )
-        return file.sourceUrl;
+        return {
+          url: file.sourceUrl,
+          ...(directMetaMedia(
+            capability.providerIdentifier,
+            file.previewUrl
+          ) && {
+            previewUrl: file.previewUrl,
+          }),
+        };
     });
   }
 

@@ -2,6 +2,7 @@
 import { SWRConfig } from 'swr';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
+  act,
   cleanup,
   render,
   screen,
@@ -9,6 +10,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import { InlineSticker } from '@gitroom/frontend/components/direct-messages/message.attachments';
 import { ConversationDrawer } from '@gitroom/frontend/components/direct-messages/conversation.drawer';
 
 afterEach(() => {
@@ -19,9 +21,20 @@ afterEach(() => {
 
 function drawer(
   remote = false,
-  download: 'allowed' | 'cors' | 'expired' = 'allowed'
+  download: 'allowed' | 'cors' | 'expired' = 'allowed',
+  options: {
+    preview?: boolean;
+    animated?: boolean;
+    video?: boolean;
+    retentionExpiresAt?: number;
+    serverTime?: number;
+    denyDownload?: number;
+    secondPhoto?: Promise<Response>;
+    audioOffline?: boolean;
+  } = {}
 ) {
   const close = vi.fn();
+  const invalidate = vi.fn();
   const calls: string[] = [];
   const row = {
     id: 'conversation',
@@ -55,13 +68,37 @@ function drawer(
         mimeType: ['image/png', 'video/mp4', 'audio/mpeg', 'application/pdf'][
           index
         ],
-        state: remote && index === 0 ? 'remote' : index < 4 ? 'stored' : kind,
+        state:
+          remote && (index === 0 || (index === 1 && options.video))
+            ? 'remote'
+            : index < 4
+            ? 'stored'
+            : kind,
+        retentionExpiresAt:
+          index === 0 ? options.retentionExpiresAt : undefined,
+        hasPreview: options.preview,
+        animated: options.animated && index === 0,
       },
     ],
   }));
+  if (options.secondPhoto) {
+    messages[0].attachments.push({
+      ...messages[0].attachments[0],
+      id: 'second-photo',
+      ordinal: 1,
+    });
+  }
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    if (options.secondPhoto && path.includes('/second-photo?'))
+      return options.secondPhoto;
     if (path.includes('&download=1')) expect(init?.cache).toBe('no-store');
     calls.push(path);
+    if (options.denyDownload && path.endsWith('&download=1'))
+      return new Response(null, { status: options.denyDownload });
+    if (options.audioOffline && path.includes('attachment-2')) {
+      options.audioOffline = false;
+      throw new TypeError('Offline');
+    }
     if (path === 'https://scontent.xx.fbcdn.net/photo') {
       expect(init).toMatchObject({
         credentials: 'omit',
@@ -87,9 +124,20 @@ function drawer(
         conversation: row,
         version: '1',
         checkpoint: 'x',
+        ...(options.serverTime && {
+          serverTime: new Date(options.serverTime).toISOString(),
+          eligibility: { allowed: false, reason: 'missing_consent' },
+        }),
       });
     if (path.endsWith('&preview=1'))
-      return Response.json({ url: 'https://scontent.xx.fbcdn.net/photo' });
+      return Response.json({
+        url: path.includes('attachment-1')
+          ? 'https://scontent.xx.fbcdn.net/clip'
+          : 'https://scontent.xx.fbcdn.net/photo',
+        previewUrl: options.preview
+          ? 'https://scontent.xx.fbcdn.net/preview'
+          : undefined,
+      });
     const file =
       messages[Number(path.match(/attachment-(\d+)/)?.[1])].attachments[0];
     return new Response('media', {
@@ -114,36 +162,280 @@ function drawer(
         row={row}
         version="1"
         integrationId="channel"
-        invalidate={vi.fn()}
+        invalidate={invalidate}
         opener={document.createElement('button')}
         close={close}
       />
     </SWRConfig>
   );
-  return { close, calls, revoke };
+  return { close, calls, revoke, invalidate };
 }
 
-it('shows a private video frame only while visible and keeps playback in the viewer', async () => {
-  const observers = new Map<Element, (visible: boolean) => void>();
+function mockDistances() {
+  const observers = new Map<Element, (distance: number) => void>();
   vi.stubGlobal(
     'IntersectionObserver',
     class {
       constructor(
-        private notify: (entries: { isIntersecting: boolean }[]) => void
+        private notify: (entries: { isIntersecting: boolean }[]) => void,
+        private options?: IntersectionObserverInit
       ) {}
       observe(target: Element) {
-        observers.set(target, (visible) =>
-          this.notify([{ isIntersecting: visible }])
+        const margin = parseInt(this.options?.rootMargin ?? '0', 10);
+        observers.set(target, (distance) =>
+          this.notify([{ isIntersecting: distance <= margin }])
         );
       }
       disconnect() {}
     }
   );
+  return (button: HTMLElement) => {
+    const slot = button.querySelector('span')!;
+    function move(distance: number) {
+      act(() => {
+        observers.get(slot)!(distance);
+        observers.get(button)?.(distance);
+      });
+    }
+    return { move, slot };
+  };
+}
+
+it.each([0, 600000, -600000])(
+  'drops the photo and open viewer at the retention deadline with a server offset of %s ms',
+  async (offset) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    try {
+      const { revoke } = drawer(false, 'allowed', {
+        serverTime: Date.now() + offset,
+        retentionExpiresAt: Date.now() + offset + 10000,
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(250);
+      });
+      const button = screen.getByRole('button', { name: 'Image' });
+      fireEvent.click(button);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(250);
+      });
+      expect(screen.getByRole('dialog', { name: 'Attachments' })).toBeTruthy();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10000);
+      });
+      expect(screen.queryByRole('dialog', { name: 'Attachments' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Image' })).toBeNull();
+      expect(revoke).toHaveBeenCalledWith('blob:image/png');
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+);
+
+it.each([403, 404, 410])(
+  'removes the cached photo and viewer content after an attachment request returns %s',
+  async (status) => {
+    const { revoke, calls, invalidate } = drawer(false, 'allowed', {
+      denyDownload: status,
+    });
+    const button = await screen.findByRole('button', { name: 'Image' });
+    await within(button).findByRole('img');
+    fireEvent.click(button);
+    const dialog = await screen.findByRole('dialog', { name: 'Attachments' });
+    await within(dialog).findByRole('img');
+    expect(calls.filter((path) => path.includes('attachment-0'))).toHaveLength(
+      1
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Download' }));
+    await within(dialog).findByText('[Attachment unavailable]');
+    expect(within(dialog).queryByRole('img')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Image' })).toBeNull();
+    await waitFor(() => expect(revoke).toHaveBeenCalledWith('blob:image/png'));
+    if (status === 403) expect(invalidate).toHaveBeenCalledWith(true);
+    if (status === 404)
+      await waitFor(() =>
+        expect(
+          calls.filter((path) => path.includes('/messages?'))
+        ).toHaveLength(2)
+      );
+  }
+);
+
+it('keeps loading another private photo when one attachment is missing', async () => {
+  let finish!: (response: Response) => void;
+  const secondPhoto = new Promise<Response>((resolve) => {
+    finish = resolve;
+  });
+  const { calls } = drawer(false, 'allowed', {
+    denyDownload: 404,
+    secondPhoto,
+  });
+  const [first, second] = await screen.findAllByRole('button', {
+    name: 'Image',
+  });
+  await within(first).findByRole('img');
+  fireEvent.click(first);
+  const dialog = await screen.findByRole('dialog', { name: 'Attachments' });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Download' }));
+  await within(dialog).findByText('[Attachment unavailable]');
+  await waitFor(() =>
+    expect(calls.filter((path) => path.includes('/messages?'))).toHaveLength(2)
+  );
+  fireEvent.keyDown(dialog, { key: 'Escape' });
+  finish(new Response('media', { headers: { 'content-type': 'image/png' } }));
+  expect((await within(second).findByRole('img')).getAttribute('src')).toBe(
+    'blob:image/png'
+  );
+});
+
+it('retries audio after a network interruption', async () => {
+  const { calls } = drawer(false, 'allowed', { audioOffline: true });
+  const log = await screen.findByRole('log');
+  await within(log).findByText('[Attachment unavailable]');
+  expect(log.querySelector('audio')).toBeNull();
+  fireEvent(window, new Event('online'));
+  await waitFor(() =>
+    expect(log.querySelector('audio')?.getAttribute('src')).toBe(
+      'blob:audio/mpeg'
+    )
+  );
+  expect(calls.filter((path) => path.includes('attachment-2'))).toHaveLength(2);
+});
+
+it('prefers a platform thumbnail, opens its original and falls back without expiring a valid file', async () => {
+  const { calls } = drawer(true, 'allowed', { preview: true });
+  const button = await screen.findByRole('button', { name: 'Image' });
+  const img = await within(button).findByRole('img');
+  expect(img.getAttribute('src')).toBe('https://scontent.xx.fbcdn.net/preview');
+  fireEvent.click(button);
+  const dialog = await screen.findByRole('dialog', { name: 'Attachments' });
+  expect((await within(dialog).findByRole('img')).getAttribute('src')).toBe(
+    'https://scontent.xx.fbcdn.net/photo'
+  );
+  fireEvent.keyDown(dialog, { key: 'Escape' });
+  fireEvent.error(img);
+  expect((await within(button).findByRole('img')).getAttribute('src')).toBe(
+    'https://scontent.xx.fbcdn.net/photo'
+  );
+  expect(calls.filter((path) => path.includes('attachment-0'))).toHaveLength(2);
+});
+
+it('shows only an image for a video with a poster until play is requested', async () => {
+  drawer(true, 'allowed', { preview: true, video: true });
+  const button = await screen.findByRole('button', { name: 'Video' });
+  const poster = await within(button).findByRole('img');
+  expect(poster.getAttribute('src')).toBe(
+    'https://scontent.xx.fbcdn.net/preview'
+  );
+  expect(button.querySelector('video')).toBeNull();
+  fireEvent.click(button);
+  const dialog = await screen.findByRole('dialog', { name: 'Attachments' });
+  await waitFor(() =>
+    expect(dialog.querySelector('video')?.getAttribute('src')).toBe(
+      'https://scontent.xx.fbcdn.net/clip'
+    )
+  );
+});
+
+it('keeps a small photo in memory after releasing the distant thumbnail and reuses its measured ratio', async () => {
+  const track = mockDistances();
+  const { calls, revoke } = drawer();
+  const button = await screen.findByRole('button', { name: 'Image' });
+  const { move, slot } = track(button);
+  move(401);
+  expect(calls.join()).not.toContain('attachment-0');
+  move(400);
+  const photo = await within(button).findByRole('img');
+  Object.defineProperties(photo, {
+    naturalWidth: { value: 900 },
+    naturalHeight: { value: 1200 },
+  });
+  fireEvent.load(photo);
+  expect(slot.style.aspectRatio).toBe('240 / 320');
+  move(640);
+  expect(button.querySelector('img')).toBe(photo);
+  move(641);
+  await waitFor(() => expect(revoke).toHaveBeenCalledWith('blob:image/png'));
+  expect(button.querySelector('img')).toBeNull();
+  move(0);
+  const next = await within(button).findByRole('img');
+  expect(next).not.toBe(photo);
+  expect(next.className).not.toContain('opacity-0');
+  expect(slot.style.aspectRatio).toBe('240 / 320');
+  expect(calls.filter((path) => path.includes('attachment-0'))).toHaveLength(1);
+});
+
+it('switches from the GIF preview to the animation when visible', async () => {
+  const track = mockDistances();
+  drawer(true, 'allowed', { preview: true, animated: true });
+  const button = await screen.findByRole('button', { name: 'Image' });
+  const { move } = track(button);
+  move(150);
+  expect((await within(button).findByRole('img')).getAttribute('src')).toBe(
+    'https://scontent.xx.fbcdn.net/preview'
+  );
+  move(0);
+  expect(within(button).getByRole('img').getAttribute('src')).toBe(
+    'https://scontent.xx.fbcdn.net/photo'
+  );
+  move(100);
+  expect(within(button).getByRole('img').getAttribute('src')).toBe(
+    'https://scontent.xx.fbcdn.net/preview'
+  );
+});
+
+it('defers an unknown-size GIF after an offscreen poster fails', async () => {
+  const track = mockDistances();
+  drawer(true, 'allowed', { preview: true, animated: true });
+  const button = await screen.findByRole('button', { name: 'Image' });
+  const { move } = track(button);
+  move(200);
+  fireEvent.error(await within(button).findByRole('img'));
+  expect(button.querySelector('img')).toBeNull();
+  move(0);
+  expect((await within(button).findByRole('img')).getAttribute('src')).toBe(
+    'https://scontent.xx.fbcdn.net/photo'
+  );
+});
+
+it('preloads URL stickers, releases the image and remembers the aspect ratio', async () => {
+  const track = mockDistances();
+  const { container } = render(
+    <InlineSticker
+      src="https://p16.tiktokcdn.com/sticker.webp"
+      label="Sticker"
+      onError={vi.fn()}
+    />
+  );
+  const { move, slot } = track(container);
+  move(401);
+  expect(screen.queryByRole('img')).toBeNull();
+  move(400);
+  const sticker = screen.getByRole('img');
+  expect(sticker.className).toContain('opacity-0');
+  Object.defineProperties(sticker, {
+    naturalWidth: { value: 300 },
+    naturalHeight: { value: 150 },
+  });
+  fireEvent.load(sticker);
+  await waitFor(() => expect(sticker.className).toContain('opacity-100'));
+  expect(slot.style.aspectRatio).toBe('112 / 56');
+  move(640);
+  expect(screen.getByRole('img')).toBe(sticker);
+  move(641);
+  expect(screen.queryByRole('img')).toBeNull();
+  expect(slot.style.aspectRatio).toBe('112 / 56');
+  move(0);
+  expect(screen.getByRole('img')).not.toBe(sticker);
+});
+
+it('starts private videos only in view, reuses nearby frames and releases distant ones', async () => {
+  const track = mockDistances();
   const { calls, revoke } = drawer();
   const button = await screen.findByRole('button', { name: 'Video' });
-  const visible = [...observers].find(([el]) => button.contains(el))![1];
+  const { move, slot } = track(button);
+  move(80);
   expect(calls.join()).not.toContain('attachment-1');
-  visible(true);
+  move(0);
   await waitFor(() =>
     expect(button.querySelector('video')?.getAttribute('src')).toBe(
       'blob:video/mp4#t=0.1'
@@ -153,24 +445,31 @@ it('shows a private video frame only while visible and keeps playback in the vie
   expect(calls.at(-1)).toContain(
     '/attachments/attachment-1?integrationId=channel'
   );
-  const slot = button.querySelector('span')!;
+  Object.defineProperties(button.querySelector('video')!, {
+    videoWidth: { value: 1080 },
+    videoHeight: { value: 1920 },
+  });
   fireEvent.loadedMetadata(button.querySelector('video')!);
-  expect(slot.style.height).toBe('');
-  vi.spyOn(slot, 'getBoundingClientRect').mockReturnValue(
-    new DOMRect(0, 0, 180, 320)
-  );
-  visible(false);
+  expect(slot.style.aspectRatio).toBe('180 / 320');
+  const frame = button.querySelector('video');
+  move(80);
+  await waitFor(() => expect(button.querySelector('video')).toBe(frame));
+  move(0);
+  expect(calls.filter((path) => path.includes('attachment-1'))).toHaveLength(1);
+  move(2000);
   await waitFor(() => expect(revoke).toHaveBeenCalledWith('blob:video/mp4'));
-  expect(slot.style.height).toBe('320px');
+  expect(slot.style.aspectRatio).toBe('180 / 320');
   expect(slot.style.width).toBe('180px');
-  visible(true);
+  move(0);
   await waitFor(() => expect(button.querySelector('video')).toBeTruthy());
-  expect(slot.style.height).toBe('320px');
+  expect(slot.style.aspectRatio).toBe('180 / 320');
   fireEvent.loadedMetadata(button.querySelector('video')!);
-  expect(slot.style.height).toBe('');
+  expect(slot.style.aspectRatio).toBe('180 / 320');
+  expect(calls.filter((path) => path.includes('attachment-1'))).toHaveLength(2);
 });
 
 it('opens the conversation gallery, zooms, navigates photos and videos, then dismisses only the viewer', async () => {
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
   const { close, calls, revoke } = drawer();
   fireEvent.click(await screen.findByRole('button', { name: 'Image' }));
   const dialog = await screen.findByRole('dialog', { name: 'Attachments' });
@@ -206,10 +505,10 @@ it('plays audio inline, downloads stored files only and explains pending, retrya
     .mockImplementation(() => {});
   const { calls } = drawer();
   const log = await screen.findByRole('log');
-  expect(await within(log).findByText('Waiting for attachment')).toBeTruthy();
-  expect(within(log).getByText('Retrying attachment transfer')).toBeTruthy();
-  expect(within(log).getByText('Removed by retention policy')).toBeTruthy();
-  expect(within(log).getByText('Source expired')).toBeTruthy();
+  expect(await within(log).findByText('[Waiting for attachment]')).toBeTruthy();
+  expect(within(log).getByText('[Retrying attachment transfer]')).toBeTruthy();
+  expect(within(log).getByText('[Removed by retention policy]')).toBeTruthy();
+  expect(within(log).getByText('[Source expired]')).toBeTruthy();
   await waitFor(() =>
     expect(log.querySelector('audio[controls]')?.getAttribute('src')).toBe(
       'blob:audio/mpeg'
@@ -275,7 +574,7 @@ it('replaces a broken CDN thumbnail with an expired label without requesting a c
   fireEvent.error(img);
   expect(screen.queryByRole('button', { name: 'Image' })).toBeNull();
   // One API-expired attachment is also present in the fixture.
-  expect(screen.getAllByText('Source expired')).toHaveLength(2);
+  expect(screen.getAllByText('[Source expired]')).toHaveLength(2);
   expect(calls.filter((path) => path.includes('attachment-0'))).toEqual([
     expect.stringMatching(/&preview=1$/),
   ]);
@@ -295,14 +594,14 @@ it.each(['allowed', 'cors', 'expired'] as const)(
     if (outcome === 'allowed') {
       await waitFor(() => expect(click).toHaveBeenCalledOnce());
     } else if (outcome === 'expired') {
-      expect(await within(dialog).findByText('Source expired')).toBeTruthy();
+      expect(await within(dialog).findByText('[Source expired]')).toBeTruthy();
       expect(
         within(dialog).queryByRole('button', { name: 'Download' })
       ).toBeNull();
       expect(screen.queryByRole('button', { name: 'Image' })).toBeNull();
     } else {
       expect(
-        await within(dialog).findByText('Attachment unavailable')
+        await within(dialog).findByText('[Attachment unavailable]')
       ).toBeTruthy();
       expect(within(dialog).getByRole('img')).toBeTruthy();
     }

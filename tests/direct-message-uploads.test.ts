@@ -560,6 +560,9 @@ describe.skipIf(!dmDatabase)('Private composer uploads', () => {
             {
               type: 'image',
               payload: {
+                width: 540,
+                height: 960,
+                preview_url: 'https://scontent.xx.fbcdn.net/preview.png',
                 url:
                   platform === 'facebook'
                     ? 'https://scontent.xx.fbcdn.net/me.png'
@@ -591,7 +594,13 @@ describe.skipIf(!dmDatabase)('Private composer uploads', () => {
       expect(messages).toHaveLength(2);
       const manual = messages.find((m: any) => m.origin === 'manual');
       expect(manual.attachments).toMatchObject([
-        { id: uploadId, state: 'remote' },
+        {
+          id: uploadId,
+          state: 'remote',
+          width: 540,
+          height: 960,
+          hasPreview: true,
+        },
       ]);
       expect(JSON.stringify([sent, manual])).not.toMatch(
         /storageKey|transferUntil|sourceUrl|cdninstagram|fbcdn/

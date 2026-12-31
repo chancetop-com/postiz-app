@@ -18,14 +18,15 @@ import { ListState } from '@gitroom/frontend/components/collaboration/paginated.
 
 type Location = { target?: { integrationId: string; conversationId: string } };
 export function DirectMessages({ target }: Location = {}) {
-  const orgId = useUser()?.orgId;
+  const user = useUser();
+  const orgId = user?.orgId;
   const { directMessages, directMessagesAutomations } = useVariables();
   const t = useT();
   if (!orgId || !directMessages) return null;
 
   return (
     <SWRConfig
-      key={orgId}
+      key={JSON.stringify([orgId, user?.id])}
       value={{ provider: () => new Map(), shouldRetryOnError: false }}
     >
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-newBgColorInner">

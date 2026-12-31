@@ -421,6 +421,9 @@ importers:
       lodash:
         specifier: ^4.18.1
         version: 4.18.1
+      lru-cache:
+        specifier: ^11.3.5
+        version: 11.3.5
       mime:
         specifier: ^3.0.0
         version: 3.0.0

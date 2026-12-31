@@ -310,6 +310,81 @@ describe('metaMessageContent & metaMessageAttachments', () => {
     expect(JSON.stringify(content)).not.toMatch(/temporary|secret/);
   });
 
+  it('keeps only safe, distinct CDN previews and paired dimensions', () => {
+    const url = 'https://scontent.xx.fbcdn.net/original';
+    const preview = 'https://scontent.xx.fbcdn.net/small';
+    const dimensions = { width: '540', height: 960 };
+    expect(
+      metaMessageAttachments(
+        {
+          attachments: [
+            { image_data: { url, ...dimensions, preview_url: preview } },
+            {
+              image_data: {
+                url,
+                animated_gif_url: url + '.gif',
+                animated_gif_preview_url: preview,
+              },
+            },
+            { video_data: { url, ...dimensions, thumbnail_url: preview } },
+            {
+              type: 'image',
+              payload: {
+                url,
+                width: '1e8',
+                height: -1,
+                preview_url: preview + '?access_token=secret',
+              },
+            },
+            {
+              image_data: {
+                url,
+                width: 200,
+                preview_url: 'https://cdninstagram.com.invalid/preview',
+              },
+            },
+            { image_data: { url, preview_url: url } },
+            {
+              type: 'image',
+              is_deleted: true,
+              image_data: { url, preview_url: preview },
+            },
+          ],
+        },
+        true
+      )
+    ).toEqual([
+      {
+        ordinal: 0,
+        kind: 'image',
+        sourceUrl: url,
+        width: 540,
+        height: 960,
+        previewUrl: preview,
+      },
+      {
+        ordinal: 1,
+        kind: 'image',
+        sourceUrl: url + '.gif',
+        animated: true,
+        previewUrl: preview,
+      },
+      {
+        ordinal: 2,
+        kind: 'video',
+        sourceUrl: url,
+        width: 540,
+        height: 960,
+        previewUrl: preview,
+      },
+      ...[3, 4, 5].map((ordinal) => ({
+        ordinal,
+        kind: 'image',
+        sourceUrl: url,
+      })),
+    ]);
+  });
+
   it('prefers animated_gif_url when valid in metaMessageAttachments', () => {
     const gif = 'https://scontent.xx.fbcdn.net/anim.gif';
     const fallback = 'https://scontent.xx.fbcdn.net/static.jpg';
@@ -322,7 +397,7 @@ describe('metaMessageContent & metaMessageAttachments', () => {
         },
         false
       )
-    ).toEqual([{ kind: 'image', ordinal: 0, sourceUrl: gif }]);
+    ).toEqual([{ kind: 'image', ordinal: 0, sourceUrl: gif, animated: true }]);
     expect(
       metaMessageAttachments(
         {
