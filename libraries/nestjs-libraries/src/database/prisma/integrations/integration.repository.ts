@@ -1,4 +1,5 @@
 import { retireComments } from '../social-comments/retire';
+import { instagramAccountId } from '@gitroom/nestjs-libraries/integrations/social/instagram.account';
 import {
   identifyPendingPageCleanup,
   retireChannel,
@@ -34,6 +35,7 @@ export interface ConnectLinkBinding {
   migration?: Pick<Integration, 'id' | 'internalId' | 'providerIdentifier'>;
   rootInternalId?: string;
   channelLimit?: number;
+  appScopedId?: string;
   scopes?: string[];
   dashboard?: boolean;
   selectedPage?: {
@@ -51,6 +53,12 @@ export interface ConnectLinkBinding {
   };
   requireSameProvider?: boolean;
   customFieldsState?: { state: string; verifier: string };
+}
+
+// Only the Login account owns this ID. Empty credential fields must not
+// turn an unchecked binding into a completed comment identity probe.
+function instagramAppScopedId(provider: string, value?: string) {
+  return provider === 'instagram-standalone' ? instagramAccountId(value) : undefined;
 }
 
 // A Meta revocation can leave the channel card in place. Move the cutoff
@@ -557,8 +565,14 @@ export class IntegrationRepository {
         binding?.scopes === undefined
           ? {}
           : { scopes: JSON.stringify(binding.scopes) };
+      const appScopedId = instagramAppScopedId(provider, binding?.appScopedId);
       const update: Prisma.IntegrationUncheckedUpdateInput = {
         ...scopes,
+        ...(appScopedId
+          ? { appScopedId }
+          : providerChanges
+          ? { appScopedId: null }
+          : {}),
         ...((previous?.deletedAt || restoringMetaLogin(previous)) && {
           directMessageUnlinkedAt: new Date(),
         }),
@@ -606,6 +620,7 @@ export class IntegrationRepository {
         },
         create: {
           ...scopes,
+          ...(appScopedId ? { appScopedId } : {}),
           ...(detached && { directMessageUnlinkedAt: new Date() }),
           credentialRevision,
           type: type as any,
@@ -732,6 +747,8 @@ export class IntegrationRepository {
               data: {
                 internalId,
                 providerIdentifier: provider,
+                ...((source.providerIdentifier !== provider ||
+                  source.internalId !== internalId) && { appScopedId: null }),
                 rootInternalId:
                   source.rootInternalId === source.internalId
                     ? internalId
@@ -889,9 +906,14 @@ export class IntegrationRepository {
       accessToken: string;
       refreshToken?: string;
       expiresIn?: number;
+      appScopedId?: string;
     },
     shareLogin: boolean
   ) {
+    const appScopedId = instagramAppScopedId(
+      attempted.providerIdentifier,
+      credentials.appScopedId
+    );
     const data = {
       credentialRevision: randomUUID(),
       token: await this._encryptionService.encrypt(credentials.accessToken),
@@ -913,7 +935,7 @@ export class IntegrationRepository {
       if (!condition) return current;
       const { count } = await tx.integration.updateMany({
         where: condition,
-        data,
+        data: appScopedId ? { ...data, appScopedId } : data,
       });
       if (count && shareLogin && attempted.rootInternalId) {
         await tx.integration.updateMany({
@@ -1712,6 +1734,7 @@ export class IntegrationRepository {
         data: {
           name: hash(integration.name),
           internalId: hash(integration.internalId),
+          appScopedId: null,
           rootInternalId: integration.rootInternalId
             ? hash(integration.rootInternalId)
             : null,

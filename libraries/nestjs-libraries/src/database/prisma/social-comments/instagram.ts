@@ -1,4 +1,5 @@
 import { subscribeMetaComments } from './meta.subscription';
+import { instagramAccountId } from '@gitroom/nestjs-libraries/integrations/social/instagram.account';
 import { instagramCommentLimit } from '@gitroom/helpers/utils/social-comments';
 import { assetUrl, originalUrl } from './post.media';
 import {
@@ -24,7 +25,14 @@ import {
 import { commentCursor } from './cursor';
 import { InaccessibleObject } from './provider';
 import type { CommentEvent, SocialCommentProvider } from './provider';
+import {
+  NO_APP_SCOPED_ID,
+  normalizeCommentAuthor,
+  ownScopedId,
+} from './comment-channel';
 import type { CommentChannel } from './social-comment.repository';
+
+export class InstagramAccountMismatch extends ForbiddenException {}
 
 export class InstagramBusinessRole extends ForbiddenException {
   constructor() {
@@ -261,6 +269,56 @@ async function list<T extends z.ZodTypeAny>(
   return { rows: page.data.data, cursor };
 }
 
+export async function fetchStandaloneScopedId(
+  channel: CommentChannel
+): Promise<string> {
+  const me = await get(channel, 'me', { fields: 'id,user_id' });
+  const userId = instagramAccountId(me.user_id);
+  if (!userId) throw new BadGatewayException();
+  if (userId !== channel.internalId) throw new InstagramAccountMismatch();
+  // An incomplete response for the same user cannot invalidate a known ID.
+  return instagramAccountId(me.id) ?? channel.appScopedId ?? NO_APP_SCOPED_ID;
+}
+
+type InstagramIdentity = Pick<
+  CommentChannel,
+  'providerIdentifier' | 'internalId' | 'appScopedId'
+>;
+
+function isOwnInstagramId(
+  candidate: string | undefined,
+  channel: InstagramIdentity
+) {
+  const scopedId = ownScopedId(channel);
+  return (
+    !!candidate &&
+    (candidate === channel.internalId ||
+      (scopedId !== null && candidate === scopedId))
+  );
+}
+function mediaAccess(
+  channel: InstagramIdentity,
+  owner: z.infer<typeof media>['owner']
+): SocialPost['access'] {
+  if (!owner) return 'unknown';
+  return isOwnInstagramId(owner.id, channel) ? 'owner' : 'collaborator';
+}
+function channelMessage(
+  row: z.infer<typeof comment>,
+  channel: InstagramIdentity,
+  withOwnership = false
+) {
+  const from = normalizeCommentAuthor(
+    row.from,
+    channel.internalId,
+    ownScopedId(channel)
+  );
+  return message(
+    from === row.from ? row : { ...row, from },
+    withOwnership ? channel.internalId : undefined
+  );
+}
+
 const metaId = z
   .union([z.string(), z.number()])
   .refine(FacebookProvider.isMetaId)
@@ -304,6 +362,7 @@ export function instagramEvents(payload: unknown): CommentEvent[] {
       const { media: post } = value;
       result.push({
         accountId,
+        postOwnerId: post.owner?.id,
         action:
           value.verb === 'delete'
             ? 'delete'
@@ -385,7 +444,7 @@ export const instagramLogin: SocialCommentProvider = {
     const row = comment.safeParse(raw);
     if (!row.success || row.data.id !== targetId || raw.media?.id !== postId)
       throw new BadRequestException();
-    const target = message(row.data);
+    const target = channelMessage(row.data, channel);
     target.ownership = !target.author?.id
       ? 'unknown'
       : target.author.id === channel.internalId
@@ -448,7 +507,7 @@ export const instagramLogin: SocialCommentProvider = {
         const matches = page.rows.filter((row) => {
           const at = Date.parse(row.timestamp ?? '');
           return (
-            row.from?.id === channel.internalId &&
+            isOwnInstagramId(row.from?.id, channel) &&
             row.text === text &&
             at >= Math.floor(start.getTime() / 1000) * 1000 &&
             at <= start.getTime() + 15000
@@ -479,11 +538,7 @@ export const instagramLogin: SocialCommentProvider = {
       nativeOrder: nativeOrder(channel, row),
       caption: row.caption,
       publishedAt: row.timestamp,
-      access: !row.owner
-        ? 'unknown'
-        : row.owner.id === channel.internalId
-        ? 'owner'
-        : 'collaborator',
+      access: mediaAccess(channel, row.owner),
     };
   },
   async privateTarget(channel, postId, id) {
@@ -492,14 +547,15 @@ export const instagramLogin: SocialCommentProvider = {
     });
     if (row.id !== id || row.media?.id !== postId)
       throw new InaccessibleObject();
-    return message(comment.parse(row));
+    const parsed = comment.parse(row);
+    return channelMessage(parsed, channel);
   },
   async commentDetail(channel, postId, id) {
     const row = comment.safeParse(
       await get(channel, id, { fields: fields + ',parent_id,like_count' })
     );
     if (!row.success || row.data.id !== id) throw new BadGatewayException();
-    return message(row.data);
+    return channelMessage(row.data, channel);
   },
   async subscribe(channel, current, mentions) {
     const page = channel.providerIdentifier === 'instagram';
@@ -539,10 +595,7 @@ export const instagramLogin: SocialCommentProvider = {
         reason: channel.refreshNeeded ? 'expired' : 'missing_consent',
       };
     }
-    const me = await get(channel, 'me', { fields: 'id,user_id' });
-    if (!FacebookProvider.isMetaId(me.user_id)) throw new BadGatewayException();
-    if (String(me.user_id) !== channel.internalId)
-      throw new ForbiddenException();
+    channel.appScopedId = await fetchStandaloneScopedId(channel);
     // Older connections have no exchange snapshot. A real comments or
     // replies read doubles as the probe. For other operations check the
     // first available media without inferring denial from an empty account.
@@ -600,11 +653,7 @@ export const instagramLogin: SocialCommentProvider = {
           nativeOrder: nativeOrder(channel, row),
           caption: row.caption,
           publishedAt: row.timestamp,
-          access: !row.owner
-            ? 'unknown'
-            : row.owner.id === channel.internalId
-            ? 'owner'
-            : 'collaborator',
+          access: mediaAccess(channel, row.owner),
         })
       ),
       cursor,
@@ -636,10 +685,11 @@ export const instagramLogin: SocialCommentProvider = {
       rows: rows.map((row) => ({
         id: row.id,
         post,
-        root: message(row, channel.internalId),
+        root: channelMessage(row, channel, true),
         replies:
-          row.replies?.data.map((item) => message(item, channel.internalId)) ??
-          [],
+          row.replies?.data.map((item) =>
+            channelMessage(item, channel, true)
+          ) ?? [],
         repliesComplete: row.replies ? !row.replies.paging?.next : undefined,
         replyCursor: replyPosition(
           channel,
@@ -669,7 +719,7 @@ export const instagramLogin: SocialCommentProvider = {
         : undefined
     );
     return {
-      rows: rows.map((item) => message(item, channel.internalId)),
+      rows: rows.map((item) => channelMessage(item, channel, true)),
       cursor: replyPosition(channel, cursor, collaboration),
     };
   },

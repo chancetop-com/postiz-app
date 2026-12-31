@@ -181,6 +181,12 @@ export class SocialCommentImportService {
     const accountId = target.internalId;
     const occurredAt = new Date();
     try {
+      if (
+        !['recent', 'releases'].includes(resource) &&
+        (await this.comments.resolveLegacyAppScopedId(channel, target)) !==
+          'ready'
+      )
+        return false;
       let cursor: string | null = null;
       const events: CommentEvent[] = [];
       const next: NextEdge[] = [];

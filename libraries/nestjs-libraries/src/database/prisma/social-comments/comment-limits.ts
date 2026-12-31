@@ -39,6 +39,23 @@ export type CommentWork =
   | SocialCommentLookup[]
   | { page: SocialCommentCheckpoint; target: SocialCommentArchive };
 
+export type IdentityCheck = Pick<
+  SocialCommentArchive,
+  'generation' | 'routineDay'
+>;
+
+export function identityQuotaKey(check: IdentityCheck) {
+  return fingerprint(
+    'instagram-identity',
+    check.generation,
+    check.routineDay ?? ''
+  );
+}
+
+function retryDelay(attempts: number) {
+  return 60000 * 2 ** Math.min(2, attempts);
+}
+
 // Charge a leased read before sending. A worker crash can leave a
 // conservative charge but cannot grant another four outbound attempts.
 async function charge(tx: Prisma.TransactionClient, jobs: CommentWork) {
@@ -90,7 +107,8 @@ async function reserve(
   endpoint: string,
   accountsApi: boolean,
   instagramLikes: boolean,
-  work?: CommentWork
+  work?: CommentWork,
+  identity?: string
 ) {
   const aggregate = await tx.socialCommentQuota.upsert({
     select: { retryAt: true },
@@ -99,7 +117,11 @@ async function reserve(
     update: { httpCalls: { increment: 1 } },
   });
   const others = await tx.socialCommentQuota.findMany({
-    where: { key: { in: [account, endpoint] } },
+    where: {
+      key: {
+        in: identity ? [account, endpoint, identity] : [account, endpoint],
+      },
+    },
   });
   const now = new Date();
   const reset = Math.max(
@@ -137,7 +159,26 @@ async function reserve(
       update: { recent },
     });
   }
+  if (identity) {
+    // Page and lookup leases share a separate /me budget per archive run.
+    // Reserve before sending so another replica or a restart cannot bypass it.
+    const recent = others.find((row) => row.key === identity)?.recent ?? [];
+    const attempts = recent.length;
+    if (attempts >= 4)
+      throw new CommentLimited(+now + retryDelay(attempts), false);
+    const data = {
+      recent: [...recent, now],
+      retryAt: new Date(+now + retryDelay(attempts)),
+    };
+    await tx.socialCommentQuota.upsert({
+      where: { key: identity },
+      create: { key: identity, ...data },
+      update: data,
+    });
+    return attempts;
+  }
   if (work) await charge(tx, work);
+  return 0;
 }
 
 // Join only in-flight foreground GETs under the exact same binding and
@@ -157,10 +198,13 @@ export function withLimits<
   channel: T,
   work?:
     | CommentWork
+    | { identity: IdentityCheck }
     | { previousMentionAttempts: number }
     | { subscriptionAttempts: number }
 ) {
   const checkingSubscription = !!work && 'subscriptionAttempts' in work;
+  const identity =
+    work && 'identity' in work ? identityQuotaKey(work.identity) : undefined;
   const { providerIdentifier, internalId } = channel;
   const tiktok = providerIdentifier === 'tiktok-business';
   const appId = tiktok
@@ -185,7 +229,7 @@ export function withLimits<
     // Share the cooldown calculation without charging the same call twice.
     const chargeable =
       work && (Array.isArray(work) || 'page' in work) ? work : undefined;
-    await db.$transaction((tx) =>
+    const identityAttempts = await db.$transaction((tx) =>
       reserve(
         tx,
         app,
@@ -193,7 +237,8 @@ export function withLimits<
         endpoint,
         accountsApi,
         instagramLikes,
-        chargeable
+        chargeable,
+        identity
       )
     );
     const attempts = Array.isArray(work)
@@ -204,7 +249,7 @@ export function withLimits<
       ? work.previousMentionAttempts
       : work && 'page' in work
       ? work.page.attempts
-      : 0;
+      : identityAttempts;
     const response = await fetch(input, init).catch(() => {
       throw new BadGatewayException();
     });
@@ -228,8 +273,15 @@ export function withLimits<
         ].join(' ')
       : '';
     const daily = /\bQPD\b|daily|per day/i.test(hint);
+    const identityReset =
+      response.status >= 500 &&
+      providerIdentifier === 'instagram-standalone' &&
+      new URL(input).pathname.endsWith('/me')
+        ? providerReset(headers, internalId)
+        : undefined;
     const limited =
       response.status === 429 ||
+      !!identityReset ||
       (tiktok
         ? [40016, 40100, 40133]
         : [4, 17, 32, 341, 613, 80001, 80002]
@@ -256,13 +308,22 @@ export function withLimits<
         ? Date.now() + 300000
         : 0;
       const reset =
-        Math.max(providerReset(response.headers, internalId), required) ||
-        Date.now() + 60000 * 2 ** Math.min(2, attempts);
+        Math.max(
+          identityReset ?? providerReset(headers, internalId),
+          required
+        ) || Date.now() + retryDelay(attempts);
       const retryAt = new Date(reset);
       await db.$executeRaw`INSERT INTO "SocialCommentQuota" ("key","retryAt")
         VALUES (${key},${retryAt})
         ON CONFLICT ("key") DO UPDATE SET "retryAt"=GREATEST("SocialCommentQuota"."retryAt",EXCLUDED."retryAt")`;
-      if (limited) throw new CommentLimited(reset, true);
+      if (limited) {
+        if (identity)
+          await db.socialCommentQuota.updateMany({
+            where: { key: identity },
+            data: { retryAt },
+          });
+        throw new CommentLimited(reset, true);
+      }
     }
     if (
       work &&
@@ -274,6 +335,7 @@ export function withLimits<
       throw new CommentRequestRejected();
     if (
       work &&
+      !identity &&
       !checkingSubscription &&
       !tiktok &&
       !body?.error?.is_transient &&

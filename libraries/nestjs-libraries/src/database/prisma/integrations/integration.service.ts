@@ -732,14 +732,19 @@ export class IntegrationService {
 
   async refreshToken(provider: SocialProvider, refresh: string) {
     try {
-      const { refreshToken, accessToken, expiresIn } =
+      const { refreshToken, accessToken, expiresIn, appScopedId } =
         await provider.refreshToken(refresh);
 
       if (!refreshToken || !accessToken || !expiresIn) {
         return false;
       }
 
-      return { refreshToken, accessToken, expiresIn };
+      return {
+        refreshToken,
+        accessToken,
+        expiresIn,
+        ...(appScopedId && { appScopedId }),
+      };
     } catch (e) {
       return false;
     }
@@ -933,7 +938,10 @@ export class IntegrationService {
 
   async saveRefreshedCredentials(
     integration: Integration,
-    data: Pick<AuthTokenDetails, 'accessToken' | 'refreshToken' | 'expiresIn'>,
+    data: Pick<
+      AuthTokenDetails,
+      'accessToken' | 'refreshToken' | 'expiresIn' | 'appScopedId'
+    >,
     provider: SocialProvider
   ) {
     const shareLogin =

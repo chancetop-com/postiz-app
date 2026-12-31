@@ -1137,4 +1137,60 @@ describe.runIf(!!dmDatabase)('Publishing public Instagram comments', () => {
     expect((await send({ ...draft, key: randomUUID() })).status).toBe(400);
     expect(writes).toHaveLength(1);
   });
+
+  it('allows owned writes, rejects hiding own comments, and confirms uncertain readbacks when Graph uses app-scoped me.id', async () => {
+    const { shop, writes, send, moderate, draft, media, root, provider, account } =
+      await open();
+    const scopedId = '99990001';
+    media.owner.id = scopedId;
+    root.from.id = scopedId;
+    const baseFetch = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: string | URL, init?: RequestInit) => {
+      const url = new URL(input);
+      if (url.pathname.endsWith('/me'))
+        return Response.json({ id: scopedId, user_id: account });
+      return baseFetch(input, init);
+    });
+    expect(await (await shop.http(shop.path + 'posts')).json()).toMatchObject({
+      rows: [{ id: media.id, access: 'owner' }],
+    });
+    expect((await moderate('hide')).ok).toBe(false);
+    expect(writes).toEqual([]);
+
+    const pause = {
+      key: randomUUID(),
+      postId: media.id,
+      commentingEnabled: false,
+    };
+    provider.write = () => {
+      media.is_comment_enabled = false;
+      return Response.json({ success: true });
+    };
+    expect(await (await send(pause)).json()).toEqual({
+      status: 'confirmed',
+      id: undefined,
+    });
+    media.is_comment_enabled = true;
+
+    provider.write = () => {
+      throw Error('Lost connection');
+    };
+    expect(await (await send(draft)).json()).toEqual({ status: 'uncertain' });
+    provider.evidence = [
+      {
+        id: '881',
+        from: { id: scopedId },
+        text: draft.text,
+        timestamp: new Date().toISOString(),
+      },
+    ];
+    expect(await (await send(draft)).json()).toEqual({
+      status: 'confirmed',
+      id: '881',
+    });
+    expect(writes).toEqual([
+      { path: media.id, body: { comment_enabled: 'false' } },
+      { path: media.id + '/comments', body: { message: draft.text } },
+    ]);
+  });
 });

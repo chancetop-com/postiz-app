@@ -3,6 +3,7 @@ import { uploadMetaAttachment, sendMetaReply } from './meta.reply';
 import type { ManualDispatch, DirectUpload, ReactionDispatch } from './social.integrations.interface';
 import { metaRecovery } from './meta.recovery';
 import { probeInstagramLogin } from './instagram.messaging';
+import { instagramAccountId } from './instagram.account';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import {
   AuthTokenDetails,
@@ -110,7 +111,7 @@ export class InstagramStandaloneProvider
 
   private async getAccount(accessToken: string) {
     const response = await fetch(
-      `https://graph.instagram.com/${META_GRAPH_API_VERSION}/me?fields=user_id,username,name,profile_picture_url&access_token=${accessToken}`
+      `https://graph.instagram.com/${META_GRAPH_API_VERSION}/me?fields=id,user_id,username,name,profile_picture_url&access_token=${accessToken}`
     );
     const account = await response.json().catch(() => null);
     if (!response.ok || !account?.user_id) {
@@ -120,7 +121,10 @@ export class InstagramStandaloneProvider
       });
       throw new Error('Instagram account lookup failed');
     }
-    return account;
+    return {
+      ...account,
+      appScopedId: instagramAccountId(account.id),
+    };
   }
 
   async refreshToken(refresh_token: string): Promise<AuthTokenDetails> {
@@ -130,7 +134,7 @@ export class InstagramStandaloneProvider
       )
     ).json();
 
-    const { user_id, name, username, profile_picture_url } =
+    const { appScopedId, user_id, name, username, profile_picture_url } =
       await this.getAccount(access_token);
 
     return {
@@ -141,6 +145,7 @@ export class InstagramStandaloneProvider
       expiresIn: dayjs().add(58, 'days').unix() - dayjs().unix(),
       picture: profile_picture_url || '',
       username,
+      ...(appScopedId ? { appScopedId } : {}),
     };
   }
 
@@ -242,7 +247,7 @@ export class InstagramStandaloneProvider
       throw err;
     }
 
-    const { user_id, name, username, profile_picture_url } =
+    const { appScopedId, user_id, name, username, profile_picture_url } =
       await this.getAccount(access_token);
 
     return {
@@ -254,6 +259,7 @@ export class InstagramStandaloneProvider
       picture: profile_picture_url,
       username,
       scopes: permissions,
+      ...(appScopedId ? { appScopedId } : {}),
     };
   }
 

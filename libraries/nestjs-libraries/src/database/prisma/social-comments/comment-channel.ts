@@ -16,6 +16,7 @@ export async function readCommentChannel(
       id: true,
       organizationId: true,
       internalId: true,
+      appScopedId: true,
       providerIdentifier: true,
       profile: true,
       token: true,
@@ -41,6 +42,36 @@ export type SubscriptionChannel = Pick<
   CommentChannel,
   'id' | 'providerIdentifier' | 'credentialRevision'
 >;
+
+// Empty string marks a verified /me lookup without a usable id.
+// NULL means this legacy binding has not been checked yet.
+export const NO_APP_SCOPED_ID = '';
+
+export function ownScopedId(
+  channel: Pick<CommentChannel, 'providerIdentifier' | 'appScopedId'>
+) {
+  return channel.providerIdentifier === 'instagram-standalone' &&
+    channel.appScopedId
+    ? channel.appScopedId
+    : null;
+}
+
+export function needsAppScopedId(
+  channel: Pick<CommentChannel, 'providerIdentifier' | 'appScopedId'>
+) {
+  return (
+    channel.providerIdentifier === 'instagram-standalone' &&
+    channel.appScopedId === null
+  );
+}
+
+export function normalizeCommentAuthor<
+  T extends { id?: string } | null | undefined
+>(author: T, internalId: string, scopedId: string | null) {
+  return scopedId && scopedId !== internalId && author?.id === scopedId
+    ? { ...author, id: internalId }
+    : author;
+}
 
 export function accessibleOrganization(userId: string) {
   return {

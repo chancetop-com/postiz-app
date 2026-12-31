@@ -197,7 +197,10 @@ describe.runIf(!!dmDatabase)('Navigate synchronized comments', () => {
     expect(
       (
         await shop.http(
-          shop.path + path.replace('661', '662') + '&cursor=' + cursor
+          shop.path +
+            path.replace('commenter=661', 'commenter=662') +
+            '&cursor=' +
+            cursor
         )
       ).status
     ).toBe(400);

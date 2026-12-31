@@ -84,6 +84,7 @@ it('records the diagnostic /me response when scopes are missing and preserves th
 it('returns the looked-up account after a successful exchange', async () => {
   const fields = instagram(
     Response.json({
+      id: '99990001',
       user_id: 'ig-21',
       username: 'merchant',
       name: 'Synthetic Merchant',
@@ -94,24 +95,49 @@ it('returns the looked-up account after a successful exchange', async () => {
     new InstagramStandaloneProvider().authenticate(credentials)
   ).resolves.toMatchObject({
     id: 'ig-21',
+    appScopedId: '99990001',
     username: 'merchant',
     name: 'Synthetic Merchant',
     picture: 'picture',
     scopes: permissions,
   });
-  expect(fields).toEqual(['user_id,username,name,profile_picture_url']);
+  expect(fields).toEqual(['id,user_id,username,name,profile_picture_url']);
 });
 
 it('refreshes the same account with its new token and previous picture fallback', async () => {
   instagram(
-    Response.json({ user_id: 'ig-21', username: 'merchant', name: 'Merchant' })
+    Response.json({
+      id: '99990001',
+      user_id: 'ig-21',
+      username: 'merchant',
+      name: 'Merchant',
+    })
   );
   await expect(
     new InstagramStandaloneProvider().refreshToken('synthetic-old')
   ).resolves.toMatchObject({
     id: 'ig-21',
+    appScopedId: '99990001',
     accessToken: 'synthetic-long',
     refreshToken: 'synthetic-long',
     picture: '',
   });
 });
+
+it.each([undefined, 'not-a-meta-id', '123_456'])(
+  'omits an invalid Instagram account ID %s',
+  async (id) => {
+    instagram(
+      Response.json({
+        id,
+        user_id: 'ig-21',
+        username: 'merchant',
+        name: 'Merchant',
+      })
+    );
+    const auth = await new InstagramStandaloneProvider().authenticate(
+      credentials
+    );
+    expect(auth.appScopedId).toBeUndefined();
+  }
+);

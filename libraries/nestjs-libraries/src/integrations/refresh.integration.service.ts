@@ -47,6 +47,9 @@ export class RefreshIntegrationService {
       ...refresh,
       accessToken: winner.token,
       refreshToken: winner.refreshToken,
+      ...(winner.providerIdentifier === 'instagram-standalone' && {
+        appScopedId: winner.appScopedId || undefined,
+      }),
       expiresIn: winner.tokenExpiration
         ? Math.floor((winner.tokenExpiration.getTime() - Date.now()) / 1000)
         : refresh.expiresIn,

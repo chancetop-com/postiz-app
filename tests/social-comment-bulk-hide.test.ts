@@ -187,6 +187,30 @@ describe.runIf(!!dmDatabase)('Bulk hide', () => {
     expect(await response.json()).toEqual({ targets: [] });
   });
 
+  it('excludes previously misclassified channel authors from new and outstanding bulk hides', async () => {
+    const { shop, deliver, preview, confirm, requests, writes } = await open();
+    await deliver({ id: '101', from: { id: '999901' } }, { id: '102' });
+    const { targets } = await (await preview([choice('101')])).json();
+    expect(targets).toHaveLength(1);
+    await inbox.db.integration.update({
+      where: { id: shop.id },
+      data: { appScopedId: '999901' },
+    });
+    requests.length = 0;
+    expect(
+      await (await preview([choice('101'), choice('102')])).json()
+    ).toMatchObject({
+      targets: [{ targetId: '102' }],
+    });
+    expect(requests).toEqual([]);
+    expect(await (await confirm(targets)).json()).toEqual({
+      hidden: 0,
+      skipped: 1,
+      failed: 0,
+    });
+    expect(writes).toEqual([]);
+  });
+
   it('accepts only single-page Select all, even with just one target left', async () => {
     const { preview, deliver } = await open();
     await deliver(

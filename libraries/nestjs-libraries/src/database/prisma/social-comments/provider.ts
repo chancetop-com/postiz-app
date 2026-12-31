@@ -26,6 +26,9 @@ export class InaccessibleObject extends Error {
 
 export type CommentEvent = {
   accountId: string;
+  // Instagram can report the same account under a second ID. Resolve
+  // ownership against each receiving channel before updating its archive.
+  postOwnerId?: string;
   post: Partial<SocialPost> & { id: string };
   comment: SocialComment;
   occurredAt?: Date;

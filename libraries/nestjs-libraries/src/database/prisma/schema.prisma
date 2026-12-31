@@ -455,6 +455,7 @@ model Integration {
   customInstanceDetails String?
   customerId            String?
   rootInternalId        String?
+  appScopedId           String?
   additionalSettings    String?                @default("[]")
   // JSON array of the permissions granted at the last connect, null when the
   // provider does not report them or the channel was connected before

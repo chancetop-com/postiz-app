@@ -241,8 +241,8 @@ export class NoAuthIntegrationsController {
       picture,
       username,
       additionalSettings,
+      appScopedId,
       scopes,
-      // eslint-disable-next-line no-async-promise-executor
     } = await new Promise<AuthTokenDetails>(async (res) => {
       try {
         const auth = telegram
@@ -511,6 +511,7 @@ export class NoAuthIntegrationsController {
           }),
           channelLimit: await this._permissionsService.channelLimit(org.id),
           scopes,
+          ...(appScopedId ? { appScopedId } : {}),
           rootInternalId: link
             ? undefined
             : reconnectedBy ||

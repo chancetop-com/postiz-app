@@ -34,7 +34,7 @@ import {
   SocialCommentRepository,
   type CommentViewer,
 } from './social-comment.repository';
-import { providers } from './social-comment.service';
+import { probeProviderCapabilities, providers } from './social-comment.service';
 import { commentCursor } from './cursor';
 import {
   privateWindow,
@@ -155,7 +155,12 @@ export class PrivateReplyService {
     const archive = await this.comments.currentArchive(channel);
     let access: CommentCapabilities;
     try {
-      access = await provider.capabilities(channel, 'private');
+      access = await probeProviderCapabilities(
+        this.comments,
+        provider,
+        channel,
+        'private'
+      );
       if (!access.read) throw new ForbiddenException({ reason: access.reason });
     } catch (error) {
       if (archive && commentAccessDenied(error))

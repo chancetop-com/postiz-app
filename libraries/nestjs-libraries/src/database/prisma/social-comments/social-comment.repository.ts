@@ -38,6 +38,8 @@ import {
   withLimits,
   CommentLimited,
   CommentRequestRejected,
+  identityQuotaKey,
+  type IdentityCheck,
   type CommentWork,
 } from './comment-limits';
 import type { TikTokSubscription } from '@gitroom/nestjs-libraries/integrations/social/tiktok.subscription';
@@ -83,7 +85,11 @@ import {
   accessibleOrganization,
   active,
   binding,
+  needsAppScopedId,
+  NO_APP_SCOPED_ID,
+  normalizeCommentAuthor,
   readCommentChannel,
+  ownScopedId,
   type CommentChannel,
 } from './comment-channel';
 import { commentTemplates, type TemplateRequest } from './comment-templates';
@@ -383,12 +389,17 @@ export class SocialCommentRepository {
   private async locked<T>(
     organizationId: string,
     integrationId: string,
-    work: (tx: Prisma.TransactionClient) => Promise<T>
+    work: (
+      tx: Prisma.TransactionClient,
+      appScopedId: string | null
+    ) => Promise<T>
   ) {
     return this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "Organization" WHERE id = ${organizationId} FOR SHARE`;
-      await tx.$queryRaw`SELECT id FROM "Integration" WHERE id = ${integrationId} AND "organizationId" = ${organizationId} FOR UPDATE`;
-      return work(tx);
+      const [row] = await tx.$queryRaw<{ appScopedId: string | null }[]>`
+        SELECT "appScopedId" FROM "Integration"
+        WHERE id = ${integrationId} AND "organizationId" = ${organizationId} FOR UPDATE`;
+      return work(tx, row?.appScopedId ?? null);
     });
   }
 
@@ -1108,7 +1119,10 @@ export class SocialCommentRepository {
     if (count) recheckInbox({ integrationId });
   }
 
-  async authorizedChannel(archive: SocialCommentArchive, work?: CommentWork) {
+  async authorizedChannel(
+    archive: SocialCommentArchive,
+    work?: CommentWork | { identity: IdentityCheck }
+  ) {
     const {
       generation,
       organizationId,
@@ -1234,7 +1248,7 @@ export class SocialCommentRepository {
     const version = await this.locked(
       organizationId,
       integrationId,
-      async (tx) => {
+      async (tx, appScopedId) => {
         if (
           !(await tx.socialCommentArchive.count({
             where: {
@@ -1261,6 +1275,16 @@ export class SocialCommentRepository {
           }))
         )
           return;
+        // A complete legacy delivery may never queue a detail read. Leave
+        // the transaction before probing, without consuming the delivery.
+        if (
+          source === 'webhook' &&
+          needsAppScopedId({ providerIdentifier, appScopedId }) &&
+          events.some(
+            ({ postOwnerId, comment }) => postOwnerId || comment.author?.id
+          )
+        )
+          return 'needs_identity' as const;
         if (lookup) {
           const { postId, commentId, lease } = lookup;
           if (
@@ -1292,6 +1316,7 @@ export class SocialCommentRepository {
             }
           : {};
         const importedRoots = new Set<string>();
+        const scopedId = ownScopedId({ providerIdentifier, appScopedId });
         const apply = async (event: CommentEvent) => {
           const receivedAt = new Date();
           if (source === 'webhook') {
@@ -1300,14 +1325,25 @@ export class SocialCommentRepository {
               (!event.occurredAt || event.occurredAt <= archive.replayCutoff)
             )
               return;
+            // Preserve the delivery key across upgrades and identity backfills.
+            const { postOwnerId, ...delivery } = event;
             const fingerprint = createHash('sha256')
-              .update(JSON.stringify(event))
+              .update(JSON.stringify(delivery))
               .digest('hex');
             const created = await tx.socialCommentDelivery.createMany({
               data: [{ generation, fingerprint, receivedAt }],
               skipDuplicates: true,
             });
             if (!created.count) return;
+            if (scopedId && postOwnerId === scopedId)
+              event = { ...event, post: { ...event.post, access: 'owner' } };
+            const author = normalizeCommentAuthor(
+              event.comment.author,
+              internalId,
+              scopedId
+            );
+            if (author !== event.comment.author)
+              event = { ...event, comment: { ...event.comment, author } };
           }
           const { post, comment } = event;
           const occurredAt = event.occurredAt ?? receivedAt;
@@ -1658,14 +1694,27 @@ export class SocialCommentRepository {
           }
           // A reply may arrive before its root. Seed a newly created discussion
           // from the newest such visitor, preserving the platform's hierarchy.
+          const earlyChildWhere = {
+            generation,
+            socialPostId: saved.id,
+            rootId: platformCommentId,
+            parentId: { not: null },
+          };
+          if (
+            !parentId &&
+            previous?.repliesComplete &&
+            fields.repliesComplete === undefined &&
+            comment.replyCount &&
+            (await tx.socialComment.count({
+              where: { ...earlyChildWhere, withdrawnAt: null },
+            })) < comment.replyCount
+          )
+            fields.repliesComplete = false;
           const early =
             !parentId && !previous && event.action !== 'delete'
               ? await tx.socialComment.findFirst({
                   where: {
-                    generation,
-                    socialPostId: saved.id,
-                    rootId: platformCommentId,
-                    parentId: { not: null },
+                    ...earlyChildWhere,
                     withdrawnAt: null,
                     visibility: { not: 'hidden' },
                     keywordState: { notIn: ['pending', 'dispatching'] },
@@ -1676,6 +1725,23 @@ export class SocialCommentRepository {
                   select: { platformCommentId: true },
                 })
               : null;
+          const realTimeNewRoot =
+            (source === 'webhook' || source === 'write') &&
+            event.action === 'add' &&
+            !parentId &&
+            !previous &&
+            fields.repliesComplete === undefined &&
+            (comment.replyCount === undefined || comment.replyCount === 0);
+          const hasEarlyChild = realTimeNewRoot
+            ? Boolean(early) ||
+              !!(await tx.socialComment.findFirst({
+                where: earlyChildWhere,
+                select: { id: true },
+              }))
+            : false;
+          const initialRepliesComplete =
+            fields.repliesComplete ??
+            (realTimeNewRoot ? !hasEarlyChild : undefined);
           const arrival =
             commentAlertsEnabled() &&
             source === 'webhook' &&
@@ -1694,6 +1760,7 @@ export class SocialCommentRepository {
             where,
             create: {
               ...fields,
+              repliesComplete: initialRepliesComplete,
               newAlertPending: arrival,
               keywordState: keywordCandidate ? 'pending' : undefined,
               unhandledSince: !parentId ? receivedAt : undefined,
@@ -2013,7 +2080,8 @@ export class SocialCommentRepository {
         ).version;
       }
     );
-    if (version) publishCommentChange(integrationId, version);
+    if (typeof version === 'bigint')
+      publishCommentChange(integrationId, version);
     return version;
   }
 
@@ -2055,51 +2123,62 @@ export class SocialCommentRepository {
     channel: CommentChannel,
     row: SavedComment
   ) {
-    return this.locked(channel.organizationId, channel.id, async (tx) => {
-      const claimed = await tx.socialComment.updateMany({
-        where: {
-          id: row.id,
-          generation: archive.generation,
-          platformPostId: row.platformPostId,
-          platformCommentId: row.platformCommentId,
-          rootId: row.rootId,
-          keywordState: 'pending',
-          ownership: 'visitor',
-          authorId: row.authorId,
-          text: row.text,
-          withdrawnAt: null,
-          visibility: { in: ['public', 'friends_only'] },
-          post: {
+    return this.locked(
+      channel.organizationId,
+      channel.id,
+      async (tx, appScopedId) => {
+        // A concurrent check can resolve a historical visitor while the
+        // moderation probe is in flight. Check the locked binding at dispatch.
+        const scopedId = ownScopedId({
+          providerIdentifier: channel.providerIdentifier,
+          appScopedId,
+        });
+        if (scopedId && row.authorId === scopedId) return false;
+        const claimed = await tx.socialComment.updateMany({
+          where: {
+            id: row.id,
+            generation: archive.generation,
+            platformPostId: row.platformPostId,
+            platformCommentId: row.platformCommentId,
+            rootId: row.rootId,
+            keywordState: 'pending',
+            ownership: 'visitor',
+            authorId: row.authorId,
+            text: row.text,
             withdrawnAt: null,
-            access: 'owner',
-            archive: {
-              read: true,
-              subscribed: true,
-              manage: true,
-              managementDenied: false,
-              keywordHiding: true,
-              hideKeywords: { equals: archive.hideKeywords },
-              scopes: channel.scopes,
-              credentialRevision: channel.credentialRevision,
-              integration: {
-                ...binding(channel),
-                ...(channel.providerIdentifier === 'facebook' &&
-                  row.authorId && {
-                    socialCommentBlocks: {
-                      none: {
-                        internalId: channel.internalId,
-                        authorId: row.authorId,
+            visibility: { in: ['public', 'friends_only'] },
+            post: {
+              withdrawnAt: null,
+              access: 'owner',
+              archive: {
+                read: true,
+                subscribed: true,
+                manage: true,
+                managementDenied: false,
+                keywordHiding: true,
+                hideKeywords: { equals: archive.hideKeywords },
+                scopes: channel.scopes,
+                credentialRevision: channel.credentialRevision,
+                integration: {
+                  ...binding(channel),
+                  ...(channel.providerIdentifier === 'facebook' &&
+                    row.authorId && {
+                      socialCommentBlocks: {
+                        none: {
+                          internalId: channel.internalId,
+                          authorId: row.authorId,
+                        },
                       },
-                    },
-                  }),
+                    }),
+                },
               },
             },
           },
-        },
-        data: { keywordState: 'dispatching' },
-      });
-      return !!claimed.count;
-    });
+          data: { keywordState: 'dispatching' },
+        });
+        return !!claimed.count;
+      }
+    );
   }
 
   // The delivery already owns this transition. Release it exactly once if
@@ -2285,24 +2364,40 @@ export class SocialCommentRepository {
     claim?: { item: HideTarget; key: string }
   ) {
     const { organizationId, integrationId, userId } = viewer;
-    return this.locked(organizationId, integrationId, async (tx) => {
-      const archive = await this.manageableArchive(
-        tx,
-        viewer,
-        channel,
-        scope.generation
-      );
-      if (
-        !archive ||
-        (archive.providerIdentifier === 'facebook' &&
-          (archive.actions as CommentCapabilities['actions'])?.hide !==
-            'allowed')
-      ) {
-        if (claim) return [];
-        throw new ForbiddenException();
+    return this.locked(
+      organizationId,
+      integrationId,
+      async (tx, appScopedId) => {
+        const archive = await this.manageableArchive(
+          tx,
+          viewer,
+          channel,
+          scope.generation
+        );
+        if (
+          !archive ||
+          (archive.providerIdentifier === 'facebook' &&
+            (archive.actions as CommentCapabilities['actions'])?.hide !==
+              'allowed')
+        ) {
+          if (claim) return [];
+          throw new ForbiddenException();
+        }
+        const scopedId = ownScopedId({
+          providerIdentifier: archive.providerIdentifier,
+          appScopedId,
+        });
+        return selectHideCandidates(
+          tx,
+          archive,
+          userId,
+          scope,
+          ids,
+          scopedId,
+          claim
+        );
       }
-      return selectHideCandidates(tx, archive, userId, scope, ids, claim);
-    });
+    );
   }
 
   async handle(
@@ -2711,6 +2806,44 @@ export class SocialCommentRepository {
         blocked: !!row.authorId && blocks.includes(row.authorId),
       })
     );
+  }
+
+  async identityRetryAt(check: IdentityCheck) {
+    const quota = await this.db.socialCommentQuota.findUnique({
+      where: { key: identityQuotaKey(check) },
+      select: { retryAt: true },
+    });
+    return quota?.retryAt?.getTime();
+  }
+
+  async saveAppScopedId(
+    channel: CommentChannel,
+    appScopedId: string,
+    check?: IdentityCheck
+  ) {
+    if (channel.providerIdentifier !== 'instagram-standalone') return null;
+    const where = binding(channel);
+    const { count } = await this.db.integration.updateMany({
+      where: {
+        ...where,
+        ...(appScopedId === NO_APP_SCOPED_ID && { appScopedId: null }),
+      },
+      data: { appScopedId },
+    });
+    if (count) {
+      if (check)
+        await this.db.socialCommentQuota.deleteMany({
+          where: { key: identityQuotaKey(check) },
+        });
+      return appScopedId;
+    }
+    // A concurrent probe may have already saved the ID. Only reuse it if
+    // the original binding is still active.
+    const winner = await this.db.integration.findFirst({
+      where,
+      select: { appScopedId: true },
+    });
+    return winner?.appScopedId ?? null;
   }
 
   async connection(

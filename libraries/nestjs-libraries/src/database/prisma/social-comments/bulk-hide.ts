@@ -122,6 +122,7 @@ export async function selectHideCandidates(
   userId: string,
   scope: HideScope,
   ids: string[],
+  scopedId: string | null,
   claim?: { item: HideTarget; key: string }
 ) {
   const { integrationId } = archive;
@@ -164,6 +165,7 @@ export async function selectHideCandidates(
       WHERE (target."publishedAt" IS NOT NULL OR target.candidates=1)
         AND NOT target.blocked AND target.ownership='visitor'
         AND target."authorId" IS DISTINCT FROM ${archive.internalId}
+        AND target."authorId" IS DISTINCT FROM ${scopedId ?? archive.internalId}
         AND target.visibility IN ('public','friends_only')
         AND NOT EXISTS (
           SELECT 1 FROM "SocialCommentWrite" w

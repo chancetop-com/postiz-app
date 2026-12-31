@@ -243,6 +243,7 @@ export type AuthTokenDetails = {
   expiresIn?: number; // The duration in seconds for which the access token is valid
   picture?: string;
   username: string;
+  appScopedId?: string;
   scopes?: string[]; // The permissions the user granted, when the platform reports them
   additionalSettings?: {
     title: string;

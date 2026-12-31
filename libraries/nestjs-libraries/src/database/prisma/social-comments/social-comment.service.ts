@@ -67,9 +67,18 @@ import {
 } from './social-comment.repository';
 import { denialReason, savedDenial } from './access-denial';
 import { facebookPage, facebookCommentOrders } from './facebook';
-import { instagramLogin, instagramPage } from './instagram';
+import {
+  fetchStandaloneScopedId,
+  InstagramAccountMismatch,
+  instagramLogin,
+  instagramPage,
+} from './instagram';
 import { tiktokBusiness, tiktokNativeOrders } from './tiktok';
-import type { SubscriptionChannel } from './comment-channel';
+import {
+  needsAppScopedId,
+  ownScopedId,
+  type SubscriptionChannel,
+} from './comment-channel';
 import type { SocialCommentArchive } from '@prisma/client';
 import {
   commentAccessDenied,
@@ -110,6 +119,43 @@ export const providers = new Map<string, SocialCommentProvider>([
   ['tiktok-business', tiktokBusiness],
   ['instagram', instagramPage],
 ]);
+
+export async function probeProviderCapabilities(
+  repository: Pick<SocialCommentRepository, 'saveAppScopedId'>,
+  provider: SocialCommentProvider,
+  channel: CommentChannel,
+  edge?: 'comments' | 'replies' | 'private'
+) {
+  const previous = channel.appScopedId;
+  const persist = async () => {
+    if (channel.appScopedId === null || channel.appScopedId === previous)
+      return;
+    const saved = await repository.saveAppScopedId(
+      channel,
+      channel.appScopedId
+    );
+    if (saved === null) throw new ForbiddenException();
+    channel.appScopedId = saved;
+  };
+  let access: CommentCapabilities;
+  try {
+    access = await provider.capabilities(channel, edge);
+  } catch (error) {
+    // /me can succeed before a later access check fails. Keep the original
+    // platform error so the caller can still revoke a confirmed denial.
+    await persist().catch(() => {});
+    throw error;
+  }
+  await persist();
+  return access;
+}
+
+function lostReadAccess(error: unknown) {
+  return (
+    error instanceof ConflictException ||
+    error instanceof InstagramAccountMismatch
+  );
+}
 
 function matchesVisibility(
   item: SocialComment,
@@ -233,6 +279,8 @@ export class SocialCommentService {
     )
       throw new ForbiddenException({ reason: 'unavailable' });
     const result = await this.probe(channel, provider, edge);
+    if (result.appScopedId !== undefined)
+      channel.appScopedId = result.appScopedId;
     await this.ensureCurrent(viewer, channel);
     if (
       result.archive &&
@@ -244,8 +292,75 @@ export class SocialCommentService {
 
   private readonly probing = new Map<
     string,
-    Promise<{ access: CommentCapabilities; archive?: SocialCommentArchive }>
+    Promise<{
+      access: CommentCapabilities;
+      archive?: SocialCommentArchive;
+      appScopedId?: string | null;
+    }>
   >();
+
+  private readonly resolvingScopedId = new Map<
+    string,
+    Promise<string | null>
+  >();
+
+  private async backfillAppScopedId(
+    channel: CommentChannel,
+    target?: SocialCommentArchive
+  ) {
+    // Never charge the identity check to a leased page or detail lookup.
+    const source = target
+      ? await this.repository.authorizedChannel(target, { identity: target })
+      : channel;
+    if (!source || !sameCommentBinding(source, channel)) return null;
+    if (!needsAppScopedId(source)) return source.appScopedId;
+    let scopedId: string;
+    try {
+      scopedId = await fetchStandaloneScopedId(source);
+    } catch (error) {
+      // The page or detail request has not been sent. Preserve its attempt
+      // count and failure history, and defer it until the identity retry.
+      if (target && error instanceof BadGatewayException) {
+        const reset =
+          error instanceof CommentLimited
+            ? error.reset
+            : await this.repository.identityRetryAt(target);
+        if (reset) throw new CommentLimited(reset, false);
+      }
+      throw error;
+    }
+    return this.repository.saveAppScopedId(source, scopedId, target);
+  }
+
+  async resolveLegacyAppScopedId(
+    channel: CommentChannel,
+    target?: SocialCommentArchive
+  ): Promise<'ready' | 'stale'> {
+    if (!needsAppScopedId(channel)) return 'ready';
+    // Join before reading the binding. Otherwise a second read can return
+    // its old NULL snapshot just after the first request has left the map.
+    const key = JSON.stringify([
+      channel.id,
+      channel.internalId,
+      channel.credentialRevision,
+      channel.scopes,
+    ]);
+    let work = this.resolvingScopedId.get(key);
+    if (!work) {
+      work = this.backfillAppScopedId(channel, target).finally(() =>
+        this.resolvingScopedId.delete(key)
+      );
+      this.resolvingScopedId.set(key, work);
+    }
+    const scopedId = await work;
+    if (scopedId === null) return 'stale';
+    if (target) {
+      const current = await this.repository.authorizedChannel(target);
+      if (!current || !sameCommentBinding(current, channel)) return 'stale';
+    }
+    channel.appScopedId = scopedId;
+    return 'ready';
+  }
 
   private async probe(
     channel: CommentChannel,
@@ -254,8 +369,14 @@ export class SocialCommentService {
   ) {
     if (!provider.subscribe)
       return {
-        access: await provider.capabilities(channel, edge),
+        access: await probeProviderCapabilities(
+          this.repository,
+          provider,
+          channel,
+          edge
+        ),
         archive: undefined,
+        appScopedId: channel.appScopedId,
       };
     const key = JSON.stringify([
       channel.id,
@@ -283,7 +404,11 @@ export class SocialCommentService {
     let access: CommentCapabilities;
     let subscription: TikTokSubscription | undefined;
     try {
-      access = await provider.capabilities(channel);
+      access = await probeProviderCapabilities(
+        this.repository,
+        provider,
+        channel
+      );
       if (access.read && access.canSubscribe !== false) {
         const subscribed = await provider.subscribe!(channel, current).catch(
           async (error) => {
@@ -336,7 +461,11 @@ export class SocialCommentService {
     if (!saved) throw new ForbiddenException();
     if (access.read && saved.managementDenied)
       access = { ...access, manage: false, reason: 'missing_consent' };
-    return { access, archive: access.mode === 'archive' ? saved : undefined };
+    return {
+      access,
+      archive: access.mode === 'archive' ? saved : undefined,
+      appScopedId: channel.appScopedId,
+    };
   }
 
   async connected(
@@ -432,7 +561,17 @@ export class SocialCommentService {
             !target.coveredPosts.includes(event.post.id)
           )
             continue;
-          await this.repository.merge(target, event, 'webhook');
+          const merged = await this.repository.merge(target, event, 'webhook');
+          if (merged === 'needs_identity') {
+            const channel = await this.repository.authorizedChannel(target);
+            if (!channel) continue;
+            const state = await this.platformRead(
+              channel,
+              this.resolveLegacyAppScopedId(channel, target)
+            );
+            if (state !== 'ready') continue;
+            await this.repository.merge(target, event, 'webhook');
+          }
           if (!provider?.commentDetails)
             await this.complete(target, event.post.id, event.comment.id);
           else {
@@ -530,6 +669,10 @@ export class SocialCommentService {
               job,
             ]);
             if (!channel) return;
+            if (
+              (await this.resolveLegacyAppScopedId(channel, target)) !== 'ready'
+            )
+              return;
             const post =
               !job.commentId && provider.postDetail
                 ? await provider.postDetail(channel, postId)
@@ -566,7 +709,7 @@ export class SocialCommentService {
               );
               return;
             }
-            if (error instanceof ConflictException) {
+            if (lostReadAccess(error)) {
               await this.repository.revoke(target, error);
               return;
             }
@@ -624,8 +767,13 @@ export class SocialCommentService {
           row.editedAt
         )
           continue;
-        const access = await provider.capabilities(channel);
+        const access = await probeProviderCapabilities(
+          this.repository,
+          provider,
+          channel
+        );
         if (
+          item.author.id === ownScopedId(channel) ||
           !mayModerate(
             channel.providerIdentifier,
             access,
@@ -653,7 +801,7 @@ export class SocialCommentService {
       } catch (error) {
         if (error instanceof CommentManagementDenied && channel)
           await this.repository.denyManagement(channel);
-        else if (error instanceof ConflictException)
+        else if (lostReadAccess(error))
           await this.repository.revoke(archive, error);
         else if (error instanceof BadGatewayException) uncertain = dispatched;
         else if (
@@ -1441,8 +1589,7 @@ export class SocialCommentService {
     try {
       return await result;
     } catch (error) {
-      if (error instanceof ConflictException)
-        await this.repository.revoke(channel, error);
+      if (lostReadAccess(error)) await this.repository.revoke(channel, error);
       throw error;
     }
   }
@@ -1842,6 +1989,14 @@ export class SocialCommentService {
           saved.subscriptionAppId !== process.env.TIKTOK_BUSINESS_CLIENT_ID))
     )
       return this.authorized(viewer, edge);
+    if (!saved.subscribed && needsAppScopedId(channel)) {
+      const state = await this.platformRead(
+        channel,
+        this.resolveLegacyAppScopedId(channel)
+      );
+      if (state !== 'ready') throw new ForbiddenException();
+      await this.ensureCurrent(viewer, channel);
+    }
     return {
       channel,
       provider,

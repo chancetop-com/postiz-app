@@ -318,11 +318,18 @@ describe.runIf(!!dmDatabase)('Shared discussion handling', () => {
   it('allows null only for confirmed absence, never for unknown ownership or missing history', async () => {
     const { account, rows, change, deliver } = await open();
     await deliver(
-      { id: '901', from: { id: account }, replies_count: 0 },
-      { id: '902', from: { id: account } },
-      { id: '903', from: null, replies_count: 0 }
+      { id: '901', from: { id: account } },
+      { id: '902', from: { id: account }, replies_count: 1 },
+      { id: '903', from: null, replies_count: 0 },
+      { id: '9040', parent_id: '904', from: { id: account } }
     );
-    const [unknown, incomplete, own] = await rows();
+    await deliver({ id: '904', from: { id: account }, replies_count: 0 });
+    const list = await rows();
+    const byId = (id: string) => list.find((row: any) => row.id === id);
+    const own = byId('901');
+    const missingReply = byId('902');
+    const unknown = byId('903');
+    const incomplete = byId('904');
     expect(own.handling.lastSeenVisitorCommentId).toBeNull();
     const complete = (discussionId: string) =>
       change({
@@ -331,7 +338,7 @@ describe.runIf(!!dmDatabase)('Shared discussion handling', () => {
         handled: true,
         lastSeenVisitorCommentId: null,
       });
-    for (const row of [unknown, incomplete]) {
+    for (const row of [unknown, missingReply, incomplete]) {
       expect(row.handling.lastSeenVisitorCommentId).toBeUndefined();
       expect(await (await complete(row.id)).json()).toEqual({
         changed: 0,

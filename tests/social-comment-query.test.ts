@@ -574,6 +574,14 @@ describe.runIf(!!dmDatabase)(
                 {
                   field: 'comments',
                   value: {
+                    ...message(317, 'Early reply', 17),
+                    parent_id: '316',
+                    media: { id: '10', owner: { id: account } },
+                  },
+                },
+                {
+                  field: 'comments',
+                  value: {
                     ...message(316, 'Incomplete chain', 16),
                     media: { id: '10', owner: { id: account } },
                   },
@@ -641,6 +649,125 @@ describe.runIf(!!dmDatabase)(
       expect(
         await shop.read(path + '&reply=unanswered&handling=handled')
       ).toMatchObject({ total: 1, rows: [{ id: '314' }] });
+    });
+
+    it('classifies new in-order webhook and written roots immediately without waiting for reconciliation', async () => {
+      const account = Date.now().toString();
+      const shop = await browse([], { account });
+      const { generation } = await shop.read('discussions');
+      const deliver = (value: object) =>
+        inbox.deliver(
+          {
+            object: 'instagram',
+            entry: [
+              {
+                id: account,
+                changes: [
+                  {
+                    field: 'comments',
+                    value: {
+                      media: { id: '10', owner: { id: account } },
+                      ...value,
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+          'instagram-standalone',
+          'local-query'
+        );
+      await deliver({ ...message(951, 'Open question', 1) });
+      await deliver({
+        ...message(952, 'Store update', 2, { id: account, username: 'shop' }),
+      });
+      const baseFetch = globalThis.fetch;
+      vi.stubGlobal('fetch', async (input: string | URL, init?: RequestInit) => {
+        const url = new URL(input);
+        if (
+          url.hostname === 'graph.instagram.com' &&
+          url.pathname.endsWith('/10')
+        )
+          return Response.json({
+            id: '10',
+            owner: { id: account },
+            is_comment_enabled: true,
+          });
+        if (
+          url.hostname === 'graph.instagram.com' &&
+          url.pathname.endsWith('/10/comments') &&
+          init?.method === 'POST'
+        )
+          return Response.json({ id: '953' });
+        if (
+          url.hostname === 'graph.instagram.com' &&
+          url.pathname.endsWith('/953')
+        )
+          return Response.json({
+            id: '953',
+            text: 'Written root',
+            from: { id: account },
+            timestamp: at(3),
+          });
+        return baseFetch(input, init);
+      });
+      const sent = await shop.http(shop.path + 'send', {
+        method: 'POST',
+        headers: { ...shop.headers, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          key: crypto.randomUUID(),
+          postId: '10',
+          text: 'Written root',
+        }),
+      });
+      expect(sent.status).toBe(201);
+      const list = await shop.read('discussions?generation=' + generation);
+      const byId = (id: string) =>
+        list.rows.find((row: { id: string }) => row.id === id);
+      expect(byId('951')).toMatchObject({
+        repliesComplete: true,
+        replyStatus: 'unanswered',
+        needsReply: true,
+      });
+      expect(byId('952')).toMatchObject({
+        repliesComplete: true,
+        replyStatus: 'channel',
+        needsReply: false,
+      });
+      expect(byId('953')).toMatchObject({
+        repliesComplete: true,
+        replyStatus: 'channel',
+        needsReply: false,
+      });
+      expect(
+        await shop.read('discussions?generation=' + generation + '&reply=needs')
+      ).toMatchObject({ total: 1, rows: [{ id: '951' }] });
+      await deliver({
+        ...message(954, 'Answered live', 4, { id: account, username: 'shop' }),
+        parent_id: '951',
+      });
+      expect(
+        (await shop.read('discussions?generation=' + generation)).rows.find(
+          (row: { id: string }) => row.id === '951'
+        )
+      ).toMatchObject({ replyStatus: 'answered', needsReply: false });
+      await deliver({
+        ...message(955, 'Follow-up live', 5),
+        parent_id: '951',
+      });
+      expect(
+        (await shop.read('discussions?generation=' + generation)).rows.find(
+          (row: { id: string }) => row.id === '951'
+        )
+      ).toMatchObject({ replyStatus: 'followup', needsReply: true });
+      // Two replies are in the archive. A larger count contradicts the
+      // provisional completeness inferred at the first delivery.
+      await deliver({ ...message(951, 'Open question', 1), replies_count: 3 });
+      expect(
+        (await shop.read('discussions?generation=' + generation)).rows.find(
+          (row: { id: string }) => row.id === '951'
+        )
+      ).toMatchObject({ replyStatus: 'unknown', needsReply: false });
     });
 
     it('matches both confirmed public origins without counting a private delivery or unlinked channel reply', async () => {

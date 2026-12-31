@@ -375,6 +375,34 @@ describe('concurrent refresh of one channel', () => {
     expect(notifications).toHaveLength(0);
   });
 
+  it('returns the persisted Instagram identity with the winning credential after a concurrent refresh', async () => {
+    const store = createStore();
+    const stored = row({
+      providerIdentifier: 'instagram-standalone',
+      internalId: '17841499999999995',
+      credentialRevision: 'winner',
+      token: 'winner-token',
+      tokenExpiration: new Date(Date.now() + 3600000),
+      appScopedId: '99990055',
+    });
+    store.rows.push(stored);
+    const { refresh } = makeRefresh(store, {
+      'instagram-standalone': {
+        refreshToken: async () => ({
+          accessToken: 'losing-token',
+          refreshToken: 'losing-refresh',
+          expiresIn: 3600,
+          appScopedId: '99990056',
+        }),
+      },
+    });
+    const stale = { ...stored, credentialRevision: 'stale', token: 'old-token' };
+    expect(await refresh.refresh(stale as any)).toMatchObject({
+      accessToken: 'winner-token',
+      appScopedId: '99990055',
+    });
+  });
+
   it('keeps the winning credentials when a batch refresh races a single refresh', async () => {
     const store = createStore();
     const stored = row({
@@ -724,8 +752,18 @@ describe('provider-specific credential reads', () => {
     const platform = vi
       .spyOn(provider as any, 'fetch')
       .mockImplementation(async (url) => {
-        if (String(url).includes('media_publish?'))
-          throw new BadBody('instagram', '', '', 'action is blocked');
+        if (String(url).includes('media_publish?')) {
+          const body = JSON.stringify({ error: { error_subcode: 2207051 } });
+          const error = provider.handleErrors(body, 400);
+          throw new BadBody(
+            'instagram',
+            body,
+            '',
+            error?.value,
+            undefined,
+            BadBody.metadata(400, error)
+          );
+        }
         if (String(url).includes('/container-A?'))
           return { json: async () => ({ status_code: 'PUBLISHED' }) };
         throw new Error('Unexpected request');
@@ -1031,7 +1069,7 @@ describe('reconnect persistence', () => {
     }));
     const controller = new NoAuthIntegrationsController(
       {
-        getAllowedSocialsIntegrations: () => ['instagram'],
+        getAllowedSocialsIntegrations: () => ['instagram', 'instagram-standalone'],
         getSocialIntegration: () => provider,
       } as any,
       Object.assign(
@@ -1154,6 +1192,57 @@ describe('reconnect persistence', () => {
       controller.connectSocialMedia('instagram', body(state('rejected')) as any)
     ).rejects.toThrow('Please connect the same account');
     expect(createOrUpdateIntegration).not.toHaveBeenCalled();
+  });
+
+  it('forwards appScopedId from finishOAuth into ConnectLinkBinding', async () => {
+    const { controller, createOrUpdateIntegration } = controllerFor({
+      isBetweenSteps: false,
+      authenticate: async () => ({
+        id: '17841499999999992',
+        appScopedId: '99990033',
+        accessToken: 'ig-access',
+        refreshToken: 'ig-refresh',
+        expiresIn: 3600,
+        name: 'Shop',
+        picture: '',
+        username: 'shop',
+        scopes: ['instagram_business_basic'],
+      }),
+    });
+    const oauthState = 'ticket-09-ig-scoped';
+    ioRedis.set(`login:${oauthState}`, 'verifier');
+    ioRedis.set(`organization:${oauthState}`, 'org-1');
+    ioRedis.set(`browser:${oauthState}`, 'browser-tok');
+
+    await controller.connectSocialMedia('instagram-standalone', {
+      state: oauthState,
+      code: 'authorization-code',
+      timezone: '0',
+      confirmed: true,
+    } as any);
+
+    expect(createOrUpdateIntegration).toHaveBeenCalledWith(
+      undefined,
+      false,
+      'org-1',
+      'Shop',
+      '',
+      'social',
+      '17841499999999992',
+      'instagram-standalone',
+      'ig-access',
+      'ig-refresh',
+      3600,
+      'shop',
+      false,
+      undefined,
+      0,
+      undefined,
+      expect.objectContaining({
+        appScopedId: '99990033',
+        scopes: ['instagram_business_basic'],
+      })
+    );
   });
 });
 
@@ -1955,7 +2044,7 @@ databaseSuite('real PostgreSQL credential matrix', () => {
     };
     const controller = new NoAuthIntegrationsController(
       {
-        getAllowedSocialsIntegrations: () => ['instagram'],
+        getAllowedSocialsIntegrations: () => ['instagram', 'instagram-standalone'],
         getSocialIntegration: () => provider,
       } as any,
       service,
@@ -2078,5 +2167,148 @@ databaseSuite('real PostgreSQL credential matrix', () => {
     expect(postCall.authorization).toBe(
       'Bearer synthetic-tumblr-winner-access'
     );
+  });
+
+  it('stores only valid Instagram Login IDs on connect and refresh and clears them on provider change', async () => {
+    const org = 'ticket11-app-scoped-org';
+    const nativeId = '17841499999999991';
+    await prisma.organization.create({ data: { id: org, name: org } });
+    try {
+      const connect = (version: number, appScopedId: string, account = nativeId) =>
+        repository.createOrUpdateIntegration(
+          undefined,
+          false,
+          org,
+          'IG Login',
+          undefined,
+          'social',
+          account,
+          'instagram-standalone',
+          `token-${version}`,
+          `refresh-${version}`,
+          3600,
+          'shop',
+          false,
+          undefined,
+          undefined,
+          undefined,
+          { appScopedId }
+        );
+      const createdEmpty = await connect(1, '');
+      expect((await raw(createdEmpty!.id))?.appScopedId).toBeNull();
+
+      const connected = await connect(2, '99990011');
+      expect((await raw(connected!.id))?.appScopedId).toBe('99990011');
+      for (const invalid of ['not-a-meta-id', '   ', '']) {
+        await connect(3, invalid);
+        expect((await raw(connected!.id))?.appScopedId).toBe('99990011');
+      }
+
+      const fakeProvider = {
+        oneTimeToken: false,
+        refreshToken: async () => ({
+          id: nativeId,
+          name: 'IG Login',
+          accessToken: 'token-4',
+          refreshToken: 'refresh-4',
+          expiresIn: 3600,
+          picture: '',
+          username: 'shop',
+          appScopedId: '99990022',
+        }),
+      } as any;
+      const refreshed = await service.refreshToken(fakeProvider, 'refresh-3');
+      expect(refreshed).toMatchObject({ appScopedId: '99990022' });
+      const current = await repository.getIntegrationById(org, connected!.id);
+      await service.saveRefreshedCredentials(
+        current as any,
+        refreshed as any,
+        fakeProvider
+      );
+      expect((await raw(connected!.id))?.appScopedId).toBe('99990022');
+      const latest = await repository.getIntegrationById(org, connected!.id);
+      await repository.saveRefreshedCredentials(
+        latest!,
+        { accessToken: 'token-5', appScopedId: '   ' },
+        false
+      );
+      expect((await raw(connected!.id))?.appScopedId).toBe('99990022');
+
+      // Moving the same account to another provider clears the old appScopedId.
+      await repository.createOrUpdateIntegration(
+        undefined,
+        false,
+        org,
+        'IG Page',
+        undefined,
+        'social',
+        nativeId,
+        'instagram',
+        'page___user',
+        '',
+        3600,
+        'shop',
+        false
+      );
+      expect((await raw(connected!.id))?.appScopedId).toBeNull();
+
+      // Migrating an instagram-standalone channel via binding.migration also clears appScopedId.
+      const migratedSource = await repository.createOrUpdateIntegration(
+        undefined,
+        false,
+        org,
+        'IG Login Migrate',
+        undefined,
+        'social',
+        '17841499999999993',
+        'instagram-standalone',
+        'token-mig-1',
+        'refresh-mig-1',
+        3600,
+        'shopmig',
+        false,
+        undefined,
+        undefined,
+        undefined,
+        { appScopedId: '99990044' }
+      );
+      expect((await raw(migratedSource!.id))?.appScopedId).toBe('99990044');
+      await repository.createOrUpdateIntegration(
+        undefined,
+        false,
+        org,
+        'IG Page Migrated',
+        undefined,
+        'social',
+        '17841499999999994',
+        'instagram',
+        'page___user_mig',
+        '',
+        3600,
+        'shopmig',
+        false,
+        undefined,
+        undefined,
+        undefined,
+        {
+          migration: {
+            id: migratedSource!.id,
+            internalId: '17841499999999993',
+            providerIdentifier: 'instagram-standalone',
+          },
+        }
+      );
+      expect((await raw(migratedSource!.id))?.appScopedId).toBeNull();
+
+      const closing = await connect(6, '99990066', '17841499999999996');
+      expect((await raw(closing!.id))?.appScopedId).toBe('99990066');
+      await prisma.$transaction((tx) =>
+        repository.deleteIntegrationsForAccount(tx, org)
+      );
+      expect((await raw(closing!.id))?.appScopedId).toBeNull();
+    } finally {
+      await prisma.integration.deleteMany({ where: { organizationId: org } });
+      await prisma.organization.delete({ where: { id: org } });
+    }
   });
 });

@@ -14,6 +14,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import { Activity } from '@gitroom/frontend/components/social-comments/comment.filters';
 import { Message } from '@gitroom/frontend/components/social-comments/comment.message';
 import { TopMenu } from '@gitroom/frontend/components/layout/top.menu';
 import { Title } from '@gitroom/frontend/components/layout/title';
@@ -2288,4 +2289,107 @@ it('keeps Instagram replies available when the live like is denied despite an ea
   expect(
     (screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement).disabled
   ).toBe(false);
+});
+
+it('hides the unknown reply status badge in lists and post selection while keeping known badges and the filter option', async () => {
+  await i18next.changeLanguage('en');
+  const post = { id: 'p', caption: 'Store', access: 'owner' as const };
+  const items: Discussion[] = [
+    { ...row('1', 'Unanswered text'), post, replyStatus: 'unanswered' },
+    { ...row('2', 'Answered text'), post, replyStatus: 'answered' },
+    { ...row('3', 'Follow-up text'), post, replyStatus: 'followup' },
+    { ...row('4', 'Channel text'), post, replyStatus: 'channel' },
+    {
+      ...row('5', 'Unknown text'),
+      post,
+      replyStatus: 'unknown',
+      handling: { generation: 'archive', handled: false, canManage: true },
+    },
+  ];
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url === '/integrations/list')
+      return Response.json({ integrations: [account] });
+    if (url.includes('/posts'))
+      return Response.json({
+        access: { read: true, manage: true, mode: 'archive', orders: [] },
+        generation: 'archive',
+        rows: [post],
+        cursor: null,
+      });
+    return Response.json({
+      access: { read: true, manage: true, mode: 'archive', orders: [] },
+      generation: 'archive',
+      rows: items,
+      cursor: null,
+    });
+  });
+  render(
+    <ContextWrapper user={user as any}>
+      <SocialCommentsPage />
+    </ContextWrapper>
+  );
+  const unknownButton = await screen.findByRole('button', {
+    name: /Unknown text/,
+  });
+  expect(within(unknownButton).queryByText('Unknown')).toBeNull();
+  expect(
+    within(screen.getByRole('button', { name: /Unanswered text/ })).getByText(
+      'Unanswered'
+    )
+  ).toBeTruthy();
+  expect(
+    within(screen.getByRole('button', { name: /Answered text/ })).getByText(
+      'Answered'
+    )
+  ).toBeTruthy();
+  expect(
+    within(screen.getByRole('button', { name: /Follow-up text/ })).getByText(
+      'New follow-up'
+    )
+  ).toBeTruthy();
+  expect(
+    within(screen.getByRole('button', { name: /Channel text/ })).getByText(
+      'Posted by the channel'
+    )
+  ).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+  const statusSelect = screen.getByLabelText('Reply status');
+  expect(within(statusSelect).getByRole('option', { name: 'Unknown' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+  fireEvent.click(screen.getByRole('button', { name: 'By post' }));
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'View comments on this post' })
+  );
+  await screen.findByText('Unknown text');
+  fireEvent.click(screen.getByRole('button', { name: 'Select discussions' }));
+  const choice = await screen.findByRole('checkbox', { name: /Unknown text/ });
+  const article = choice.closest('article')!;
+  expect(within(article).queryByText('Unknown')).toBeNull();
+  expect(within(article).getByText('Unknown text')).toBeTruthy();
+
+  // Non-badge Activity mode also suppresses Unknown, returning null when lastActivityAt is absent.
+  const withTime = render(
+    <Activity
+      item={{
+        ...row('6', 'Unknown timed'),
+        replyStatus: 'unknown',
+        lastActivityAt: '2026-12-01T10:00:00Z',
+      }}
+    />
+  );
+  expect(withTime.queryByText('Unknown')).toBeNull();
+  expect(withTime.container.querySelector('time')).toBeTruthy();
+
+  const withoutTime = render(
+    <Activity
+      item={{
+        ...row('7', 'Unknown untimed'),
+        replyStatus: 'unknown',
+        lastActivityAt: undefined,
+      }}
+    />
+  );
+  expect(withoutTime.container.firstChild).toBeNull();
 });

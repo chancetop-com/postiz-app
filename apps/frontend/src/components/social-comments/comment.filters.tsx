@@ -462,9 +462,12 @@ export function Activity({
   const t = useT();
   const labels = useReplyStatus();
   const language = useTranslationSettings().resolvedLanguage || 'en';
+  const status =
+    'replyStatus' in item && item.replyStatus && item.replyStatus !== 'unknown'
+      ? item.replyStatus
+      : undefined;
   if (badge) {
-    if (!('replyStatus' in item) || !item.replyStatus) return null;
-    const status = item.replyStatus;
+    if (!status) return null;
     const color =
       status === 'followup'
         ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
@@ -482,10 +485,12 @@ export function Activity({
       </span>
     );
   }
+  const visibleStatus = timeOnly ? undefined : status;
+  if (!visibleStatus && !item.lastActivityAt) return null;
   return (
     <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-      {!timeOnly && 'replyStatus' in item && item.replyStatus && (
-        <span className="font-semibold">{labels[item.replyStatus]}</span>
+      {visibleStatus && (
+        <span className="font-semibold">{labels[visibleStatus]}</span>
       )}
       {item.lastActivityAt && (
         <time className="opacity-80" dateTime={item.lastActivityAt}>
