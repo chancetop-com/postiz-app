@@ -1,4 +1,17 @@
 'use client';
+import { TikTokPostStatus } from './providers/tiktok/tiktok.post.status';
+import { hasExtension } from '@gitroom/helpers/utils/has.extension';
+import {
+  directPostIssue,
+  TikTokIssue,
+} from '@gitroom/helpers/utils/tiktok.direct';
+import {
+  TikTokConsent,
+  TikTokReviewContext,
+  TikTokTarget,
+  tikTokIssueText,
+  useTikTokReviews,
+} from './providers/tiktok/tiktok.review';
 import { canSelectForNewPost, mergeTemplatePosts } from './channel-selection';
 
 import React, {
@@ -118,6 +131,9 @@ export const ManageModal: FC<AddEditModalProps & {
   const toaster = useToaster();
   const modal = useModals();
   const [showSettings, setShowSettings] = useState(false);
+  // Wait for the portal target. Mounting into a detached node first runs
+  // each provider's initial permission query twice.
+  const [settingsHost, setSettingsHost] = useState<HTMLDivElement | null>(null);
   const [mobileTab, setMobileTab] = useState<'edit' | 'preview'>('edit');
   const [mobileSheet, setMobileSheet] = useState<
     'channels' | 'settings' | 'tags' | 'repeat' | 'date' | null
@@ -422,6 +438,34 @@ export const ManageModal: FC<AddEditModalProps & {
     return;
   }, [existingData, mutate, modal, integrations, date, channelDates]);
 
+  const { reviews, report } = useTikTokReviews();
+  const tikTokTargets: TikTokTarget[] = useMemo(() => {
+    if (dummy || addEditSets) return [];
+    return selectedIntegrations.flatMap(({ integration }) => {
+      const review = reviews[integration.id];
+      if (!review) return [];
+      return [
+        {
+          ...review,
+          id: integration.id,
+          name: integration.name,
+          date: (channelDates[integration.id] || date).format(
+            'YYYY-MM-DD HH:mm Z'
+          ),
+        },
+      ];
+    });
+  }, [reviews, selectedIntegrations, channelDates, date, dummy, addEditSets]);
+  // An existing multi-channel post lets the user uncheck a blocked account
+  // in the confirmation dialog. Only its final selection must be complete.
+  const tikTokBlocked =
+    existingData.integration && selectedIntegrations.length > 1
+      ? undefined
+      : tikTokTargets.find((target) => target.blocked)?.blocked;
+  const tikTokNotice = tikTokTargets.length ? (
+    <TikTokConsent channels={tikTokTargets} />
+  ) : null;
+
   const schedule = useCallback(
     (type: 'draft' | 'now' | 'schedule' | 'update') => async () => {
       let republish = false;
@@ -580,6 +624,7 @@ export const ManageModal: FC<AddEditModalProps & {
                     </>
                   }
                   needsChannel
+                  tikTokTargets={type === 'draft' ? [] : tikTokTargets}
                   channels={rows}
                   confirmLabel={(ids) => {
                     // the ticked channels the save moves to another state
@@ -682,6 +727,7 @@ export const ManageModal: FC<AddEditModalProps & {
                     </div>
                   )}
                 </div>
+                <TikTokConsent channels={tikTokTargets} />
                 <div className="flex w-full gap-[10px]">
                   <div className="flex-1 flex">
                     <Button
@@ -747,6 +793,53 @@ export const ManageModal: FC<AddEditModalProps & {
 
       const integrationById = (id: string) =>
         selectedIntegrations.find((p) => p.integration.id === id);
+
+      const focus = (id: string, where: 'fix' | 'preview') => {
+        integrationById(id)?.ref?.current?.[where]?.();
+      };
+      const correctTikTok = (id: string, issue?: TikTokIssue) => {
+        const target = integrationById(id);
+        const message =
+          issue === 'privacy'
+            ? t(
+                'tiktok_direct_choose_before',
+                'Choose who can see this post before publishing.'
+              )
+            : issue
+            ? tikTokIssueText(t, issue)
+            : reviews[id]?.blocked || tikTokIssueText(t, 'unavailable');
+        toaster.show(
+          `TikTok (${target?.integration.name}) — ${message}`,
+          'warning'
+        );
+        setShowPostNow(false);
+        focus(id, 'fix');
+        setMobileTab('edit');
+        setShowSettings(true);
+        setLoading(false);
+        reviews[id]?.correct(issue);
+      };
+
+      const directTargets = new Set<string>();
+      const receiptIds: string[] = [];
+      for (const post of allValues) {
+        if (
+          dummy ||
+          addEditSets ||
+          savesDraft(post.id) ||
+          post.identifier !== 'tiktok' ||
+          post.settings?.content_posting_method === 'UPLOAD'
+        )
+          continue;
+        const review = reviews[post.id];
+        if (!review || review.blocked) return correctTikTok(post.id);
+        const issue = directPostIssue(post.settings || {}, false);
+        if (issue) return correctTikTok(post.id, issue);
+        if (!post.settings.audience_for && saveTypeOf(post.id) !== 'update') {
+          return correctTikTok(post.id, 'privacy');
+        }
+        if (saveTypeOf(post.id) !== 'update') directTargets.add(post.id);
+      }
 
       const group = existingData.group || makeId(10);
 
@@ -840,10 +933,6 @@ export const ManageModal: FC<AddEditModalProps & {
 
         const checkAllValid = await validResponse.json();
 
-        const focus = (id: string, where: 'fix' | 'preview') => {
-          integrationById(id)?.ref?.current?.[where]?.();
-        };
-
         const notEnoughChars = checkAllValid.filter(
           (p: any) =>
             p.emptyContent &&
@@ -872,6 +961,7 @@ export const ManageModal: FC<AddEditModalProps & {
 
         for (const item of notDrafts) {
           if (item.valid === false) {
+            if (item.tiktokIssue) return correctTikTok(item.id, item.tiktokIssue);
             toaster.show(
               `${capitalize(item.identifier.split('-')[0])} (${item.name}): ${
                 item.settingsError ||
@@ -1009,7 +1099,13 @@ export const ManageModal: FC<AddEditModalProps & {
 
             if (!response.ok) {
               if (response.status !== 402) {
-                const { message } = await response.json().catch(() => ({}));
+                const { message, tiktokIssue, integrationId } = await response
+                  .json()
+                  .catch(() => ({}));
+                if (tiktokIssue && integrationId) {
+                  if (saved) mutate();
+                  return correctTikTok(integrationId, tiktokIssue);
+                }
                 toaster.show(
                   typeof message === 'string'
                     ? message
@@ -1024,17 +1120,34 @@ export const ManageModal: FC<AddEditModalProps & {
               setLoading(false);
               return;
             }
+            if (
+              request.posts.some((p: any) =>
+                directTargets.has(p.integration.id)
+              )
+            ) {
+              const results = await response.json().catch(() => []);
+              for (const result of Array.isArray(results) ? results : []) {
+                if (result.postId && directTargets.has(result.integration))
+                  receiptIds.push(result.postId);
+              }
+            }
             saved = true;
           }
         }
 
         if (!addEditSets) {
           mutate();
-          toaster.show(
-            !existingData.integration
-              ? t('added_successfully', 'Added successfully')
-              : t('updated_successfully', 'Updated successfully')
-          );
+          if (!receiptIds.length)
+            toaster.show(
+              directTargets.size
+                ? t(
+                    'tiktok_direct_status_error',
+                    'Post saved. Could not check the status. Check the calendar before posting again.'
+                  )
+                : !existingData.integration
+                ? t('added_successfully', 'Added successfully')
+                : t('updated_successfully', 'Updated successfully')
+            );
         }
         if (customClose) {
           setTimeout(() => {
@@ -1044,6 +1157,20 @@ export const ManageModal: FC<AddEditModalProps & {
 
         if (!addEditSets) {
           (onClose || modal.closeAll)();
+          if (receiptIds.length) {
+            modal.openModal({
+              title: t('tiktok_direct_status', 'TikTok posting status'),
+              withCloseButton: true,
+              onClose: () => mutate(),
+              children: (
+                <>
+                  {receiptIds.map((id) => (
+                    <TikTokPostStatus key={id} id={id} />
+                  ))}
+                </>
+              ),
+            });
+          }
         }
       }
     },
@@ -1063,6 +1190,9 @@ export const ManageModal: FC<AddEditModalProps & {
       dummy,
       shortlinkPreferenceData,
       stripLinks,
+      reviews,
+      tikTokTargets,
+      t,
     ]
   );
 
@@ -1085,6 +1215,7 @@ export const ManageModal: FC<AddEditModalProps & {
     : [
         {
           label: scheduleLabel,
+          disabled: !!tikTokBlocked,
           variant: 'primary',
           onClick: schedule('schedule'),
         },
@@ -1093,6 +1224,7 @@ export const ManageModal: FC<AddEditModalProps & {
               {
                 label: t('post_now', 'Post Now'),
                 variant: 'secondary' as const,
+                disabled: !!tikTokBlocked,
                 onClick: schedule('now'),
               },
             ]
@@ -1121,6 +1253,11 @@ export const ManageModal: FC<AddEditModalProps & {
 
   const mediaSettingsValues = useMediaSettingsValues();
   const hasMediaSettings = mediaSettingsValues.some((p) => p.media?.length);
+  const tikTokMedia = (
+    current === 'global' ? tikTokTargets.length : reviews[current]
+  )
+    ? mediaSettingsValues[0]?.media?.[0]?.path
+    : undefined;
 
   // on phones, the settings, tags, repeat and delete live in a settings sheet
   const settingsButton = !dummy && (
@@ -1151,6 +1288,7 @@ export const ManageModal: FC<AddEditModalProps & {
         <MobileTopBar
           onBack={askClose}
           actions={mobileActions}
+          notice={tikTokNotice}
           disabled={selectedIntegrations.length === 0 || loading || locked}
           loading={loading}
         >
@@ -1246,9 +1384,21 @@ export const ManageModal: FC<AddEditModalProps & {
                     <div
                       className={clsx(
                         'flex-1 flex',
+                        tikTokMedia && 'flex-col',
                         mobileTab === 'preview' && 'mobile:hidden'
                       )}
                     >
+                      {!hide && tikTokMedia && (
+                        <div className="text-[14px] mb-[8px] font-[500]">
+                          TikTok ·{' '}
+                          {hasExtension(tikTokMedia, 'mp4')
+                            ? t(
+                                'tiktok_direct_caption',
+                                'Video caption / title'
+                              )
+                            : t('tiktok_direct_description', 'Description')}
+                        </div>
+                      )}
                       {!hide && <EditorWrapper totalPosts={1} value="" />}
                     </div>
                     <div
@@ -1313,6 +1463,7 @@ export const ManageModal: FC<AddEditModalProps & {
                       <div className="absolute mobile:static left-0 top-0 w-full h-full mobile:h-auto flex flex-col overflow-x-hidden overflow-y-auto scrollbar scrollbar-thumb-newBgColorInner scrollbar-track-newColColor">
                         <MediaSettingsSection />
                         <div
+                          ref={setSettingsHost}
                           id="social-settings"
                           className="flex flex-col gap-[20px] bg-newBgColor mobile:bg-transparent"
                         />
@@ -1349,11 +1500,18 @@ export const ManageModal: FC<AddEditModalProps & {
                 scrollClasses="!pe-[20px]"
                 className="absolute mobile:static top-0 p-[20px] pe-[8px] mobile:p-[16px] left-0 w-full h-full mobile:h-auto overflow-x-hidden overflow-y-scroll mobile:overflow-y-visible scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner"
               >
-                <ShowAllProviders ref={ref} />
+                <TikTokReviewContext.Provider value={report}>
+                  {settingsHost && <ShowAllProviders ref={ref} />}
+                </TikTokReviewContext.Provider>
               </Scrollable>
             </div>
           </div>
         </div>
+        {tikTokNotice && (
+          <div className="mobile:hidden px-[20px] pe-[230px] py-[10px] max-h-[25vh] overflow-y-auto">
+            {tikTokNotice}
+          </div>
+        )}
         <div className="select-none h-[84px] py-[20px] border-t border-newBorder flex items-center mobile:hidden">
           <div className="flex-1 flex ps-[20px] gap-[8px]">
             {/* keep a single tags component mounted, the tags sheet has its own */}
@@ -1415,13 +1573,26 @@ export const ManageModal: FC<AddEditModalProps & {
               </button>
             )}
             {!addEditSets && (
-              <div ref={postNowRef} className="group cursor-pointer relative">
+              <div
+                ref={postNowRef}
+                title={tikTokBlocked}
+                className="group cursor-pointer relative"
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape' && showPostNow) {
+                    event.stopPropagation();
+                    setShowPostNow(false);
+                  }
+                }}
+              >
                 <button
                   disabled={
-                    selectedIntegrations.length === 0 || loading || locked
+                    selectedIntegrations.length === 0 ||
+                    loading ||
+                    locked ||
+                    !!tikTokBlocked
                   }
                   onClick={schedule('schedule')}
-                  className="text-white relative min-w-[180px] btnSub disabled:cursor-not-allowed disabled:opacity-80 outline-none gap-[8px] flex justify-center items-center h-[44px] rounded-[8px] bg-[#612BD3] ps-[20px] pe-[16px]"
+                  className="text-white relative min-w-[180px] btnSub disabled:cursor-not-allowed disabled:opacity-80 outline-none gap-[8px] flex justify-center items-center h-[44px] rounded-[8px] bg-[#612BD3] ps-[20px] pe-[44px]"
                 >
                   {loading && (
                     <div className="absolute left-[50%] top-[50%] -translate-y-[50%] -translate-x-[50%]">
@@ -1438,29 +1609,41 @@ export const ManageModal: FC<AddEditModalProps & {
                       ? t('check_circles_above', 'Check the circles above')
                       : scheduleLabel}
                   </div>
-                  {!dummy && (
-                    <div
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setShowPostNow(!showPostNow);
-                      }}
-                      className="flex justify-center items-center h-[20px] w-[20px] pt-[4px] arrow-change"
-                    >
-                      <DropdownArrowSmallIcon
-                        className={clsx(
-                          'group-hover:rotate-180 text-white',
-                          showPostNow && 'rotate-180'
-                        )}
-                      />
-                    </div>
-                  )}
                 </button>
+                {!dummy && (
+                  <button
+                    type="button"
+                    aria-label={t(
+                      'tiktok_direct_actions',
+                      'Show publishing options'
+                    )}
+                    aria-expanded={showPostNow}
+                    disabled={
+                      selectedIntegrations.length === 0 ||
+                      loading ||
+                      locked ||
+                      !!tikTokBlocked
+                    }
+                    onClick={() => setShowPostNow(!showPostNow)}
+                    className="absolute end-0 top-0 h-full w-[42px] flex justify-center items-center focus-visible:ring-2 rounded-[8px]"
+                  >
+                    <DropdownArrowSmallIcon
+                      className={clsx(
+                        'group-hover:rotate-180 text-white',
+                        showPostNow && 'rotate-180'
+                      )}
+                    />
+                  </button>
+                )}
 
                 {!dummy && (
                   <button
                     onClick={schedule('now')}
                     disabled={
-                      selectedIntegrations.length === 0 || loading || locked
+                      selectedIntegrations.length === 0 ||
+                      loading ||
+                      locked ||
+                      !!tikTokBlocked
                     }
                     className={clsx(
                       'rounded-[8px] z-[300] disabled:cursor-not-allowed disabled:opacity-80 absolute bottom-[100%] -left-[12px] p-[12px] w-[206px] bg-newBgColorInner',
@@ -1654,13 +1837,22 @@ const ChannelsChecklist: FC<{
     locked?: boolean;
   }[];
   needsChannel?: boolean;
+  tikTokTargets?: TikTokTarget[];
   confirmLabel: (ids: string[]) => string;
   onConfirm: (ids: string[]) => void;
-}> = ({ description, channels, needsChannel, confirmLabel, onConfirm }) => {
+}> = ({
+  description,
+  channels,
+  needsChannel,
+  confirmLabel,
+  onConfirm,
+  tikTokTargets,
+}) => {
   const t = useT();
   const [ids, setIds] = useState(
     channels.filter((p) => p.checked).map((p) => p.id)
   );
+  const targets = tikTokTargets?.filter(({ id }) => ids.includes(id)) || [];
   const selectable = channels.filter((p) => !p.locked);
   const allSelected = selectable.every((p) => ids.includes(p.id));
   return (
@@ -1729,9 +1921,13 @@ const ChannelsChecklist: FC<{
           </div>
         ))}
       </div>
+      <TikTokConsent channels={targets} />
       <Button
         type="button"
-        disabled={needsChannel && !ids.length}
+        disabled={
+          (needsChannel && !ids.length) ||
+          targets.some(({ blocked }) => !!blocked)
+        }
         onClick={() => onConfirm(ids)}
       >
         {confirmLabel(ids)}

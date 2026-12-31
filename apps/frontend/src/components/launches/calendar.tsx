@@ -185,7 +185,7 @@ export const usePostActions = (
   }, [reloadCalendarView, onMutate]);
 
   const editPost = useCallback(
-    (loadPost: any, isDuplicate?: boolean) => async () => {
+    (loadPost: any, isDuplicate?: boolean, rescheduleAt?: dayjs.Dayjs) => async () => {
       const post = {
         ...loadPost,
         publishDate: loadPost.actualDate || loadPost.publishDate,
@@ -200,7 +200,7 @@ export const usePostActions = (
       const date = !isDuplicate
         ? null
         : (await (await fetch('/posts/find-slot')).json()).date;
-      const publishDate = fromUtc(date || data.posts[0].publishDate);
+      const publishDate = rescheduleAt || fromUtc(date || data.posts[0].publishDate);
       const ExistingData = !isDuplicate
         ? ExistingDataContextProvider
         : Fragment;
@@ -922,6 +922,22 @@ export const CalendarColumn: FC<{
         action = whatToDo;
       }
 
+      if (
+        action === 'schedule' &&
+        post?.integration?.providerIdentifier === 'tiktok' &&
+        post.state !== 'DRAFT'
+      ) {
+        const settings =
+          typeof post.settings === 'string'
+            ? JSON.parse(post.settings || '{}')
+            : post.settings;
+        // The date endpoint can't collect a new visibility choice or consent.
+        // Keep the dropped time, then let the user review and submit the post.
+        if (settings?.content_posting_method !== 'UPLOAD') {
+          return editPost(post, false, getDate)();
+        }
+      }
+
       const response = await fetch(`/posts/${item.id}/date`, {
         method: 'PUT',
         body: JSON.stringify({
@@ -942,7 +958,7 @@ export const CalendarColumn: FC<{
     collect: (monitor) => ({
       canDrop: isBeforeNow ? false : !!monitor.canDrop() && !!monitor.isOver(),
     }),
-  }), [isBeforeNow, getDate, modal, fetch, t, toaster, reloadCalendarView, changeDate]);
+  }), [isBeforeNow, getDate, modal, fetch, t, toaster, reloadCalendarView, changeDate, editPost]);
 
   const addModal = useCallback(async () => {
     const set: any = !sets.length

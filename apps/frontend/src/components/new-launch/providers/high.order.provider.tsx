@@ -239,6 +239,19 @@ export const withProvider = function <T extends object>(params: {
       setStripLinks(props.id, stripLinks);
     }, [stripLinks]);
 
+    const tikTokChannel =
+      selectedIntegration.integration.identifier === 'tiktok';
+    const postingMethod = useWatch({
+      control: form.control,
+      name: 'content_posting_method',
+      disabled: !tikTokChannel,
+    });
+    const hasPreview =
+      !!value?.[0]?.content?.length ||
+      (tikTokChannel &&
+        postingMethod !== 'UPLOAD' &&
+        !!value?.[0]?.media?.length);
+
     useImperativeHandle(
       ref,
       () => ({
@@ -321,7 +334,7 @@ export const withProvider = function <T extends object>(params: {
             {current &&
               (tab === 0 ||
                 (!SettingsComponent && !data?.internalPlugs?.length)) &&
-              !value?.[0]?.content?.length && (
+              !hasPreview && (
                 <div>
                   {t(
                     'start_writing_your_post',
@@ -332,7 +345,7 @@ export const withProvider = function <T extends object>(params: {
             {current &&
               (tab === 0 ||
                 (!SettingsComponent && !data?.internalPlugs?.length)) &&
-              !!value?.[0]?.content?.length &&
+              hasPreview &&
               (CustomPreviewComponent ? (
                 <CustomPreviewComponent
                   maximumCharacters={

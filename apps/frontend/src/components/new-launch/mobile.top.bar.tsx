@@ -10,6 +10,7 @@ import {
 } from '@gitroom/frontend/components/ui/icons';
 
 export interface MobileTopBarAction {
+  disabled?: boolean;
   label: string;
   variant: 'primary' | 'secondary' | 'tertiary';
   onClick: () => void;
@@ -26,10 +27,11 @@ const actionColors = {
 export const MobileTopBar: FC<{
   onBack: () => void;
   actions: MobileTopBarAction[];
+  notice?: ReactNode;
   disabled: boolean;
   loading: boolean;
   children: ReactNode;
-}> = ({ onBack, actions, disabled, loading, children }) => {
+}> = ({ onBack, actions, disabled, loading, children, notice }) => {
   const t = useT();
   const [open, setOpen] = useState(false);
   const ref = useClickOutside<HTMLDivElement>(() => setOpen(false));
@@ -70,16 +72,18 @@ export const MobileTopBar: FC<{
           )}
         </button>
         {open && (
-          <div className="absolute end-0 top-[100%] mt-[8px] w-[228px] p-[12px] flex flex-col gap-[12px] bg-newBgColorInner menu-shadow z-[300]">
+          <div className="absolute end-0 top-[100%] mt-[8px] w-[228px] max-h-[75dvh] overflow-y-auto p-[12px] flex flex-col gap-[12px] bg-newBgColorInner menu-shadow z-[300]">
+            {notice}
             {actions.map((action, index) => (
               <button
                 key={index}
+                disabled={action.disabled}
                 onClick={() => {
                   setOpen(false);
                   action.onClick();
                 }}
                 className={clsx(
-                  'h-[34px] rounded-[6px] text-[13px] font-[600]',
+                  'min-h-[34px] disabled:opacity-50 rounded-[6px] text-[13px] font-[600]',
                   actionColors[action.variant]
                 )}
               >

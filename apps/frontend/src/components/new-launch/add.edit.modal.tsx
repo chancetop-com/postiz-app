@@ -1,4 +1,5 @@
 'use client';
+import { tikTokAccount } from '@gitroom/helpers/utils/tiktok.direct';
 import { canSelectForNewPost } from './channel-selection';
 import 'reflect-metadata';
 import {
@@ -81,8 +82,25 @@ export const AddEditModal: FC<AddEditModalProps> = (props) => {
 
 function editorSettings(
   integration: Integrations,
-  settings: Record<string, any>
+  settings: Record<string, any>,
+  state?: string
 ) {
+  // Only a saved choice for this account can survive reopening the editor.
+  // Never use a template's or a pre-upgrade post's audience for a new send.
+  if (
+    integration.identifier === 'tiktok' &&
+    state !== 'PUBLISHED' &&
+    (!state || settings?.audience_for !== tikTokAccount(integration))
+  ) {
+    return {
+      ...settings,
+      privacy_level: '',
+      audience_for: '',
+      comment: false,
+      duet: false,
+      stitch: false,
+    };
+  }
   if (
     integration.identifier !== 'browser-instagram' ||
     !Array.isArray(settings?.altText)
@@ -139,7 +157,11 @@ export const AddEditModalInner: FC<AddEditModalProps> = (props) => {
       }
       addOrRemoveSelectedIntegration(
         integration,
-        editorSettings(integration, existingData.settings)
+        editorSettings(
+          integration,
+          existingData.settings,
+          existingData.posts?.[0]?.state
+        )
       );
 
       // the other channels the post was created with
@@ -150,7 +172,11 @@ export const AddEditModalInner: FC<AddEditModalProps> = (props) => {
         if (siblingIntegration) {
           addOrRemoveSelectedIntegration(
             siblingIntegration,
-            editorSettings(siblingIntegration, sibling.settings)
+            editorSettings(
+              siblingIntegration,
+              sibling.settings,
+              sibling.posts?.[0]?.state
+            )
           );
         }
       }

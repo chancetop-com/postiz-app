@@ -75,6 +75,13 @@ import {
 } from '@gitroom/nestjs-libraries/openai/extract.content.service';
 import { RefreshToken } from '@gitroom/nestjs-libraries/integrations/social.abstract';
 import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
+import {
+  directPostIssue,
+  DirectOptions,
+  tikTokAccount,
+  tikTokMessages,
+} from '@gitroom/helpers/utils/tiktok.direct';
+import type { TiktokProvider } from '@gitroom/nestjs-libraries/integrations/social/tiktok.provider';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import { firstLink, stripLinks } from '@gitroom/helpers/utils/strip.links';
 import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
@@ -603,12 +610,16 @@ export class PostsService {
       type: replaceDraft ? 'schedule' : body.type,
       posts: body.posts.map((post, index) => {
         const identifier = channels[index].providerIdentifier;
-        const browserDraft =
-          body.type === 'draft' && isBrowserChannel(identifier);
+        const incompleteDraft =
+          body.type === 'draft' &&
+          (isBrowserChannel(identifier) || identifier === 'tiktok');
         return {
           ...post,
-          type: replaceDraft && !browserDraft ? 'schedule' : body.type,
-          settings: { ...normalizeAiDisclosure(identifier, post.settings || {}, false), __type: identifier },
+          type: replaceDraft && !incompleteDraft ? 'schedule' : body.type,
+          settings: {
+            ...normalizeAiDisclosure(identifier, post.settings || {}, false),
+            __type: identifier,
+          },
         };
       }),
     };
@@ -1416,7 +1427,11 @@ export class PostsService {
             'Preparation without publishing requires an authorized Chrome test account';
         }
         if (provider?.dto) {
-          const instance = plainToInstance(provider.dto, settings, {
+          const dtoSettings =
+            integration.providerIdentifier === 'tiktok-business'
+              ? { ...settings, __type: integration.providerIdentifier }
+              : settings;
+          const instance = plainToInstance(provider.dto, dtoSettings, {
             enableImplicitConversion: false,
           });
           const validationErrors = await validate(instance as object, {
@@ -1424,6 +1439,18 @@ export class PostsService {
           });
           settingsError = this.firstValidationError(validationErrors);
           valid = validationErrors.length === 0;
+        }
+
+        const tiktokIssue =
+          integration.providerIdentifier === 'tiktok'
+            ? directPostIssue(
+                settings,
+                hasExtension(media[0]?.[0]?.path, 'mp4')
+              )
+            : undefined;
+        if (tiktokIssue) {
+          valid = false;
+          settingsError = tikTokMessages[tiktokIssue];
         }
 
         // Provider-specific media validation (the old client `checkValidity`).
@@ -1475,12 +1502,72 @@ export class PostsService {
           name: integration.name,
           valid,
           settingsError,
+          ...(tiktokIssue && { tiktokIssue }),
           errors,
           emptyContent,
           tooLong,
           maximumCharacters,
         };
       })
+    );
+  }
+
+  // Bind only an explicit choice. Never infer an audience when a client
+  // merely moves a draft, edits its media or patches another setting.
+  private prepareTikTokSettings(
+    channel: Integration,
+    settings: DirectOptions,
+    explicitChoice: boolean
+  ) {
+    if (settings.disclose === false) {
+      settings.brand_content_toggle = false;
+      settings.brand_organic_toggle = false;
+    }
+    if (!settings.privacy_level) delete settings.audience_for;
+    else if (explicitChoice && !settings.audience_for) settings.audience_for = tikTokAccount(channel);
+  }
+
+  // Run once per save, before any post is written. The worker repeats the
+  // permission and duration checks because a scheduled post can run much later.
+  private async checkTikTokPost(
+    channel: Integration,
+    settings: DirectOptions,
+    path?: string
+  ) {
+    if (settings.content_posting_method === 'UPLOAD') return;
+    if (!path || !this.isAllowedMediaPath(path)) {
+      throw new BadRequestException(channel.name + ': TikTok requires media.');
+    }
+    const provider = this._integrationManager.getSocialIntegration('tiktok') as TiktokProvider;
+    const account = tikTokAccount(channel);
+    let token = channel.disabled || channel.refreshNeeded ? '' : channel.token;
+    if (token && channel.tokenExpiration && dayjs(channel.tokenExpiration).isBefore(dayjs())) {
+      const refreshed = await this._refreshIntegrationService.refresh(channel);
+      token = refreshed ? refreshed.accessToken : '';
+    }
+    const issue = !token ? 'reconnect' : await provider.validateDirectPost(
+      token,
+      account,
+      settings,
+      /^https?:\/\//.test(path) ? path : process.env.UPLOAD_DIRECTORY + path
+    );
+    if (issue) {
+      throw new BadRequestException({
+        message: channel.name + ': ' + tikTokMessages[issue],
+        tiktokIssue: issue,
+        integrationId: channel.id,
+      });
+    }
+  }
+
+  private async checkStoredTikTokPost(
+    org: string,
+    post: { integrationId: string; settings: string | null; image: string | null },
+    user?: BrowserChannelActor
+  ) {
+    const channel = await this.postingIntegration(org, { id: post.integrationId }, user);
+    await this.checkTikTokPost(
+      channel, JSON.parse(post.settings || '{}'), JSON.parse(post.image || '[]')[0]?.path
     );
   }
 
@@ -1565,6 +1652,30 @@ export class PostsService {
         ...cleanSettings,
         __type: providerIdentifier,
       } as typeof post.settings;
+
+      if (providerIdentifier === 'tiktok') {
+        const settings = post.settings as DirectOptions;
+        this.prepareTikTokSettings(
+          channels[index],
+          settings,
+          creationMethod !== 'WEB'
+        );
+        const root = post.value?.[0];
+        const previous =
+          body.type === 'update' && root?.id
+            ? await this._postRepository.getPostById(root.id, orgId)
+            : undefined;
+        if (
+          body.type !== 'draft' &&
+          (!previous || previous.state === 'QUEUE')
+        ) {
+          await this.checkTikTokPost(
+            channels[index],
+            settings,
+            root?.image?.[0]?.path
+          );
+        }
+      }
 
       // an automation of another organization or platform is never attached,
       // and one that was deleted since the editor loaded the post is removed
@@ -1931,6 +2042,26 @@ export class PostsService {
       changes.settings || {}
     );
 
+    const tikTokChannel =
+      integration.providerIdentifier === 'tiktok'
+        ? await this.postingIntegration(orgId, { id: integration.id }, user)
+        : undefined;
+    if (tikTokChannel) {
+      // An old editor enabled comments by default. A privacy-only PATCH
+      // cannot establish consent for any of those legacy interactions.
+      if (existingSettings.audience_for !== tikTokAccount(tikTokChannel)) {
+        delete mergedSettings.audience_for;
+        for (const field of ['comment', 'duet', 'stitch'] as const) {
+          mergedSettings[field] = changes.settings?.[field] ?? false;
+        }
+      }
+      this.prepareTikTokSettings(
+        tikTokChannel,
+        mergedSettings,
+        !!changes.settings?.privacy_level
+      );
+    }
+
     const resolvedImage =
       browser && changes.image
         ? await this.resolveBrowserAttachments(orgId, changes.image)
@@ -1998,6 +2129,13 @@ export class PostsService {
       }
     }
 
+    if (root.state !== 'DRAFT' && tikTokChannel) {
+      await this.checkTikTokPost(
+        tikTokChannel,
+        mergedSettings,
+        value[0]?.image?.[0]?.path
+      );
+    }
     const updated = await this._postRepository.updateUnpublishedPost(
       orgId,
       root,
@@ -2047,6 +2185,12 @@ export class PostsService {
       );
     }
 
+    if (
+      status === 'schedule' &&
+      getPostById.integration.providerIdentifier === 'tiktok'
+    ) {
+      await this.checkStoredTikTokPost(orgId, getPostById, user);
+    }
     if (status === 'schedule' && browser) {
       const rows = await this.getPostsRecursively(id, false, orgId, true);
       await this.validateBrowserSchedules(
@@ -2107,6 +2251,13 @@ export class PostsService {
       action === 'update' &&
       (getPostById.state === 'PUBLISHED' ||
         Boolean(workflowId && workflowId !== getPostById.browserWorkflowId));
+    if (
+      getPostById.integration.providerIdentifier === 'tiktok' &&
+      getPostById.state !== 'DRAFT' &&
+      (action === 'schedule' || getPostById.state === 'QUEUE')
+    ) {
+      await this.checkStoredTikTokPost(orgId, getPostById, user);
+    }
     if (browser && !isPublishedCalendarUpdate) {
       await this.postingIntegration(
         orgId,

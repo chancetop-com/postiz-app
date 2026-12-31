@@ -1,7 +1,21 @@
 import {
-  IsBoolean, ValidateIf, IsIn, IsString, MaxLength, IsOptional, IsDefined, IsNumber, Min, Max, ValidateNested
+  IsBoolean,
+  ValidateIf,
+  IsIn,
+  IsString,
+  MaxLength,
+  IsOptional,
+  IsDefined,
+  IsNumber,
+  Min,
+  Max,
+  ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import {
+  tikTokAudiences,
+  type TikTokAudience,
+} from '@gitroom/helpers/utils/tiktok.direct';
 import { IsOptionalJsonBoolean } from '@gitroom/helpers/utils/optional.json.boolean';
 import { JSONSchema } from 'class-validator-jsonschema';
 
@@ -80,22 +94,24 @@ export class TikTokDto {
   })
   title: string;
 
-  @IsIn([
-    'PUBLIC_TO_EVERYONE',
-    'MUTUAL_FOLLOW_FRIENDS',
-    'FOLLOWER_OF_CREATOR',
-    'SELF_ONLY',
-  ])
+  @ValidateIf(
+    (p) =>
+      p.content_posting_method !== 'UPLOAD' || p.__type === 'tiktok-business'
+  )
+  @IsIn([...tikTokAudiences])
   @IsString()
   @JSONSchema({
     description:
       'Applied only when content_posting_method=DIRECT_POST. Ignored by TikTok on UPLOAD.',
   })
-  privacy_level:
-    | 'PUBLIC_TO_EVERYONE'
-    | 'MUTUAL_FOLLOW_FRIENDS'
-    | 'FOLLOWER_OF_CREATOR'
-    | 'SELF_ONLY';
+  privacy_level: TikTokAudience;
+
+  @IsOptionalJsonBoolean()
+  disclose?: boolean;
+
+  @IsOptional()
+  @IsString()
+  audience_for?: string;
 
   @IsBoolean()
   @JSONSchema({

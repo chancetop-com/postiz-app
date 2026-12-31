@@ -10,6 +10,8 @@ import {
   withProvider,
 } from '@gitroom/frontend/components/new-launch/providers/high.order.provider';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
+import { tikTokAccount } from '@gitroom/helpers/utils/tiktok.direct';
+import { TikTokDirectSettings } from './tiktok.direct.settings';
 import { TikTokDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/tiktok.dto';
 import { useSettings } from '@gitroom/frontend/components/launches/helpers/use.values';
 import { Select } from '@gitroom/react/form/select';
@@ -22,17 +24,20 @@ import { TiktokPreview } from '@gitroom/frontend/components/new-launch/providers
 import { TikTokMusicSelector } from '@gitroom/frontend/components/new-launch/providers/tiktok/tiktok.music';
 import { LocationSelector } from '@gitroom/frontend/components/new-launch/providers/location.selector';
 
-const TikTokSettings: FC<{
-  values?: any;
-}> = (props) => {
-  const { watch, register } = useSettings();
-  const { value, integration } = useIntegration();
-  const t = useT();
+const TikTokSettings: FC = () => {
+  const { integration } = useIntegration();
   useSyncLegacyAiDisclosure();
+  return integration?.identifier === 'tiktok-business' ? (
+    <TikTokBusinessSettings />
+  ) : (
+    <TikTokDirectSettings key={integration && tikTokAccount(integration)} />
+  );
+};
 
-  // Music and location come from the Business API (v1.3) - the legacy Content
-  // Posting API used by the "tiktok" identifier has no such fields.
-  const isBusiness = integration?.identifier === 'tiktok-business';
+const TikTokBusinessSettings = () => {
+  const { watch, register } = useSettings();
+  const { value } = useIntegration();
+  const t = useT();
 
   const media = value?.[0]?.image;
   const hasMedia = !!media?.length;
@@ -110,7 +115,6 @@ const TikTokSettings: FC<{
 
   return (
     <div className="flex flex-col">
-      {/*<CheckTikTokValidity picture={props?.values?.[0]?.image?.[0]?.path} />*/}
       {tiktokRestrictionNotice && (
         <div className="bg-tableBorder p-[10px] mb-[18px] rounded-[10px] flex gap-[10px] items-start text-[13px] text-balance">
           <div className="shrink-0 mt-[2px]">
@@ -169,11 +173,7 @@ const TikTokSettings: FC<{
       {isUploadMode && <div className="-mt-[23px] mb-[23px] text-red-600">After posting you fill find a notification inside your Inbox about your post (not content studio)</div>}
       <div className={clsx('flex flex-col', directPostOnly)}>
         <Select
-          label={
-            isBusiness
-              ? t('label_add_random_music', 'Add random music')
-              : t('label_auto_add_music', 'Auto add music')
-          }
+          label={t('label_add_random_music', 'Add random music')}
           disabled={isUploadMode}
           {...register('autoAddMusic', {
             value: 'no',
@@ -187,40 +187,33 @@ const TikTokSettings: FC<{
           ))}
         </Select>
         <div className="text-[14px] mt-[10px] mb-[24px] text-balance">
-          {isBusiness
-            ? t(
-                'tiktok_random_music_only_for_photos',
-                'This feature is available only for photos, it adds a random trending track from TikTok\'s commercial music library.'
-              )
-            : t(
-                'this_feature_available_only_for_photos',
-                'This feature available only for photos, it will add a default music that\n        you can change later.'
-              )}
+          {t(
+            'tiktok_random_music_only_for_photos',
+            "This feature is available only for photos, it adds a random trending track from TikTok's commercial music library."
+          )}
         </div>
-        {isBusiness && (
-          <div className="flex flex-col gap-[18px] mb-[24px]">
-            {/* Random music replaces a manual choice for photos, so the
+        <div className="flex flex-col gap-[18px] mb-[24px]">
+          {/* Random music replaces a manual choice for photos, so the
                 selector is hidden (but stays registered) while it's on. */}
-            <div
-              className={clsx(
-                !isVideo &&
-                  autoAddMusic === 'yes' &&
-                  'invisible h-0 overflow-hidden'
-              )}
-            >
-              <TikTokMusicSelector
-                label={t('tiktok_music_label', 'Music')}
-                showVolumes={isVideo}
-                {...register('music')}
-              />
-            </div>
-            <LocationSelector
-              label={t('tiktok_location_label', 'Location')}
-              value={location}
-              {...register('location')}
+          <div
+            className={clsx(
+              !isVideo &&
+                autoAddMusic === 'yes' &&
+                'invisible h-0 overflow-hidden'
+            )}
+          >
+            <TikTokMusicSelector
+              label={t('tiktok_music_label', 'Music')}
+              showVolumes={isVideo}
+              {...register('music')}
             />
           </div>
-        )}
+          <LocationSelector
+            label={t('tiktok_location_label', 'Location')}
+            value={location}
+            {...register('location')}
+          />
+        </div>
         <hr className="mb-[15px] border-tableBorder" />
         <div className="text-[14px] mb-[10px]">
           {t('tiktok_video_features', 'Video features')}

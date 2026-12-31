@@ -423,11 +423,13 @@ export class IntegrationsController {
   @Post('/function')
   async functionIntegration(
     @GetOrgFromRequest() org: Organization,
-    @Body() body: IntegrationFunctionDto
+    @Body() body: IntegrationFunctionDto,
+    @GetUserFromRequest() user?: User
   ): Promise<any> {
     const getIntegration = await this._integrationService.getIntegrationById(
       org.id,
-      body.id
+      body.id,
+      body.name === 'creatorInfo' ? user : undefined
     );
     if (!getIntegration) {
       throw new Error('Invalid integration');
@@ -440,13 +442,24 @@ export class IntegrationsController {
       throw new Error('Invalid provider');
     }
 
-    // Only for a channel that still has to select its page: other channels
-    // post fine past the stored expiration, a failed refresh would flag them.
+    const creatorQuery =
+      getIntegration.providerIdentifier === 'tiktok' &&
+      body.name === 'creatorInfo';
     if (
-      this._integrationService.needsPageSelection(
-        getIntegration,
-        integrationProvider
-      ) &&
+      creatorQuery &&
+      (getIntegration.deletedAt ||
+        getIntegration.disabled ||
+        getIntegration.refreshNeeded)
+    ) {
+      return { error: 'reconnect' };
+    }
+    if (
+      (creatorQuery ||
+        this._integrationService.needsPageSelection(
+          getIntegration,
+          integrationProvider
+        )) &&
+      getIntegration.tokenExpiration &&
       dayjs(getIntegration.tokenExpiration).isBefore(dayjs())
     ) {
       const data = await this._refreshIntegrationService.refresh(
@@ -507,7 +520,7 @@ export class IntegrationsController {
             if (integrationProvider.refreshWait) {
               await timer(10000);
             }
-            return this.functionIntegration(org, body);
+            return this.functionIntegration(org, body, user);
           }
 
           return false;

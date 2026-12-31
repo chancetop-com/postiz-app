@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { tikTokRead, videoBytes } from './fixtures/tiktok-creator';
 import { afterEach, expect, it, vi } from 'vitest';
 import { buffer } from 'node:stream/consumers';
 import { randomBytes } from 'node:crypto';
@@ -25,7 +26,11 @@ function post(paths: string[], method: 'DIRECT_POST' | 'UPLOAD') {
   return {
     id: 'post-1',
     message: 'Caption',
-    settings: { content_posting_method: method },
+    settings: {
+      content_posting_method: method,
+      privacy_level: 'SELF_ONLY',
+      audience_for: 'account',
+    },
     media: paths.map((path) => ({
       path,
       type: path === video ? 'video' : 'image',
@@ -40,6 +45,8 @@ const json = (body: unknown, status = 200) =>
 function platform(response: (url: string, body: any) => Response) {
   const requests: { path: string; body: any }[] = [];
   vi.stubGlobal('fetch', async (input: string, init: RequestInit) => {
+    const read = tikTokRead(input, init);
+    if (read) return read;
     const { pathname, hostname } = new URL(input);
     if (
       !['open.tiktokapis.com', 'business-api.tiktok.com'].includes(hostname)
@@ -266,7 +273,10 @@ async function scheduledPhoto(
   const source = {
     id: 'post-1',
     content: 'Caption',
-    settings: '{}',
+    settings: JSON.stringify({
+      privacy_level: 'SELF_ONLY',
+      audience_for: 'account',
+    }),
     image: JSON.stringify([library]),
   };
   vi.spyOn(BlockBlobClient.prototype, 'uploadStream').mockImplementation(
@@ -435,20 +445,13 @@ it.each([new TiktokProvider(), new TiktokBusinessProvider()])(
 it('keeps the existing R2 video transfer and uploads the requested bytes', async () => {
   vi.stubEnv('STORAGE_PROVIDER', 'cloudflare');
   const r2Video = 'https://media.example.test/clip.mp4';
-  const bytes = Uint8Array.from([0, 1, 2, 3]);
+  const bytes = videoBytes;
   const upload = 'https://upload.tiktokapis.com/video';
   const received: number[] = [];
   let source: unknown;
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-    if (url === r2Video && init.method === 'HEAD') {
-      return new Response(null, { headers: { 'content-length': '4' } });
-    }
-    if (
-      url === r2Video &&
-      new Headers(init.headers).get('range') === 'bytes=0-3'
-    ) {
-      return new Response(bytes, { status: 206 });
-    }
+    const read = tikTokRead(url, init);
+    if (read) return read;
     if (url.endsWith('/video/init/')) {
       source = JSON.parse(String(init.body)).source_info;
       return json({ data: { publish_id: 'v_r2', upload_url: upload } });
@@ -470,11 +473,11 @@ it('keeps the existing R2 video transfer and uploads the requested bytes', async
   expect(accepted.pendingData).toEqual({ publishId: 'v_r2' });
   expect(source).toEqual({
     source: 'FILE_UPLOAD',
-    video_size: 4,
-    chunk_size: 4,
+    video_size: bytes.length,
+    chunk_size: bytes.length,
     total_chunk_count: 1,
   });
-  expect(received).toEqual([0, 1, 2, 3]);
+  expect(received).toEqual([...bytes]);
 });
 
 it.each(['lossy', 'lossless', 'alpha'])(

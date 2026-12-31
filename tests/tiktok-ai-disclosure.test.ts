@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { tikTokRead } from './fixtures/tiktok-creator';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TiktokProvider } from '@gitroom/nestjs-libraries/integrations/social/tiktok.provider';
 import { TiktokBusinessProvider } from '@gitroom/nestjs-libraries/integrations/social/tiktok.business.provider';
@@ -41,6 +42,8 @@ const stubPlatform = (business: boolean) => {
     vi.fn(async (input: any, init?: any) => {
       const url = String(input);
       const method = init?.method || 'GET';
+      const read = !business && tikTokRead(url, init);
+      if (read) return read;
 
       // mediaSize() HEADs remote videos before the init call.
       if (method === 'HEAD') {
@@ -85,6 +88,7 @@ const photoPost = (settings: Record<string, any>) => ({
 });
 
 const baseSettings = {
+  audience_for: 'integration-1',
   privacy_level: 'PUBLIC_TO_EVERYONE',
   duet: false,
   stitch: false,

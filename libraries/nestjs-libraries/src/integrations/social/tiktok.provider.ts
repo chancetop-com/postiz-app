@@ -24,11 +24,21 @@ import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import { createReadStream } from 'fs';
 import { getSsrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
 import { Integration } from '@prisma/client';
+import { DashboardFunction } from '../dashboard.function.decorator';
+import { checkTikTokPermissions, queryTikTokCreator } from './tiktok.creator';
+import { tikTokVideoSeconds } from './tiktok.duration';
+import {
+  DirectOptions,
+  tikTokAccount,
+  TikTokIssue,
+  tikTokMessages,
+} from '@gitroom/helpers/utils/tiktok.direct';
 import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
 import { isMadeWithAi } from '@gitroom/nestjs-libraries/integrations/social/ai-disclosure.helper';
 
 @Rules(
   [
+    'For DIRECT_POST the creator must choose privacy_level for this post from their current TikTok audiences. Never assume a default audience or enable interactions on their behalf.',
     'TikTok can have one video or one picture or multiple pictures, it cannot be without an attachment.',
     'content_posting_method=DIRECT_POST publishes the post to the account. content_posting_method=UPLOAD does NOT publish: it only sends the media to the user inbox of the TikTok app, where the user must manually complete and publish it within 24 hours or it is discarded. Use DIRECT_POST unless the user explicitly asks to review or edit the post inside the TikTok app first.',
     'With content_posting_method=UPLOAD, photo uploads keep the title, caption and AI label. Video uploads only send the media. Never tell the user that privacy_level, duet, stitch, comment, autoAddMusic, brand_content_toggle or brand_organic_toggle will be applied in UPLOAD mode - they are silently discarded. If the user asks for any of those settings, tell them it requires DIRECT_POST.',
@@ -400,25 +410,36 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
     };
   }
 
-  async maxVideoLength(accessToken: string) {
-    const {
-      data: { max_video_post_duration_sec },
-    } = await (
-      await fetch(
-        'https://open.tiktokapis.com/v2/post/publish/creator_info/query/',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json; charset=UTF-8',
-            Authorization: `Bearer ${accessToken}`,
-          },
-        }
-      )
-    ).json();
+  @DashboardFunction()
+  async creatorInfo(accessToken: string) {
+    return queryTikTokCreator(accessToken);
+  }
 
-    return {
-      maxDurationSeconds: max_video_post_duration_sec,
-    };
+  async validateDirectPost(
+    accessToken: string,
+    account: string,
+    settings: DirectOptions,
+    path: string
+  ): Promise<TikTokIssue | undefined> {
+    const video = hasExtension(path, 'mp4');
+    const result = await checkTikTokPermissions(
+      accessToken,
+      account,
+      settings,
+      video
+    );
+    if ('issue' in result) return result.issue;
+    if (!video) return;
+    try {
+      const size = await this.mediaSize(path, this.identifier);
+      const seconds = await tikTokVideoSeconds(size, (start, end) =>
+        this.mediaChunk(path, start, end, this.identifier)
+      );
+      if (!seconds) return 'duration';
+      if (seconds > result.maxSeconds) return 'tooLong';
+    } catch {
+      return 'duration';
+    }
   }
 
   // Single status check for a publish_id, no loops and no timers: `post` returns
@@ -556,8 +577,7 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
             ? { title: firstPost.message }
             : {}),
           ...(isPhoto ? { description: firstPost.message } : {}),
-          privacy_level:
-            firstPost.settings.privacy_level || 'PUBLIC_TO_EVERYONE',
+          privacy_level: firstPost.settings.privacy_level,
           ...(isPhoto
             ? {}
             : { disable_duet: !this.assetBoolean(firstPost.settings.duet) }),
@@ -570,12 +590,12 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
           ...(!isPhoto && isMadeWithAi(firstPost.settings)
             ? { is_aigc: true }
             : {}),
-          brand_content_toggle: this.assetBoolean(
-            firstPost.settings.brand_content_toggle
-          ),
-          brand_organic_toggle: this.assetBoolean(
-            firstPost.settings.brand_organic_toggle
-          ),
+          brand_content_toggle:
+            firstPost.settings.disclose !== false &&
+            this.assetBoolean(firstPost.settings.brand_content_toggle),
+          brand_organic_toggle:
+            firstPost.settings.disclose !== false &&
+            this.assetBoolean(firstPost.settings.brand_organic_toggle),
           ...(isPhoto
             ? {
                 auto_add_music: firstPost.settings.autoAddMusic === 'yes',
@@ -594,7 +614,9 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
     if (!isPhoto) return {};
     return {
       post_info: {
-        ...(firstPost.settings.title ? { title: firstPost.settings.title } : {}),
+        ...(firstPost.settings.title
+          ? { title: firstPost.settings.title }
+          : {}),
         description: firstPost.message,
       },
     };
@@ -729,10 +751,7 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
     release();
     const text = await upload.text().catch(() => '{}');
 
-    if (
-      (upload.status >= 500 || upload.status === 429) &&
-      totalRetries <= 2
-    ) {
+    if ((upload.status >= 500 || upload.status === 429) && totalRetries <= 2) {
       await timer(5000);
       return this.uploadTikTokChunk(
         uploadUrl,
@@ -811,8 +830,33 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
     const isPhoto = !hasExtension(firstPost?.media?.[0]?.path, 'mp4');
     const videoPath = firstPost?.media?.[0]?.path!;
 
-    // Only file uploads need a size and a chunk plan. Azure videos are pulled
-    // directly by TikTok from their permanent media URL.
+    const direct = this.contentPostingMethod(firstPost) === 'DIRECT_POST';
+    if (direct) {
+      if (!videoPath)
+        throw new BadBody(
+          this.identifier,
+          '{}',
+          '{}',
+          'TikTok requires media.'
+        );
+      const issue = await this.validateDirectPost(
+        accessToken,
+        tikTokAccount(integration),
+        firstPost.settings || {},
+        videoPath
+      );
+      if (issue === 'reconnect') {
+        throw new RefreshToken(
+          this.identifier,
+          '{}',
+          '{}',
+          tikTokMessages.reconnect
+        );
+      }
+      if (issue)
+        throw new BadBody(this.identifier, '{}', '{}', tikTokMessages[issue]);
+    }
+
     const videoSize =
       !isPhoto && process.env.STORAGE_PROVIDER !== 'azure'
         ? await this.mediaSize(videoPath, 'tiktok-error-upload')
