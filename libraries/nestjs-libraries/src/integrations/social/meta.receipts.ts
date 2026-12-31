@@ -28,7 +28,8 @@ export function metaReceipts(item: any, accountId: string) {
             !/[\u0000\uD800-\uDFFF]/u.test(id)
           )
             events.push({ ...base, platformMessageId: id, receipt: { read } });
-    } else if (
+    }
+    if (
       Number.isSafeInteger(receipt.watermark) &&
       receipt.watermark > 0 &&
       receipt.watermark <= item.timestamp

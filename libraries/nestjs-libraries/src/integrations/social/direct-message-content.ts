@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto';
 import { mediaDimensions } from '@gitroom/helpers/utils/direct-message.files';
 import { templateUrl } from '@gitroom/helpers/utils/message.template';
 import {
+  directMetaMedia,
   isMetaCdnHost,
   isMetaSticker,
   isRestrictedShare,
@@ -8,12 +10,31 @@ import {
   metaList as list,
   metaMessageAttachments,
   metaStickerId,
+  safeMetaMedia,
   metaStory,
 } from './meta.media';
 import type { DirectAttachmentKind, DirectMessageType } from '@prisma/client';
 
 export type MessageCard = {
-  kind: 'qa' | 'card' | 'product' | 'post' | 'reel' | 'link' | 'location';
+  kind:
+    | 'qa'
+    | 'card'
+    | 'product'
+    | 'post'
+    | 'reel'
+    | 'link'
+    | 'location'
+    | 'appointment';
+  ordinal?: number;
+  appointment?: {
+    status?: string;
+    start?: number;
+    end?: number;
+    timezone?: string;
+  };
+  qaStyle?: 'button' | 'text';
+  optionKeys?: (string | null)[];
+  selected?: number;
   title?: string;
   subtitle?: string;
   imageUrl?: string;
@@ -25,14 +46,31 @@ export type MessageCard = {
   restricted?: true;
 };
 
-export type MessagePreviewType = DirectMessageType | 'story';
+export type MessagePreviewType =
+  | DirectMessageType
+  | 'story'
+  | 'withdrawn'
+  | 'appointment';
 
 export type MessageDisplay = {
+  mediaRestricted?: true;
   storyKind?: 'reply' | 'mention' | 'story';
   cards?: MessageCard[];
   automation?: string;
   marketing?: boolean;
   stickerUrl?: string;
+  selfReply?: boolean;
+  source?: string;
+  sourceTitle?: string;
+  sourceImage?: string;
+  commands?: string[];
+  teamHint?: string;
+  qaResponse?: boolean;
+  optionKey?: string;
+  missing?: {
+    ordinal: number;
+    reason: 'restricted' | 'unknown' | 'unavailable';
+  }[];
 };
 
 export interface DirectMessageAttachmentEvent {
@@ -40,6 +78,8 @@ export interface DirectMessageAttachmentEvent {
   kind: DirectAttachmentKind;
   sourceUrl?: string;
   mediaId?: string;
+  fileName?: string;
+  detectKind?: boolean;
   width?: number;
   height?: number;
   previewUrl?: string;
@@ -122,18 +162,30 @@ function webAction(action: any) {
 function templateCard(kind: MessageCard['kind'], element: any): MessageCard {
   const title = caption(element?.title ?? element?.text ?? element?.name);
   const subtitle = caption(element?.subtitle ?? element?.description);
-  const buttons = list(element?.buttons)
-    .slice(0, 3)
-    .flatMap<string | { title: string; url: string }>((button) => {
+  if (isRestrictedShare(element))
+    return { kind, restricted: true, unavailable: true };
+  const choices = list(element?.buttons ?? element?.cta)
+    .slice(0, kind === 'qa' ? 10 : 3)
+    .flatMap((button) => {
       const label = caption(button?.title ?? button?.text);
-      if (!label) return [];
-      // TikTok QA links are replies. Neither IDs nor payloads are destinations.
-      const url = kind !== 'qa' && webAction(button);
-      return url ? [{ title: label, url }] : [label];
+      return label ? [{ label, button }] : [];
     });
-  const url = kind !== 'qa' && webAction(element?.default_action);
+  const buttons = choices.map(({ button, label }) => {
+    const destination = kind !== 'qa' && webAction(button);
+    return destination ? { title: label, url: destination } : label;
+  });
+  const url =
+    kind !== 'qa' &&
+    (webAction(element?.default_action) ??
+      (!element?.media_type && webAction({ url: element?.url })));
+  const optionKeys =
+    kind === 'qa' ? choices.map(({ button }) => optionKey(button) ?? null) : [];
   const parsedImage =
-    kind !== 'qa' ? templateUrl.safeParse(element?.image_url) : undefined;
+    kind !== 'qa'
+      ? templateUrl.safeParse(
+          element?.image_url ?? element?.media_url ?? element?.medial_url
+        )
+      : undefined;
   const imageUrl = parsedImage?.success
     ? nonCdnHttps(parsedImage.data)
     : undefined;
@@ -144,7 +196,9 @@ function templateCard(kind: MessageCard['kind'], element: any): MessageCard {
     ...(imageUrl && { imageUrl }),
     ...(url && { url }),
     buttons,
+    ...(optionKeys.some(Boolean) && { optionKeys }),
     ...(!title &&
+      !url &&
       !subtitle &&
       !imageUrl &&
       !buttons.length && {
@@ -153,7 +207,51 @@ function templateCard(kind: MessageCard['kind'], element: any): MessageCard {
   };
 }
 
+function appointmentTime(input: unknown) {
+  if (
+    typeof input === 'number' &&
+    Number.isSafeInteger(input) &&
+    input > 0 &&
+    input <= 253402300799999
+  )
+    return input < 100000000000 ? input * 1000 : input;
+  if (
+    typeof input === 'string' &&
+    /^\d{4}-\d\d-\d\dT.*(?:Z|[+-]\d\d:\d\d)$/.test(input) &&
+    Number.isFinite(Date.parse(input))
+  )
+    return Date.parse(input);
+}
+
 function metaCards(attachment: any): MessageCard[] {
+  const booking =
+    attachment?.appointment_booking ??
+    (attachment?.type === 'appointment_booking'
+      ? attachment.payload?.appointment_booking ??
+        attachment.payload ??
+        attachment
+      : undefined);
+  if (booking && !isRestrictedShare(attachment)) {
+    const status = caption(booking.status)?.toLowerCase();
+    const timezone = caption(booking.timezone);
+    return [
+      {
+        kind: 'appointment',
+        title: caption(booking.title ?? booking.service_name),
+        appointment: {
+          status,
+          start: appointmentTime(booking.start_time),
+          end: appointmentTime(booking.end_time),
+          timezone,
+        },
+      },
+    ];
+  }
+  if (
+    isRestrictedShare(attachment) &&
+    (attachment?.generic_template || attachment?.type === 'template')
+  )
+    return [{ kind: 'card', restricted: true, unavailable: true }];
   const payload = attachment?.payload;
   const title = caption(
     payload?.title ?? attachment?.title ?? attachment?.name
@@ -253,6 +351,8 @@ function metaCards(attachment: any): MessageCard[] {
           );
       const shareTitle =
         title ?? caption(attachment?.description ?? payload?.description);
+      const imageUrl = nonCdnHttps(payload?.image_url, attachment.image_url);
+      if (imageUrl) return [{ kind, title: shareTitle, url, imageUrl }];
       return !url && !shareTitle
         ? [{ kind, unavailable: true }]
         : [{ kind, title: shareTitle, url }];
@@ -285,7 +385,8 @@ function metaDisplayCards(
   attachments: any[],
   shares: any[],
   sticker: boolean,
-  stickerId?: string
+  stickerId?: string,
+  withFiles = false
 ) {
   const items = [
     ...attachments,
@@ -308,13 +409,121 @@ function metaDisplayCards(
       if (url) links.add(new URL(url).href);
     }
   }
-  const cards = items.flatMap((item) => {
-    if (!isRestrictedShare(item) && ids.has(idOf(item))) return [];
-    return metaCards(item).filter(
-      (card) => !card.url || !links.has(new URL(card.url).href)
-    );
+  const cards: MessageCard[] = [];
+  const seen = new Map<string, MessageCard>();
+  items.forEach((item, ordinal) => {
+    const id = idOf(item);
+    if (!isRestrictedShare(item) && ids.has(id)) return;
+    for (const card of metaCards(item)) {
+      const url = card.url && new URL(card.url).href;
+      if (url && links.has(url)) continue;
+      if (
+        item?.payload?.template_type === 'media' &&
+        card.unavailable &&
+        !card.restricted &&
+        list(item.payload.elements).some(
+          (el) =>
+            !isRestrictedShare(el) &&
+            ['image', 'video'].includes(el?.media_type) &&
+            directMetaMedia('facebook', el?.url ?? el?.media_url)
+        )
+      )
+        continue;
+      const result = withFiles ? { ...card, ordinal } : card;
+      if (['post', 'reel', 'link'].includes(card.kind)) {
+        const keys = [
+          id && card.kind + ':id:' + id,
+          url && card.kind + ':url:' + url,
+        ].filter(Boolean);
+        const previous = keys.map((key) => seen.get(key)).find(Boolean);
+        if (previous) {
+          if (!previous.restricted && !card.restricted) {
+            Object.assign(previous, mergeCard(previous, card));
+            if (!card.unavailable) delete previous.unavailable;
+          }
+          continue;
+        }
+        keys.forEach((key) => seen.set(key, result));
+      }
+      cards.push(result);
+    }
   });
   return (sticker ? stickerCards(cards) : cards).slice(0, 10);
+}
+
+// Only fill gaps. A private item never acquires a title, cover or action from a replay.
+export function mergeCard(old: MessageCard, next: MessageCard): MessageCard {
+  if (old.restricted || next.restricted || next.unavailable) return old;
+  const card = { ...old };
+  for (const field of [
+    'title',
+    'url',
+    'subtitle',
+    'imageUrl',
+    'qaStyle',
+    'appointment',
+    'buttons',
+  ] as const) {
+    if (
+      (!card[field] || (Array.isArray(card[field]) && !card[field].length)) &&
+      next[field]
+    )
+      Object.assign(card, { [field]: next[field] });
+  }
+  // Never pair new IDs with reordered labels, or a partly different set.
+  if (
+    old.kind === 'qa' &&
+    !old.optionKeys &&
+    next.optionKeys &&
+    JSON.stringify(card.buttons) === JSON.stringify(next.buttons)
+  )
+    card.optionKeys = next.optionKeys;
+  if (old.buttons?.length && next.buttons?.length && old.kind !== 'qa') {
+    const title = (button: NonNullable<MessageCard['buttons']>[number]) =>
+      typeof button === 'string' ? button : button.title;
+    const same = old.buttons.every(
+      (button, i) => next.buttons[i] && title(button) === title(next.buttons[i])
+    );
+    if (same)
+      card.buttons = next.buttons.map((button, i) =>
+        typeof old.buttons[i] === 'object' ? old.buttons[i] : button
+      );
+  }
+  if (card.appointment && next.appointment) {
+    card.appointment = Object.fromEntries(
+      Object.entries({ ...next.appointment, ...card.appointment }).filter(
+        ([, value]) => value != null
+      )
+    );
+  }
+  if (
+    card.unavailable &&
+    (card.title ||
+      card.url ||
+      card.subtitle ||
+      card.imageUrl ||
+      card.buttons?.length ||
+      card.appointment)
+  )
+    delete card.unavailable;
+  return card;
+}
+
+export function referralSource(referral: any) {
+  if (reference(referral?.product?.id) || referral?.source === 'SHOP')
+    return 'shop';
+  switch (referral?.source) {
+    case 'ADS':
+      return 'ad';
+    case 'SHORTLINK':
+    case 'SHORT-URL':
+    case 'IG_DIRECT_LINK':
+      return 'shortLink';
+    case 'QR_CODE':
+      return 'qr';
+    case 'WELCOME_SCREEN':
+      return 'welcome';
+  }
 }
 
 export function metaMessageContent(
@@ -322,17 +531,82 @@ export function metaMessageContent(
   object: 'instagram' | 'page'
 ): MessageContent | undefined {
   if (!message) return;
+  message = safeMetaMedia(message);
   const text = clean(message.text ?? message.message);
-  const attachments = list(message.attachments);
-  const story = object === 'instagram' ? metaStory(message) : undefined;
+  const concealed =
+    message.is_ephemeral === true || message.is_private === true;
+  const attachments = concealed
+    ? [{ type: 'ephemeral' }]
+    : list(message.attachments);
+  const story =
+    !concealed && object === 'instagram' ? metaStory(message) : undefined;
   const files = metaMessageAttachments(message, object === 'instagram');
-  const shares = list(message.shares);
-  const sticker = attachments.find(isMetaSticker);
-  const stickerId = reference(message.sticker_id ?? metaStickerId(sticker));
-  const isSticker = Boolean(
-    sticker || stickerId || metaImageUrl(message.sticker)
+  const shares = concealed ? [] : list(message.shares);
+  const sticker = attachments.find(
+    (item) => isMetaSticker(item) && !isRestrictedShare(item)
   );
-  const cards = metaDisplayCards(attachments, shares, isSticker, stickerId);
+  const stickerId = concealed
+    ? undefined
+    : reference(message.sticker_id ?? metaStickerId(sticker));
+  const isSticker = Boolean(
+    sticker || stickerId || (!concealed && metaImageUrl(message.sticker))
+  );
+  const cards = metaDisplayCards(
+    attachments,
+    shares,
+    isSticker,
+    stickerId,
+    !!files.length ||
+      attachments.some(
+        (item) => !metaCards(item).length && !isMetaSticker(item)
+      )
+  );
+  const context = message.referral?.ads_context_data;
+  // Valid ad IDs already have a durable attribution record. A second
+  // delivery with just the ID must not create a new timeline version.
+  const referral = referralSource(message.referral);
+  const source =
+    referral === 'ad' && !context && message.referral?.ad_id
+      ? undefined
+      : referral;
+  const commands = list(message.commands)
+    .slice(0, 8)
+    .map((command) => caption(command?.name))
+    .filter(Boolean);
+  const teamHint =
+    caption(message.admin_text) ?? caption(message.admin_text?.text);
+  const missing: MessageDisplay['missing'] = [];
+  if (!story)
+    attachments.forEach((item, ordinal) => {
+      if (
+        files.some((file) => file.ordinal === ordinal) ||
+        metaCards(item).length ||
+        (isMetaSticker(item) && !isRestrictedShare(item))
+      )
+        return;
+      const known = ['image', 'audio', 'file', 'video', 'media'].includes(
+        item?.type
+      );
+      if (isSticker && item?.type === 'image' && !isRestrictedShare(item))
+        return;
+      missing.push({
+        ordinal,
+        reason:
+          message.is_unsupported === true || isRestrictedShare(item)
+            ? 'restricted'
+            : known
+            ? 'unavailable'
+            : 'unknown',
+      });
+    });
+  if (
+    !attachments.length &&
+    message.is_unsupported === true &&
+    !story &&
+    !isSticker &&
+    !cards.length
+  )
+    missing.push({ ordinal: 0, reason: 'restricted' });
   const marketing = message.is_marketing_message === true;
   if (
     !text &&
@@ -364,9 +638,28 @@ export function metaMessageContent(
     text,
     stickerId,
     ...(files.length && { attachments: files }),
-    ...(cards.length || marketing || story
+    ...(cards.length ||
+    marketing ||
+    story ||
+    teamHint ||
+    source ||
+    commands.length ||
+    missing.length ||
+    message.reply_to?.is_self_reply === true
       ? {
           display: {
+            ...(source && {
+              source,
+              sourceTitle: caption(context?.ad_title ?? context?.title),
+              sourceImage: metaImageUrl(context?.photo_url),
+            }),
+            ...(commands.length && { commands }),
+            ...(teamHint && { teamHint }),
+            ...(message.reply_to?.is_self_reply === true && {
+              selfReply: true,
+            }),
+            ...(concealed && { mediaRestricted: true }),
+            ...(missing.length && { missing: missing.slice(0, 20) }),
             ...(cards.length && { cards }),
             ...(story && { storyKind: story.kind }),
             ...(marketing && { marketing }),
@@ -403,6 +696,7 @@ export function metaFallbackSummary(
 ) {
   if (
     content.type !== 'unsupported' &&
+    !content.display?.missing?.length &&
     !content.display?.cards?.some((card) => card.unavailable)
   )
     return;
@@ -441,6 +735,13 @@ export function metaFallbackSummary(
   };
 }
 
+function optionKey(button: any) {
+  const id = reference(
+    button?.custom_id ?? button?.button_id ?? button?.custom_button_id
+  );
+  return id ? createHash('sha256').update(id).digest('hex') : undefined;
+}
+
 // TikTok uses lowercase event types and uppercase message_type in history.
 export function tiktokMessageContent(
   data: any,
@@ -457,6 +758,7 @@ export function tiktokMessageContent(
     return;
   const result: MessageContent = {
     type: 'unsupported',
+    text: clean(data.text?.body ?? data.text),
     replyToId: reference(
       data.reply_to?.message_id ??
         data.referenced_message_info?.referenced_message_id ??
@@ -465,6 +767,15 @@ export function tiktokMessageContent(
     ),
   };
   const display: MessageDisplay = {};
+  const source = caption(data.message_tag?.source);
+  if (source && /^[a-z0-9_ -]{1,48}$/i.test(source)) display.source = source;
+  const answer = data.reply_source_payload;
+  if (answer && typeof answer === 'object' && !Array.isArray(answer)) {
+    const key = optionKey(answer.button ?? answer);
+    if (key || /^qa_(link|button)_card$/i.test(answer.type))
+      display.qaResponse = true;
+    if (key) display.optionKey = key;
+  }
   if (
     [
       'WELCOME',
@@ -474,29 +785,36 @@ export function tiktokMessageContent(
       'SUGGESTED_QUESTION',
       'CHAT_PROMPT',
       'AUTO_REPLY',
-    ].includes(data.auto_message_type)
+    ].includes(caption(data.auto_message_type)?.toUpperCase())
   )
-    display.automation = data.auto_message_type;
+    display.automation = data.auto_message_type.toUpperCase();
   if (data.is_marketing_message === true) display.marketing = true;
   switch (kind) {
     case 'TEXT': {
-      const text = clean(data.text?.body ?? data.text);
-      if (!text) return;
+      if (!result.text) return;
       result.type = 'text';
-      result.text = text;
       break;
     }
     case 'IMAGE':
     case 'VIDEO': {
-      result.text = clean(data.text?.body ?? data.text);
       const type = kind === 'IMAGE' ? 'image' : 'video';
       const mediaId = data[type]?.media_id;
       if (
         !mediaId ||
         mediaId !== reference(mediaId) ||
-        mediaId.trim() !== mediaId
-      )
+        mediaId.trim() !== mediaId ||
+        isRestrictedShare(data[type])
+      ) {
+        display.missing = [
+          {
+            ordinal: 0,
+            reason: isRestrictedShare(data[type])
+              ? 'restricted'
+              : 'unavailable',
+          },
+        ];
         break;
+      }
       result.type = type;
       result.attachments = [
         { ordinal: 0, kind: type, mediaId, ...mediaDimensions(data[type]) },
@@ -519,12 +837,20 @@ export function tiktokMessageContent(
       ];
       break;
     }
-    case 'TEMPLATE':
-      if (['QA_LINK_CARD', 'QA_BUTTON_CARD'].includes(data.template?.type)) {
+    case 'TEMPLATE': {
+      const variant = caption(data.template?.type)?.toUpperCase();
+      if (['QA_LINK_CARD', 'QA_BUTTON_CARD'].includes(variant)) {
         result.type = 'template';
-        display.cards = [templateCard('qa', data.template)];
+        const elements = list(data.template.elements);
+        display.cards = (elements.length ? elements : [data.template])
+          .slice(0, 10)
+          .map((element) => ({
+            ...templateCard('qa', element),
+            qaStyle: variant === 'QA_LINK_CARD' ? 'text' : 'button',
+          }));
       }
       break;
+    }
     case 'STICKER':
     case 'EMOJI': {
       result.type = 'sticker';
@@ -536,6 +862,8 @@ export function tiktokMessageContent(
       break;
     }
   }
+  if (result.text && result.type === 'unsupported' && !display.missing)
+    display.missing = [{ ordinal: 0, reason: 'unknown' }];
   if (Object.keys(display).length) result.display = display;
   return result;
 }

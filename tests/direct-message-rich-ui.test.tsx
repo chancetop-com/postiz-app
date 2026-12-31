@@ -477,6 +477,114 @@ it('renders location cards, differentiates unavailable card vs share copy, and l
   ).toBeTruthy();
 });
 
+it('renders the appointment, verified answer, partial media and feedback states in the production drawer', async () => {
+  const drawer = await openDrawer({ platform: 'facebook' }, [
+    {
+      text: 'Please confirm',
+      display: {
+        cards: [
+          {
+            kind: 'appointment',
+            appointment: {
+              status: 'confirmed',
+              start: 1739612400000,
+              end: 1739616000000,
+              timezone: 'Asia/Shanghai',
+            },
+          },
+        ],
+      },
+    },
+    {
+      direction: 'outbound',
+      type: 'template',
+      display: {
+        cards: [
+          {
+            kind: 'qa',
+            title: 'Which?',
+            buttons: ['A', 'B'],
+            selected: 1,
+            qaStyle: 'text',
+          },
+        ],
+      },
+    },
+    {
+      text: 'Still visible',
+      edited: true,
+      display: {
+        teamHint: 'Please help',
+        missing: [{ ordinal: 1, reason: 'restricted' }],
+      },
+      attachments: [
+        { id: 'one', ordinal: 0, kind: 'image', state: 'pending' },
+        { id: 'two', ordinal: 2, kind: 'video', state: 'sourceExpired' },
+      ],
+    },
+    { type: 'unsupported', withdrawn: true },
+    {
+      direction: 'outbound',
+      feedback: 'positive',
+      text: 'A reply',
+      reactions: [{ emoji: '❤️', actor: 'correspondent' }],
+    },
+    { direction: 'outbound', feedback: 'negative', text: 'Another reply' },
+    {
+      type: 'template',
+      display: {
+        cards: [{ kind: 'card', url: 'https://example.org/details' }],
+      },
+    },
+  ]);
+  const log = within(drawer.getByRole('log'));
+  for (const label of [
+    'Confirmed',
+    'Please confirm',
+    'Still visible',
+    'Edited',
+    'Message unsent',
+    'Team only',
+    'Customer feedback · Helpful',
+    'Customer feedback · Not helpful',
+  ])
+    expect(log.getByText(label)).toBeTruthy();
+  expect(log.getByText(/Asia\/Shanghai/)).toBeTruthy();
+  expect(log.getByLabelText('Selected answer').parentElement?.textContent).toBe(
+    'B'
+  );
+  expect(log.getByRole('link').getAttribute('href')).toBe(
+    'https://example.org/details'
+  );
+  expect(drawer.getByRole('log').textContent).toMatch(
+    /Waiting for attachment.*Content restricted by platform.*Source expired/
+  );
+  expect(log.queryByText(/Unsupported message type/)).toBeNull();
+});
+
+it('displays coexisting referral and button labels and specific media failures', async () => {
+  const drawer = await openDrawer({ platform: 'facebook' }, [
+    { text: 'Yes', postbackPayload: 'internal', adReferral: true },
+    { type: 'postback', text: 'Confirm', adReferral: true },
+    {
+      type: 'file',
+      attachments: [
+        { id: 'unsupported', state: 'unsupportedFormat', kind: 'file' },
+        { id: 'expired', state: 'sourceExpired', kind: 'file' },
+      ],
+    },
+  ]);
+  const log = within(drawer.getByRole('log'));
+  expect(log.getAllByText('Ad referral')).toHaveLength(2);
+  for (const text of [
+    'Quick reply',
+    'Button selected',
+    '[Source expired]',
+    '[Unknown attachment format]',
+  ])
+    expect(log.getByText(text)).toBeTruthy();
+  expect(log.queryByText('internal')).toBeNull();
+});
 it('shows a bottom-aligned decorative correspondent avatar on inbound messages only', async () => {
   const picture = 'https://scontent.fbcdn.net/ada';
   const dialog = await openDrawer(

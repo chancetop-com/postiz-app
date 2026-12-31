@@ -1,5 +1,17 @@
 export type ReplyFileKind = 'image' | 'audio' | 'video' | 'file';
 
+// Strip directory components, control characters and unsafe download names.
+export function inboundAttachmentName(value: unknown) {
+  if (typeof value !== 'string') return;
+  const name = value.trim();
+  if (
+    /^[\p{L}\p{M}\p{N} _().-]{1,150}$/u.test(name) &&
+    !name.startsWith('.') &&
+    name.includes('.')
+  )
+    return name;
+}
+
 // Accept dimensions only as a usable pair. Never let a malformed delivery
 // overflow Prisma Int or reserve unbounded space in the conversation.
 export function mediaDimensions(

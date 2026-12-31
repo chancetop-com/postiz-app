@@ -27,6 +27,7 @@ function nonStoryParent({
   return {
     organizationId,
     integrationId,
+    withdrawn: false,
     storyId: null,
     storyUrl: null,
     conversation: { archiveGeneration },
@@ -211,7 +212,9 @@ export class DirectMessageMediaRepository {
   pendingRemovals(take: number) {
     return this.db.directMessageAttachment.findMany({
       where: {
-        state: { in: ['retentionExpired', 'sourceExpired'] },
+        state: {
+          in: ['retentionExpired', 'sourceExpired', 'unsupportedFormat'],
+        },
         retryAt: { lte: new Date() },
         storageKey: { not: null },
         OR: [{ transferUntil: null }, { transferUntil: { lte: new Date() } }],
@@ -227,7 +230,9 @@ export class DirectMessageMediaRepository {
       where: {
         id,
         storageKey,
-        state: { in: ['retentionExpired', 'sourceExpired'] },
+        state: {
+          in: ['retentionExpired', 'sourceExpired', 'unsupportedFormat'],
+        },
       },
       data: { storageKey: null, retryAt: null },
     });
@@ -338,6 +343,7 @@ export class DirectMessageMediaRepository {
         previewUrl: true,
         storageKey: true,
         mimeType: true,
+        fileName: true,
         byteSize: true,
         kind: true,
       },
@@ -425,7 +431,11 @@ export class DirectMessageMediaRepository {
       Awaited<ReturnType<DirectMessageMediaRepository['begin']>>
     >,
     state: DirectAttachmentState,
-    stored?: { byteSize: number; mimeType: string }
+    stored?: {
+      byteSize: number;
+      mimeType: string;
+      kind?: 'image' | 'video' | 'audio' | 'file';
+    }
   ) {
     const { id, transferUntil, messageId } = attachment;
     const { integrationId } = capability;
@@ -439,7 +449,9 @@ export class DirectMessageMediaRepository {
       select: {
         receivedAt: true,
         state: true,
-        message: { select: { conversationId: true } },
+        message: {
+          select: { conversationId: true, platformMessageId: true, type: true },
+        },
       },
     });
     if (!row) return;
@@ -468,7 +480,7 @@ export class DirectMessageMediaRepository {
             }),
             // A failed earlier attempt can have left partial bytes. Retry
             // only their removal, never the expired platform request.
-            ...(state === 'sourceExpired' &&
+            ...((state === 'sourceExpired' || state === 'unsupportedFormat') &&
               (attachment.hadStorageKey
                 ? { retryAt: new Date() }
                 : { storageKey: null })),
@@ -477,10 +489,30 @@ export class DirectMessageMediaRepository {
     });
     if (row.state === 'retentionExpired') return { expired };
     const syncSeq = await this.archive.nextVersion(tx, capability);
+    const { conversationId, platformMessageId } = row.message;
+    const type =
+      !expired && attachment.ordinal === 0 && row.message.type === 'file'
+        ? stored?.kind
+        : undefined;
     await tx.directMessage.update({
       where: { id: messageId },
-      data: { syncSeq },
+      data: { syncSeq, type },
     });
+    if (type && type !== row.message.type) {
+      if (platformMessageId)
+        await tx.directMessage.updateMany({
+          where: {
+            conversationId,
+            integrationId,
+            replyToId: platformMessageId,
+          },
+          data: { syncSeq },
+        });
+      await tx.directConversation.updateMany({
+        where: { id: conversationId, lastMessageId: messageId },
+        data: { syncSeq },
+      });
+    }
     return {
       expired,
       change: {

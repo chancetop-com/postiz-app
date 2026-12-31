@@ -52,9 +52,13 @@ export function metaRecovery(
   const graph = 'https://' + host + '/' + version + '/';
   const token = linked ? channel.token.split('___')[0] : channel.token;
   let owner = linked ? undefined : standalone ? 'me' : key(account);
-  const attachmentFields = ['audio_data', 'generic_template'];
+  const attachmentFields = [
+    'audio_data',
+    'generic_template',
+    ...(!instagram ? ['appointment_booking'] : []),
+  ];
   const shareFields = ['link'];
-  const messageFields = [instagram ? 'is_unsupported' : 'sticker'];
+  const messageFields = [instagram ? 'is_unsupported' : 'sticker', 'reply_to'];
   const optional = new Set([
     ...attachmentFields,
     ...shareFields,

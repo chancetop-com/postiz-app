@@ -49,8 +49,9 @@ export async function archiveReaction(
         }),
       },
     },
-    select: { id: true, conversationId: true },
+    select: { id: true, conversationId: true, withdrawn: true },
   });
+  if (target?.withdrawn) return;
   if (!target) {
     if (
       await previouslyErased(tx, scope, {

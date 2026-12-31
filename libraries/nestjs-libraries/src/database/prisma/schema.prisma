@@ -2296,6 +2296,8 @@ model DirectConversation {
   latestAction           DirectMessageAction?
   latestActionAt         DateTime?
   windowRejectedThrough  DateTime?
+  entrySource            String?
+  entryAt                DateTime?
   referralType           String?
   referralReference      String?
   referralAt             DateTime?
@@ -2365,6 +2367,39 @@ model DirectMessageReceipt {
   @@index([organizationId])
 }
 
+// Standalone referrals can arrive before a person sends any message.
+model DirectPendingEntry {
+  organizationId String
+  integrationId String
+  archiveGeneration String
+  correspondentId String
+  threadId String
+  source String
+  occurredAt DateTime
+
+  @@id([integrationId, archiveGeneration, correspondentId, threadId])
+  @@index([organizationId])
+}
+
+// Signed Meta changes may precede a webhook, history row or local send ack.
+// There is no conversation or unread activity until the actual message arrives.
+model DirectPendingMessageChange {
+  organizationId    String
+  integrationId     String
+  archiveGeneration String
+  correspondentId   String
+  platformMessageId String
+  direction         DirectMessageDirection
+  text              String?
+  editNumber        Int?
+  withdrawn         Boolean @default(false)
+  feedback          String?
+  feedbackAt        DateTime?
+
+  @@id([integrationId, archiveGeneration, correspondentId, platformMessageId, direction])
+  @@index([organizationId])
+}
+
 model DirectMessage {
   id                   String                 @id @default(uuid())
   conversationId       String
@@ -2377,6 +2412,10 @@ model DirectMessage {
   direction            DirectMessageDirection
   type                 DirectMessageType
   text                 String?
+  editNumber           Int?
+  withdrawn            Boolean @default(false)
+  feedback             String?
+  feedbackAt           DateTime?
   senderId             String
   occurredAt           DateTime
   archivedAt           DateTime               @default(now())
@@ -2470,6 +2509,7 @@ enum DirectAttachmentState {
   retryable
   stored
   sourceExpired
+  unsupportedFormat
   retentionExpired
   storyRemoval
 }
@@ -2504,6 +2544,8 @@ model DirectMessageAttachment {
   messageId   String
   message     DirectMessage         @relation(fields: [messageId], references: [id], onDelete: Cascade)
   ordinal     Int
+  fileName    String?
+  detectKind  Boolean @default(false)
   kind        DirectAttachmentKind
   sourceUrl   String?
   previewUrl  String?

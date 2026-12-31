@@ -1,7 +1,23 @@
 'use client';
 
 import SafeImage from '@gitroom/react/helpers/safe.image';
-import { Fragment, useState } from 'react';
+import {
+  FiExternalLink,
+  FiMapPin,
+  FiLink,
+  FiFilm,
+  FiImage,
+  FiLayers,
+  FiShoppingBag,
+} from '@meronex/icons/fi';
+import {
+  AppointmentCard,
+  QuestionCard,
+  MissingAttachment,
+  MessageContext,
+} from './message.context';
+import type { MessageCard } from '@gitroom/nestjs-libraries/integrations/social/direct-message-content';
+import { Fragment, useState, type ReactNode } from 'react';
 import { messagePlaceholder } from './message.placeholder';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import {
@@ -218,26 +234,48 @@ function CardImage({
 
 export function RichContent({
   message,
+  attachments = [],
   locate,
 }: {
   message: Message;
+  attachments?: { ordinal: number; node: ReactNode }[];
   locate: (id: string) => void;
 }) {
   const t = useT();
   const { story, quote, display } = message;
-  const original = !quote?.unavailable && quote?.id;
+  const original = !quote?.withdrawn && !quote?.unavailable && quote?.id;
+  const quotedMedia =
+    quote?.id &&
+    {
+      image: t('collaboration_image', 'Image'),
+      video: t('collaboration_video', 'Video'),
+      audio: t('dm_audio_message', 'Audio message'),
+      file: t('dm_attachments', 'Attachments'),
+      sticker: t('dm_sticker', 'Sticker'),
+      template: t('dm_card', 'Message card'),
+      sharedPost: t('dm_shared_post', 'Shared post'),
+    }[quote.type];
   const Quote = original ? 'button' : 'blockquote';
-  const labels = {
-    post: t('dm_shared_post', 'Shared post'),
-    reel: t('dm_reel', 'Reel'),
-    link: t('dm_link', 'Shared link'),
-    location: t('dm_location', 'Location'),
-    card: t('dm_card', 'Message card'),
-    product: t('dm_product', 'Product'),
-    qa: t('dm_qa', 'Q&A'),
-  };
+  const parts = [...attachments];
+  for (const [index, card] of (display?.cards ?? []).entries()) {
+    const node =
+      card.kind === 'appointment' ? (
+        <AppointmentCard card={card} />
+      ) : card.kind === 'qa' ? (
+        <QuestionCard card={card} automatic={!!display.automation} />
+      ) : (
+        <GeneralCard card={card} />
+      );
+    parts.push({ ordinal: card.ordinal ?? index, node });
+  }
+  for (const { ordinal, reason } of display?.missing ?? []) {
+    if (!attachments.some((part) => part.ordinal === ordinal))
+      parts.push({ ordinal, node: <MissingAttachment reason={reason} /> });
+  }
+  parts.sort((a, b) => a.ordinal - b.ordinal);
   return (
     <>
+      <MessageContext message={message} />
       {story ? (
         <Story key={story.url} url={story.url} kind={display?.storyKind} />
       ) : (
@@ -257,17 +295,24 @@ export function RichContent({
                 : '')
             }
           >
-            {quote.text && (
-              <span className="block text-xs font-semibold">
-                {t('dm_quoted_message', 'Quoted message')}
-              </span>
-            )}
-            {quote.text ||
-              messagePlaceholder(
-                quote.unavailable
-                  ? t('dm_quote_unavailable', 'Quoted message unavailable')
-                  : t('dm_quoted_media', 'Quoted media')
+            {!quote.withdrawn &&
+              (quote.text || quote.own || display?.selfReply) && (
+                <span className="block text-xs font-semibold">
+                  {display?.selfReply
+                    ? t('dm_self_reply', 'Reply to own message')
+                    : quote.own
+                    ? t('dm_your_message', 'Your message')
+                    : t('dm_quoted_message', 'Quoted message')}
+                </span>
               )}
+            {quote.withdrawn
+              ? t('dm_withdrawn', 'Message unsent')
+              : quote.text ||
+                messagePlaceholder(
+                  quote.unavailable
+                    ? t('dm_quote_unavailable', 'Quoted message unavailable')
+                    : quotedMedia || t('dm_quoted_media', 'Quoted media')
+                )}
           </Quote>
         )
       )}
@@ -281,100 +326,127 @@ export function RichContent({
             stickerId={message.stickerId}
           />
         )}
-      {display?.cards?.map((card, index) => {
-        const url = !card.unavailable ? webLink(card.url) : undefined;
-        const Card = url ? 'a' : 'div';
-        return (
-          <div
-            key={index}
-            className="w-72 max-w-full overflow-hidden rounded-xl border border-newTableBorder bg-newBgColorInner text-sm [overflow-wrap:anywhere]"
-          >
-            <Card
-              {...(url && { ...external, href: url.href, title: url.hostname })}
-              className={
-                url
-                  ? 'block transition-colors hover:bg-boxHover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-btnPrimary'
-                  : undefined
-              }
-            >
-              {!card.unavailable && card.imageUrl && (
-                <CardImage
-                  key={card.imageUrl}
-                  url={card.imageUrl}
-                  onlyContent={
-                    !card.title &&
-                    !card.subtitle &&
-                    !card.buttons?.length &&
-                    !url
-                  }
-                />
-              )}
-              <div className="space-y-1 p-3">
-                <div className="text-xs text-newTextColor/70">
-                  {labels[card.kind]}
-                </div>
-                {card.unavailable ? (
-                  <div>
-                    {card.kind === 'post' ||
-                    card.kind === 'reel' ||
-                    card.kind === 'link' ? (
-                      messagePlaceholder(
-                        t(
-                          'dm_unavailable_share',
-                          'Private, deleted or unavailable'
-                        )
-                      )
-                    ) : (
-                      <UnavailableCard />
-                    )}
-                  </div>
-                ) : (
-                  <>
-                    {card.title && (
-                      <div className="font-semibold">{card.title}</div>
-                    )}
-                    {card.subtitle && <div>{card.subtitle}</div>}
-                  </>
-                )}
-              </div>
-            </Card>
-            {!card.unavailable &&
-              card.buttons?.map((button, i) => {
-                const title =
-                  typeof button === 'string' ? button : button.title;
-                const link = typeof button !== 'string' && webLink(button.url);
-                const className =
-                  'block border-t border-newTableBorder px-3 py-2 text-center font-medium';
-                return link ? (
-                  <a
-                    key={i}
-                    {...external}
-                    href={link.href}
-                    className={
-                      className +
-                      ' text-btnPrimary hover:bg-boxHover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-btnPrimary'
-                    }
-                  >
-                    {title}
-                  </a>
-                ) : (
-                  <div key={i} className={className}>
-                    {title}
-                  </div>
-                );
-              })}
-          </div>
-        );
-      })}
+      {parts.map(({ ordinal, node }, i) => (
+        <Fragment key={ordinal + '-' + i}>{node}</Fragment>
+      ))}
       {display?.marketing && (
         <small>{t('dm_marketing', 'Marketing message')}</small>
       )}
-      {display?.automation && (
-        <small>
-          {t('dm_platform_automation', 'Platform automation')} ·{' '}
-          {display.automation}
-        </small>
-      )}
+      {display?.automation &&
+        !display.cards?.some((card) => card.kind === 'qa') && (
+          <small>
+            {t('dm_platform_automation', 'Platform automation')} ·{' '}
+            {display.automation}
+          </small>
+        )}
     </>
+  );
+}
+
+function GeneralCard({ card }: { card: MessageCard }) {
+  const t = useT();
+  const Icon = {
+    link: FiLink,
+    location: FiMapPin,
+    post: FiImage,
+    reel: FiFilm,
+    product: FiShoppingBag,
+    card: FiLayers,
+    qa: FiLayers,
+    appointment: FiLayers,
+  }[card.kind];
+  const labels = {
+    appointment: t('dm_appointment', 'Appointment'),
+    post: t('dm_shared_post', 'Shared post'),
+    reel: t('dm_reel', 'Reel'),
+    link: t('dm_link', 'Shared link'),
+    location: t('dm_location', 'Location'),
+    card: t('dm_card', 'Message card'),
+    product: t('dm_product', 'Product'),
+    qa: t('dm_qa', 'Q&A'),
+  };
+
+  const url = !card.unavailable ? webLink(card.url) : undefined;
+  const Card = url ? 'a' : 'div';
+  return (
+    <div className="w-72 max-w-full overflow-hidden rounded-2xl border border-newTableBorder bg-newBgColorInner text-sm [overflow-wrap:anywhere]">
+      <Card
+        {...(url && { ...external, href: url.href, title: url.hostname })}
+        className={
+          url
+            ? 'block transition-colors hover:bg-boxHover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-btnPrimary'
+            : undefined
+        }
+      >
+        {!card.unavailable && card.imageUrl && (
+          <CardImage
+            key={card.imageUrl}
+            url={card.imageUrl}
+            onlyContent={
+              !card.title && !card.subtitle && !card.buttons?.length && !url
+            }
+          />
+        )}
+        <div className="space-y-1 p-3">
+          <div className="text-xs text-newTextColor/70">
+            <span className="flex items-center gap-2">
+              <Icon size={15} />
+              {labels[card.kind]}
+            </span>
+          </div>
+          {card.unavailable ? (
+            <div>
+              {card.kind === 'post' ||
+              card.kind === 'reel' ||
+              card.kind === 'link' ? (
+                messagePlaceholder(
+                  t('dm_unavailable_share', 'Private, deleted or unavailable')
+                )
+              ) : (
+                <UnavailableCard />
+              )}
+            </div>
+          ) : (
+            <>
+              {card.title && <div className="font-semibold">{card.title}</div>}
+              {card.subtitle && <div>{card.subtitle}</div>}
+              {url && !card.title && !card.subtitle && (
+                <span className="font-medium">{url.hostname}</span>
+              )}
+              {url && (
+                <span className="flex items-center justify-between gap-3 pt-2 text-xs font-medium">
+                  {t('dm_open_card', 'Open link')}
+                  <FiExternalLink />
+                </span>
+              )}
+            </>
+          )}
+        </div>
+      </Card>
+      {!card.unavailable &&
+        card.buttons?.map((button, i) => {
+          const title = typeof button === 'string' ? button : button.title;
+          const link = typeof button !== 'string' && webLink(button.url);
+          const className =
+            'block border-t border-newTableBorder px-3 py-2 text-center font-medium';
+          return link ? (
+            <a
+              key={i}
+              {...external}
+              href={link.href}
+              className={
+                className +
+                ' text-btnPrimary hover:bg-boxHover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-btnPrimary'
+              }
+            >
+              {title}
+            </a>
+          ) : (
+            <div key={i} className={className}>
+              {title}
+            </div>
+          );
+        })}
+    </div>
   );
 }

@@ -760,6 +760,67 @@ describe.runIf(!!dmDatabase)('Provider privacy callbacks', () => {
     expect(stale.reset).toBe(true);
   });
 
+  it('purges pending edits, ratings and referrals on person deletion without affecting another customer', async () => {
+    const shop = await inbox.workspace();
+    const page = '70281';
+    const integrationId = await shop.channel(page);
+    const pending = {
+      object: 'page',
+      entry: [
+        {
+          id: page,
+          messaging: ['701', '702'].flatMap((id) => {
+            const base = {
+              sender: { id },
+              recipient: { id: page },
+              timestamp: Date.now(),
+            };
+            return [
+              {
+                ...base,
+                message_edit: {
+                  mid: id + '-first',
+                  num_edit: 1,
+                  text: 'Edited',
+                },
+              },
+              {
+                ...base,
+                response_feedback: {
+                  mid: id + '-reply',
+                  feedback: 'Good response',
+                },
+              },
+              {
+                ...base,
+                referral: { type: 'OPEN_THREAD', source: 'SHORTLINK' },
+              },
+            ];
+          }),
+        },
+      ],
+    };
+    const changes = (correspondentId: string) =>
+      inbox.db.directPendingMessageChange.count({
+        where: { integrationId, correspondentId },
+      });
+    const entries = (correspondentId: string) =>
+      inbox.db.directPendingEntry.count({
+        where: { integrationId, correspondentId },
+      });
+    await inbox.deliver(pending);
+    expect((await shop.get(list(integrationId))).conversations).toEqual([]);
+    expect(await changes('701')).toBe(2);
+    expect(await entries('701')).toBe(1);
+    expect((await meta({ page_id: page, psid: '701' })).status).toBe(200);
+    await erase(jobs[0]);
+    await inbox.deliver(pending);
+    expect(await changes('701')).toBe(0);
+    expect(await entries('701')).toBe(0);
+    expect(await changes('702')).toBe(2);
+    expect(await entries('702')).toBe(1);
+  });
+
   it('erases a pending reaction before its target arrives and preserves other people’s pending evidence', async () => {
     const shop = await inbox.workspace(),
       id = await shop.channel('7028');

@@ -76,10 +76,19 @@ describe.runIf(!!dbUrl)('Facebook Page messaging via workspace OAuth', () => {
     return { org: organization, auth: AuthService.signJWT(member) };
   }
 
-  async function request(path: string, body?: unknown, extraHeaders: Record<string, string> = {}) {
+  async function request(
+    path: string,
+    body?: unknown,
+    extraHeaders: Record<string, string> = {}
+  ) {
     const response = await http(base + '/integrations/' + path, {
       method: body ? 'POST' : 'GET',
-      headers: { auth, showorg: org.id, 'content-type': 'application/json', ...extraHeaders },
+      headers: {
+        auth,
+        showorg: org.id,
+        'content-type': 'application/json',
+        ...extraHeaders,
+      },
       body: body ? JSON.stringify(body) : undefined,
     });
     expect(response.status).toBe(body ? 201 : 200);
@@ -89,7 +98,9 @@ describe.runIf(!!dbUrl)('Facebook Page messaging via workspace OAuth', () => {
 
   async function connect(refresh?: string) {
     const authStart = await http(
-      base + '/integrations/social/facebook' + (refresh ? '?refresh=' + refresh : ''),
+      base +
+        '/integrations/social/facebook' +
+        (refresh ? '?refresh=' + refresh : ''),
       { headers: { auth, showorg: org.id, 'content-type': 'application/json' } }
     );
     expect(authStart.status).toBe(200);
@@ -236,6 +247,8 @@ describe.runIf(!!dbUrl)('Facebook Page messaging via workspace OAuth', () => {
       'message_reactions',
       'message_reads',
       'message_deliveries',
+      'message_edits',
+      'response_feedback',
     ];
     unexpected.length = 0;
     vi.stubGlobal('fetch', async (input: string, options?: RequestInit) => {

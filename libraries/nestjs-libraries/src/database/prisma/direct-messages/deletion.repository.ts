@@ -691,6 +691,8 @@ export class DirectMessageDeletionRepository {
           };
           await tx.directAdReferral.deleteMany({ where });
           await tx.directMessageReceipt.deleteMany({ where });
+          await tx.directPendingMessageChange.deleteMany({ where });
+          await tx.directPendingEntry.deleteMany({ where });
           const pending = await tx.directPendingReaction.deleteMany({ where });
           reactions.count += pending.count;
         }

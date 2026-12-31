@@ -1,0 +1,3599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>私信改动计划 · API 请求估算与预览</title>
+    <!-- Throwaway design prototype for the existing Postiz inbox drawer. Compare A rich cards, B compact bubbles and C activity timeline via ?variant=A|B|C. All data is illustrative. -->
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 18px;
+        background: var(--background, #f6f6f9);
+        color: var(--foreground, #202027);
+        font: 14px/1.5 var(--font-sans, -apple-system), 'PingFang SC',
+          'Helvetica Neue', 'Microsoft Yahei', sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        max-width: 1030px;
+        margin: auto;
+      }
+      svg {
+        flex: none;
+        display: block;
+      }
+      button,
+      select {
+        font: inherit;
+        cursor: pointer;
+        color: inherit;
+        border: none;
+        background: transparent;
+        padding: 0;
+        letter-spacing: inherit;
+      }
+      button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        border-radius: 9px;
+        transition: background-color 0.14s, color 0.14s;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      summary:focus-visible {
+        outline: 2px solid var(--ring, #8664eb);
+        outline-offset: 2px;
+      }
+      button:hover {
+        background: var(--accent, #ebeaf0);
+        color: var(--accent-foreground, #22212c);
+      }
+      .row,
+      .top,
+      .tools,
+      .tabs,
+      .person,
+      .sub,
+      .contact,
+      .meta,
+      .kind,
+      .cardtitle,
+      .inline,
+      .outcome,
+      .switches,
+      .hint,
+      .mini,
+      .item,
+      .kv,
+      .entry,
+      .lrow,
+      .file,
+      .arc,
+      .action,
+      .legend,
+      .bin,
+      .dock,
+      .choice,
+      .viewOpts,
+      .preview {
+        display: flex;
+        align-items: center;
+      }
+      .row,
+      .top,
+      .contact,
+      .kv,
+      .choice,
+      .preview {
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .top {
+        margin: 0 auto 14px;
+        flex-wrap: wrap;
+      }
+      .title {
+        font-size: 17px;
+        font-weight: 670;
+        letter-spacing: -0.4px;
+        gap: 9px;
+      }
+      .title span {
+        font-weight: 450;
+        font-size: 12px;
+        letter-spacing: 0;
+        color: var(--muted-foreground, #747480);
+      }
+      .tools {
+        gap: 6px;
+        font-size: 12.5px;
+      }
+      .tools button {
+        height: 31px;
+        padding: 0 9px;
+        white-space: nowrap;
+      }
+      .tools .ico {
+        min-width: 32px;
+      }
+      .tabs {
+        background: var(--muted, #eaeaf0);
+        padding: 3px;
+        border-radius: 10px;
+        gap: 2px;
+      }
+      .tabs button {
+        height: 26px;
+        padding: 0 13px;
+        border-radius: 7px;
+        color: var(--muted-foreground, #696873);
+      }
+      .tabs [aria-pressed='true'] {
+        color: var(--foreground, #23222b);
+        background: var(--card, #fff);
+        box-shadow: 0 1px 4px #2a224519;
+        font-weight: 600;
+      }
+      .sep {
+        height: 16px;
+        width: 1px;
+        background: var(--border, #dcdce5);
+        margin: 0 3px;
+      }
+      #mock {
+        --paper: #fff;
+        --ink: #18181e;
+        --dim: #6f707c;
+        --sub: #82818e;
+        --borderC: #e8e8ed;
+        --p: #612bd3;
+        --purple: #6230cb;
+        --light: #f1ecff;
+        --bubble: #f1f1f5;
+        --group: #f9f9fb;
+        --lineC: #dfd5fb;
+        --tint: #faf8ff;
+        --green: #137554;
+        --mint: #e6f7ee;
+        --gold: #956015;
+        --sand: #fff5e1;
+        --shadow: #16112e08;
+        --hot: #b44848;
+        --blush: #ffeded;
+        color-scheme: light;
+        --round: var(--radius, 18px);
+        color: var(--ink);
+      }
+      #mock.dark {
+        color-scheme: dark;
+        --paper: #1b1a1f;
+        --ink: #f7f6fa;
+        --dim: #b7b5c2;
+        --sub: #a7a5b2;
+        --borderC: #37353f;
+        --purple: #c2a8ff;
+        --light: #39295b;
+        --bubble: #323139;
+        --group: #222128;
+        --lineC: #554379;
+        --tint: #272131;
+        --green: #88e6bf;
+        --mint: #173c2f;
+        --gold: #f7c985;
+        --sand: #463521;
+        --hot: #ffb5af;
+        --blush: #4a2d33;
+      }
+      #mock button:hover {
+        background: var(--bubble);
+        color: var(--ink);
+      }
+      .frame {
+        display: grid;
+        grid-template-columns: 216px minmax(0, 1fr);
+        overflow: hidden;
+        border-radius: var(--round);
+        background: var(--paper);
+        border: 1px solid var(--borderC);
+        box-shadow: 0 4px 20px var(--shadow);
+      }
+      .side {
+        min-width: 0;
+        background: var(--group);
+        border-right: 1px solid var(--borderC);
+        padding: 16px 10px 10px;
+      }
+      .side .row {
+        padding: 0 4px 12px 8px;
+        font-weight: 620;
+      }
+      .side .row small {
+        font-size: 11px;
+        font-weight: 480;
+        letter-spacing: 0.4px;
+        color: var(--dim);
+      }
+      .step {
+        gap: 3px;
+        display: flex;
+      }
+      .step button {
+        height: 26px;
+        width: 26px;
+        border: 1px solid var(--borderC);
+        background: var(--paper);
+        border-radius: 7px;
+      }
+      .catalog {
+        overflow: auto;
+        height: 533px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--borderC) transparent;
+        scroll-padding: 18px 0 36px;
+      }
+      .catTitle {
+        font-size: 11.5px;
+        font-weight: 550;
+        color: var(--dim);
+        padding: 14px 10px 6px;
+      }
+      .catTitle:first-child {
+        padding-top: 0;
+      }
+      .entry {
+        font-size: 13.5px;
+        gap: 10px;
+        width: 100%;
+        justify-content: flex-start;
+        text-align: left;
+        padding: 9px;
+        margin: 1px 0;
+        min-height: 39px;
+        line-height: 1.4;
+      }
+      .entry > svg:first-child {
+        color: var(--dim);
+      }
+      .entry .end {
+        margin-left: auto;
+        opacity: 0.86;
+      }
+      .entry .end svg,
+      .sub svg {
+        height: 14px;
+        width: 14px;
+      }
+      #mock .entry.on {
+        background: var(--light);
+        color: var(--purple);
+        font-weight: 600;
+      }
+      .entry.on > svg:first-child {
+        color: var(--purple);
+      }
+      .panel {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .contact {
+        padding: 17px 23px;
+        border-bottom: 1px solid var(--borderC);
+      }
+      .person {
+        gap: 12px;
+        min-width: 0;
+      }
+      .avatar {
+        width: 41px;
+        height: 41px;
+        border-radius: 50%;
+        overflow: hidden;
+        position: relative;
+        flex: none;
+        font: 600 13px/1 -apple-system, sans-serif;
+        display: grid;
+        place-items: center;
+        background: #e1dcfa;
+        color: #6046a1;
+      }
+      .avatar > svg {
+        width: 100%;
+        height: 100%;
+      }
+      .av1 {
+        background: #ffddd7;
+        color: #a14539;
+      }
+      .av2 {
+        background: #d8edeb;
+        color: #2f6b69;
+      }
+      .av3 {
+        background: #e8e1f9;
+        color: #7256a2;
+      }
+      .person b {
+        font-size: 16px;
+        letter-spacing: -0.3px;
+      }
+      .sub {
+        font-size: 12px;
+        color: var(--dim);
+        gap: 6px;
+        margin-top: 1px;
+      }
+      .dot {
+        width: 3px;
+        height: 3px;
+        background: var(--sub);
+        border-radius: 5px;
+        margin: 0 2px;
+      }
+      .date {
+        font-size: 12px;
+        color: var(--dim);
+        text-align: right;
+      }
+      .switches {
+        gap: 5px;
+        overflow: auto;
+        scrollbar-width: none;
+        flex-wrap: wrap;
+      }
+      .switches button {
+        padding: 5px 10px;
+        font-size: 12px;
+        border-radius: 8px;
+        font-weight: 500;
+        color: var(--dim);
+        white-space: nowrap;
+      }
+      #mock .switches .on {
+        background: var(--ink);
+        color: var(--paper);
+      }
+      .choice {
+        padding: 9px 21px;
+        background: var(--group);
+        border-bottom: 1px solid var(--borderC);
+        font-size: 12px;
+        min-height: 46px;
+      }
+      .choice > .inline {
+        gap: 6px;
+        color: var(--dim);
+        flex-shrink: 0;
+      }
+      .choice.only {
+        display: none;
+      }
+      .thread {
+        display: flex;
+        flex-direction: column;
+        gap: 13px;
+        min-height: 382px;
+        padding: 19px 24px 20px;
+        justify-content: center;
+        flex: 1;
+        overflow-wrap: anywhere;
+      }
+      .msg {
+        display: flex;
+        gap: 9px;
+        align-items: flex-start;
+      }
+      .msg .avatar {
+        width: 28px;
+        height: 28px;
+        font-size: 10px;
+        margin-top: 2px;
+      }
+      .msg.out {
+        justify-content: flex-end;
+      }
+      .stack {
+        max-width: min(83%, 420px);
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        align-items: flex-start;
+      }
+      .out .stack {
+        align-items: flex-end;
+      }
+      .meta {
+        font-size: 11px;
+        color: var(--dim);
+        line-height: 1.4;
+        gap: 4px;
+        font-variant-numeric: tabular-nums;
+        flex-wrap: wrap;
+        padding: 0 2px;
+      }
+      .meta svg {
+        color: var(--purple);
+      }
+      .bubble {
+        line-height: 1.55;
+        border-radius: 16px;
+        max-width: 100%;
+        background: var(--bubble);
+        padding: 9px 15px;
+        white-space: pre-wrap;
+        font-size: 14px;
+      }
+      .out .bubble {
+        color: #fff;
+        background: var(--p);
+      }
+      .tag {
+        font-size: 11px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-weight: 550;
+        color: var(--green);
+        background: var(--mint);
+        border-radius: 30px;
+        padding: 3px 9px;
+        line-height: 1.45;
+        max-width: 100%;
+        width: fit-content;
+      }
+      .tag.warm,
+      .tile.warm {
+        background: var(--sand);
+        color: var(--gold);
+      }
+      .tag.gray,
+      .tile.gray {
+        background: var(--bubble);
+        color: var(--dim);
+      }
+      .tag.lilac {
+        background: var(--light);
+        color: var(--purple);
+      }
+      .tag.red {
+        color: var(--hot);
+        background: var(--blush);
+      }
+      .card,
+      .lost,
+      .fold,
+      .clip {
+        max-width: 100%;
+        width: 306px;
+        border: 1px solid var(--borderC);
+        border-radius: 17px;
+        box-shadow: 0 2px 7px var(--shadow);
+        overflow: hidden;
+        background: var(--paper);
+        font-size: 14px;
+      }
+      .out .card {
+        border-color: var(--lineC);
+      }
+      .pad {
+        padding: 15px;
+      }
+      .cardtitle {
+        justify-content: space-between;
+        gap: 9px;
+        font-weight: 610;
+        font-size: 14px;
+      }
+      .kind {
+        gap: 7px;
+      }
+      .kind > svg,
+      .purple {
+        color: var(--purple);
+      }
+      .out .header {
+        background: var(--tint);
+      }
+      .header {
+        padding: 12px 15px;
+        background: var(--group);
+        border-bottom: 1px solid var(--borderC);
+      }
+      .muted,
+      .hint,
+      .legend,
+      .fine,
+      .fold > summary small {
+        color: var(--dim);
+        font-size: 12px;
+        font-weight: 400;
+        line-height: 1.55;
+      }
+      .fine {
+        margin-top: 4px;
+      }
+      .inline {
+        gap: 8px;
+      }
+      .mini {
+        gap: 13px;
+      }
+      .mini > div,
+      .file > div,
+      .item > div {
+        min-width: 0;
+      }
+      .file .tile,
+      .file .push,
+      .item .push {
+        flex-shrink: 0;
+      }
+      .mini b {
+        font-size: 15px;
+        letter-spacing: -0.25px;
+      }
+      .calendar {
+        width: 54px;
+        background: var(--light);
+        color: var(--purple);
+        border-radius: 12px;
+        text-align: center;
+        padding: 5px 0;
+        flex: none;
+        font-size: 11px;
+        font-weight: 550;
+      }
+      .calendar b {
+        font-size: 23px;
+        line-height: 1.1;
+        display: block;
+        letter-spacing: -0.8px;
+      }
+      .kv {
+        font-size: 13px;
+        gap: 14px;
+      }
+      .kv span:first-child {
+        color: var(--dim);
+      }
+      .kv + .kv {
+        margin-top: 6px;
+      }
+      .hr {
+        height: 1px;
+        background: var(--borderC);
+        margin: 12px 0;
+      }
+      .note {
+        background: var(--group);
+        border-radius: 10px;
+        font-size: 12px;
+        color: var(--dim);
+        padding: 9px 11px;
+        margin-top: 11px;
+      }
+      .q {
+        font-size: 16px;
+        line-height: 1.43;
+        font-weight: 600;
+        margin-bottom: 12px;
+      }
+      .answer {
+        color: var(--purple);
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+        align-items: center;
+        background: var(--light);
+        padding: 8px;
+        border-radius: 10px;
+        margin-top: 5px;
+        font-size: 13px;
+        font-weight: 540;
+      }
+      .answer.chosen {
+        background: var(--p);
+        color: #fff;
+      }
+      .answers {
+        display: flex;
+        gap: 8px 14px;
+        flex-wrap: wrap;
+      }
+      .answers .answer {
+        padding: 0;
+        background: transparent;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        color: var(--purple);
+      }
+      .answers .chosen {
+        font-weight: 700;
+      }
+      .art {
+        width: 100%;
+        height: 150px;
+        position: relative;
+        overflow: hidden;
+        background: var(--group);
+      }
+      .art > svg,
+      .pic > svg,
+      .photo > svg {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .photo {
+        width: 238px;
+        max-width: 100%;
+        aspect-ratio: 1.52;
+        border-radius: 15px;
+        overflow: hidden;
+        position: relative;
+      }
+      .art.mark:after,
+      .photo.mark:after {
+        content: '▶  0:16';
+        position: absolute;
+        bottom: 9px;
+        right: 10px;
+        font-size: 11px;
+        color: white;
+        background: #18161f99;
+        border-radius: 7px;
+        padding: 3px 7px;
+      }
+      .pic {
+        width: 46px;
+        height: 46px;
+        border-radius: 10px;
+        flex: none;
+        overflow: hidden;
+      }
+      .gallery {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        overflow: hidden;
+        border-radius: 14px;
+        width: 286px;
+        max-width: 100%;
+      }
+      .gallery .art {
+        height: 120px;
+      }
+      .item,
+      .file {
+        gap: 11px;
+      }
+      .item + .item,
+      .file + .file {
+        margin-top: 12px;
+      }
+      .item b,
+      .file b {
+        font-size: 13.5px;
+      }
+      .money {
+        font-weight: 650;
+        font-size: 15px;
+        letter-spacing: -0.3px;
+      }
+      .push {
+        margin-left: auto;
+      }
+      .tile {
+        height: 38px;
+        width: 38px;
+        display: grid;
+        place-items: center;
+        flex: none;
+        background: var(--light);
+        color: var(--purple);
+        border-radius: 11px;
+      }
+      .lost {
+        box-shadow: none;
+        background: var(--group);
+        border: 1px dashed var(--borderC);
+        display: flex;
+        align-items: center;
+        padding: 12px 14px;
+        gap: 11px;
+        width: fit-content;
+        max-width: 100%;
+        min-width: min(235px, 100%);
+      }
+      .lost b {
+        font-size: 13px;
+        font-weight: 560;
+      }
+      .lost .fine {
+        margin: 1px 0 0;
+      }
+      .lost .tile {
+        background: var(--paper);
+        border: 1px solid var(--borderC);
+        color: var(--dim);
+      }
+      .center {
+        display: flex;
+        gap: 7px;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        text-align: center;
+        color: var(--dim);
+        line-height: 1.55;
+        padding: 3px 0;
+      }
+      .event {
+        display: flex;
+        gap: 11px;
+        background: var(--group);
+        border: 1px solid var(--borderC);
+        color: var(--ink);
+        border-radius: 13px;
+        padding: 13px 15px;
+        font-size: 13px;
+        align-items: center;
+        width: 100%;
+        max-width: 450px;
+        align-self: center;
+      }
+      .event .tile {
+        height: 34px;
+        width: 34px;
+      }
+      .event .fine {
+        margin-top: 1px;
+      }
+      .event.good {
+        background: var(--mint);
+        border-color: transparent;
+        color: var(--green);
+      }
+      .quote {
+        background: var(--group);
+        max-width: 100%;
+        border-radius: 4px 12px 12px 4px;
+        border-left: 3px solid var(--purple);
+        padding: 9px 13px;
+        font-size: 13px;
+      }
+      .quote .muted {
+        font-size: 11px;
+        color: var(--purple);
+        margin: 0 0 2px;
+      }
+      .react {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border-radius: 21px;
+        border: 1px solid var(--borderC);
+        background: var(--paper);
+        padding: 2px 7px;
+        margin: -11px 6px 0;
+        z-index: 1;
+        font-size: 13px;
+        box-shadow: 0 2px 4px var(--shadow);
+      }
+      .action {
+        font-size: 13px;
+        font-weight: 530;
+        color: var(--purple);
+        gap: 6px;
+        justify-content: space-between;
+        background: var(--tint);
+        padding: 11px 15px;
+        border-top: 1px solid var(--lineC);
+      }
+      .sticker {
+        width: 100px;
+      }
+      .stars {
+        font-size: 21px;
+        color: #eea123;
+        letter-spacing: 3px;
+      }
+      .stamp {
+        font-size: 11px;
+        color: var(--dim);
+      }
+      .wave {
+        display: flex;
+        min-width: 0;
+        flex: 1;
+        gap: 2px;
+        align-items: center;
+        color: var(--purple);
+      }
+      .wave i {
+        width: 3px;
+        flex: 1;
+        min-width: 1px;
+        max-width: 4px;
+        border-radius: 4px;
+        background: currentColor;
+      }
+      .bin {
+        font-size: 13px;
+        color: var(--dim);
+        font-style: italic;
+        gap: 6px;
+        padding: 8px 13px;
+        border-radius: 14px;
+        background: var(--group);
+        border: 1px solid var(--borderC);
+      }
+      .empty {
+        text-align: center;
+        margin: 30px auto;
+        max-width: 290px;
+      }
+      .empty .tile {
+        margin: 0 auto 12px;
+      }
+      .zoom {
+        cursor: zoom-in;
+        display: block;
+        padding: 0;
+        max-width: 100%;
+      }
+      .zoom:hover {
+        opacity: 0.93;
+      }
+      .legend {
+        gap: 7px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .fold {
+        box-shadow: none;
+        border: none;
+        border-radius: 15px;
+        background: var(--bubble);
+        width: 290px;
+      }
+      .fold summary {
+        cursor: pointer;
+        list-style: none;
+        display: flex;
+        align-items: center;
+        padding: 11px 13px;
+        gap: 9px;
+      }
+      .fold summary::-webkit-details-marker {
+        display: none;
+      }
+      .fold .tile {
+        width: 31px;
+        height: 31px;
+        background: var(--paper);
+      }
+      .fold summary b,
+      .fold summary small {
+        display: block;
+      }
+      .fold summary b {
+        font-size: 13.5px;
+      }
+      .fold summary > svg {
+        margin-left: auto;
+        transition: transform 0.15s;
+      }
+      .fold[open] summary > svg {
+        transform: rotate(90deg);
+      }
+      .fold[open] > .inside {
+        padding: 0 5px 5px;
+      }
+      .out .fold {
+        background: var(--p);
+        color: white;
+      }
+      .out .fold summary small {
+        color: #efebff;
+      }
+      .inside {
+        color: var(--ink);
+      }
+      .inside > .card,
+      .inside > .lost {
+        width: 100%;
+        border-radius: 11px;
+      }
+      .C .thread {
+        gap: 0;
+        justify-content: flex-start;
+      }
+      .trail {
+        position: relative;
+        display: grid;
+        grid-template-columns: 43px 10px minmax(0, 1fr);
+        gap: 12px;
+        padding: 0 0 21px;
+      }
+      .trail:before {
+        content: '';
+        position: absolute;
+        left: 59px;
+        top: 11px;
+        bottom: -9px;
+        border-left: 1px solid var(--lineC);
+      }
+      .trail:last-child:before {
+        display: none;
+      }
+      .trail i {
+        margin-top: 6px;
+        border-radius: 50%;
+        width: 9px;
+        height: 9px;
+        box-shadow: 0 0 0 3px var(--paper);
+        background: var(--sub);
+        z-index: 1;
+      }
+      .trail.out i {
+        background: var(--purple);
+      }
+      .trail .meta {
+        align-self: start;
+        padding-top: 3px;
+      }
+      .trail .stack {
+        max-width: 100%;
+        align-items: stretch;
+        gap: 6px;
+      }
+      .trail .bubble {
+        padding: 0;
+        background: none;
+        color: var(--ink);
+      }
+      .trail .meta b {
+        font-weight: 580;
+        font-size: 12px;
+        color: var(--ink);
+      }
+      .trail.out .meta b {
+        color: var(--purple);
+      }
+      .trail .card,
+      .trail .lost,
+      .trail .fold {
+        width: 100%;
+        max-width: 420px;
+        box-shadow: none;
+      }
+      .trail .art {
+        height: 113px;
+      }
+      .trail .react {
+        margin: 0;
+        width: fit-content;
+      }
+      .trail .quote {
+        width: fit-content;
+      }
+      .trail .header {
+        padding: 9px 13px;
+      }
+      .trail .pad {
+        padding: 12px 13px;
+      }
+      .system {
+        margin-bottom: 14px;
+      }
+      .foot {
+        padding: 14px 22px 16px;
+        border-top: 1px solid var(--borderC);
+        font-size: 12px;
+        color: var(--dim);
+        background: var(--group);
+      }
+      .hint {
+        gap: 7px;
+        align-items: flex-start;
+        line-height: 1.65;
+      }
+      .hint > svg {
+        margin-top: 2px;
+      }
+      .hint b {
+        color: var(--ink);
+        font-weight: 550;
+      }
+      .hint + .hint {
+        margin-top: 6px;
+      }
+      .hint em {
+        color: var(--purple);
+        font-weight: 550;
+        font-style: normal;
+      }
+      .preview {
+        margin-top: 10px;
+        min-width: 0;
+        font-size: 11.5px;
+        justify-content: flex-start;
+      }
+      .preview span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .preview b {
+        white-space: nowrap;
+        font-weight: 500;
+        color: var(--ink);
+      }
+      .mobile {
+        display: none;
+      }
+      .dock {
+        background: #24232d;
+        color: white;
+        margin: 16px auto 0;
+        position: sticky;
+        bottom: 12px;
+        padding: 5px;
+        width: fit-content;
+        justify-content: center;
+        gap: 3px;
+        border-radius: 24px;
+        z-index: 8;
+        box-shadow: 0 6px 22px #15141f29;
+        max-width: 100%;
+      }
+      .dock button {
+        font-size: 12px;
+        font-weight: 500;
+        gap: 6px;
+        color: #d6d5e0;
+        padding: 0 12px;
+        height: 32px;
+        border-radius: 24px;
+        white-space: nowrap;
+      }
+      .dock button:hover {
+        color: white;
+        background: #403e4d;
+      }
+      .dock button[aria-pressed='true'] {
+        color: #22202b;
+        background: white;
+      }
+      .dock .arr {
+        padding: 0;
+        width: 29px;
+      }
+      .dock i {
+        font-size: 10px;
+        opacity: 0.75;
+        font-style: normal;
+      }
+      .bottom {
+        font-size: 11px;
+        line-height: 1.6;
+        color: var(--muted-foreground, #72717e);
+        text-align: center;
+        margin: 12px auto 0;
+      }
+      .all .side,
+      .all .mobile {
+        display: none;
+      }
+      .all .frame {
+        display: block;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        overflow: visible;
+      }
+      .all .threads {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        align-items: start;
+      }
+      .all .panel {
+        border: 1px solid var(--borderC);
+        border-radius: var(--round);
+        background: var(--paper);
+        overflow: hidden;
+      }
+      .all .contact {
+        display: none;
+      }
+      .all .choice {
+        padding: 8px 14px;
+        flex-wrap: wrap;
+      }
+      .all .choice.only {
+        display: flex;
+      }
+      .all .choice > .inline {
+        display: none;
+      }
+      .all .switches button {
+        padding: 4px 7px;
+      }
+      .all .thread {
+        min-height: 0;
+        padding: 16px;
+        gap: 11px;
+      }
+      .all .foot {
+        padding: 13px 16px;
+      }
+      .all .sceneheader {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        font-size: 14px;
+        font-weight: 600;
+        text-align: left;
+        padding: 15px 16px;
+        border-bottom: 1px solid var(--borderC);
+      }
+      .sceneheader .muted {
+        font-weight: 450;
+      }
+      .sceneheader .sub {
+        margin: 0;
+      }
+      .threads {
+        display: flex;
+        min-width: 0;
+      }
+      .threads > .panel {
+        flex: 1;
+      }
+      .smallText {
+        display: none;
+      }
+      .disabled {
+        opacity: 0.5;
+      }
+      dialog {
+        border: none;
+        padding: 0;
+        max-width: min(500px, 90%);
+        overflow: hidden;
+        background: var(--paper);
+        color: var(--ink);
+        border-radius: var(--round);
+        box-shadow: 0 16px 80px #0003;
+      }
+      dialog::backdrop {
+        background: #08071baa;
+      }
+      dialog .row {
+        padding: 15px 18px;
+      }
+      dialog button {
+        padding: 4px;
+      }
+      dialog .art {
+        height: auto;
+        aspect-ratio: 1.45;
+      }
+      @media (max-width: 810px) {
+        body {
+          padding: 12px;
+        }
+        .frame {
+          display: block;
+        }
+        .side {
+          display: none;
+        }
+        .mobile {
+          display: flex;
+          align-items: center;
+          flex-wrap: nowrap;
+          justify-content: space-between;
+          gap: 8px;
+          padding: 10px 14px;
+          background: var(--group);
+          border-bottom: 1px solid var(--borderC);
+        }
+        .mobile select {
+          max-width: 100%;
+          width: 100%;
+          font-size: 14px;
+          appearance: none;
+          font-weight: 600;
+          min-width: 0;
+          padding-right: 19px;
+          position: relative;
+          z-index: 1;
+        }
+        .mobile .picker {
+          position: relative;
+          min-width: 0;
+          display: flex;
+          align-items: center;
+          flex: 1;
+        }
+        .mobile .picker svg {
+          position: absolute;
+          right: 0;
+          transform: rotate(90deg);
+        }
+        .mobile .muted {
+          font-variant-numeric: tabular-nums;
+          white-space: nowrap;
+        }
+        .step {
+          gap: 6px;
+        }
+        .contact {
+          padding: 14px 18px;
+        }
+        .thread {
+          padding: 17px 18px;
+          min-height: 340px;
+        }
+        .title {
+          font-size: 16px;
+        }
+        .title span {
+          display: none;
+        }
+        .tools {
+          gap: 4px;
+        }
+        .all .threads {
+          grid-template-columns: 1fr;
+        }
+        .choice {
+          padding: 8px 14px;
+        }
+        .foot {
+          padding: 12px 16px;
+        }
+        .step button {
+          width: 29px;
+          height: 28px;
+        }
+        .stack {
+          max-width: min(86%, 380px);
+        }
+      }
+      @media (max-width: 545px) {
+        body {
+          padding: 9px;
+        }
+        .top {
+          margin: 0 2px 10px;
+          gap: 5px;
+        }
+        .trail .pad {
+          padding: 10px;
+        }
+        .trail .card .header {
+          flex-wrap: wrap;
+        }
+        .answers {
+          row-gap: 12px;
+        }
+        .tools {
+          gap: 1px;
+          font-size: 12px;
+        }
+        .tools button {
+          padding: 0 6px;
+          gap: 4px;
+        }
+        .tools .ico {
+          min-width: 29px;
+        }
+        .tabs button {
+          padding: 0 9px;
+          height: 24px;
+        }
+        .title {
+          font-size: 14px;
+          gap: 6px;
+        }
+        .title > svg {
+          width: 18px;
+        }
+        .sep,
+        .disappear,
+        .date span,
+        .choice > .inline {
+          display: none;
+        }
+        .smallText {
+          display: inline;
+        }
+        .mobile {
+          padding: 9px 12px;
+        }
+        .thread {
+          padding: 15px 13px;
+          gap: 12px;
+          min-height: 300px;
+        }
+        .contact {
+          padding: 12px 13px;
+        }
+        .person {
+          gap: 9px;
+        }
+        .person b {
+          font-size: 15px;
+        }
+        .avatar {
+          width: 36px;
+          height: 36px;
+        }
+        .msg {
+          gap: 7px;
+        }
+        .msg .avatar {
+          height: 24px;
+          width: 24px;
+        }
+        .stack {
+          max-width: calc(100% - 32px);
+        }
+        .out .stack {
+          max-width: 92%;
+        }
+        .trail .stack {
+          max-width: 100%;
+        }
+        .trail {
+          gap: 7px;
+          grid-template-columns: 35px 9px minmax(0, 1fr);
+        }
+        .trail:before {
+          left: 46px;
+        }
+        .choice {
+          padding: 7px 11px;
+          min-height: 0;
+        }
+        .switches {
+          gap: 3px;
+        }
+        .switches button {
+          font-size: 11.5px;
+          padding: 5px 8px;
+        }
+        .foot {
+          padding: 11px 13px;
+        }
+        .dock {
+          margin-top: 12px;
+          gap: 1px;
+        }
+        .dock button {
+          padding: 0 9px;
+          gap: 4px;
+        }
+        .dock .arr {
+          width: 26px;
+        }
+        .dock i {
+          font-size: 10px;
+        }
+        .bubble {
+          font-size: 13.5px;
+          padding: 9px 13px;
+        }
+        .card .pad {
+          padding: 13px;
+        }
+        .card .header {
+          padding: 11px 13px;
+        }
+        .all .thread {
+          padding: 14px;
+        }
+        .card .mini {
+          gap: 10px;
+        }
+        .sub {
+          gap: 5px;
+        }
+        .all .sceneheader .sub span {
+          display: none;
+        }
+        .all .choice.only {
+          display: none;
+        }
+        .item .pic {
+          width: 37px;
+          height: 37px;
+        }
+        .event {
+          padding: 11px;
+        }
+        .hint {
+          font-size: 11.8px;
+        }
+        .preview {
+          gap: 6px;
+        }
+        .art {
+          height: 130px;
+        }
+      }
+      @media (max-width: 390px) {
+        .title > svg,
+        .title .disappear,
+        .dock i,
+        .tools .arr,
+        .date {
+          display: none;
+        }
+        .tools button {
+          padding: 0 5px;
+        }
+        .tools .ico {
+          min-width: 27px;
+        }
+        .mobile .muted {
+          font-size: 11px;
+        }
+        .mobile select {
+          font-size: 13px;
+        }
+        .mini b {
+          font-size: 14px;
+        }
+        .calendar {
+          width: 46px;
+        }
+        .cardtitle {
+          font-size: 13px;
+        }
+        .kind {
+          gap: 5px;
+        }
+        .sceneheader .muted {
+          display: none;
+        }
+      }
+      @media (max-width: 350px) {
+        .tools {
+          font-size: 11px;
+        }
+        .title {
+          font-size: 13px;
+        }
+        .card .header {
+          flex-wrap: wrap;
+        }
+        .trail .card .pad {
+          padding: 9px;
+        }
+        .tag {
+          padding: 2px 6px;
+        }
+        .kind {
+          font-size: 12px;
+        }
+        .item,
+        .file {
+          gap: 7px;
+        }
+        .art {
+          height: 110px;
+        }
+        .file .tile {
+          width: 28px;
+          height: 32px;
+        }
+        .tile {
+          width: 31px;
+        }
+        .calendar {
+          width: 40px;
+        }
+        .mini b {
+          font-size: 13px;
+        }
+        .wave {
+          gap: 1.5px;
+        }
+        .thread {
+          padding: 13px 10px;
+        }
+        .title {
+          gap: 2px;
+        }
+        .tools button {
+          padding: 0 4px;
+        }
+        .dock button {
+          font-size: 11px;
+          padding: 0 7px;
+        }
+      }
+      #mock:not(.all) + .dock {
+        position: relative;
+        bottom: auto;
+      }
+      main:has(.all) .top {
+        position: sticky;
+        top: 0;
+        z-index: 8;
+        background: var(--background, #f6f6f9);
+        padding: 7px 0;
+        box-shadow: 0 0 0 3px var(--background, #f6f6f9);
+      }
+      .sceneheader {
+        scroll-margin-top: 65px;
+      }
+      @media print {
+        .top,
+        .dock,
+        .side,
+        .mobile,
+        .bottom {
+          display: none !important;
+        }
+        .frame {
+          display: block;
+        }
+        .threads {
+          display: block !important;
+        }
+        .panel {
+          margin: 12px 0;
+          break-inside: avoid;
+        }
+        .thread {
+          min-height: 0;
+        }
+        body {
+          padding: 0;
+        }
+        * {
+          print-color-adjust: exact;
+        }
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+      .scopeNav,
+      .plansTop,
+      .scopeWork,
+      .planHead,
+      .costBtn,
+      .flowBtns {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .scopeNav {
+        padding: 3px 0 19px;
+      }
+      .scopeNav strong {
+        font-size: 16px;
+      }
+      .scopeNav strong span {
+        font-size: 14px;
+        font-weight: 500;
+        color: #62616e;
+      }
+      .scopeNav button {
+        font-size: 13px;
+        height: 32px;
+      }
+      #scopeHome {
+        --border: #e7e6ee;
+        --dark: #211e2d;
+        --accent: #f4f0ff;
+        color: var(--dark);
+        font-size: 14px;
+        line-height: 1.65;
+        padding-bottom: 20px;
+      }
+      .scopeHero {
+        background: #252035;
+        color: white;
+        padding: 26px 30px;
+        border-radius: 20px;
+        margin-bottom: 17px;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 22px;
+        align-items: center;
+      }
+      .scopeHero h1 {
+        font-size: 26px;
+        line-height: 1.3;
+        margin: 6px 0 12px;
+        letter-spacing: -0.5px;
+      }
+      .scopeHero p {
+        margin: 0;
+        color: #d9d3ec;
+        font-size: 13px;
+      }
+      .scopeHero small {
+        color: #c7b6fc;
+        font-size: 12px;
+        letter-spacing: 0.3px;
+      }
+      .scopeHero .right {
+        padding-left: 24px;
+        border-left: 1px solid #ffffff36;
+        min-width: 215px;
+      }
+      .scopeHero .right strong {
+        font-size: 32px;
+        letter-spacing: -1px;
+        line-height: 1.5;
+        font-variant-numeric: tabular-nums;
+      }
+      .scopeHero .right span {
+        margin-left: 7px;
+      }
+      .plansTop {
+        background: #fff;
+        border: 1px solid var(--border);
+        padding: 12px 17px;
+        border-radius: 14px;
+        position: sticky;
+        top: 4px;
+        z-index: 10;
+        box-shadow: 0 4px 10px #30234a06;
+      }
+      .costBtn {
+        gap: 6px;
+      }
+      .costBtn button,
+      .jump {
+        padding: 6px 10px;
+        border-radius: 9px;
+        background: #f3efff;
+        color: #5e2fc4;
+        font-size: 12px;
+        font-weight: 550;
+      }
+      .costBtn button:hover,
+      .jump:hover {
+        background: #e7dfff;
+        color: #381995;
+      }
+      .plansTop b {
+        font-size: 15px;
+        color: #5e2fc4;
+      }
+      .budgetLabel {
+        font-size: 13px;
+        color: #525160;
+      }
+      .budgetLabel input {
+        width: 84px;
+        max-width: 100%;
+        background: white;
+        border: 1px solid #d9d6e2;
+        border-radius: 7px;
+        margin-left: 4px;
+        padding: 5px 7px;
+        font: inherit;
+      }
+      #scopeHome h2 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 17px;
+        margin: 23px 0 12px;
+        flex-wrap: wrap;
+      }
+      #scopeHome h2 small {
+        font-size: 12px;
+        font-weight: 400;
+        color: #6d697e;
+      }
+      .scopeList {
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+      }
+      .scopeWork {
+        gap: 16px;
+        padding: 19px 22px;
+        align-items: flex-start;
+        flex-wrap: nowrap;
+      }
+      .scopeWork + .scopeWork {
+        border-top: 1px solid var(--border);
+      }
+      .scopeWork .mainCol {
+        flex: 1;
+        min-width: 0;
+      }
+      .scopeWork input {
+        width: 18px;
+        height: 18px;
+        accent-color: #602ace;
+        margin: 4px 0 0;
+        flex: none;
+        cursor: pointer;
+      }
+      .planHead {
+        align-items: baseline;
+        gap: 5px;
+      }
+      .planHead label {
+        cursor: pointer;
+        font-size: 15px;
+        font-weight: 650;
+      }
+      .planHead b {
+        color: #6231ba;
+        font-size: 13px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .scopeWork p {
+        margin: 5px 0;
+        color: #413e4e;
+        font-size: 13px;
+      }
+      .scopeWork .tinyFee {
+        color: #635c75;
+        font-size: 12.5px;
+        margin-bottom: 9px;
+      }
+      .scopeWork .issue {
+        color: #736e81;
+      }
+      .flowBtns {
+        gap: 6px;
+        justify-content: flex-start;
+      }
+      .jump {
+        background: #f6f4fc;
+        padding: 4px 9px;
+      }
+      .scopeNotes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .scopeNotes article {
+        padding: 18px 20px;
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 15px;
+        font-size: 13px;
+        color: #535063;
+        overflow-wrap: anywhere;
+      }
+      .scopeNotes strong {
+        display: block;
+        font-size: 15px;
+        color: #231e34;
+        margin-bottom: 8px;
+      }
+      .scopeNotes p {
+        margin: 4px 0;
+      }
+      .scopeNotes a {
+        color: #582abb;
+      }
+      .scopeEnd {
+        color: #706c7d;
+        font-size: 12px;
+        margin-top: 18px;
+      }
+      @media (max-width: 750px) {
+        .scopeHero {
+          padding: 20px;
+          grid-template-columns: 1fr;
+          gap: 15px;
+        }
+        .scopeHero h1 {
+          font-size: 22px;
+        }
+        .scopeHero .right {
+          padding: 12px 0 0;
+          border-left: 0;
+          border-top: 1px solid #ffffff36;
+        }
+        .scopeHero .right strong {
+          font-size: 25px;
+        }
+        .scopeNotes {
+          grid-template-columns: 1fr;
+        }
+        .scopeWork {
+          padding: 15px 14px;
+          gap: 10px;
+        }
+        .plansTop {
+          padding: 10px;
+          gap: 7px;
+        }
+        .costBtn button {
+          padding: 5px 8px;
+        }
+        .budgetLabel {
+          font-size: 12px;
+        }
+        .scopeNav button {
+          font-size: 12px;
+          padding: 0 9px;
+        }
+        .plansTop b {
+          font-size: 14px;
+        }
+        .scopeWork .planHead label {
+          font-size: 14px;
+        }
+      }
+      @media print {
+        .scopeNav,
+        .plansTop,
+        .flowBtns {
+          display: none;
+        }
+        .scopeHero {
+          background: white;
+          color: black;
+          border: 1px solid #aaa;
+        }
+        .scopeHero p,
+        .scopeHero small {
+          color: #333;
+        }
+        .scopeWork,
+        .scopeNotes article {
+          break-inside: avoid;
+        }
+        body {
+          padding: 0;
+        }
+      }
+      .apiGrid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin-top: 14px;
+        background: white;
+        border: 1px solid #e7e6ee;
+        border-radius: 16px;
+        overflow: hidden;
+      }
+      .apiInput {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 16px 18px;
+        border-bottom: 1px solid #f1eff5;
+      }
+      .apiInput:nth-child(odd) {
+        border-right: 1px solid #f1eff5;
+      }
+      .apiInput small {
+        display: block;
+        font-size: 12px;
+        color: #646273;
+        line-height: 1.65;
+        margin-top: 4px;
+      }
+      .apiInput input {
+        font-family: inherit;
+        font-weight: 600;
+        font-size: 15px;
+        width: 95px;
+        padding: 8px;
+        border: 1px solid #d8d5e5;
+        border-radius: 9px;
+        text-align: right;
+        color: #472f82;
+        background: #fbfaff;
+      }
+      .apiInput input:focus {
+        outline: 2px solid #af93fc;
+      }
+      .scopeWork .tinyFee {
+        color: #593c98;
+        font-weight: 500;
+      }
+      .scopeHero .right strong {
+        font-size: 27px;
+      }
+      @media (max-width: 780px) {
+        .apiGrid {
+          grid-template-columns: 1fr;
+        }
+        .apiInput {
+          gap: 9px;
+          padding: 13px;
+        }
+        .apiInput input {
+          width: 82px;
+        }
+        .scopeNav strong {
+          font-size: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="scopeNav">
+        <strong>Postiz <span>／ 私信</span></strong>
+        <div class="tabs">
+          <button id="planLink" aria-pressed="true">方案与 API</button
+          ><button id="demoLink" aria-pressed="false">样式预览</button>
+        </div>
+      </div>
+      <div id="scopeHome"></div>
+      <div id="demopane" hidden>
+        <div id="top" class="top"></div>
+        <div id="mock">
+          <div id="inside" class="frame"></div>
+          <dialog id="dialog"></dialog>
+        </div>
+        <div class="dock" id="dock"></div>
+        <div class="bottom" id="end"></div>
+      </div>
+    </main>
+    <script>
+      const paths = {
+        msg: 'M20 11.5a8 8 0 0 1-8.5 8 9 9 0 0 1-3.6-.8L3 20l1.3-4.7A8.3 8.3 0 0 1 12 3a8 8 0 0 1 8 8.5ZM8 9h8m-8 4h5',
+        missing:
+          'M8 19H7l-4 2 1.2-4.6A9 9 0 1 1 21 12a8.3 8.3 0 0 1-8.5 8.8M9.7 9a2.4 2.4 0 1 1 3.7 2c-1.2.7-1.4 1.1-1.4 2m0 3h.01',
+        cal: 'M6 5h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3ZM7 3v4m10-4v4M3 10h18M8 15l2.4 2.4L16 13',
+        qa: 'M3 5h18v14H3zM7 9h7m-7 5h3m4 0h3',
+        story: 'M13 3.1a9 9 0 1 1-4 .4M12 8v4l2.5 2.5M3 9l1-2',
+        shop: 'M4.5 7h15l1.2 14H3.3zM8.5 9V6a3.5 3.5 0 0 1 7 0v3',
+        edit: 'M15 5l4 4M4 20l4-1L21 6l-4-4L4 15zM12 20h8',
+        link: 'M10 13.5a4.5 4.5 0 0 0 7 .5l3-3a4.7 4.7 0 0 0-6.7-6.7L11.7 6m.6 12-1.7 1.7A4.7 4.7 0 0 1 4 13l3-3a4.5 4.5 0 0 1 7 .5',
+        sticker:
+          'M20 13V8a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v8a4 4 0 0 0 4 4h5l7-7h-4a3 3 0 0 0-3 3v4M9 9h.01M15 9h.01M8 12q1.5 2 4 1',
+        gone: 'M4 4l16 16M6 6a8.5 8.5 0 0 0-2 9l-1 5 5-1a9 9 0 0 0 9-2M10 3.5A9 9 0 0 1 20.5 14',
+        ok: 'M5 12l4 4L19 6',
+        check: 'M1 12l5 5L16 7m-5 8 2 2 10-10',
+        left: 'M15 5l-7 7 7 7',
+        right: 'M9 5l7 7-7 7',
+        arrow: 'M6 18 18 6M7 6h11v11',
+        sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5',
+        moon: 'M20.6 14.4A9 9 0 0 1 9.6 3.5a8.3 8.3 0 0 0 11 10.9Z',
+        info: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 11v5m0-9v.3',
+        lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+      };
+      const ico = (id, n = 17) =>
+        `<svg aria-hidden="true" width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[id]}"/></svg>`;
+      const avatar = `<svg viewBox="0 0 60 60" aria-hidden="true"><rect width="60" height="60" fill="#fde1c3"/><path d="M6 54q10-14 7-26C11 2 46-3 48 26q1 19 6 23Q28 60 6 54" fill="#392a31"/><path d="M9 62q0-20 21-20t21 20" fill="#7973b7"/><path d="M24 35h12v9q-6 10-12 0" fill="#efa57e"/><ellipse cx="30" cy="29" rx="13" ry="15" fill="#ffc5a0"/><path fill="#392a31" d="M15 28q-2-17 16-18 15 1 13 16-6 0-10-9-5 9-19 11"/><g fill="#362132"><circle cx="25" cy="29" r="1.35"/><circle cx="36" cy="29" r="1.35"/></g><path d="M27 36q3 3 7 0" stroke="#9a4a47" stroke-width="1.6" fill="none" stroke-linecap="round"/><g fill="#ff9984"><ellipse cx="21" cy="33" rx="2.7" ry="1.4"/><ellipse cx="39" cy="33" rx="2.7" ry="1.4"/></g></svg>`;
+      let stampNumber = 0;
+      function platform(id) {
+        const igName = 'ig' + ++stampNumber;
+        return (
+          `<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">` +
+          [
+            '<circle cx="12" cy="12" r="12" fill="#1476ff"/><path d="M13.7 24v-9.4h3.2l.5-3.7h-3.7V8.5q0-1.6 1.7-1.6h2V3.6c-4-.7-8-.2-8 4.7v2.6h-3v3.7h3V24" fill="white"/>',
+            '<rect width="24" height="24" rx="6" fill="#141414"/><path d="M14 4v11a4 4 0 1 1-4-4m4-7q1 5 6 5" stroke="#20f2ed" stroke-width="3.7" fill="none"/><path d="M15 5v11a4 4 0 1 1-4-4m4-7q1 5 6 5" stroke="#ff3159" stroke-width="3" fill="none"/><path d="M14.5 4v11a4 4 0 1 1-4-4m4-7q1 5 6 5" stroke="white" stroke-width="2.9" fill="none"/>',
+            '<defs><linearGradient id="ig" x2=".65" y2="1"><stop stop-color="#7b31de"/><stop offset=".62" stop-color="#f32c79"/><stop offset="1" stop-color="#ffa52d"/></linearGradient></defs><rect width="24" height="24" rx="6" fill="url(#ig)"/><g stroke="white" stroke-width="1.8" fill="none"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".4"/></g>',
+          ][id]
+            .replace('id="ig"', 'id="' + igName + '"')
+            .replace('url(#ig)', 'url(#' + igName + ')') +
+          '</svg>'
+        );
+      }
+      const bunny = `<svg role="img" aria-label="❤️" viewBox="0 0 120 110"><g stroke-linejoin="round" stroke-linecap="round" stroke="#573b3d" stroke-width="3.2"><path fill="#fff9ee" d="M22 55q-5-16 12-26Q25 3 36 4q9 0 15 21l11 1Q74 0 83 9q6 5-7 23 16 9 14 25 6 12-8 20l4 18q1 11-13 7-17 4-28-1-16 3-12-8l3-15Q14 72 22 55Z"/><path d="M38 12l6 12m34-9-7 11" stroke="#f4afa5" stroke-width="5"/><g fill="#573b3d" stroke="none"><ellipse cx="43" cy="52" rx="3" ry="4"/><ellipse cx="68" cy="52" rx="3" ry="4"/></g><path d="M51 56q2 5 5 1 3 4 5-1" fill="none" stroke-width="2.3"/><g stroke="none" fill="#ffa998"><ellipse cx="34" cy="59" rx="7" ry="4"/><ellipse cx="75" cy="59" rx="7" ry="4"/></g><path d="M58 100Q20 76 42 68q8-4 15 6 8-11 17-6 20 12-16 32" fill="#ff657b" stroke="#bc4549"/><path d="M33 77q9-6 12 3 2 7-11 6m49-10q-13-5-13 5 1 7 11 4" fill="#fff9ee"/><path d="M91 35q-6-16 4-14 4 1 3 6 8-8 10 0 1 6-17 8Z" stroke="none" fill="#fd6574"/></g><path fill="#ffc04d" d="m12 32 2-7 3 7 6 2-6 2-3 7-2-7-6-2ZM99 60l3-8 3 8 6 3-6 2-3 9-3-9-7-2Z"/></svg>`;
+      function flowers(portrait = false) {
+        const blooms = [
+          [91, 35, -23, '#e05549', '#ff8470'],
+          [133, 28, 9, '#ffaf75', '#ffce99'],
+          [185, 37, 31, '#df425b', '#fc8493'],
+          [109, 57, -7, '#ffad60', '#ffd48b'],
+          [153, 54, 24, '#e96467', '#ff9993'],
+          [62, 58, -41, '#ef8194', '#ffb4be'],
+          [209, 58, 44, '#ff975e', '#ffc683'],
+        ];
+        return `<svg viewBox="${
+          portrait ? '51 0 178 158' : '0 0 280 158'
+        }" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Tulips"><rect width="280" height="158" fill="#f7dfce"/><path d="M0 0h88L12 158H0M204 0h76v158H128" fill="#fcebd9"/><path d="M0 122h280v36H0z" fill="#e6ba98"/><ellipse cx="149" cy="142" rx="75" ry="7" fill="#d7a480"/><path d="M99 71 160 30l23 65-50 43Z" fill="#e9c79f"/><g fill="#64876c"><path d="M132 105Q69 41 45 78q40-2 83 42M149 97q71-53 93-26-60 18-91 40M142 93q13-87-29-87 6 17 29 87M148 83q0-60 57-69-29 20-57 69"/></g>${blooms
+          .map(
+            ([x, y, deg, c, d]) =>
+              `<path d="M${x} ${y} Q${
+                (x + 140) / 2
+              } 83 140 123" stroke="#517657" stroke-width="3" fill="none"/><g transform="translate(${x},${y}) rotate(${deg})"><path d="M-13-12Q-6-8-5-5L1-14l6 8 6-5q4 26-14 26-16-1-12-27" fill="${c}"/><path d="M-11-11Q2-4 5 13q-19 3-16-24" fill="${d}"/></g>`
+          )
+          .join(
+            ''
+          )}<path d="m72 68 44 70 45 7 29-67-55 13Z" fill="#fff5eb"/><path d="m111 74 37 57 25-51 22 4-32 57-45 3 5-42Z" fill="#f1d8be"/><path d="M105 119q36 2 72-11l-4 8-61 10Z" fill="#d35655"/><path d="M136 118q-57-23-23 2l23-2q11-20 26-13 6 8-26 13l-9 34m9-34 20 29" fill="none" stroke="#b93e44" stroke-width="4"/></svg>`;
+      }
+
+      const $ = (s) => document.getElementById(s);
+
+      (function prototypeDM() {
+        Object.assign(paths, {
+          photo: 'M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M14 8h.1',
+          book: 'M5 3h14v18l-3-2-4 2-4-2-3 2V3M9 8h6m-6 4h4',
+          zip: 'M6 3h8l5 5v13H6zM14 3v6h5M9 13h7m-7 4h4',
+          origin:
+            'M5 7a2 2 0 1 0 .1 0M6 11v6a2 2 0 0 0 2 2h11M10 9h10l-4-4m4 4-4 4',
+          team: 'M4 20v-2a5 5 0 0 1 5-4h2q5 0 5 5v1M9.5 4a3.5 3.5 0 1 0 .1 0M16 5q6 3 0 6m2 4q3 1 3 5',
+          grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+          qa: 'M4 4h16v13H9l-5 4V4ZM8 9h8m-8 4h5',
+          reply: 'M10 5l-7 7 7 7v-4q7-2 11 4-1-11-11-10V5Z',
+          bolt: 'M14 2 4 14h7l-1 8 10-12h-7l1-8Z',
+          star: 'M12 3l3 6 6 .7-4.5 4.8 1 6.1-5.5-3-5.7 3 1-6.1L3 9.7 9 9Z',
+          layers: 'M12 3 2 8l10 5 10-5ZM2 12l10 5 10-5M2 16l10 5 10-5',
+          close: 'M6 6l12 12M18 6 6 18',
+          bell: 'M4 17q2-2 2-8a6 6 0 1 1 12 0q0 6 2 8H4ZM9 20q3 3 6 0',
+          post: 'M4 4h16v16H4zM4 10h16m-10 0v10M8 4l3 6m3-6 3 6',
+          play: 'M6 4v16l13-8L6 4Z',
+          side: 'M3 4h18v16H3zM10 4v16',
+          archive: 'M3 4h18v5H3ZM5 9v11h14V9m-9 4h4',
+        });
+        const params = new URLSearchParams(location.search);
+        let v = Math.max(0, 'ABC'.indexOf(params.get('variant') || 'A')),
+          idx = params.has('scene') ? +params.get('scene') : 12,
+          old = params.get('old') === '1',
+          all = params.get('all') === '1',
+          dark = params.get('theme') === 'dark',
+          en = params.get('lang') === 'en';
+        const modes = {},
+          platformName = ['Messenger', 'TikTok', 'Instagram'];
+        const L = (s = '') => {
+          let a = String(s).split('|');
+          return a[+en] || a[0];
+        };
+        const sc = [
+          [
+            0,
+            'cal',
+            '预约状态|Appointments',
+            '已确认|Confirmed',
+            '待确认|Requested',
+            '已取消|Canceled',
+            '已拒绝|Declined',
+          ],
+          [
+            1,
+            'qa',
+            '问答卡与选项|Q&A replies',
+            '按钮卡|Button card',
+            '文字链接|Text links',
+            '历史回补|History',
+            '字段不全|Partial',
+          ],
+          [
+            2,
+            'photo',
+            '通用媒体|Media',
+            '图片|Image',
+            '视频|Video',
+            '语音|Audio',
+            '待识别|Unknown',
+            '文件|File',
+          ],
+          [
+            1,
+            'missing',
+            '未知与私密消息|Unavailable',
+            '未知类型|Other',
+            '媒体缺失|Missing media',
+            '平台限制|Restricted',
+          ],
+          [
+            0,
+            'layers',
+            '媒体与链接模板|Templates',
+            '媒体|Media',
+            '仅链接|Link only',
+          ],
+          [
+            2,
+            'post',
+            '帖子与短视频|Posts & Reels',
+            '帖子去重|Deduplicated',
+            'Reel',
+            '封面缺失|No cover',
+            '私密分享|Private',
+            'TikTok 分享|TikTok post',
+            '仅视频编号|Video ID only',
+          ],
+          [
+            0,
+            'grid',
+            '图文与多附件|Mixed content',
+            '部分可见|Partial',
+            '多卡补全|Backfill',
+            '文字与预约|With booking',
+          ],
+          [
+            2,
+            'story',
+            '限时动态|Stories',
+            '回复|Story reply',
+            '提及|Mention',
+            '已过期|Expired',
+            '不可留存|Ephemeral',
+          ],
+          [
+            2,
+            'sticker',
+            '动图与贴纸|GIFs & stickers',
+            '贴纸|Sticker',
+            '动图|GIF',
+            '仅预览|Preview only',
+            '链接失效|Expired',
+            'TikTok 表情|TikTok emoji',
+            '地址更新|Renewed URL',
+          ],
+          [
+            0,
+            'zip',
+            '文件与下载|Files',
+            'TXT / CSV',
+            'PDF',
+            '下载受限|Blocked',
+            '已过期|Expired',
+          ],
+          [
+            2,
+            'reply',
+            '引用与表情回应|Quotes & reactions',
+            '引用媒体|Media',
+            '回复自己|Self reply',
+            '找不到原文|Missing',
+            '撤销表情|Removed reaction',
+          ],
+          [
+            2,
+            'edit',
+            '编辑与撤回|Edit & unsend',
+            '已编辑|Edited',
+            '已撤回|Unsent',
+            '修改前|Original',
+            'Messenger 编辑|Messenger edit',
+          ],
+          [
+            0,
+            'star',
+            '单条回复评价|Reply feedback',
+            '好评|Helpful',
+            '差评|Not helpful',
+            '普通表情|Reaction',
+            '原回复未到|Unmatched',
+          ],
+          [
+            0,
+            'origin',
+            '会话与广告来源|Referrals',
+            '广告|Ad',
+            '店铺|Shop',
+            'Instagram',
+            'TikTok 广告|TikTok ad',
+            '短链|Short link',
+          ],
+          [
+            0,
+            'bolt',
+            '按钮与自动消息|Actions & bots',
+            '快速回复|Quick reply',
+            '无标题按钮|No title',
+            '命令|Command',
+            '自动消息|Auto reply',
+            '营销标签|Marketing',
+          ],
+          [
+            1,
+            'check',
+            '已读与送达|Read receipts',
+            'TikTok 已读|TikTok seen',
+            'Messenger 送达|Delivery',
+            '未读|Not seen',
+          ],
+          [
+            0,
+            'team',
+            '人工服务提示|Staff notice',
+            '客户请求人工|Requested by customer',
+          ],
+        ];
+        if (!Number.isInteger(idx) || !sc[idx]) idx = 0;
+        modes[idx] = Math.min(
+          sc[idx].length - 4,
+          Math.max(0, Math.trunc(+params.get('state')) || 0)
+        );
+        const group = {
+          0: '消息内容|Message types',
+          4: '模板与分享|Templates & sharing',
+          6: '附件与上下文|Media & context',
+          12: '互动与会话状态|Interactions & events',
+        };
+        const people = ['Mina Park', 'Zoe Chen', 'Nora Kim', 'June Floral'];
+        const icon = (name, size = 16) => ico(name, size);
+        const brand = (id) => platform(id);
+        const alt = (i, k) =>
+          i === 3 && k === 2
+            ? 2
+            : (i === 5 && k >= 4) ||
+              (i === 8 && k >= 4) ||
+              (i === 13 && k >= 3) ||
+              (i === 14 && k >= 3)
+            ? 1
+            : (i === 11 && k === 3) || (i === 15 && k === 1)
+            ? 0
+            : i === 13 && k === 2
+            ? 2
+            : sc[i][0];
+        const choiceButton = (att, val, label, sel, cl = '') =>
+          `<button ${att}="${val}" class="${cl} ${
+            sel ? 'on' : ''
+          }" aria-pressed="${sel}">${label}</button>`;
+        const av = (id) =>
+          `<span class="avatar av${id}">${
+            id === 0
+              ? avatar
+              : id === 3
+              ? icon('shop', 19)
+              : ['', 'ZC', 'NK'][id]
+          }</span>`;
+        const hint = (t) => `<div class="fine">${L(t)}</div>`;
+        const cap = (t) => `<span class="muted">${L(t)}</span>`;
+        const row = (a, b) =>
+          `<div class="kv"><span>${L(a)}</span><b>${L(b)}</b></div>`;
+        const tag = (t, c = 'lilac', ic = '') =>
+          `<span class="tag ${c}">${ic ? icon(ic, 12) : ''}${L(t)}</span>`;
+        const tile = (ic, cl = '') =>
+          `<span class="tile ${cl}">${icon(ic, 19)}</span>`;
+        const art = (type = 0, movie = false, cls = 'art') => {
+          let graphic = flowers().replace(
+            'role="img"',
+            `style="filter:${
+              [
+                'none',
+                'hue-rotate(277deg) saturate(.77)',
+                'hue-rotate(328deg) saturate(.78)',
+              ][type]
+            }" role="img"`
+          );
+          if (type === 1)
+            graphic = graphic
+              .replace('51 0 178 158', '70 0 138 158')
+              .replace('0 0 280 158', '50 0 180 123');
+          if (type === 2)
+            graphic = graphic.replace('0 0 280 158', '60 0 148 148');
+          return `<div class="${cls} ${movie ? 'mark' : ''}">${graphic}</div>`;
+        };
+        const photo = (n = 0, m = false) =>
+          `<button class="zoom" data-art="${n}" aria-label="${L(
+            '放大预览|Enlarge preview'
+          )}">${art(n, m, 'photo')}</button>`;
+        const regular = (s) => `<div class="bubble">${L(s)}</div>`;
+        const quote = (who, desc) =>
+          `<div class="quote"><div class="muted">${L(who)}</div>${L(
+            desc
+          )}</div>`;
+        const notice = (ic, title, detail = '') =>
+          `<div class="lost">${tile(ic)}<div><b>${L(title)}</b>${
+            detail ? hint(detail) : ''
+          }</div></div>`;
+        const summary = (ic, t, d, html) =>
+          `<details class="fold"><summary>${tile(ic)}<div><b>${L(
+            t
+          )}</b><small>${L(d)}</small></div>${icon(
+            'right',
+            16
+          )}</summary><div class="inside">${html}</div></details>`;
+        const hdr = (ic, title, badge = '') =>
+          `<div class="header cardtitle"><span class="kind">${icon(ic, 17)}${L(
+            title
+          )}</span>${badge}</div>`;
+        const pad = (body) => `<div class="pad">${body}</div>`,
+          hr = '<div class="hr"></div>';
+        const note = (body) => `<div class="note">${L(body)}</div>`;
+        const area = (t = '', ic = 'arrow') =>
+          `<div class="action">${L(t)}${icon(ic)}</div>`;
+        function thread(i) {
+          const k = modes[i] || 0,
+            scene = sc[i],
+            chn = alt(i, k),
+            app = platformName[chn],
+            person = chn,
+            name = people[person];
+          const type = old ? 0 : v;
+          let rows = '',
+            rule = '',
+            cost = '',
+            prev = '',
+            time = 0;
+          const card = (ic, t, d, body) => {
+            let html = `<div class="card">${body}</div>`;
+            return type === 1 ? summary(ic, t, d, html) : html;
+          };
+          const wrap = (out, html, info = '') => {
+            const clock = '10:' + (24 + time++),
+              classN = out ? 'out' : 'in';
+            const mark = info ? `<span>${L(info)}</span>` : '';
+            if (type === 2)
+              rows += `<div class="trail ${classN}"><div class="meta">${clock}</div><i></i><div class="stack"><div class="meta"><b>${
+                out ? L('我|You') : name
+              }</b>${mark}</div>${html}</div></div>`;
+            else
+              rows += `<div class="msg ${classN}">${
+                out ? '' : av(person)
+              }<div class="stack">${html}<div class="meta">${clock}${
+                mark ? ' · ' : ''
+              }${mark}</div></div></div>`;
+          };
+          const incoming = (content, info) => wrap(false, content, info);
+          const outgoing = (content, info) => wrap(true, content, info);
+          const say = (text, info) => incoming(regular(text), info);
+          const send = (text, info) => outgoing(regular(text), info);
+          const sys = (ic, t) =>
+            (rows += `<div class="center ${type === 2 ? 'system' : ''}">${icon(
+              ic,
+              14
+            )}${L(t)}</div>`);
+          const alert = (ic, t, d, cl = '') =>
+            (rows += `<div class="event ${cl} ${
+              type === 2 ? 'system' : ''
+            }">${tile(ic)}<div><b>${L(t)}</b>${hint(d)}</div></div>`);
+          const fb = regular(
+            '[暂不支持此消息类型，请前往原平台查看]|[Unsupported message type. View it in the original app.]'
+          );
+          const unavail = regular(
+            '[这张卡片无法显示，请前往原平台查看]|[This card cannot be displayed here. View it in the original app.]'
+          );
+          const lost = notice(
+            'lock',
+            '分享内容不可用|Post unavailable',
+            '内容可能已被删除或设为私密。|It may be private or deleted.'
+          );
+          const empty = (t, d) =>
+            (rows += `<div class="empty">${tile('archive')}<b>${L(t)}</b>${hint(
+              d
+            )}</div>`);
+          const item = (n, t, d, b = '') =>
+            `<div class="item">${art(n, false, 'pic')}<div><b>${L(t)}</b>${hint(
+              d
+            )}</div><div class="push">${L(b)}</div></div>`;
+          const file = (ic, t, d, end) =>
+            `<div class="file">${tile(ic)}<div><b>${L(t)}</b>${hint(
+              d
+            )}</div><div class="push">${end || ''}</div></div>`;
+          const book = (stage = 0) => {
+            const label = [
+              '已确认|Confirmed',
+              '待确认|Requested',
+              '已取消|Canceled',
+              '已拒绝|Declined',
+            ][stage];
+            return card(
+              'cal',
+              '到店预约|Appointment',
+              L(label) + L(' · 1 月 8 日 14:00| · Jan 8 at 14:00'),
+              hdr(
+                'cal',
+                '到店预约|Appointment',
+                tag(
+                  label,
+                  ['', 'warm', 'gray', 'red'][stage],
+                  stage ? '' : 'ok'
+                )
+              ) +
+                pad(
+                  `<div class="mini"><div class="calendar">${L(
+                    '1 月|JAN'
+                  )}<b>08</b></div><div><b>${L(
+                    '周五 · 14:00 – 14:30|Fri · 14:00 – 14:30'
+                  )}</b>${hint(
+                    '2027 年 · 上海时间 · UTC+8|2027 · Shanghai · UTC+8'
+                  )}</div></div>`
+                )
+            );
+          };
+          const checked = (s) =>
+            `<span class="inline">${icon('check', 14)}${L(s)}</span>`;
+          const react = `<span class="react">❤️ <small>1</small></span>`;
+          const market = '珊瑚橙郁金香|Coral tulips',
+            purple = '暮紫郁金香|Violet tulips';
+          const capsule = (t, d, ic = 'info') =>
+            `<span class="inline muted">${icon(ic, 13)}${L(t)}${
+              d ? ' · ' + L(d) : ''
+            }</span>`;
+          const set = (a, b, c) => {
+            prev = L(a);
+            rule = L(b);
+            cost = L(c);
+          };
+          switch (i) {
+            case 0: {
+              const last = [
+                '时间已确认，周五见！|You’re all set. See you Friday!',
+                '我先确认一下当天的安排。|Let me check the schedule.',
+                '好的，下次有空再来。|No problem, see you another time.',
+                '这个时间已约满，下午三点方便吗？|This slot is full. Would 3 pm work?',
+              ][k];
+              incoming(
+                quote(
+                  'June Floral · ' + L('花艺工作室|Floral studio'),
+                  L('新年花束体验课|New Year floral workshop')
+                ) +
+                  regular(
+                    k === 2
+                      ? '临时有事，帮我取消吧。|I need to cancel my visit.'
+                      : '下周五下午两点能到店吗？|Can I come by next Friday at 2?'
+                  )
+              );
+              (k === 1 ? incoming : outgoing)(old ? fb : book(k));
+              send(last, checked('已读|Seen'));
+              set(
+                last,
+                '状态、日期和时区来自预约事件。收到明确的变更时更新预约状态，保留原消息的收发方向。|Show the status, date and time zone supplied with the booking. Preserve message direction.',
+                '解析预约附件。改期需要平台提供新时间。|Parse the booking attachment. Rescheduling needs fresh dates.'
+              );
+              break;
+            }
+            case 1: {
+              if (k === 3) {
+                outgoing(
+                  old
+                    ? fb
+                    : card(
+                        'qa',
+                        '问答卡|Q&A',
+                        '选项暂不可用|Options unavailable',
+                        hdr('qa', '问答卡|Q&A') +
+                          pad(
+                            '<b>' +
+                              L(
+                                '想预订哪种花束？|Which bouquet would you like?'
+                              ) +
+                              '</b>' +
+                              note(
+                                '未收到完整选项，请在 TikTok 中查看。|Open TikTok to see the missing choices.'
+                              )
+                          )
+                      )
+                );
+                set(
+                  '问答卡 · 选项缺失|Q&A · Options missing',
+                  '只显示已知问题，缺失的选项不补造。历史返回完整内容时在原消息上更新。|Keep the question and merge verified options on the same message later.',
+                  '复用已有回补。额外请求会占用平台额度。|Reuse existing sync where possible. Extra reads use quota.'
+                );
+                break;
+              }
+              let a = k === 1;
+              const question = a
+                ? '更喜欢哪种包装？|Which wrapping do you like?'
+                : '想预订哪种花束？|Which bouquet would you like?';
+              let options = a
+                ? ['牛皮纸|Kraft paper', '丝带礼盒|Gift box']
+                : [
+                    '暖色郁金香|Warm tulips',
+                    '紫色郁金香|Purple tulips',
+                    '让花艺师搭配|Florist’s choice',
+                  ];
+              const answer = options[1];
+              outgoing(
+                old && k !== 2
+                  ? fb
+                  : card(
+                      'qa',
+                      question,
+                      answer,
+                      hdr(
+                        'qa',
+                        a ? '文字问答|Text Q&A' : '选项问答|Button Q&A',
+                        tag('自动消息|Automated')
+                      ) +
+                        pad(
+                          `<div class="q">${L(question)}</div><div class="${
+                            a ? 'answers' : ''
+                          }">${options
+                            .map(
+                              (o, n) =>
+                                `<div class="answer ${
+                                  !old && n === 1 ? 'chosen' : ''
+                                }">${!old && n === 1 ? icon('ok', 14) : ''}${L(
+                                  o
+                                )}</div>`
+                            )
+                            .join('')}</div>`
+                        )
+                    )
+              );
+              incoming(
+                (old ? '' : capsule('来自问答选项|Q&A response', '', 'reply')) +
+                  regular(answer)
+              );
+              send('好的，已经为你记下了。|Got it, I’ve made a note.');
+              set(
+                L('问答卡 · |Q&A · ') + L(question),
+                '两种问答统一呈现。文字链接代表回答，不跳转网页。只有能匹配选项时才标出选择结果。|Both formats show replies, not web links. Highlight only verified matches.',
+                '兼容实时和历史两种格式，不增加按条查询。|Normalize live and historical formats locally.'
+              );
+              break;
+            }
+            case 2: {
+              say('可以照这个风格做吗？|Can you make something like this?');
+              const media = [
+                photo(0),
+                photo(1, true),
+                card(
+                  'play',
+                  '语音|Audio',
+                  '0:12',
+                  pad(
+                    `<div class="inline">${tile('play')}<span class="wave">${[
+                      2, 3, 5, 9, 12, 7, 8, 11, 6, 3, 4, 8, 12, 8, 6, 4, 7, 9,
+                      6, 3,
+                    ]
+                      .map((h) => `<i style="height:${h * 2}px"></i>`)
+                      .join('')}</span>${cap('0:12')}</div>`
+                  )
+                ),
+                notice(
+                  'photo',
+                  '媒体暂不可用|Media unavailable',
+                  '无法确认格式，请在 Instagram 查看。|Unrecognized format. Check Instagram.'
+                ),
+                card(
+                  'zip',
+                  '文件|File',
+                  'attachment.pdf',
+                  pad(
+                    file(
+                      'zip',
+                      'attachment.pdf',
+                      'PDF · 92 KB',
+                      tag('已校验|Verified', '')
+                    )
+                  )
+                ),
+              ][k];
+              incoming(old ? fb : media);
+              if (k < 3)
+                send('可以，我会保留这组配色。|Yes, I’ll keep this palette.');
+              set(
+                scene[3 + k],
+                '通用媒体先确认真实格式，再选择图片、视频或音频样式。无法识别时保留提示。|Use a verified file type to select the preview. Otherwise show a notice.',
+                '已有地址直接下载，不额外查询 Graph 详情。|May require downloads, type checks and bandwidth.'
+              );
+              break;
+            }
+            case 3: {
+              if (k === 0) {
+                send('刚才分享了一条消息。|I just shared something.');
+                outgoing(
+                  old
+                    ? fb
+                    : notice(
+                        'missing',
+                        '请在 TikTok 中查看|Check this message in TikTok',
+                        '平台未提供可显示的内容。|No content was provided.'
+                      )
+                );
+              }
+              if (k === 1) {
+                incoming(
+                  regular('这是我选的颜色。|Here is my color choice.') +
+                    (old
+                      ? ''
+                      : notice(
+                          'photo',
+                          '图片未能加载|Image unavailable',
+                          '缺少可读取的媒体。|No readable media was provided.'
+                        ))
+                );
+                incoming(
+                  old
+                    ? fb
+                    : notice(
+                        'post',
+                        '视频不可用|Video unavailable',
+                        '请在 TikTok 中查看。|Check TikTok for details.'
+                      )
+                );
+              }
+              if (k === 2) {
+                incoming(
+                  old
+                    ? fb
+                    : notice(
+                        'lock',
+                        '此媒体暂不支持预览|Preview restricted',
+                        '请在 Instagram 中查看。|Check the original on Instagram.'
+                      )
+                );
+                incoming(old ? unavail : lost);
+              }
+              set(
+                '消息内容不可用|Message unavailable',
+                '未知类型不猜测内容。已有文字继续显示。没有有效目标时不提供虚假的跳转按钮。|Keep any caption, never infer missing content or invent a destination.',
+                '本地提示。没有正文或有效媒体时，无法靠增加预算恢复。|Local notice. Missing content may be unrecoverable.'
+              );
+              break;
+            }
+            case 4: {
+              say('能再发一次给我吗？|Can you send that again?');
+              if (k === 0) {
+                outgoing(
+                  old
+                    ? unavail
+                    : card(
+                        'post',
+                        '视频模板|Video',
+                        '查看花束制作|See the bouquet',
+                        art(0, true) + area('查看花束制作|View the arrangement')
+                      )
+                );
+                outgoing(
+                  old
+                    ? unavail
+                    : notice(
+                        'photo',
+                        '媒体卡片|Media card',
+                        '仅提供附件编号，请在 Messenger 查看。|Only an ID is available. Check Messenger.'
+                      )
+                );
+              }
+              if (k === 1)
+                outgoing(
+                  old
+                    ? unavail
+                    : card(
+                        'link',
+                        '网页链接|Web link',
+                        'junefloral.example',
+                        pad(
+                          file(
+                            'link',
+                            'junefloral.example',
+                            '查看原网页|Visit original page',
+                            icon('arrow')
+                          )
+                        )
+                      )
+                );
+              set(
+                scene[3 + k],
+                '只显示可核实的媒体或链接。按钮仅作视觉示意。|Only display verified media and links. Buttons are illustrative.',
+                '只有附件编号时保留提示，不主动查详情。|Do not look up media by attachment ID alone.'
+              );
+              break;
+            }
+            case 5: {
+              const title = '冬日里的第一束花|First blooms of winter';
+              const post = card(
+                'post',
+                k === 1 ? 'Reel' : '分享的帖子|Shared post',
+                title,
+                (k === 2 ? '' : art(1, k === 1)) +
+                  pad(
+                    `<div class="row"><div><b>${L(title)}</b>${hint(
+                      '@junefloral · ' + app
+                    )}</div>${icon('arrow', 18)}</div>`
+                  )
+              );
+              if (k === 5)
+                incoming(
+                  old
+                    ? unavail
+                    : notice(
+                        'post',
+                        '分享的 TikTok 视频|Shared TikTok video',
+                        '没有可用链接，请在 TikTok 中查看。|No usable link. Check TikTok.'
+                      )
+                );
+              else if (k === 3) incoming(old ? unavail : lost);
+              else {
+                incoming(post);
+                if (!k && old) incoming(post);
+                say('可以订同款吗？|Can I order this arrangement?');
+              }
+              set(
+                k === 5
+                  ? 'TikTok 视频|TikTok video'
+                  : k === 3
+                  ? '分享不可用|Post unavailable'
+                  : title,
+                '同一条消息的两份相同分享合成一张。封面失效仍可保留合法原帖链接，私密内容保持隐藏。|Merge matching duplicates. Keep valid public links only. Respect privacy flags.',
+                '平台链接可直接展示。失效或受限内容不额外抓取。|Use supplied public links. No scraping.'
+              );
+              break;
+            }
+            case 6: {
+              if (k === 0)
+                incoming(
+                  regular(
+                    '喜欢这两个颜色，再加些白色。|I like these two tones with some white.'
+                  ) +
+                    `<div class="gallery">${art(0)}${art(1)}</div>` +
+                    (old
+                      ? ''
+                      : notice(
+                          'photo',
+                          '还有 1 个附件无法预览|1 more attachment unavailable',
+                          '请在 Messenger 中查看。|Check Messenger for the remaining item.'
+                        ))
+                );
+              if (k === 1)
+                incoming(
+                  card(
+                    'layers',
+                    '分享的花束|Shared bouquets',
+                    '2 件|2 items',
+                    pad(
+                      item(0, market, '本周推荐|Weekly picks') +
+                        hr +
+                        (old ? lost : item(1, purple, '花艺作品|Arrangement'))
+                    )
+                  )
+                );
+              if (k === 2)
+                incoming(
+                  regular(
+                    '周五到店，辛苦帮我留一束。|Please hold a bouquet for me on Friday.'
+                  ) + (old ? '' : book(1))
+                );
+              send('收到，谢谢！|Got it, thanks!');
+              set(
+                '文字及附件|Text and attachments',
+                '可见部分按原顺序保留。缺失的附件单独提示，只补齐能可靠匹配的卡片。|Keep the original order. Label each unavailable attachment and merge only confident matches.',
+                '按已有数据合并，不逐项追查。|More media can mean higher storage and transfer costs.'
+              );
+              break;
+            }
+            case 7: {
+              let story = `<div class="mini">${art(1, false, 'pic')}<div><b>${L(
+                k
+                  ? '在限时动态中提及了你|Mentioned you'
+                  : '回复了你的限时动态|Replied to your story'
+              )}</b>${hint('Instagram · @junefloral')}</div></div>`;
+              if (k < 2)
+                incoming(
+                  card(
+                    'story',
+                    k ? '提及|Mention' : '限时动态回复|Story reply',
+                    'Instagram',
+                    pad(story)
+                  ) +
+                    regular(
+                      k
+                        ? '太喜欢这束花了！|I love these flowers!'
+                        : '还有紫色吗？|Do you still have purple ones?'
+                    )
+                );
+              else if (k === 2)
+                incoming(
+                  (old
+                    ? regular(
+                        '[限时动态已过期或不可用]|[Story expired or unavailable]'
+                      )
+                    : notice(
+                        'story',
+                        '限时动态已过期|Story expired',
+                        '原预览已失效。|The preview is no longer available.'
+                      )) +
+                    regular('还有紫色吗？|Do you still have purple ones?')
+                );
+              else
+                incoming(
+                  old
+                    ? fb
+                    : notice(
+                        'lock',
+                        '阅后即焚媒体|Disappearing media',
+                        '仅可在 Instagram 中查看。|Available only in Instagram.'
+                      )
+                );
+              set(
+                k > 1
+                  ? '限时动态或媒体不可用|Unavailable story or media'
+                  : 'Instagram 限时动态|Instagram Story',
+                '只展示平台允许的预览。限时动态不归档媒体，过期后保留对方的文字。|Show only allowed previews. Never archive story media. Keep the reply.',
+                '沿用当前不保存链接贴纸的规则。|Keep the existing policy of not saving link stickers.'
+              );
+              break;
+            }
+            case 8: {
+              send('花束已经准备好啦。|Your flowers are ready.');
+              const bunnyArt = `<div class="sticker">${bunny}</div>`;
+              if (k === 5)
+                incoming(
+                  old
+                    ? regular(
+                        '[贴纸 222] [来源已过期]|[Sticker 222] [Source expired]'
+                      )
+                    : bunnyArt
+                );
+              if (k === 0 || k === 4)
+                incoming(bunnyArt, k ? 'TikTok · Emoji' : 'Instagram');
+              if (k === 1 || k === 2)
+                incoming(
+                  old && k === 2
+                    ? fb
+                    : `<div class="photo">${art(
+                        2
+                      )}<div style="position:absolute;top:10px;left:10px">${tag(
+                        k === 2 ? 'GIF · 静态预览|GIF · Still preview' : 'GIF',
+                        'gray'
+                      )}</div></div>`
+                );
+              if (k === 3)
+                incoming(
+                  old
+                    ? regular(
+                        '[贴纸 222] [来源已过期]|[Sticker 222] [Source expired]'
+                      )
+                    : notice(
+                        'sticker',
+                        '贴纸已失效|Sticker expired',
+                        '请在原应用查看。|Open the original app.'
+                      )
+                );
+              say('谢谢，等下就到！|Thanks, I’ll be there soon!');
+              set(
+                '贴纸或动图|Sticker or GIF',
+                '旧图和贴纸重复时只显示一次。只有预览时标为静态。原型里的动态媒体以静帧示意。|Deduplicate stickers. Label still previews. Motion is represented by a still in this mockup.',
+                '只采用允许的来源。平台重新提供可用地址时才更新。|Refresh only from a newly verified source.'
+              );
+              break;
+            }
+            case 9: {
+              say('这份是贺卡上的文字。|Here’s the note for the gift card.');
+              if (k === 0)
+                incoming(
+                  old
+                    ? regular('[附件不可用]|[Attachment unavailable]')
+                    : card(
+                        'zip',
+                        '文本附件|Text files',
+                        'TXT · CSV',
+                        pad(
+                          file(
+                            'zip',
+                            'attachment.txt',
+                            'TXT · 2 KB',
+                            tag('已校验|Verified', '')
+                          ) +
+                            hr +
+                            file(
+                              'zip',
+                              'attachment.csv',
+                              'CSV · 8 KB',
+                              tag('已校验|Verified', '')
+                            )
+                        )
+                      )
+                );
+              if (k === 1)
+                incoming(
+                  card(
+                    'zip',
+                    'attachment.pdf',
+                    'PDF · 76 KB',
+                    pad(
+                      file(
+                        'zip',
+                        'attachment.pdf',
+                        'PDF · 76 KB',
+                        icon('archive', 17)
+                      )
+                    )
+                  )
+                );
+              if (k >= 2)
+                incoming(
+                  old
+                    ? regular('[附件不可用]|[Attachment unavailable]')
+                    : notice(
+                        k === 2 ? 'lock' : 'story',
+                        k === 2
+                          ? '文件未通过校验|File blocked'
+                          : '文件链接已失效|Link expired',
+                        k === 2
+                          ? '为保护账号，无法下载。|Download disabled for safety.'
+                          : '请对方重新发送文件。|Ask for a new copy.'
+                      )
+                );
+              set(
+                k >= 2 ? '附件不可用|File unavailable' : '文件附件|File',
+                'TXT 和 CSV 展示以新增安全识别为前提。未通过校验不提供下载，也不暴露原始存储地址。|TXT and CSV need safe validation. Block unverified downloads and hide storage URLs.',
+                '复用下载和内容校验，文件名不额外查询。|Validation, private storage and transfer. These files are mockups.'
+              );
+              break;
+            }
+            case 10: {
+              incoming(photo(1));
+              const placeholder =
+                k === 2
+                  ? '原消息不可用|Original unavailable'
+                  : k === 1
+                  ? '这款可以换包装。|We can rewrap this one.'
+                  : '图片 · 暮紫郁金香|Image · Violet tulips';
+              if (k === 1) send(placeholder);
+              outgoing(
+                quote(
+                  k === 1 && !old
+                    ? '回复自己|Replying to yourself'
+                    : k === 2
+                    ? '引用消息|Quoted message'
+                    : k === 1
+                    ? '我|Me'
+                    : name,
+                  old && k !== 1 ? '[引用的媒体]|[Quoted media]' : placeholder
+                ) +
+                  regular(
+                    '这款搭白色丝带会很好看。|This would look lovely with white ribbon.'
+                  ) +
+                  (k === 3 ? '' : react)
+              );
+              set(
+                '这款搭白色丝带会很好看。|This would look lovely with white ribbon.',
+                '引用只显示可见原文或媒体摘要。表情贴在对应消息下方，取消后移除。|Quotes respect access to the original. Reactions appear on the parent and can be removed.',
+                '已有历史请求能返回时才合并，不为引用或表情单独查询。|Merge available history fields without extra reads.'
+              );
+              break;
+            }
+            case 11: {
+              let changed = !old && k !== 2,
+                removed = changed && k === 1;
+              let original = '帮我预留三束。|Please reserve three bouquets.';
+              const next = changed
+                ? '帮我预留两束。|Please reserve two bouquets.'
+                : original;
+              incoming(
+                removed
+                  ? `<div class="bin">${icon('gone')}${L(
+                      '对方撤回了一条消息|Message unsent'
+                    )}</div>`
+                  : regular(next),
+                changed && !removed ? '已编辑|Edited' : ''
+              );
+              outgoing(
+                quote(name, removed ? '原消息已撤回|Original unsent' : next) +
+                  regular('好的，收到。|Got it, thank you.')
+              );
+              set(
+                removed ? '消息已撤回|Unsent message' : next,
+                '原消息、引用和列表摘要一起更新。撤回后隐藏旧正文和附件，不展示修改历史。|Update the original, quote and list together. Hide retracted text and files.',
+                'FB 与 IG 应用已开编辑，仍需补账号订阅与解析。撤回仅演示 Instagram。|Requires edit events and updates by message ID. Unsend shown for Instagram only.'
+              );
+              break;
+            }
+            case 12: {
+              const ask =
+                '今天几点能取花？|When can I pick up the flowers today?';
+              const answer =
+                '今天下午三点后可以到店取花。|Your flowers will be ready after 3 pm today.';
+              say(ask);
+              if (k !== 3) {
+                const mark =
+                  k === 2
+                    ? react
+                    : old
+                    ? ''
+                    : tag(
+                        k === 0
+                          ? '客户评价 · 有帮助|Customer feedback · Helpful'
+                          : '客户评价 · 没有帮助|Customer feedback · Not helpful',
+                        k === 0 ? '' : 'red',
+                        k === 0 ? 'ok' : 'close'
+                      );
+                outgoing(regular(answer) + mark, checked('已送达|Delivered'));
+              }
+              const explanation = [
+                '好评附在对应回复下。重复事件只保留一个标记。|Attach one helpful label to the original reply, even on retries.',
+                '差评仅对团队可见，不自动回复，不改变消息状态。|A negative rating never sends a reply or changes the delivery status.',
+                '表情回应与回复评价独立处理。爱心或点赞不能用来推断评价。|A reaction is separate from a rating. Never infer feedback from an emoji.',
+                '原回复暂未到达。评价不单独生成气泡，等待原消息或已有同步精确匹配。|Wait for the original reply. Do not create a new message or guess a match.',
+              ];
+              set(
+                k === 3 ? ask : answer,
+                explanation[k],
+                k === 2
+                  ? '复用 message_reactions。|Reuse message_reactions.'
+                  : '仅 Messenger 的 response_feedback。只按消息编号本地匹配，额外查询 0 次。|Messenger response_feedback only. Match by message ID locally, with no extra API calls.'
+              );
+              break;
+            }
+            case 13: {
+              const label = [
+                '来自广告|From an ad',
+                '来自店铺商品|From a shop',
+                '来自 Instagram 链接|From an Instagram link',
+                '来自 TikTok 广告|From a TikTok ad',
+                '来自 TikTok.me 短链|From TikTok.me',
+              ][k];
+              if (!old) {
+                if (k === 2 || k === 4) sys('link', label);
+                else
+                  alert(
+                    'origin',
+                    label,
+                    k === 1
+                      ? '客户从店铺进入会话|Customer entered from the shop'
+                      : '新年花束系列|New Year arrangements'
+                  );
+              } else if (!k) sys('origin', '广告引荐|Ad referral');
+              if (k !== 4)
+                incoming(
+                  (old || k !== 0
+                    ? ''
+                    : capsule('快速回复|Quick reply', '', 'reply')) +
+                    regular('想了解一下价格。|How much is it?')
+                );
+              else if (!old)
+                sys('info', '尚未收到客户消息|No customer message yet');
+              set(
+                k === 4
+                  ? '没有新私信|No new message'
+                  : '想了解一下价格。|How much is it?',
+                '只展示可确认的渠道。来源通知本身不生成客户气泡，不将预填文字当成已发消息。|Show verified origin separately. Never turn a referral or prefilled text into a message.',
+                'Meta 已开应用级来源订阅，TikTok 需核实。只展示实际收到的来源。|Needs a referral event. Short links depend on delivery. No ads are launched.'
+              );
+              break;
+            }
+            case 14: {
+              if (k === 4)
+                outgoing(
+                  capsule('营销消息|Marketing message', '', 'shop') +
+                    regular('本周花束已上新。|This week’s bouquets are here.')
+                );
+              if (k === 0) {
+                send('你想怎样取花？|How will you collect the flowers?');
+                incoming(
+                  capsule(
+                    old
+                      ? '广告引荐|Ad referral'
+                      : '广告引荐 · 快速回复|Ad referral · Quick reply',
+                    '',
+                    'reply'
+                  ) + regular('到店自取|Pick up in store')
+                );
+              }
+              if (k === 1) {
+                send('点击下方按钮选择。|Select an option below.');
+                incoming(
+                  old
+                    ? regular('[消息不可用]|[Message unavailable]')
+                    : notice(
+                        'ok',
+                        '客户点击了按钮|Button selected',
+                        '平台未提供按钮名称。|No button title was provided.'
+                      )
+                );
+              }
+              if (k === 2)
+                incoming(
+                  (old ? '' : capsule('命令|Command', '/hours', 'bolt')) +
+                    regular('今天营业到几点？|When do you close?')
+                );
+              if (k === 3) {
+                say('今天营业到几点？|When do you close?');
+                outgoing(
+                  capsule(
+                    old
+                      ? '自动回复|Auto reply'
+                      : '自动回复 · TikTok 应用|Auto reply · TikTok app',
+                    '',
+                    'bolt'
+                  ) + regular('我们今天营业到晚上八点。|We’re open until 8 pm.')
+                );
+              }
+              set(
+                scene[k + 3],
+                '标明按钮、命令和自动化来源。快速回复可与广告来源同时显示，不暴露机器参数。|Show action labels and automation context without exposing machine payloads.',
+                '使用现有消息字段。此处不执行自动化，不调用模型。|Existing fields only. No AI or automation runs.'
+              );
+              break;
+            }
+            case 15: {
+              const stamp = k === 1 ? '已送达|Delivered' : '已读|Seen';
+              say('地址能发一下吗？|Can you send directions?');
+              send(
+                '我们在花园路 16 号。|We’re at 16 Garden Road.',
+                old || k === 2 ? '已发送|Sent' : checked(stamp)
+              );
+              send(
+                '地铁站 2 号口步行三分钟。|Three minutes from exit 2.',
+                k === 2 || (old && k === 0) ? '已发送|Sent' : checked(stamp)
+              );
+              send('门口有白色招牌。|Look for the white sign.', '已发送|Sent');
+              set(
+                '门口有白色招牌。|Look for the white sign.',
+                '按平台确认的消息或时间范围更新，不插入新气泡。已送达不等于已读，未覆盖的消息仍为已发送。|Update only messages covered by the receipt. Delivery does not imply read.',
+                'TikTok 已读事件归在 DIRECT_MESSAGE，仍需解析。Messenger 同时处理消息编号与时间范围。|Use the TikTok read event under DIRECT_MESSAGE. Messenger can send IDs and a time range.'
+              );
+              break;
+            }
+            case 16: {
+              say('我想咨询婚礼花艺。|I’d like wedding flowers.');
+              if (!old)
+                alert(
+                  'team',
+                  '客户希望人工服务|Customer requested assistance',
+                  '仅团队可见|Visible to your team'
+                );
+              send('你好，我是花艺师小林。|Hi, I’m Lin, your florist.');
+              set(
+                '我想咨询婚礼花艺。|I’d like wedding flowers.',
+                '仅当已有 messages 通知携带明确的人工服务提示时显示，不自动回复或切换接待方。|Show an explicit team notice from the existing message only. No reply is sent automatically.',
+                '使用已有消息字段，不另订阅其他事件。|Existing message fields only.'
+              );
+              break;
+            }
+          }
+          if (!rows)
+            empty(
+              '此处没有消息|No message here',
+              '当前入口未显示这类事件。|The current integration skips this event.'
+            );
+          const code = String(i + 1).padStart(2, '0'),
+            title = L(scene[2]),
+            count = sc.length;
+          const head = all
+            ? `<button class="sceneheader" data-idx="${i}"><span class="inline">${cap(
+                code
+              )}${title}</span><span class="sub">${brand(
+                chn
+              )}<span>${app}</span>${icon('right')}</span></button>`
+            : '';
+          const modeBar = `<div class="choice ${
+            scene.length < 5 ? 'only' : ''
+          }"><div class="inline">${icon(
+            scene[1]
+          )}${title}</div><div class="switches">${scene
+            .slice(3)
+            .map((a, n) =>
+              choiceButton(`data-mode="${i}" data-n`, n, L(a), k === n)
+            )
+            .join('')}</div></div>`;
+          const foot = old
+            ? `<div class="hint">${icon('info', 15)}<span>${L(
+                '当前效果模拟。切回新版查看内容补全方式和接入条件。|Simulated prior appearance. Select New for the proposed treatment and requirements.'
+              )}</span></div>`
+            : `<div class="hint">${icon(
+                'info',
+                15
+              )}<span>${rule}</span></div><div class="hint">${icon(
+                'bolt',
+                15
+              )}<span><em>${L(
+                '接入|Integration'
+              )} · </em>${cost}</span></div><div class="preview">${icon(
+                'side',
+                14
+              )}<b>${L('摘要示例|List preview')}</b><span>${prev}</span></div>`;
+          return `<section class="panel ${
+            'ABC'[type]
+          }" data-panel="${i}">${head}${modeBar}<div class="contact"><div class="person">${av(
+            person
+          )}<div><b>${name}</b><div class="sub">${brand(
+            chn
+          )}${app}<i class="dot"></i>June Floral</div></div></div><div class="date"><span>${L(
+            '今天|Today'
+          )} · </span>${L(
+            '12 月 31 日|Dec 31'
+          )}</div></div><div class="thread">${rows}</div><div class="foot">${foot}</div></section>`;
+        }
+        const prevNext = `<span class="step"><button data-step="-1" aria-label="Previous">${icon(
+          'left'
+        )}</button><button data-step="1" aria-label="Next">${icon(
+          'right'
+        )}</button></span>`;
+        const N = sc.reduce((a, b) => a + b.length - 3, 0);
+        function setUrl() {
+          try {
+            let u = new URL(location.href);
+            for (let [key, val] of Object.entries({
+              scene: idx,
+              variant: 'ABC'[v],
+              state: modes[idx] || 0,
+              old: +old,
+              all: +all,
+              lang: en ? 'en' : 'zh',
+              theme: dark ? 'dark' : 'light',
+            }))
+              u.searchParams.set(key, val);
+            history.replaceState(null, '', u.href);
+          } catch {}
+        }
+        function render() {
+          let pos = $('list')?.scrollTop || 0;
+          document.documentElement.lang = en ? 'en' : 'zh-CN';
+          $('top').innerHTML = `<div class="row title">${icon('msg', 21)}${L(
+            '私信预览|Inbox preview'
+          )}<span>${sc.length}${L(' 个场景| scenes')} · ${N}${L(
+            ' 种状态| states'
+          )}</span></div><div class="tools"><div class="tabs">${choiceButton(
+            'data-before',
+            0,
+            L('新版|New'),
+            !old
+          )}${choiceButton(
+            'data-before',
+            1,
+            L('原样|Before'),
+            old
+          )}</div><div class="sep"></div><button data-all="1">${icon(
+            all ? 'side' : 'grid',
+            15
+          )}${
+            all ? L('单个|Single') : L('全部|All')
+          }</button><button data-lang="1" class="ico">${
+            en ? '中' : 'EN'
+          }</button><button data-theme="1" class="ico" aria-label="${L(
+            '切换主题|Theme'
+          )}">${icon(dark ? 'sun' : 'moon')}</button></div>`;
+          $('mock').className = (dark ? 'dark ' : '') + (all ? 'all' : '');
+          let side = `<aside class="side"><div class="row"><small>${String(
+            idx + 1
+          ).padStart(2, '0')} / ${sc.length} · ${L(
+            '场景|Scenes'
+          )}</small>${prevNext}</div><div class="catalog" id="list">${sc
+            .map(
+              (s, n) =>
+                (group[n] ? `<div class="catTitle">${L(group[n])}</div>` : '') +
+                choiceButton(
+                  'data-idx',
+                  n,
+                  icon(s[1], 16) +
+                    `<span>${L(s[2])}</span><span class="end">${brand(
+                      s[0]
+                    )}</span>`,
+                  idx === n,
+                  'entry'
+                )
+            )
+            .join('')}</div></aside>`;
+          let mobile = `<div class="mobile"><div class="picker"><select id="pick" aria-label="${L(
+            '选择场景|Select scene'
+          )}">${sc
+            .map(
+              (s, n) =>
+                `<option value="${n}" ${n === idx ? 'selected' : ''}>${String(
+                  n + 1
+                ).padStart(2, '0')}　${L(s[2])}</option>`
+            )
+            .join('')}</select>${icon('right', 15)}</div>${cap(
+            '/ ' + sc.length
+          )}${prevNext}</div>`;
+          $('inside').innerHTML =
+            (all ? '' : side + mobile) +
+            `<div class="threads">${
+              all ? sc.map((s, n) => thread(n)).join('') : thread(idx)
+            }</div>`;
+          if (!all) {
+            let list = $('list'),
+              selected = list.querySelector('.on');
+            list.scrollTop = pos;
+            if (list.clientHeight) {
+              let box = list.getBoundingClientRect(),
+                line = selected.getBoundingClientRect();
+              if (line.top < box.top + 2)
+                list.scrollTop += line.top - box.top - 25;
+              if (line.bottom > box.bottom - 2)
+                list.scrollTop += line.bottom - box.bottom + 45;
+            }
+            $('pick').onchange = (e) => select(+e.target.value);
+          }
+          const arrow = (n) =>
+            `<button class="arr" data-variant-step="${n}" aria-label="${
+              n < 0 ? 'Previous' : 'Next'
+            } layout">${icon(n < 0 ? 'left' : 'right', 16)}</button>`;
+          $('dock').innerHTML =
+            arrow(-1) +
+            ['图文卡片|Cards', '紧凑气泡|Compact', '时间线|Timeline']
+              .map((s, n) =>
+                choiceButton(
+                  'data-var',
+                  n,
+                  `<i>${'ABC'[n]}</i>${L(s)}`,
+                  !old && v === n
+                )
+              )
+              .join('') +
+            arrow(1);
+          $('end').textContent = L(
+            '交互原型 · 模拟数据 · 不会向平台发送消息或请求|Prototype · Fictional data · No messages or requests are sent.'
+          );
+          setUrl();
+        }
+        function select(to) {
+          idx = (to + sc.length) % sc.length;
+          let top = all;
+          all = false;
+          render();
+          if (top) window.scrollTo(0, 0);
+        }
+        function variant(to) {
+          const anchor = all
+            ? [...document.querySelectorAll('.panel')].find(
+                (s) => s.getBoundingClientRect().bottom > 90
+              )
+            : null;
+          const delta = anchor?.getBoundingClientRect().top;
+          old = false;
+          v = (to + 3) % 3;
+          render();
+          if (anchor) {
+            let after = document
+              .querySelector('[data-panel="' + anchor.dataset.panel + '"]')
+              .getBoundingClientRect().top;
+            window.scrollBy(0, after - delta);
+          }
+        }
+        document.addEventListener('click', (e) => {
+          let el = e.target.closest('button');
+          if (!el) return;
+          let d = el.dataset;
+          if ('idx' in d) select(+d.idx);
+          if ('step' in d) select(idx + Number(d.step));
+          if ('mode' in d) {
+            modes[d.mode] = +d.n;
+            let s = el.closest('.panel');
+            s.outerHTML = thread(+d.mode);
+            setUrl();
+          }
+          if ('all' in d) {
+            all = !all;
+            render();
+            window.scrollTo(0, 0);
+          }
+          if ('theme' in d) {
+            dark = !dark;
+            render();
+          }
+          if ('lang' in d) {
+            en = !en;
+            render();
+          }
+          if ('before' in d) {
+            old = !!+d.before;
+            render();
+          }
+          if ('var' in d) variant(+d.var);
+          if ('variantStep' in d) variant(v + Number(d.variantStep));
+          if ('art' in d) {
+            $('dialog').innerHTML = `<div class="row"><b>${L(
+              '媒体预览|Media preview'
+            )}</b><button data-close="1" aria-label="Close">${icon(
+              'close',
+              18
+            )}</button></div>${art(+d.art)}`;
+            $('dialog').showModal();
+          }
+          if ('close' in d) $('dialog').close();
+        });
+        document.addEventListener('keydown', (e) => {
+          if (
+            $('demopane').hidden ||
+            !['ArrowLeft', 'ArrowRight'].includes(e.key) ||
+            e.altKey ||
+            e.metaKey ||
+            e.ctrlKey ||
+            e.target.closest('select,textarea,input,[contenteditable]') ||
+            $('dialog').open
+          )
+            return;
+          e.preventDefault();
+          variant(v + (e.key === 'ArrowRight' ? 1 : -1));
+        });
+        const apiWork = [
+          {
+            title: '恢复有内容的消息，区分缺失原因',
+            fix: '补齐预约状态和时区。验证媒体格式后使用现有查看器。合并两种问答的实时和历史格式，保留正文与每个附件的位置。缺失项单独解释，只记录类型、方向和结果用于排查。',
+            views: [
+              [0, 0, '预约'],
+              [2, 0, '通用媒体'],
+              [1, 0, '按钮问答'],
+              [1, 1, '文字问答'],
+              [6, 0, '混合附件'],
+              [3, 0, '未知类型'],
+            ],
+            api: '本地解析 +0。新增识别的消息跳过 Facebook 资料查询，IG 已有媒体地址直接复用。',
+          },
+          {
+            title: '让原文、引用和会话摘要保持一致',
+            fix: '按原消息编号和编辑顺序更新。收到撤回事件时隐藏正文与附件，更新引用、列表摘要，防止迟到的旧回调或历史数据恢复内容。补齐订阅安装、回读及缺失提示。',
+            views: [
+              [11, 0, 'IG 编辑'],
+              [11, 1, 'IG 撤回'],
+              [11, 3, 'FB 编辑'],
+            ],
+            api: '每条编辑或撤回 +0。Meta 账号补订阅单独计数。',
+          },
+          {
+            title: '补齐卡片、文件与历史上下文',
+            fix: '合并同一消息中能匹配的卡片，去掉重复分享，保留合法链接、封面、按钮和引用。完善文件名及 TXT、CSV 安全识别。区分静态预览、过期和受限，按平台允许的字段补历史。',
+            views: [
+              [5, 0, '帖子去重'],
+              [4, 1, '链接模板'],
+              [6, 1, '多卡合并'],
+              [10, 0, '引用与表情'],
+              [9, 0, 'TXT / CSV'],
+              [8, 5, '贴纸'],
+              [7, 2, '动态过期'],
+            ],
+            api: '沿用同一次历史读取，成功时 +0。字段不兼容或批量结果缺失引发的新增请求另计。',
+          },
+          {
+            title: '显示来源、按钮、已读与送达状态',
+            fix: '按消息号和时间范围更新状态。将广告、短链、店铺、按钮、命令及自动回复来源显示在原消息或会话上。只在现有消息已带人工服务提示时向团队展示。',
+            views: [
+              [15, 0, '已读'],
+              [15, 1, '送达'],
+              [13, 0, '广告来源'],
+              [14, 0, '快速回复'],
+              [14, 2, '命令'],
+              [16, 0, '人工提示'],
+            ],
+            api: '只消费平台通知，+0。复用 TikTok DIRECT_MESSAGE，商业账号状态待核实。',
+          },
+          {
+            title: '客户对单条客服回复的评价',
+            fix: '本期按 Facebook Messenger 接入。好评或差评只附在原回复下。普通表情独立显示。未匹配到原消息时不新增气泡，不改变会话排序和未读数。',
+            views: [
+              [12, 0, '好评'],
+              [12, 1, '差评'],
+              [12, 2, '普通表情'],
+              [12, 3, '原回复尚未到达'],
+            ],
+            api: '按你提供的配置，Page 需补 response_feedback。成功匹配后本地更新，+0 次查询。IG 与 TikTok 暂不新增评价订阅。',
+          },
+        ];
+        const inputs = [
+          [
+            'a',
+            '需更新的 Meta 订阅数',
+            '每个目标计一次。同轮合并多个字段，正常新增一次写入和一次复查。',
+          ],
+          [
+            'b',
+            '额外发起的订阅读取',
+            '复用正常账号检查填 0。单独再查的账号，每次读取计 1。',
+          ],
+          [
+            'c',
+            '新增 Facebook 资料查询',
+            '只填因新识别的入站消息触发、此前不会执行的姓名和头像查询。',
+          ],
+          [
+            'd',
+            '额外回补的 Meta 非空会话',
+            '已知会话 ID，批量成功，每个会话查一次 ID 列表和一次详情。',
+          ],
+          [
+            'g',
+            '新增 TikTok 媒体换址',
+            '仅计新增图片或视频转存获取下载地址的请求，不含文件下载。',
+          ],
+          [
+            'h',
+            '其他新增 API 请求',
+            '含额外会话定位、空会话读取、失败重试、批量缺项单查等，按次数填写。',
+          ],
+        ];
+        const fmt = (n) => n.toLocaleString('zh-CN');
+        const apiInput = ([id, label, detail]) =>
+          '<label class="apiInput" for="ap' +
+          id +
+          '"><span><strong>' +
+          label +
+          '</strong><small>' +
+          detail +
+          '</small></span><input type="number" id="ap' +
+          id +
+          '" min="0" max="999999999" step="1" value="0" /></label>';
+        const apiRows = apiWork
+          .map(
+            (r, i) =>
+              '<article class="scopeWork"><div class="mainCol"><div class="planHead"><strong>' +
+              (i === 4 ? '客户评价' : '阶段 ' + (i + 1)) +
+              '　' +
+              r.title +
+              '</strong></div><p>' +
+              r.fix +
+              '</p><p class="tinyFee">' +
+              r.api +
+              '</p><div class="flowBtns">' +
+              r.views
+                .map(
+                  ([n, k, title]) =>
+                    '<button class="jump" data-view="' +
+                    n +
+                    '" data-state="' +
+                    k +
+                    '">' +
+                    title +
+                    icon('arrow', 12) +
+                    '</button>'
+                )
+                .join('') +
+              '</div></div></article>'
+          )
+          .join('');
+        $('scopeHome').innerHTML =
+          '<div class="scopeHero"><div><small>FACEBOOK　/　INSTAGRAM　/　TIKTOK</small><h1>私信补全 · 第 1–4 阶段及客户评价</h1><p>日常展示目标为每条新增查询 0 次。客户评价仅接 Facebook Messenger 的 response_feedback。</p><p>下方仅填写相对现有流程新增的用量。</p><p>平台推送、已有同步、文件下载和本地数据库操作不计入下方合计。</p></div><div class="right" aria-live="polite"><small>预计增加</small><div><strong id="apiCount">0</strong><span>次</span></div><p id="apiSplit"></p></div></div>' +
+          '<div class="plansTop"><div class="costBtn"><button class="jump" data-view="12" data-state="0">查看客户评价</button><button id="apiZero">仅解析推送</button><button id="apiSub">例 · 补 100 个订阅</button></div><b id="apiTotal"></b></div>' +
+          '<div class="apiGrid">' +
+          inputs.map(apiInput).join('') +
+          '</div><p class="scopeEnd">预设示例均为模拟值。订阅示例复用已有查询，同一主页的编辑和评价合并更新，按首次成功计。TikTok 沿用原有历史同步，不新增会话列表或详情请求。若平台不接受某字段，先停用该字段，避免反复安装。</p>' +
+          '<h2>哪些请求可以避免</h2><div class="scopeNotes"><article><strong>按推送直接展示</strong><p>预约、问答、编辑撤回、来源和回执无需逐条查询。不主动查询客户资料、引用原文、历史反应或商品详情。缺内容时等待下一轮已安排的同步。</p><p>Meta 订阅只计账号级字段更新。原本会读一次，更新后共读、写、读三次。若读取后仍缺字段，现有单次安装逻辑可达到七次请求，包括最初的一次读取。</p></article>' +
+          '<article><strong>回补与媒体下载</strong><p>Meta 实测同一会话含 1 条或 20 条消息时，批量成功都用 2 次请求。批量缺 3 条时共 5 次。沿用已有回补时只计差额。</p><p>Meta 有可用媒体 URL 时直接加载，可能多一次或多次下载，不需要额外查 Graph。TikTok 新增媒体转存一般先调一次换址 API，再请求文件。下载流量单列。</p></article></div>' +
+          '<h2>修改范围与展示示例 <small>点击标签查看示例，全部使用虚构数据</small></h2><div class="scopeList">' +
+          apiRows +
+          '</div>' +
+          '<p class="scopeEnd">以 e7500a445 的订阅和回补逻辑为依据。使用内存模拟响应核对请求数。HTTP 请求次数与平台内部配额计量可能不同。配置依据 2026-12-31 提供的字段清单，未验证真实账号投递。应用和账号授权状态会影响实际可用性。</p>';
+        function computeAPI() {
+          const vals = inputs.map(([s]) =>
+            Math.min(
+              999999999,
+              Math.max(0, Math.floor(Number($('ap' + s).value) || 0))
+            )
+          );
+          const [a, b, c, d, g, h] = vals,
+            sub = 2 * a + b,
+            other = c + 2 * d + g + h;
+          $('apiCount').textContent = fmt(sub + other);
+          $('apiTotal').textContent = '合计 +' + fmt(sub + other) + ' 次';
+          $('apiSplit').textContent =
+            '订阅 ' + fmt(sub) + ' 次 · 其他 ' + fmt(other) + ' 次';
+        }
+        function setApiValues(a = 0) {
+          inputs.forEach(([id]) => {
+            $('ap' + id).value = id === 'a' ? a : 0;
+          });
+          computeAPI();
+        }
+        $('apiZero').onclick = () => setApiValues();
+        $('apiSub').onclick = () => setApiValues(100);
+        $('scopeHome').addEventListener('input', computeAPI);
+        computeAPI();
+        let scopeScroll = 0;
+        function openPane(showDemo) {
+          if (showDemo && !$('scopeHome').hidden) scopeScroll = window.scrollY;
+          $('scopeHome').hidden = showDemo;
+          $('demopane').hidden = !showDemo;
+          $('planLink').setAttribute('aria-pressed', String(!showDemo));
+          $('demoLink').setAttribute('aria-pressed', String(showDemo));
+          if (showDemo) render();
+          else document.documentElement.lang = 'zh-CN';
+          window.scrollTo(0, showDemo ? 0 : scopeScroll);
+        }
+        $('planLink').onclick = () => openPane(false);
+        $('demoLink').onclick = () => openPane(true);
+        $('scopeHome').addEventListener('click', (e) => {
+          let button = e.target.closest('[data-view]');
+          if (!button) return;
+          idx = Number(button.dataset.view);
+          modes[idx] = Number(button.dataset.state);
+          all = false;
+          old = false;
+          openPane(true);
+        });
+        openPane(
+          params.has('scene') || params.has('all') || params.has('variant')
+        );
+      })();
+    </script>
+  </body>
+</html>

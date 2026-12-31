@@ -44,6 +44,10 @@ function previewLabel(
   t: ReturnType<typeof useT>
 ) {
   switch (type) {
+    case 'withdrawn':
+      return t('dm_withdrawn', 'Message unsent');
+    case 'appointment':
+      return t('dm_appointment', 'Appointment');
     case 'image':
       return t('collaboration_image', 'Image');
     case 'video':

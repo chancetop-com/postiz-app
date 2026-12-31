@@ -191,6 +191,7 @@ describe.runIf(!!dmDatabase)('Signed Instagram inbox', () => {
       'messaging_postbacks',
       'messaging_seen',
       'messaging_referral',
+      'message_edit',
       'message_reactions',
     ];
     const unexpected: string[] = [];
@@ -371,10 +372,7 @@ describe.runIf(!!dmDatabase)('Signed Instagram inbox', () => {
                 .get('subscribed_fields')!
                 .split(',');
               if (requested.includes('message_echoes'))
-                return Response.json(
-                  { error: { code: 100 } },
-                  { status: 400 }
-                );
+                return Response.json({ error: { code: 100 } }, { status: 400 });
               igFields = requested;
               return Response.json({ success: true });
             }
@@ -464,10 +462,7 @@ describe.runIf(!!dmDatabase)('Signed Instagram inbox', () => {
                   ].includes(field)
                 )
               )
-                return Response.json(
-                  { error: { code: 100 } },
-                  { status: 400 }
-                );
+                return Response.json({ error: { code: 100 } }, { status: 400 });
               accountFields = requested;
               return Response.json({ success: true });
             }
@@ -729,6 +724,7 @@ describe.runIf(!!dmDatabase)('Signed Instagram inbox', () => {
           'messaging_postbacks',
           'message_reads',
           'messaging_referrals',
+          'message_edits',
           'message_reactions',
         ].sort()
       );

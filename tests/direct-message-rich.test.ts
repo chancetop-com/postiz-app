@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { DirectMessageMediaService } from '@gitroom/nestjs-libraries/database/prisma/direct-messages/media.service';
 import { EncryptionService } from '@gitroom/nestjs-libraries/services/encryption.service';
 import { createHmac } from 'node:crypto';
 import {
@@ -28,7 +29,9 @@ describe.runIf(!!dmDatabase)('Direct message context', () => {
     vi.stubEnv('TIKTOK_BUSINESS_CLIENT_SECRET', 'rich-secret');
     vi.stubEnv('ENCRYPTION_PROVIDER', 'local');
     vi.stubEnv('ENCRYPTION_KEY', Buffer.alloc(32, 18).toString('base64'));
-    inbox = await startInbox({ providers: [EncryptionService] });
+    inbox = await startInbox({
+      providers: [EncryptionService, DirectMessageMediaService],
+    });
     vi.stubEnv('INSTAGRAM_APP_SECRET', 'local-instagram');
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -80,6 +83,374 @@ describe.runIf(!!dmDatabase)('Direct message context', () => {
       },
     };
   }
+
+  it.each([true, false])(
+    'keeps every file hidden after a whole-message restriction, restricted first=%s',
+    async (first) => {
+      const shop = await channel(linked, first ? '166611' : '166612');
+      const visible = {
+        mid: 'all-private',
+        text: 'Caption',
+        attachments: ['one', 'two'].map((name) => ({
+          type: 'image',
+          payload: {
+            url: 'https://scontent.cdninstagram.com/' + name + '.png',
+          },
+        })),
+      };
+      const hidden = {
+        mid: visible.mid,
+        text: visible.text,
+        is_ephemeral: true,
+      };
+      await shop.deliver(first ? hidden : visible);
+      await shop.deliver(first ? visible : hidden);
+      await shop.deliver(visible);
+      const { messages } = await shop.history();
+      expect(messages).toHaveLength(1);
+      expect(messages[0]).toMatchObject({
+        text: 'Caption',
+        display: { missing: [{ ordinal: 0, reason: 'restricted' }] },
+      });
+      expect(messages[0].attachments ?? []).toEqual([]);
+      expect(
+        await inbox.db.directMessageAttachment.count({
+          where: { messageId: messages[0].id, sourceUrl: { not: null } },
+        })
+      ).toBe(0);
+    }
+  );
+
+  it.each([true, false])(
+    'keeps restricted media hidden through replay, restricted first=%s',
+    async (first) => {
+      const shop = await channel(linked, first ? '166601' : '166602');
+      const file = {
+        type: 'image',
+        payload: { url: 'https://scontent.cdninstagram.com/original.png' },
+      };
+      const sibling = {
+        type: 'image',
+        payload: { url: 'https://scontent.cdninstagram.com/public.png' },
+      };
+      const visible = {
+        mid: 'private-replay',
+        text: 'Caption',
+        attachments: [file, sibling],
+      };
+      const hidden = {
+        mid: 'private-replay',
+        text: 'Caption',
+        attachments: [{ type: 'ephemeral' }, sibling],
+      };
+      await shop.deliver(first ? hidden : visible);
+      const original = (await shop.history()).messages[0];
+      await shop.deliver(first ? visible : hidden);
+      await shop.deliver(visible);
+      const { messages, conversation } = await shop.history();
+      expect(messages).toHaveLength(1);
+      expect(messages[0]).toMatchObject({
+        text: 'Caption',
+        display: { missing: [{ ordinal: 0, reason: 'restricted' }] },
+        attachments: [{ ordinal: 1 }],
+      });
+      if (!first) {
+        const path =
+          '/direct-messages/conversations/' +
+          conversation.id +
+          '/messages/' +
+          original.id +
+          '/attachments/' +
+          original.attachments[0].id +
+          '?integrationId=' +
+          shop.integrationId +
+          '&preview=1';
+        expect((await shop.http(path)).status).toBe(404);
+      }
+      expect(
+        await inbox.db.directMessageAttachment.count({
+          where: {
+            messageId: original.id,
+            ordinal: 0,
+            sourceUrl: { not: null },
+          },
+        })
+      ).toBe(0);
+    }
+  );
+
+  async function metaControl(
+    shop: Awaited<ReturnType<typeof channel>>,
+    platform: string,
+    body: object,
+    at = now + 20,
+    peer = sender.id,
+    outbound = false
+  ) {
+    const recipient = { id: shop.accountId };
+    const customer = { id: peer };
+    const item = {
+      sender: outbound ? recipient : customer,
+      recipient: outbound ? customer : recipient,
+      timestamp: at,
+      ...body,
+    };
+    const result = await inbox.deliver(
+      {
+        object: platform === 'facebook' ? 'page' : 'instagram',
+        entry: [{ id: shop.accountId, messaging: [item] }],
+      },
+      platform,
+      platform === standalone ? 'local-instagram' : 'local-facebook'
+    );
+    expect(result.status).toBe(200);
+  }
+
+  it.each([linked, standalone])(
+    'propagates %s edits and terminal withdrawals to quotes, list, changes, search and media',
+    async (platform) => {
+      const shop = await channel(platform, '18191');
+      const message = {
+        mid: 'signed-a',
+        text: 'OriginalA',
+        attachments: [
+          {
+            type: 'image',
+            payload: { url: 'https://scontent.cdninstagram.com/for-test.png' },
+          },
+        ],
+      };
+      await shop.deliver(message);
+      const before = await shop.history();
+      const original = before.messages[0];
+      expect(original.attachments).toHaveLength(1);
+      const preview =
+        '/direct-messages/conversations/' +
+        before.conversation.id +
+        '/messages/' +
+        original.id +
+        '/attachments/' +
+        original.attachments[0].id +
+        '?integrationId=' +
+        shop.integrationId +
+        '&preview=1';
+      expect((await shop.http(preview)).status).toBe(200);
+      const edit = (text: string, num_edit: number) =>
+        metaControl(shop, platform, {
+          message_edit: { mid: message.mid, text, num_edit },
+        });
+      await edit('EditedB', 2);
+      await edit('Stale', 1);
+      await shop.deliver(message);
+      const edited = await shop.history();
+      expect(edited.messages).toMatchObject([
+        { id: original.id, text: 'EditedB', edited: true },
+      ]);
+      expect(edited.conversation).toMatchObject({
+        preview: 'EditedB',
+        unreadCount: 1,
+        lastActivityAt: before.conversation.lastActivityAt,
+        latestActionAt: before.conversation.latestActionAt,
+      });
+      await metaControl(
+        shop,
+        platform,
+        {
+          message: {
+            mid: 'quoted',
+            text: 'Question',
+            reply_to: { mid: message.mid },
+          },
+        },
+        now - 500
+      );
+      const quoted = await shop.history();
+      expect(quoted.messages[0].quote.text).toBe('EditedB');
+      await shop.deliver({ mid: message.mid, is_deleted: true });
+      await edit('Restored', 3);
+      await shop.deliver(message);
+      const changes = await shop.get(
+        'conversations/changes?' +
+          new URLSearchParams({
+            integrationId: shop.integrationId,
+            conversationId: before.conversation.id,
+            sinceVersion: quoted.version,
+            checkpoint: quoted.checkpoint,
+          })
+      );
+      expect(changes.messages).toHaveLength(2);
+      const after = await shop.history();
+      expect(after.messages).toMatchObject([
+        { quote: { withdrawn: true } },
+        { withdrawn: true, text: null, attachments: [], reactionTarget: false },
+      ]);
+      expect(JSON.stringify(after)).not.toMatch(
+        /OriginalA|EditedB|Restored|for-test/
+      );
+      expect((await shop.list()).conversations[0]).toMatchObject({
+        previewType: 'withdrawn',
+        preview: null,
+        unreadCount: 2,
+      });
+      expect(
+        await inbox.db.directMessage.count({
+          where: {
+            integrationId: shop.integrationId,
+            text: { contains: 'EditedB' },
+          },
+        })
+      ).toBe(0);
+      expect((await shop.http(preview)).status).toBe(404);
+      expect((await shop.http(preview.replace('&preview=1', ''))).status).toBe(
+        404
+      );
+    }
+  );
+
+  it('holds out-of-order changes until the exact sender and message arrive', async () => {
+    const shop = await channel(linked, '18192');
+    await metaControl(shop, linked, {
+      message_edit: { mid: 'edit', text: 'right', num_edit: 2 },
+    });
+    await metaControl(
+      shop,
+      linked,
+      { message_edit: { mid: 'edit', text: 'wrong', num_edit: 3 } },
+      now,
+      '77777'
+    );
+    await shop.deliver({ mid: 'gone', is_deleted: true });
+    expect((await shop.list()).conversations).toEqual([]);
+    await shop.deliver(
+      { mid: 'edit', text: 'old' },
+      {
+        mid: 'gone',
+        text: 'private',
+        attachments: [
+          {
+            type: 'media',
+            payload: { url: 'https://scontent.cdninstagram.com/for-test' },
+          },
+        ],
+      }
+    );
+    expect((await shop.history()).messages).toMatchObject([
+      { edited: true, text: 'right' },
+      { withdrawn: true, text: null, attachments: [] },
+    ]);
+  });
+
+  it('matches Messenger feedback before and after an echo without creating activity or converting reactions', async () => {
+    const shop = await channel('facebook', '18193');
+    const feedback = (value: string, at: number, peer?: string) =>
+      metaControl(
+        shop,
+        'facebook',
+        { response_feedback: { mid: 'reply', feedback: value } },
+        at,
+        peer
+      );
+    await feedback('positive', now + 5);
+    expect((await shop.list()).conversations).toEqual([]);
+    await metaControl(
+      shop,
+      'facebook',
+      { message: { is_echo: true, mid: 'reply', text: 'Pick up today' } },
+      now,
+      sender.id,
+      true
+    );
+    const first = await shop.history();
+    expect(first.messages).toMatchObject([
+      { feedback: 'positive', text: 'Pick up today' },
+    ]);
+    await feedback('negative', now + 8);
+    const current = await shop.history();
+    await feedback('negative', now + 8);
+    await feedback('positive', now + 7);
+    await feedback('positive', now + 8);
+    await feedback('positive', now + 9, '9991');
+    expect(await shop.history()).toEqual({
+      ...current,
+      serverTime: expect.any(String),
+    });
+    await metaControl(shop, 'facebook', {
+      reaction: { mid: 'reply', emoji: '❤️', action: 'react' },
+    });
+    const latest = await shop.history();
+    expect(latest.messages).toMatchObject([
+      {
+        id: first.messages[0].id,
+        feedback: 'negative',
+        reactions: [{ emoji: '❤️' }],
+      },
+    ]);
+    expect(latest.conversation).toMatchObject({
+      unreadCount: 0,
+      preview: first.conversation.preview,
+      lastActivityAt: first.conversation.lastActivityAt,
+      latestActionAt: first.conversation.latestActionAt,
+    });
+    expect(latest.eligibility).toEqual(first.eligibility);
+  });
+
+  it('applies both the delivery watermark and exact IDs without setting read', async () => {
+    const shop = await channel('facebook', '18194');
+    for (const index of [1, 2, 3])
+      await metaControl(
+        shop,
+        'facebook',
+        { message: { mid: 'out' + index, is_echo: true, text: 'Test' } },
+        now + index,
+        sender.id,
+        true
+      );
+    await metaControl(shop, 'facebook', {
+      delivery: { mids: ['out3'], watermark: now + 1 },
+    });
+    const rows = (await shop.history()).messages;
+    expect(rows.map((row: any) => [!!row.deliveredAt, !!row.readAt])).toEqual([
+      [true, false],
+      [false, false],
+      [true, false],
+    ]);
+  });
+
+  it('never requests a profile for new Messenger appointments or their edits', async () => {
+    const shop = await channel('facebook', '18195');
+    const graph = vi.fn(() => Response.error());
+    vi.stubGlobal('fetch', graph);
+    vi.stubEnv('DIRECT_MESSAGES_FACEBOOK_PROFILE_ENABLED', 'true');
+    try {
+      await shop.deliver({
+        mid: 'booking',
+        attachments: [
+          {
+            type: 'appointment_booking',
+            payload: {
+              status: 'confirmed',
+              start_time: 1739612400,
+              timezone: 'Asia/Shanghai',
+            },
+          },
+        ],
+      });
+      await metaControl(shop, 'facebook', {
+        message_edit: { mid: 'booking', text: 'A note', num_edit: 1 },
+      });
+      expect((await shop.history()).messages[0]).toMatchObject({
+        edited: true,
+        display: {
+          cards: [
+            { kind: 'appointment', appointment: { status: 'confirmed' } },
+          ],
+        },
+      });
+      expect(graph).not.toHaveBeenCalled();
+    } finally {
+      vi.stubEnv('DIRECT_MESSAGES_FACEBOOK_PROFILE_ENABLED', undefined);
+    }
+  });
 
   it('keeps a returned Facebook username in the conversation without using the scoped ID as a handle', async () => {
     const named = await channel('facebook', '18901', {
@@ -555,6 +926,105 @@ describe.runIf(!!dmDatabase)('Direct message context', () => {
     ]);
     expect(JSON.stringify(messages)).not.toMatch(
       /temporary|private-payload|javascript/
+    );
+  });
+
+  it('applies TikTok receipt ranges, verified Q&A responses and standalone referrals without phantom activity', async () => {
+    const shop = await channel('tiktok-business', '18196');
+    const user = { id: 'shopper', role: 'personal_account' };
+    const account = { id: shop.accountId, role: 'business_account' };
+    await inbox.db.directMessageCapability.update({
+      where: { integrationId: shop.integrationId },
+      data: {
+        tiktokAppId: 'rich-app',
+        tiktokEligible: true,
+        grants: ['message.list.read', 'user.account.type'],
+      },
+    });
+    const send = async (event: string, data: object) => {
+      const sent = event === 'im_send_msg';
+      const body = JSON.stringify({
+        event,
+        client_key: 'rich-app',
+        user_openid: shop.accountId,
+        content: JSON.stringify({
+          from_user: sent ? account : user,
+          to_user: sent ? user : account,
+          conversation_id: 'thread',
+          timestamp: now + 30,
+          ...data,
+        }),
+      });
+      const time = Math.floor(Date.now() / 1000);
+      const signature = createHmac('sha256', 'rich-secret')
+        .update(time + '.' + body)
+        .digest('hex');
+      const response = await shop.http('/public/webhooks/tiktok-business', {
+        method: 'POST',
+        body,
+        headers: {
+          'content-type': 'application/json',
+          'tiktok-signature': 't=' + time + ',s=' + signature,
+        },
+      });
+      expect(response.status).toBe(200);
+    };
+    await send('im_referral_msg', {
+      referral: { source: 'short_link', text: 'Never sent' },
+    });
+    expect((await shop.list()).conversations).toEqual([]);
+    await send('im_send_msg', {
+      timestamp: now,
+      message_id: 'q1',
+      type: 'template',
+      template: {
+        type: 'qa_button_card',
+        elements: [
+          {
+            title: 'Color?',
+            buttons: [{ text: 'Purple', custom_id: 'hidden-choice' }],
+          },
+        ],
+      },
+    });
+    await send('im_send_msg', {
+      timestamp: now + 10,
+      message_id: 'q2',
+      type: 'text',
+      text: 'Another',
+    });
+    const before = await shop.history();
+    expect(before.conversation.entrySource).toBe('shortLink');
+    await send('im_mark_read_msg', { read: { last_read_timestamp: now } });
+    await send('im_mark_read_msg', {
+      conversation_id: 'elsewhere',
+      read: { last_read_timestamp: now + 20 },
+    });
+    const result = await shop.history();
+    expect(result.messages[0].readAt).toBeTruthy();
+    expect(result.messages[1].readAt).toBeNull();
+    expect(result.conversation).toMatchObject({
+      unreadCount: 0,
+      preview: before.conversation.preview,
+      lastActivityAt: before.conversation.lastActivityAt,
+    });
+    await send('im_receive_msg', {
+      type: 'text',
+      message_id: 'answer',
+      text: 'Purple',
+      reply_to: { message_id: 'q1' },
+      reply_source_payload: { custom_id: 'hidden-choice' },
+    });
+    const after = await shop.history();
+    expect(after.messages).toHaveLength(3);
+    expect(after.messages[0].display.cards[0]).toMatchObject({
+      title: 'Color?',
+      buttons: ['Purple'],
+      selected: 0,
+    });
+    expect(after.messages[2].display.qaResponse).toBe(true);
+    expect(JSON.stringify(after)).not.toMatch(
+      /hidden-choice|optionKey|Never sent/
     );
   });
 

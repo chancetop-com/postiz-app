@@ -160,6 +160,7 @@ export function deferMedia(tx: Tx, cap: DirectMessageCapability, until: Date) {
 
 export const attachmentFileSelect = {
   id: true,
+  fileName: true,
   ordinal: true,
   kind: true,
   state: true,

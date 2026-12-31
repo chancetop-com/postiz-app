@@ -9,7 +9,10 @@ import type { InboxViewer } from './viewer.access';
 import { DirectMessageService } from './direct-message.service';
 import { DirectMessageMediaRepository, FileOwner } from './media.repository';
 import { privateMediaStore } from '../../../upload/direct-message.storage';
-import { storePrivateMedia } from '../../../upload/direct-message.stream';
+import {
+  storePrivateMedia,
+  UnsupportedDirectMedia,
+} from '../../../upload/direct-message.stream';
 import { directMetaMedia } from '../../../integrations/social/meta.media';
 import { fetchMetaAttachment } from '../../../integrations/social/meta.media.transfer';
 import { fetchTikTokAttachment } from '../../../integrations/social/tiktok.media.transfer';
@@ -162,6 +165,7 @@ export class DirectMessageMediaService {
           end,
           length,
           mime: file.mimeType,
+          fileName: file.fileName,
           kind: file.kind,
           stream,
         },
@@ -194,7 +198,7 @@ export class DirectMessageMediaService {
       if (!item) return;
       const signal = AbortSignal.timeout(120000);
       let stored;
-      let state: 'stored' | 'retryable' | 'sourceExpired';
+      let state: 'stored' | 'retryable' | 'sourceExpired' | 'unsupportedFormat';
       try {
         const response =
           item.provider === 'tiktok-business'
@@ -227,12 +231,19 @@ export class DirectMessageMediaService {
             privateMediaStore(item.storageKey),
             response,
             item.kind,
-            signal
+            signal,
+            item.detectKind,
+            item.fileName
           );
           state = 'stored';
         }
-      } catch {
-        state = 'retryable';
+      } catch (error) {
+        // Generic IG media has no declared family to retry against. Unknown
+        // bytes must not start an endless download/retry cycle.
+        state =
+          item.detectKind && error instanceof UnsupportedDirectMedia
+            ? 'unsupportedFormat'
+            : 'retryable';
       }
       if (state === 'retryable') {
         try {
@@ -259,7 +270,7 @@ export class DirectMessageMediaService {
         if (result?.change) publishInboxChange(result.change);
         if (
           !result.expired &&
-          state === 'sourceExpired' &&
+          (state === 'sourceExpired' || state === 'unsupportedFormat') &&
           item.hadStorageKey
         ) {
           // Cleanup is already queued. A storage failure cannot reopen this source.

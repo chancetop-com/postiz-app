@@ -10,6 +10,7 @@ import {
   profileByUsername,
   SocialProfileLink,
 } from '@gitroom/frontend/components/ui/social.profile.link';
+import { sourceLabel } from './message.context';
 import type { Conversation } from './use.inbox';
 export type Profile = Pick<
   Conversation,
@@ -73,7 +74,8 @@ function platformName(platform: string) {
   return 'Instagram';
 }
 
-type Sender = Profile & Pick<Conversation, 'adReferral' | 'mutualFollow'>;
+type Sender = Profile &
+  Pick<Conversation, 'adReferral' | 'mutualFollow' | 'entrySource'>;
 
 export function ConversationSource({
   row,
@@ -90,7 +92,9 @@ export function ConversationSource({
     handle &&
     handle !== row.correspondentId &&
     row.name.replace(/^@/, '') !== handle;
-  const source = row.adReferral
+  const source = row.entrySource
+    ? sourceLabel(row.entrySource, t)
+    : row.adReferral
     ? t('dm_ad_referral', 'Ad referral')
     : row.platform === 'facebook'
     ? 'Messenger'

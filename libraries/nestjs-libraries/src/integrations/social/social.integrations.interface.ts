@@ -59,7 +59,15 @@ export type ManualOutcome =
         | 'platform_rejected';
     };
 
+export type MessageChange =
+  | { kind: 'withdraw' }
+  | { kind: 'edit'; text: string; number: number }
+  | { kind: 'feedback'; value: 'positive' | 'negative' };
+
 export interface DirectMessageEvent extends MessageContent {
+  change?: MessageChange;
+  entrySource?: string;
+  skipProfile?: boolean;
   accountId: string;
   correspondentId: string;
   occurredAt: Date;

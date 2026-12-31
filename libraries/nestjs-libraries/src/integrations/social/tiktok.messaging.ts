@@ -95,9 +95,23 @@ const participant = z.object({
   role: z.enum(['business_account', 'personal_account']),
 });
 const delivery = z.object({
-  event: z.enum(['im_receive_msg', 'im_send_msg']),
+  event: z.enum([
+    'im_receive_msg',
+    'im_send_msg',
+    'im_mark_read_msg',
+    'im_referral_msg',
+  ]),
   client_key: identifier,
   user_openid: identifier,
+  // Only control events need this fallback. Ordinary messages carry their
+  // own timestamp and must not depend on an optional envelope clock.
+  create_time: z
+    .number()
+    .int()
+    .positive()
+    .max(253402300799)
+    .optional()
+    .catch(undefined),
   content: z.string(),
 });
 const optionalIdentifier = z.preprocess(
@@ -121,6 +135,20 @@ const message = z.object({
   text: z.union([z.object({ body: z.string() }), z.string()]).nullish(),
 });
 
+const notification = z.object({
+  conversation_id: identifier,
+  from_user: participant.optional(),
+  to_user: participant.optional(),
+  unique_identifier: optionalIdentifier,
+  timestamp: z.number().int().positive().max(253402300799999).optional(),
+  read: z
+    .object({
+      last_read_timestamp: z.number().int().positive().max(253402300799999),
+    })
+    .optional(),
+  referral: z.object({ source: z.enum(['ad', 'short_link']) }).optional(),
+});
+
 // Business Messaging envelopes contain a serialized content object. Reject a
 // malformed sibling locally without losing the rest of a signed batch.
 export function tiktokMessageEvents(payload: unknown): InboxEvent[] {
@@ -137,6 +165,51 @@ export function tiktokMessageEvents(payload: unknown): InboxEvent[] {
     try {
       parsed = JSON.parse(content);
     } catch {
+      continue;
+    }
+    if (event === 'im_mark_read_msg' || event === 'im_referral_msg') {
+      const control = notification.safeParse(parsed);
+      if (!control.success) continue;
+      const {
+        from_user: from,
+        to_user: to,
+        conversation_id: thread,
+        unique_identifier: peer,
+        read,
+        referral,
+        timestamp,
+      } = control.data;
+      if (
+        (from && (from.role !== 'personal_account' || from.id === accountId)) ||
+        (to && (to.role !== 'business_account' || to.id !== accountId)) ||
+        (peer && (peer === accountId || (from && peer !== from.id)))
+      )
+        continue;
+      const through = read?.last_read_timestamp;
+      const at =
+        timestamp ??
+        (envelope.data.create_time
+          ? envelope.data.create_time * 1000 + 999
+          : through);
+      if (!at) continue;
+      const base = {
+        accountId,
+        correspondentId: from?.id ?? peer ?? '',
+        platformConversationId: thread,
+        direction: 'outbound',
+        type: 'unsupported',
+        occurredAt: new Date(at),
+      } as const;
+      if (event === 'im_mark_read_msg' && through && through <= at)
+        events.push({
+          ...base,
+          receipt: { read: true, through: new Date(through) },
+        });
+      if (event === 'im_referral_msg' && referral)
+        events.push({
+          ...base,
+          entrySource: referral.source === 'ad' ? 'ad' : 'shortLink',
+        });
       continue;
     }
     const result = message.safeParse(parsed);

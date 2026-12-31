@@ -481,13 +481,24 @@ export class DirectMessagesController {
         .status(416)
         .set('Content-Range', 'bytes */' + size)
         .end();
-    const { start, end, length, mime, stream, kind } = body;
+    const { start, end, length, mime, stream, kind, fileName } = body;
+    const name = attachmentFilename(mime, fileName);
     const disposition =
       download === '1' || kind === 'file' ? 'attachment' : 'inline';
     res.set({
       'Content-Type': mime,
       'Content-Disposition':
-        disposition + '; filename="' + attachmentFilename(mime) + '"',
+        disposition +
+        '; filename="' +
+        attachmentFilename(mime) +
+        '"' +
+        (name === attachmentFilename(mime)
+          ? ''
+          : "; filename*=UTF-8''" +
+            encodeURIComponent(name).replace(
+              /[()]/g,
+              (c) => '%' + c.charCodeAt(0).toString(16)
+            )),
       'Content-Length': String(length),
       'Content-Security-Policy': "default-src 'none'; sandbox",
     });

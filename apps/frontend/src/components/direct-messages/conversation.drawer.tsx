@@ -15,6 +15,7 @@ import {
   useMessageFiles,
 } from './message.attachments';
 import { MessageReactions } from './message.reactions';
+import { ChangeLabel } from './message.context';
 import { MessageText, RichContent } from './rich.content';
 import { canQuoteMessage } from '@gitroom/helpers/utils/direct-message.files';
 import { useReadProgress } from './use.read.progress';
@@ -218,6 +219,7 @@ export function ConversationDetail({
           key={'reply:' + integrationId + ':' + row.id}
           platform={row.platform}
           quoteAction={quoteAction}
+          messages={history.messages}
           reply={reply}
           integrationId={integrationId}
           conversationId={row.id}
@@ -237,10 +239,9 @@ export function ConversationDetail({
 
 function InteractionLabel({ message }: { message: Message }) {
   const t = useT();
-  let label: string;
-  if (message.adReferral) {
-    label = t('dm_ad_referral', 'Ad referral');
-  } else if (message.tag === 'HUMAN_AGENT') {
+  let label: string | undefined;
+  if (message.withdrawn) return null;
+  if (message.tag === 'HUMAN_AGENT') {
     label = t('dm_human_agent', 'Human Agent');
   } else if (message.origin === 'commentAutomation') {
     label = t('direct_message_comment_rule', 'Comment automation');
@@ -249,10 +250,16 @@ function InteractionLabel({ message }: { message: Message }) {
     label = t('direct_message_button_selected', 'Button selected');
   } else if (message.direction === 'inbound' && message.postbackPayload) {
     label = t('direct_message_quick_reply', 'Quick reply');
-  } else return null;
+  }
+  const ad =
+    message.adReferral &&
+    !message.display?.sourceTitle &&
+    !message.display?.sourceImage;
+  if (!ad && !label) return null;
   return (
-    <span className="col-start-2 max-w-[80%] text-xs text-newTextColor/70 [overflow-wrap:anywhere]">
-      {label}
+    <span className="col-start-2 flex max-w-[80%] flex-wrap gap-2 text-xs text-newTextColor/70 [overflow-wrap:anywhere]">
+      {ad && <span>{t('dm_ad_referral', 'Ad referral')}</span>}
+      {label && <span>{label}</span>}
     </span>
   );
 }
@@ -261,14 +268,17 @@ function MessageBody({
   message,
   locate,
   indicator,
+  attachments,
   children,
 }: {
   message: Message;
   locate: (id: string) => void;
   indicator?: ReactNode;
+  attachments?: { ordinal: number; node: ReactNode }[];
   children: ReactNode;
 }) {
   const t = useT();
+  if (message.withdrawn) return <ChangeLabel message={message} />;
   const content = (
     <div
       className={
@@ -279,7 +289,11 @@ function MessageBody({
         (message.direction === 'outbound' ? 'items-end' : 'items-start')
       }
     >
-      <RichContent message={message} locate={locate} />
+      <RichContent
+        message={message}
+        locate={locate}
+        attachments={attachments}
+      />
       {((message.text &&
         !(
           message.origin === 'manual' &&
@@ -289,6 +303,7 @@ function MessageBody({
         (!message.attachments?.length &&
           !message.story &&
           !message.display?.cards?.length &&
+          !message.display?.missing?.length &&
           message.type !== 'sticker')) && (
         <p
           className={
@@ -312,6 +327,7 @@ function MessageBody({
           )}
         </p>
       )}
+      <ChangeLabel message={message} />
       {children}
     </div>
   );
@@ -439,12 +455,18 @@ function History({
                       message={message}
                       indicator={indicator}
                       locate={locate}
+                      attachments={messageFiles(message).map((file, i) => ({
+                        ordinal: file.ordinal ?? i,
+                        node: (
+                          <MessageAttachments
+                            key={file.id}
+                            items={[file]}
+                            open={select}
+                            sticker={message.type === 'sticker'}
+                          />
+                        ),
+                      }))}
                     >
-                      <MessageAttachments
-                        items={messageFiles(message)}
-                        open={select}
-                        sticker={message.type === 'sticker'}
-                      />
                       <MessageReactions
                         message={message}
                         enabled={canReact}

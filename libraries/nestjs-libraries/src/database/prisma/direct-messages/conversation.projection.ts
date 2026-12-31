@@ -161,6 +161,10 @@ export function mergedFacts(
       imageAllowed: pending.imageAllowed,
       imageObservedAt: pending.imageObservedAt,
     }),
+    ...(newer(pending.entryAt, bound.entryAt) && {
+      entryAt: pending.entryAt,
+      entrySource: pending.entrySource,
+    }),
     ...(newer(pending.firstAdMessageAt, bound.firstAdMessageAt) && {
       firstAdMessageAt: pending.firstAdMessageAt,
       referralAt: pending.referralAt,

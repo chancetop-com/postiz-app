@@ -10,7 +10,14 @@ import {
 import { afterEach, expect, it, vi } from 'vitest';
 import { SWRConfig } from 'swr';
 import i18next from '@gitroom/react/translation/i18next';
-import type { ReplyPolicy } from '@gitroom/frontend/components/direct-messages/reply.composer';
+import {
+  ReplyComposer,
+  useReplyWindow,
+  type ReplyPolicy,
+} from '@gitroom/frontend/components/direct-messages/reply.composer';
+import type { Message } from '@gitroom/frontend/components/direct-messages/use.inbox';
+import { useRef } from 'react';
+
 import { ConversationDrawer } from '@gitroom/frontend/components/direct-messages/conversation.drawer';
 import {
   useVariables,
@@ -295,6 +302,87 @@ it('quotes from the bubble, focuses the composer and cancels without losing text
   fireEvent.click(screen.getByRole('button', { name: 'Cancel quote' }));
   expect(screen.queryByText('Quoted message')).toBeNull();
   expect(field.value).toBe('Yes');
+});
+
+it('blocks resubmission when an uncertain send loses its quote and preserves the draft for explicit cancellation', async () => {
+  const start = new Date();
+  const policy: ReplyPolicy = {
+    serverTime: start.toISOString(),
+    observedAt: +start,
+    eligibility: {
+      allowed: true,
+      reason: null,
+      deadline: new Date(+start + 600000).toISOString(),
+    },
+    capabilities: { send: true, typing: false },
+  };
+  const submitted = vi.fn(() => {
+    throw Error('lost response');
+  });
+  vi.stubGlobal('fetch', async (url: string, options: RequestInit) => {
+    if (options.method === 'POST' && url.includes('/messages?'))
+      return submitted();
+    return Response.json({});
+  });
+  function Draft({ withdrawn }: { withdrawn: boolean }) {
+    const quoteAction = useRef<((m: Message) => void) | null>(null);
+    const reply = useReplyWindow(policy);
+    const row: Message = {
+      id: 'target',
+      type: 'text',
+      direction: 'inbound',
+      occurredAt: policy.serverTime,
+      version: withdrawn ? '2' : '1',
+      withdrawn,
+      text: withdrawn ? undefined : 'A private quote',
+    };
+    return (
+      <>
+        <button onClick={() => quoteAction.current?.(row)}>Select</button>
+        <ReplyComposer
+          reply={reply}
+          platform="instagram"
+          integrationId="shop"
+          conversationId="thread"
+          onResult={() => {}}
+          onReviewUnknown={() => {}}
+          messages={[row]}
+          quoteAction={quoteAction}
+        />
+      </>
+    );
+  }
+  function Editor({ withdrawn }: { withdrawn: boolean }) {
+    return (
+      <VariableContextComponent
+        {...useVariables()}
+        directMessages
+        directMessagesAutomations
+      >
+        <Draft withdrawn={withdrawn} />
+      </VariableContextComponent>
+    );
+  }
+  const view = render(<Editor withdrawn={false} />);
+  fireEvent.click(screen.getByText('Select'));
+  const field = screen.getByRole('textbox', {
+    name: 'Reply',
+  }) as HTMLTextAreaElement;
+  fireEvent.change(field, { target: { value: 'Still drafting' } });
+  const send = () =>
+    screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement;
+  await act(async () => {
+    fireEvent.click(send());
+  });
+  expect(submitted).toHaveBeenCalledTimes(1);
+  view.rerender(<Editor withdrawn={true} />);
+  expect(screen.queryByText('A private quote')).toBeNull();
+  expect(send().disabled).toBe(true);
+  fireEvent.click(send());
+  expect(submitted).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel quote' }));
+  expect(field.value).toBe('Still drafting');
+  expect(send().disabled).toBe(false);
 });
 
 it('keeps a lost quoted send idempotent, but changes the key for a different target', async () => {

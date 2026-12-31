@@ -20,6 +20,7 @@ import { PlayIcon } from '@gitroom/frontend/components/ui/icons';
 import type { Message, useHistory } from './use.inbox';
 
 export interface Attachment {
+  ordinal?: number;
   id: string;
   state:
     | 'stored'
@@ -27,6 +28,7 @@ export interface Attachment {
     | 'pending'
     | 'retryable'
     | 'retentionExpired'
+    | 'unsupportedFormat'
     | 'sourceExpired';
   kind: 'image' | 'video' | 'audio' | 'file';
   mimeType?: string;
@@ -81,6 +83,14 @@ export function useMessageFiles(
   }, [next, offset, localNow]);
   const [cache] = useState(() => new MessageMediaCache());
   useEffect(() => () => cache.clear(), [cache]);
+  const previous = useRef(new Set<string>());
+  useEffect(() => {
+    const visible = new Set(
+      messages.flatMap((m) => m.attachments?.map((f) => f.id) ?? [])
+    );
+    if ([...previous.current].some((id) => !visible.has(id))) cache.clear();
+    previous.current = visible;
+  }, [messages, cache]);
   const [expired, setExpired] = useState(() => new Set<string>());
   return (message: Message): Item[] => {
     const prefix =
@@ -537,7 +547,9 @@ export function MessageAttachments({
               className="rounded-xl bg-btnSimple px-3 py-2 text-sm text-btnText"
             >
               {messagePlaceholder(
-                item.state === 'pending'
+                item.state === 'unsupportedFormat'
+                  ? t('dm_unknown_attachment', 'Unknown attachment format')
+                  : item.state === 'pending'
                   ? t('dm_file_waiting', 'Waiting for attachment')
                   : item.state === 'retryable'
                   ? t('dm_file_retrying', 'Retrying attachment transfer')

@@ -34,6 +34,7 @@ export interface Conversation {
   version: string;
   name?: string;
   username?: string;
+  entrySource?: string;
   mutualFollow?: boolean | null;
   adReferral?: boolean;
   picture?: string;
@@ -265,6 +266,9 @@ export function useConversations(
 }
 
 export interface Message {
+  edited?: boolean;
+  withdrawn?: boolean;
+  feedback?: 'positive' | 'negative';
   reactionTarget?: boolean;
   quoteTarget?: boolean;
   reactions?: {
@@ -290,7 +294,14 @@ export interface Message {
   ruleName?: string | null;
   postbackPayload?: string | null;
   text?: string;
-  quote?: { id?: string; text?: string; type?: string; unavailable?: boolean };
+  quote?: {
+    withdrawn?: boolean;
+    own?: boolean;
+    id?: string;
+    text?: string;
+    type?: string;
+    unavailable?: boolean;
+  };
   stickerId?: string;
   display?: MessageDisplay;
   story?: { id?: string; url?: string };

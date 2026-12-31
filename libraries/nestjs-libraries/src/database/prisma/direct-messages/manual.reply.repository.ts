@@ -1,5 +1,10 @@
 import { hasStory } from './message.context';
 import { pendingReactions } from './reaction.repository';
+import {
+  takePendingChange,
+  changedFields,
+  hideMessageMedia,
+} from './message.change.repository';
 import { pendingReceipts } from './receipt.repository';
 import {
   adoptEchoMedia,
@@ -65,7 +70,12 @@ export async function findQuoteTarget(
       integrationId: conversation.integrationId,
       organizationId: conversation.organizationId,
     },
-    select: { platformMessageId: true, sendState: true, type: true },
+    select: {
+      platformMessageId: true,
+      sendState: true,
+      type: true,
+      withdrawn: true,
+    },
   });
   return row && hasQuoteTarget(row) ? row : undefined;
 }
@@ -191,6 +201,23 @@ export async function finishReply(
       );
     await pendingReactions(tx, target, outcome.platformMessageId, messageId);
   }
+  const changeState =
+    outcome.state === 'accepted'
+      ? echo ??
+        (cap.providerIdentifier !== 'tiktok-business'
+          ? await takePendingChange(
+              tx,
+              target,
+              target.correspondentId,
+              outcome.platformMessageId,
+              'outbound'
+            )
+          : null)
+      : null;
+  if (changeState?.withdrawn) {
+    await hideMessageMedia(tx, messageId);
+    await tx.directMessageReaction.deleteMany({ where: { messageId } });
+  }
   const message = await tx.directMessage.update({
     where: { id: messageId },
     include: attachmentDetails,
@@ -200,6 +227,7 @@ export async function finishReply(
       ...(outcome.state === 'accepted'
         ? {
             platformMessageId: outcome.platformMessageId,
+            ...changedFields(changeState),
             acceptedAt:
               echo?.occurredAt ?? confirmation?.occurredAt ?? new Date(),
             failureReason: null,
@@ -215,8 +243,19 @@ export async function finishReply(
         : { failureReason: outcome.reason }),
     },
   });
+  if (outcome.state === 'accepted')
+    await tx.directMessage.updateMany({
+      where: {
+        organizationId,
+        integrationId,
+        conversationId: target.id,
+        replyToId: outcome.platformMessageId,
+      },
+      data: { syncSeq },
+    });
   const latest =
-    echo && outcome.state === 'accepted'
+    (echo || changeState?.editNumber || changeState?.withdrawn) &&
+    outcome.state === 'accepted'
       ? await tx.directMessage.findFirst({
           where: { conversationId: target.id },
           orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],

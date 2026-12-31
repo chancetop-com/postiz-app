@@ -1,4 +1,4 @@
-import { hasStory } from './message.context';
+import { hasStory, restrictedOrdinals } from './message.context';
 import { declineSendGrant } from './manual.reply.repository';
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import { canSend } from './send.permission';
@@ -353,6 +353,7 @@ export class DirectMessageService {
             !('targetId' in event) &&
             provider === 'facebook' &&
             event.direction === 'inbound' &&
+            !event.skipProfile &&
             event.type !== 'postback' &&
             event.type !== 'unsupported' &&
             process.env.DIRECT_MESSAGES_FACEBOOK_PROFILE_ENABLED === 'true' &&
@@ -476,7 +477,12 @@ export class DirectMessageService {
       if (!change) return;
       const { attachments, ...signal } = change;
       publishInboxChange(signal);
-      if (!('targetId' in event) && hasStory(event))
+      if (
+        !('targetId' in event) &&
+        (hasStory(event) ||
+          event.change?.kind === 'withdraw' ||
+          restrictedOrdinals(event.display).size > 0)
+      )
         await this.dispatch.removeStories(signal.messageId);
       await Promise.all(
         attachments.map(({ id }) =>

@@ -9,6 +9,7 @@ const messaging = [
   'messaging_referral',
   'message_reactions',
   'messaging_seen',
+  'message_edit',
 ];
 // Linked Instagram installs on the Facebook Page's subscribed_apps edge, which
 // accepts Page field names rather than Instagram object field names.
@@ -20,6 +21,7 @@ const pageMessagingFields: Record<string, string> = {
   messaging_referrals: 'messaging_referrals',
   messaging_seen: 'message_reads',
   message_reads: 'message_reads',
+  message_edit: 'message_edits',
   message_echoes: 'message_echoes',
   message_deliveries: 'message_deliveries',
 };
@@ -67,7 +69,8 @@ async function install(
         ...options,
         signal: AbortSignal.timeout(5000),
       });
-      if (!response.ok) throw Error('Instagram subscription unavailable');
+      if (!response.ok && options.method !== 'POST')
+        throw Error('Instagram subscription unavailable');
       return response;
     },
     host,

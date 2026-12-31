@@ -1,4 +1,7 @@
-import { mediaDimensions } from '@gitroom/helpers/utils/direct-message.files';
+import {
+  inboundAttachmentName,
+  mediaDimensions,
+} from '@gitroom/helpers/utils/direct-message.files';
 import type { DirectMessageAttachmentEvent } from './direct-message-content';
 
 export function isMetaCdnHost(host: string) {
@@ -65,7 +68,12 @@ export function metaStory(message: any) {
   const item = metaList(message?.attachments).find((a) =>
     ['story', 'story_mention', 'ig_story'].includes(a?.type)
   );
-  if (!item && !message?.story) return;
+  if (
+    (!item && !message?.story) ||
+    isRestrictedShare(item) ||
+    isRestrictedShare(message?.story)
+  )
+    return;
   return {
     kind:
       item?.type === 'story_mention'
@@ -78,6 +86,9 @@ export function metaStory(message: any) {
 
 export function isRestrictedShare(item: any) {
   return !!(
+    item?.type === 'ephemeral' ||
+    item?.is_ephemeral ||
+    item?.payload?.is_ephemeral ||
     item?.is_private ||
     item?.is_deleted ||
     item?.payload?.is_private ||
@@ -97,6 +108,58 @@ export function isMetaSticker(item: any) {
   );
 }
 
+// Exclude unflagged copies of the same private asset before parsing cards,
+// missing placeholders or file downloads. A deleted copy alone does not
+// revoke other attachments which happen to reuse its CDN URL.
+export function safeMetaMedia(message: any) {
+  const items = metaList(message?.attachments);
+  const restricted = [...items, ...metaList(message?.shares)].filter(
+    isRestrictedShare
+  );
+  if (!restricted.length) return message;
+  const id = (item: any) => item?.id ?? item?.payload?.id;
+  const blockedIds = new Set(restricted.map(id).filter(Boolean).map(String));
+  const urls = (item: any) =>
+    [
+      item?.url,
+      item?.payload?.url,
+      item?.image_data?.url,
+      item?.image_data?.animated_gif_url,
+      item?.video_data?.url,
+      item?.audio_data?.url,
+      item?.file_url,
+      item?.media_url,
+    ].filter(Boolean);
+  const blockedUrls = new Set(
+    restricted
+      .filter(
+        (item) =>
+          item.type === 'ephemeral' ||
+          item.is_private ||
+          item.is_ephemeral ||
+          item.payload?.is_private ||
+          item.payload?.is_ephemeral
+      )
+      .flatMap(urls)
+  );
+  const blocked = (item: any) =>
+    blockedIds.has(String(id(item))) ||
+    urls(item).some((url) => blockedUrls.has(url));
+  return {
+    ...message,
+    sticker: blockedUrls.has(message.sticker) ? undefined : message.sticker,
+    attachments: items.map((item) => {
+      if (!item || isRestrictedShare(item)) return item;
+      const media =
+        item.payload?.template_type === 'media' &&
+        metaList(item.payload.elements)[0];
+      return blocked(item) || (media && blocked(media))
+        ? { ...item, is_private: true }
+        : item;
+    }),
+  };
+}
+
 // Webhooks carry typed payloads, Graph reads expose nested data. Preserve
 // provider ordinals across filtered items to deduplicate later deliveries.
 export function metaMessageAttachments(
@@ -104,19 +167,41 @@ export function metaMessageAttachments(
   instagram: boolean
 ): DirectMessageAttachmentEvent[] {
   // Some Story mentions include an image preview alongside the reference.
-  if (instagram && metaStory(message)) return [];
+  if (
+    (instagram && metaStory(message)) ||
+    message?.is_ephemeral ||
+    message?.is_private
+  )
+    return [];
   const items = metaList(message?.attachments);
   const attachments: DirectMessageAttachmentEvent[] = [];
   const stickers = new Set<string>();
   const stickerUrls = new Set<string>();
   items.forEach((item, ordinal) => {
     if (!item || isRestrictedShare(item)) return;
+    // A media template has one media element. Never construct a URL from
+    // an attachment ID or use a CTA destination as the asset.
+    if (item.type === 'template' && item.payload?.template_type === 'media') {
+      const [element] = metaList(item.payload.elements);
+      const url = element?.url ?? element?.media_url;
+      if (
+        !element ||
+        isRestrictedShare(element) ||
+        !['image', 'video'].includes(element.media_type) ||
+        !directMetaMedia(instagram ? 'instagram' : 'facebook', url)
+      )
+        return;
+      attachments.push({ ordinal, kind: element.media_type, sourceUrl: url });
+      return;
+    }
+    const generic = instagram && item.type === 'media';
     const shared = ['post', 'ig_post', 'share', 'reel', 'ig_reel'].includes(
       item.type
     );
     if (
       item.type &&
       !shared &&
+      !generic &&
       !['sticker', 'image', 'video', 'audio', 'file'].includes(item.type)
     )
       return;
@@ -125,7 +210,9 @@ export function metaMessageAttachments(
       ? item.image_data.animated_gif_url
       : item.image_data?.url;
     const kind = direct
-      ? item.type === 'sticker'
+      ? generic
+        ? 'file'
+        : item.type === 'sticker'
         ? 'image'
         : item.type
       : imageUrl
@@ -168,7 +255,12 @@ export function metaMessageAttachments(
             item.payload?.thumbnail_url,
           ].find((url) => url !== sourceUrl && directMetaMedia(provider, url))
         : undefined;
+    const name = inboundAttachmentName(
+      item.name ?? item.payload?.filename ?? item.payload?.file_name
+    );
     attachments.push({
+      ...(generic && { detectKind: true }),
+      ...(kind === 'file' && name && { fileName: name }),
       kind,
       ordinal,
       sourceUrl,

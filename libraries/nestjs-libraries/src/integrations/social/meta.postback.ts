@@ -1,3 +1,4 @@
+import { referralSource } from './direct-message-content';
 import { createHash } from 'node:crypto';
 import { toUSVString } from 'node:util';
 import type { DirectMessageEvent } from './social.integrations.interface';
@@ -29,6 +30,12 @@ export function* messagingItems(entry: any) {
   const fields = changes
     .filter(
       (change: any) =>
+        (['message_edit', 'message_edits'].includes(change?.field) &&
+          change.value?.message_edit) ||
+        (change?.field === 'response_feedback' &&
+          change.value?.response_feedback) ||
+        (change?.field === 'messages' && change.value?.message) ||
+        (change?.field === 'message_reactions' && change.value?.reaction) ||
         (['messaging_seen', 'message_reads'].includes(change?.field) &&
           change.value?.read) ||
         (change?.field === 'message_deliveries' && change.value?.delivery) ||
@@ -40,12 +47,23 @@ export function* messagingItems(entry: any) {
         ) &&
           change.value?.referral)
     )
-    .map((change: any) => change.value);
+    .map((change: any) =>
+      change.field === 'messages'
+        ? { ...change.value, fieldMessage: true }
+        : change.value
+    );
   const messages = Array.isArray(entry.messaging) ? entry.messaging : [];
   for (const item of [...messages, ...fields]) {
     const at = item?.timestamp;
     if (
-      (item?.postback || item?.referral || item?.read || item?.delivery) &&
+      (item?.postback ||
+        item?.referral ||
+        item?.read ||
+        item?.delivery ||
+        item?.message_edit ||
+        item?.response_feedback ||
+        item?.message?.is_deleted ||
+        item?.reaction) &&
       (typeof at === 'string' || typeof at === 'number') &&
       /^(?:\d{10}|\d{13})$/.test(String(at))
     ) {
@@ -99,6 +117,8 @@ export function metaPostback(
     text,
     postbackPayload,
     adId: adReference(entry),
+    ...(referralSource(entry) &&
+      !adReference(entry) && { display: { source: referralSource(entry) } }),
     postbackAction: startsConversation ? 'getStarted' : undefined,
     platformMessageId,
     eventKey: platformMessageId

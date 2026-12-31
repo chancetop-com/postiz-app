@@ -7,6 +7,13 @@ import {
   echoFileSelect,
 } from './manual.media.repository';
 import { finishReply, confirmationPending } from './manual.reply.repository';
+import {
+  archiveChange,
+  changedFields,
+  hideMessageMedia,
+  takePendingChange,
+} from './message.change.repository';
+import { archiveEntry, takeEntry } from './entry.repository';
 import { archiveReceipt, pendingReceipts } from './receipt.repository';
 import {
   activeReactions,
@@ -26,7 +33,12 @@ import type {
   DirectMessageAttachmentEvent,
   MessagePreviewType,
 } from '../../../integrations/social/direct-message-content';
-import { hasStory, messageDisplay, missingContext } from './message.context';
+import {
+  hasStory,
+  messageDisplay,
+  missingContext,
+  restrictedOrdinals,
+} from './message.context';
 import {
   archiveCursor,
   ChangesQuery,
@@ -98,6 +110,7 @@ function summary(
     correspondentId: row.correspondentId,
     name: row.name,
     username: row.username,
+    ...(row.entrySource && { entrySource: row.entrySource }),
     ...(row.referralType === 'ADS' && { adReferral: true }),
     ...(row.platform === 'facebook' &&
       row.firstInboundAt &&
@@ -141,6 +154,7 @@ async function listSummaries(tx: Tx, rows: Parameters<typeof summary>[0][]) {
       storyId: true,
       storyUrl: true,
       display: true,
+      withdrawn: true,
     },
   });
   const latest = new Map(messages.map((message) => [message.id, message]));
@@ -150,7 +164,11 @@ async function listSummaries(tx: Tx, rows: Parameters<typeof summary>[0][]) {
     return {
       ...summary(row),
       preview: previewText(message.text),
-      previewType: (hasStory(message)
+      previewType: (message.withdrawn
+        ? 'withdrawn'
+        : messageDisplay(message)?.cards?.[0]?.kind === 'appointment'
+        ? 'appointment'
+        : hasStory(message)
         ? 'story'
         : message.type) satisfies MessagePreviewType,
     };
@@ -173,6 +191,47 @@ type MessageDetails = Prisma.DirectMessageGetPayload<{
 // Resolve the page's quotes in one scoped read, even for originals outside
 // the current window. Do not copy private text into another message.
 async function details(tx: Tx, rows: MessageDetails[]) {
+  // A selection requires both a local, scoped quote and a unique button key.
+  // No additional provider request, including when replies precede the question.
+  const questions = rows.filter(
+    (row) =>
+      row.direction === 'outbound' &&
+      row.platformMessageId &&
+      messageDisplay(row)?.cards?.some((card) => card.optionKeys)
+  );
+  if (questions.length) {
+    const { organizationId, integrationId, conversationId } = questions[0];
+    const replies = await tx.directMessage.findMany({
+      where: {
+        organizationId,
+        integrationId,
+        conversationId,
+        direction: 'inbound',
+        replyToId: { in: questions.map((q) => q.platformMessageId!) },
+        withdrawn: false,
+      },
+      select: { replyToId: true, display: true, type: true },
+      orderBy: { occurredAt: 'desc' },
+    });
+    for (const question of questions) {
+      const cards = messageDisplay(question).cards;
+      const answer = replies.find(
+        (r) =>
+          r.replyToId === question.platformMessageId &&
+          messageDisplay(r)?.optionKey
+      );
+      const key = answer && messageDisplay(answer).optionKey;
+      if (
+        !key ||
+        cards.flatMap((card) => card.optionKeys ?? []).filter((k) => k === key)
+          .length !== 1
+      )
+        continue;
+      for (const card of cards)
+        if (card.optionKeys?.includes(key))
+          card.selected = card.optionKeys.indexOf(key);
+    }
+  }
   const ids = rows.flatMap((row) => (row.replyToId ? [row.replyToId] : []));
   if (!ids.length) return rows.map((row) => detail(row));
   const { organizationId, integrationId, conversationId } = rows[0];
@@ -183,13 +242,28 @@ async function details(tx: Tx, rows: MessageDetails[]) {
       conversationId,
       platformMessageId: { in: ids },
     },
-    select: { id: true, platformMessageId: true, text: true, type: true },
+    select: {
+      id: true,
+      platformMessageId: true,
+      text: true,
+      type: true,
+      withdrawn: true,
+      direction: true,
+    },
   });
   const byId = new Map(
-    originals.map(({ id, platformMessageId, type, text }) => [
-      platformMessageId,
-      { id, type, text: text && Array.from(text).slice(0, 180).join('') },
-    ])
+    originals.map(
+      ({ id, platformMessageId, type, text, withdrawn, direction }) => [
+        platformMessageId,
+        {
+          id,
+          type,
+          ...(withdrawn && { withdrawn }),
+          ...(direction === 'outbound' && { own: true }),
+          text: text && Array.from(text).slice(0, 180).join(''),
+        },
+      ]
+    )
   );
   return rows.map((row) => detail(row, byId.get(row.replyToId)));
 }
@@ -199,16 +273,36 @@ export async function messageDetail(tx: Tx, row: MessageDetails) {
 }
 
 export function hasQuoteTarget(
-  row: Pick<DirectMessage, 'platformMessageId' | 'sendState'>
+  row: Pick<DirectMessage, 'platformMessageId' | 'sendState' | 'withdrawn'>
 ) {
   return (
-    !!row.platformMessageId && (!row.sendState || row.sendState === 'accepted')
+    !row.withdrawn &&
+    !!row.platformMessageId &&
+    (!row.sendState || row.sendState === 'accepted')
   );
+}
+
+function publicDisplay(row: DirectMessage) {
+  const display = messageDisplay(row);
+  if (!display) return;
+  const result = { ...display };
+  delete result.optionKey;
+  delete result.mediaRestricted;
+  if (display.cards)
+    result.cards = display.cards.map((card) => {
+      const copy = { ...card };
+      delete copy.optionKeys;
+      return copy;
+    });
+  return result;
 }
 
 export function detail(
   row: DirectMessage | MessageDetails,
-  quote?: Pick<DirectMessage, 'id' | 'text' | 'type'>
+  quote?: Pick<DirectMessage, 'id' | 'text' | 'type'> & {
+    own?: boolean;
+    withdrawn?: boolean;
+  }
 ) {
   const now = Date.now();
   const cutoff = mediaRetentionCutoff(now);
@@ -218,6 +312,9 @@ export function detail(
     direction: row.direction,
     type: row.type,
     text: row.text,
+    ...(row.withdrawn && { withdrawn: true }),
+    ...(row.editNumber && { edited: true }),
+    ...(row.feedback && { feedback: row.feedback }),
     postbackPayload: row.postbackPayload,
     ...('_count' in row && row._count.adReferrals && { adReferral: true }),
     origin: row.origin,
@@ -238,7 +335,7 @@ export function detail(
     }),
     ...(row.replyToId && { quote: quote ?? { unavailable: true } }),
     ...(row.stickerId && { stickerId: row.stickerId }),
-    ...(row.display && { display: messageDisplay(row) }),
+    ...(row.display && { display: publicDisplay(row) }),
     reactions: 'reactions' in row ? row.reactions : [],
     reactionTarget: supportsReaction(row),
     ...(hasQuoteTarget(row) && { quoteTarget: true }),
@@ -249,7 +346,7 @@ export function detail(
       mimeType: file.mimeType,
       ...(file.kind === 'file' &&
         file.mimeType && {
-          fileName: attachmentFilename(file.mimeType),
+          fileName: attachmentFilename(file.mimeType, file.fileName),
         }),
       byteSize: file.byteSize,
       ...(cutoff &&
@@ -263,7 +360,9 @@ export function detail(
       ...(file.animated && { animated: true }),
       ...(file.previewUrl && file.state === 'remote' && { hasPreview: true }),
       state:
-        cutoff && file.receivedAt <= cutoff && file.state !== 'sourceExpired'
+        cutoff &&
+        file.receivedAt <= cutoff &&
+        !['sourceExpired', 'unsupportedFormat'].includes(file.state)
           ? ('retentionExpired' as const)
           : file.state,
     })),
@@ -287,11 +386,13 @@ async function fillAttachmentMetadata(
     if (
       !file ||
       file.state === 'sourceExpired' ||
+      file.state === 'unsupportedFormat' ||
       file.state === 'retentionExpired' ||
       file.state === 'storyRemoval'
     )
       continue;
     const data = {
+      ...(!file.fileName && item.fileName && { fileName: item.fileName }),
       ...(!file.width &&
         item.width &&
         item.height && { width: item.width, height: item.height }),
@@ -1062,6 +1163,27 @@ export class DirectMessageRepository {
       internalId: accountId,
     } = scope;
     if ('targetId' in event) return archiveReaction(tx, this, scope, event);
+    if (!event.correspondentId) {
+      if (
+        platform !== 'tiktok-business' ||
+        !event.platformConversationId ||
+        (!event.entrySource && !event.receipt)
+      )
+        return;
+      const conversation = await tx.directConversation.findFirst({
+        where: {
+          organizationId,
+          integrationId,
+          accountId,
+          platform,
+          archiveGeneration,
+          platformConversationId: event.platformConversationId,
+        },
+        select: { correspondentId: true },
+      });
+      if (!conversation) return;
+      event = { ...event, correspondentId: conversation.correspondentId };
+    }
     const {
       correspondentId,
       occurredAt,
@@ -1073,6 +1195,10 @@ export class DirectMessageRepository {
       type,
     } = event;
     if (await previouslyErased(tx, scope, event)) return;
+    if (event.entrySource)
+      return archiveEntry(tx, scope, event, () => this.nextVersion(tx, scope));
+    if (event.change)
+      return archiveChange(tx, scope, event, () => this.nextVersion(tx, scope));
     // Only the signed Page echo that carries this dispatch's random
     // metadata can confirm a lost response. Text and time are not IDs.
     if (
@@ -1134,6 +1260,17 @@ export class DirectMessageRepository {
         },
       },
     });
+    if (existing?.withdrawn) return;
+    const pendingChange =
+      !existing && platformMessageId && platform !== 'tiktok-business'
+        ? await takePendingChange(
+            tx,
+            scope,
+            correspondentId,
+            platformMessageId,
+            direction
+          )
+        : null;
     const conversations = await tx.directConversation.findMany({
       where: {
         integrationId,
@@ -1182,14 +1319,31 @@ export class DirectMessageRepository {
     }
     const identity = observedIdentity(current, event);
     const bind = platformConversationId && current?.placeholderKey;
+    const previousDisplay = existing && messageDisplay(existing);
+    const concealAll =
+      previousDisplay?.mediaRestricted || event.display?.mediaRestricted;
+    const hidden = restrictedOrdinals(previousDisplay);
+    const newlyHidden = restrictedOrdinals(event.display);
+    for (const ordinal of newlyHidden) hidden.add(ordinal);
+    const visibleFiles = event.attachments?.filter(
+      (file) => !concealAll && !hidden.has(file.ordinal)
+    );
+    const revoke =
+      existing?.direction === direction &&
+      existing.attachments.some(
+        (file) =>
+          file.state !== 'storyRemoval' &&
+          (concealAll || newlyHidden.has(file.ordinal))
+      );
     const missing =
+      pendingChange?.withdrawn ||
       hasStory(event) ||
       (existing &&
         (existing.origin === 'manual' ||
           existing.direction !== direction ||
           hasStory(existing)))
         ? []
-        : event.attachments?.filter(
+        : visibleFiles?.filter(
             (item) =>
               !existing?.attachments.some(
                 (file) => file.ordinal === item.ordinal
@@ -1197,7 +1351,7 @@ export class DirectMessageRepository {
           );
     const context =
       existing && existing.direction === direction
-        ? missingContext(existing, event)
+        ? missingContext(existing, { ...event, attachments: visibleFiles })
         : undefined;
     const adopted =
       existing?.origin === 'manual' &&
@@ -1212,7 +1366,7 @@ export class DirectMessageRepository {
         current!.id,
         existing.attachments,
         platform,
-        event.attachments
+        visibleFiles
       ));
     const enriched =
       existing &&
@@ -1220,12 +1374,8 @@ export class DirectMessageRepository {
       existing.direction === direction &&
       !hasStory(existing) &&
       !hasStory(event) &&
-      event.attachments?.length &&
-      (await fillAttachmentMetadata(
-        tx,
-        existing.attachments,
-        event.attachments
-      ));
+      visibleFiles?.length &&
+      (await fillAttachmentMetadata(tx, existing.attachments, visibleFiles));
     const addPayload =
       existing &&
       existing.direction === direction &&
@@ -1239,6 +1389,7 @@ export class DirectMessageRepository {
     if (
       existing &&
       !attribution &&
+      !revoke &&
       !adopted &&
       !enriched &&
       !addPayload &&
@@ -1254,7 +1405,14 @@ export class DirectMessageRepository {
     }
     const syncSeq = mergeVersion ?? (await this.nextVersion(tx, scope));
     const id = existing?.id ?? randomUUID();
-    const activity = projection(current, event, id, platform);
+    const activity = projection(
+      current,
+      pendingChange?.withdrawn || pendingChange?.editNumber
+        ? { ...event, text: pendingChange.text ?? undefined }
+        : event,
+      id,
+      platform
+    );
     const conversation = current
       ? await tx.directConversation.update({
           where: { id: current.id },
@@ -1280,13 +1438,15 @@ export class DirectMessageRepository {
             platformConversationId,
             placeholderKey: platformConversationId ? null : correspondentId,
             ...activity,
+            ...(await takeEntry(tx, scope, event)),
             ...identity,
             syncSeq,
           },
         });
     if (
       existing &&
-      (adopted ||
+      (revoke ||
+        adopted ||
         enriched ||
         addPayload ||
         attribution ||
@@ -1343,6 +1503,7 @@ export class DirectMessageRepository {
             origin: 'manual',
             sendState: 'pending',
           }),
+          ...changedFields(pendingChange),
           senderId: direction === 'inbound' ? correspondentId : accountId,
           occurredAt,
           syncSeq,
@@ -1357,19 +1518,9 @@ export class DirectMessageRepository {
       hasStory(event) &&
       !hasStory(existing)
     )
-      await tx.directMessageAttachment.updateMany({
-        where: { messageId: id },
-        data: {
-          state: 'storyRemoval',
-          sourceUrl: null,
-          previewUrl: null,
-          width: null,
-          height: null,
-          animated: false,
-          mediaId: null,
-          retryAt: new Date(),
-        },
-      });
+      await hideMessageMedia(tx, id);
+    else if (revoke)
+      await hideMessageMedia(tx, id, concealAll ? undefined : [...newlyHidden]);
     const receivedAt = new Date();
     const attachments = missing?.length
       ? await tx.directMessageAttachment.createManyAndReturn({
@@ -1392,9 +1543,21 @@ export class DirectMessageRepository {
       (event.adId || (!existing && !['postback', 'unsupported'].includes(type)))
     )
       await attributeAd(tx, scope, event, async () => syncSeq);
+    if (event.replyToId && event.display?.optionKey && direction === 'inbound')
+      await tx.directMessage.updateMany({
+        where: {
+          organizationId,
+          integrationId,
+          conversationId: conversation.id,
+          direction: 'outbound',
+          platformMessageId: event.replyToId,
+        },
+        data: { syncSeq },
+      });
     // Make previously unresolved replies visible to live detail readers.
-    if (!existing && platformMessageId) {
-      await pendingReactions(tx, conversation, platformMessageId, id);
+    if ((!existing || context) && platformMessageId) {
+      if (!existing && !pendingChange?.withdrawn)
+        await pendingReactions(tx, conversation, platformMessageId, id);
       await tx.directMessage.updateMany({
         where: {
           organizationId,

@@ -538,6 +538,7 @@ function DeliveryStatus({ message }: { message: Message }) {
 }
 
 interface Props {
+  messages?: Message[];
   quoteAction?: React.Ref<(message: Message) => void>;
   platform: string;
   reply: ReplyWindow;
@@ -583,6 +584,7 @@ export function ReplyComposer(props: Props) {
 }
 
 function ReplyDraft({
+  messages,
   platform,
   quoteAction,
   reply,
@@ -602,7 +604,13 @@ function ReplyDraft({
   const fetch = useFetch();
   const reconnect = useContext(SendReconnect);
   const [text, edit] = useState('');
-  const [quote, setQuote] = useState<Message>();
+  const [selectedQuote, setQuote] = useState<Message>();
+  const liveHistory = messages !== undefined;
+  const currentQuote =
+    selectedQuote && messages?.find((row) => row.id === selectedQuote.id);
+  const quote = messages ? currentQuote : selectedQuote;
+  // An uncertain send must not silently turn into a new unquoted request.
+  const quoteUnavailable = !!selectedQuote && (!quote || quote.withdrawn);
   const [panel, setPanel] = useState<'emoji' | 'templates'>();
   const emoji = panel === 'emoji';
   const [error, setError] = useState<string>();
@@ -652,13 +660,22 @@ function ReplyDraft({
     quoteAction,
     () => (message: Message) => {
       if (inFlight.current) return;
-      setQuote(message);
+      setQuote(
+        liveHistory
+          ? {
+              id: message.id,
+              version: message.version,
+              occurredAt: message.occurredAt,
+              direction: message.direction,
+            }
+          : message
+      );
       setPanel(undefined);
       selectTemplate('');
       setError(undefined);
       input.current?.focus({ preventScroll: true });
     },
-    []
+    [liveHistory]
   );
   function cancelQuote() {
     if (inFlight.current) return;
@@ -704,6 +721,7 @@ function ReplyDraft({
     typing,
   ]);
   const canSend =
+    !quoteUnavailable &&
     !templateRevision &&
     !disabled &&
     !tooLong &&
@@ -836,7 +854,7 @@ function ReplyDraft({
       onKeyDown={(event) => {
         if (
           event.key === 'Escape' &&
-          (panel || quote) &&
+          (panel || selectedQuote) &&
           !event.defaultPrevented
         ) {
           event.preventDefault();
@@ -871,7 +889,11 @@ function ReplyDraft({
             ].join(':')}
             review={review}
             discardDraft={
-              text || quote || files.signature || templateRevision || postIntent
+              text ||
+              selectedQuote ||
+              files.signature ||
+              templateRevision ||
+              postIntent
                 ? discard
                 : undefined
             }
@@ -896,16 +918,18 @@ function ReplyDraft({
             : t('dm_reply_limit', 'Use up to 2,000 characters.')}
         </p>
       )}
-      {quote && (
+      {selectedQuote && (
         <div className="mb-2 flex items-center gap-2 rounded-lg border-s-2 border-btnPrimary bg-newBgColor px-3 py-2 text-sm">
           <div className="min-w-0 flex-1" role="status">
             <p className="text-xs font-semibold text-btnPrimary">
               {t('dm_quoted_message', 'Quoted message')}
             </p>
             <p className="truncate">
-              {quote.text ||
-                quote.display?.cards?.[0]?.title ||
-                messagePlaceholder(t('dm_quoted_media', 'Quoted media'))}
+              {quoteUnavailable
+                ? t('dm_quote_unavailable', 'Quoted message unavailable')
+                : quote.text ||
+                  quote.display?.cards?.[0]?.title ||
+                  messagePlaceholder(t('dm_quoted_media', 'Quoted media'))}
             </p>
             {files.signature && (
               <p>
@@ -939,15 +963,15 @@ function ReplyDraft({
         }}
         emoji={emoji}
         toggleEmoji={(open) => setPanel(open ? 'emoji' : undefined)}
-        stickers={!quote && files.stickers}
+        stickers={!selectedQuote && files.stickers}
         disabled={disabled}
         placeholder={disabled ? restriction : undefined}
         canSend={!!canSend}
         busy={busy}
         send={send}
       >
-        {!quote && files.control}
-        {!quote &&
+        {!selectedQuote && files.control}
+        {!selectedQuote &&
           (images ? (
             <OwnPostPicker
               path={conversationPath + '/own-posts' + query}

@@ -23,7 +23,20 @@ export function metaReaction(
   accountId: string
 ): DirectReactionEvent | undefined {
   const { mid, action } = item.reaction;
-  const emoji = emojiText(item.reaction.emoji);
+  const names = new Map([
+    ['love', '❤️'],
+    ['like', '👍'],
+    ['haha', '😆'],
+    ['wow', '😮'],
+    ['sad', '😢'],
+    ['angry', '😡'],
+    ['dislike', '👎'],
+  ]);
+  const emoji =
+    emojiText(item.reaction.emoji) ??
+    (item.reaction.emoji == null && typeof item.reaction.reaction === 'string'
+      ? names.get(item.reaction.reaction.toLowerCase())
+      : undefined);
   const merchant = String(item.sender.id) === accountId;
   const correspondentId = String(merchant ? item.recipient.id : item.sender.id);
   if (

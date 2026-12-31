@@ -12,7 +12,9 @@ import {
   metaFallbackSummary,
   metaImageUrl,
   metaMessageContent,
+  referralSource,
 } from './direct-message-content';
+import { metaChange } from './meta.changes';
 import { metaReceipts } from './meta.receipts';
 import {
   AnalyticsBreakdown,
@@ -2821,7 +2823,9 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       // Instagram-scoped app id rather than INSTAGRAM_APP_ID.
       const app =
         matched ??
-        (standalone && !paging?.next && data.length === 1 ? data[0] : undefined);
+        (standalone && !paging?.next && data.length === 1
+          ? data[0]
+          : undefined);
       if (
         !app &&
         (paging?.next ||
@@ -2842,7 +2846,43 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         return current;
       }
       current.forEach((field) => desired.add(field));
-      await post([...desired]);
+      // Optional extensions must not take an otherwise usable inbox offline.
+      // Keep every previously installed field, including unrelated products.
+      const extensions = [
+        'message_edit',
+        'message_edits',
+        'response_feedback',
+      ].filter((field) => desired.has(field) && !current.includes(field));
+      for (;;) {
+        const result = await post([...desired]);
+        if (result.ok) break;
+        // Only a definite field/permission rejection warrants a smaller
+        // write. A timeout or expired grant is not a rejected field.
+        const { error } = await result.json().catch(() => ({}));
+        if (
+          !extensions.length ||
+          ![400, 403].includes(result.status) ||
+          error?.is_transient ||
+          ![10, 100, 200].includes(error?.code)
+        )
+          throw Error('Subscription rejected');
+        // The error may list every valid field before naming the invalid one.
+        // Prefer an explicit rejection. Otherwise try edits without feedback.
+        const named =
+          typeof error.message === 'string' &&
+          error.message
+            .match(
+              /(?:got|invalid|unsupported)\s+['"]?(message_edits?|response_feedback)\b/i
+            )?.[1]
+            ?.toLowerCase();
+        const rejected = extensions.includes(named)
+          ? named
+          : extensions[extensions.length - 1];
+        extensions.splice(extensions.indexOf(rejected), 1);
+        desired.delete(rejected);
+        if ([...desired].every((field) => current.includes(field)))
+          return current;
+      }
       await timer(500 + Math.floor(Math.random() * 1000));
     }
   }
@@ -2879,7 +2919,11 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         return false;
       }
 
-      if (!from || (fields.post && !post) || json?.can_reply_privately === false)
+      if (
+        !from ||
+        (fields.post && !post) ||
+        json?.can_reply_privately === false
+      )
         return unconfirmed;
       const time = json?.[fields.time];
       const created = typeof time === 'string' ? Date.parse(time) : NaN;
@@ -2958,6 +3002,8 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         'message_reactions',
         'message_reads',
         'message_deliveries',
+        'message_edits',
+        'response_feedback',
       ].filter((field) => app.includes(field));
       const account = await FacebookProvider.metaSubscribe(
         async (url, options) => {
@@ -2966,7 +3012,8 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
             ...options,
             signal: AbortSignal.timeout(5000),
           });
-          if (!response.ok) throw Error('Page subscription unavailable');
+          if (!response.ok && options.method !== 'POST')
+            throw Error('Page subscription unavailable');
           return response;
         },
         'graph.facebook.com',
@@ -3121,6 +3168,21 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
           item.timestamp > 253402300799999
         )
           continue;
+        if (
+          item.message_edit ||
+          item.response_feedback ||
+          message?.is_deleted === true
+        ) {
+          const update = metaChange(item, accountId, object);
+          if (update) events.push(update);
+          else
+            Logger.warn({
+              operation: 'directMessageChange',
+              object,
+              reason: 'invalid_change',
+            });
+          continue;
+        }
         if (item.reaction) {
           const reaction = metaReaction(item, accountId);
           if (reaction) events.push(reaction);
@@ -3141,9 +3203,10 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         }
         if (!message && item.referral) {
           const adId = adReference(item.referral);
+          const entrySource = referralSource(item.referral);
           const correspondentId = String(item.sender.id);
           if (
-            adId &&
+            (adId || (entrySource && entrySource !== 'ad')) &&
             item.referral.type === 'OPEN_THREAD' &&
             correspondentId !== accountId &&
             String(item.recipient.id) === accountId
@@ -3152,6 +3215,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
               accountId,
               correspondentId,
               adId,
+              ...(!adId && { entrySource }),
               direction: 'inbound',
               type: 'unsupported',
               occurredAt: new Date(item.timestamp),
@@ -3242,6 +3306,10 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
             : isFacebookUsername(username)) && { username }),
           direction,
           ...content,
+          ...((item.fieldMessage ||
+            content.display?.cards?.some(
+              (card) => card.kind === 'appointment'
+            )) && { skipProfile: true }),
           adId:
             direction === 'inbound' && content.type !== 'unsupported'
               ? adReference(message.referral)
@@ -3337,7 +3405,9 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     return FacebookProvider.metaCommentExists(
       `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${encodeURIComponent(
         comment.id
-      )}?fields=from,created_time,can_reply_privately&access_token=${integration.token}`,
+      )}?fields=from,created_time,can_reply_privately&access_token=${
+        integration.token
+      }`,
       comment,
       { from: 'from', time: 'created_time' }
     );

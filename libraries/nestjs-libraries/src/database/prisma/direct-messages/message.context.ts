@@ -1,5 +1,6 @@
 import type { DirectMessage, Prisma } from '@prisma/client';
 import {
+  mergeCard,
   stickerCards,
   type MessageCard,
   type MessageContent,
@@ -19,6 +20,17 @@ export function hasStory(message?: {
   );
 }
 
+// A later history page may omit privacy flags on the same attachment.
+export function restrictedOrdinals(display?: MessageDisplay | null) {
+  const hidden = new Set<number>();
+  for (const item of display?.missing ?? [])
+    if (item.reason === 'restricted') hidden.add(item.ordinal);
+  display?.cards?.forEach((card, index) => {
+    if (card.restricted) hidden.add(card.ordinal ?? index);
+  });
+  return hidden;
+}
+
 function isShare(card: MessageCard) {
   return ['post', 'reel', 'link'].includes(card.kind);
 }
@@ -35,7 +47,20 @@ function updatedCards(current: MessageCard[], incoming: MessageCard[]) {
       incoming.flatMap((card) => (card.url ? [card.url] : []))
     );
     const redacted = current.map((card, index): MessageCard => {
-      if (card.restricted || !isShare(card)) return card;
+      if (card.restricted) return card;
+      if (!isShare(card)) {
+        return incoming.some(
+          (item, i) =>
+            item.restricted && (item.ordinal ?? i) === (card.ordinal ?? index)
+        )
+          ? {
+              kind: card.kind,
+              unavailable: true,
+              restricted: true,
+              ...(card.ordinal != null && { ordinal: card.ordinal }),
+            }
+          : card;
+      }
       if (card.url ? visible.has(card.url) : !incoming[index]?.restricted)
         return card;
       return { kind: card.kind, unavailable: true, restricted: true };
@@ -50,20 +75,40 @@ function updatedCards(current: MessageCard[], incoming: MessageCard[]) {
     incoming.some((card) => !card.unavailable)
   )
     return incoming;
-  if (current.length !== 1 || incoming.length !== 1) return;
-  const [old] = current;
-  const [next] = incoming;
-  if (
-    old.kind !== next.kind ||
-    !isShare(old) ||
-    old.unavailable ||
-    next.unavailable
-  )
-    return;
-  if ((!old.url && next.url) || (!old.title && next.title))
-    return [
-      { ...old, title: old.title ?? next.title, url: old.url ?? next.url },
-    ];
+  const used = new Set<number>();
+  const merged = current.map((old, index) => {
+    const match = incoming.findIndex(
+      (item, i) =>
+        !used.has(i) &&
+        item.kind === old.kind &&
+        ((old.url && old.url === item.url) ||
+          (old.title && old.title === item.title && (!old.url || !item.url)))
+    );
+    const position = match >= 0 ? match : index;
+    const next = incoming[position];
+    if (
+      !next ||
+      used.has(position) ||
+      old.kind !== next.kind ||
+      (old.url && next.url && old.url !== next.url) ||
+      (old.title &&
+        next.title &&
+        old.title !== next.title &&
+        !matchByLink(old, next))
+    )
+      return old;
+    used.add(position);
+    return mergeCard(old, next);
+  });
+  if (incoming.length > current.length)
+    incoming.forEach((item, i) => {
+      if (!used.has(i) && merged.length < 10) merged.push(item);
+    });
+  if (JSON.stringify(merged) !== JSON.stringify(current)) return merged;
+}
+
+function matchByLink(old: MessageCard, next: MessageCard) {
+  return !!old.url && next.url === old.url;
 }
 
 // Existing sticker rows may not receive another webhook or history refresh.
@@ -76,8 +121,21 @@ export function messageDisplay(row: Pick<DirectMessage, 'display' | 'type'>) {
 // Webhooks and backfill can arrive in either order. Fill gaps only. A Story
 // supersedes a regular quote and can never itself be a message recipient.
 export function missingContext(row: DirectMessage, event: MessageContent) {
+  if (row.withdrawn) return;
   const patch: Prisma.DirectMessageUpdateInput = {};
   const current = row.display as MessageDisplay | null;
+  // A message-wide restriction also covers attachments omitted from this
+  // delivery. Later backfill may supply a different number of items.
+  if (current?.mediaRestricted || event.display?.mediaRestricted) {
+    if (!row.text && event.text) patch.text = event.text;
+    if (!current?.mediaRestricted) {
+      patch.display = event.display;
+      patch.storyId = null;
+      patch.storyUrl = null;
+      patch.stickerId = null;
+    }
+    return Object.keys(patch).length ? patch : undefined;
+  }
   const additions: MessageDisplay = {};
   if (hasStory(event)) {
     if (row.type === 'image' || row.type === 'video') patch.type = event.type;
@@ -99,8 +157,20 @@ export function missingContext(row: DirectMessage, event: MessageContent) {
   // sticker was identified. Do not let a later sparse replay recreate it.
   const sticker = event.type === 'sticker' || row.type === 'sticker';
   const existing = current?.cards ?? [];
-  const kept = sticker ? stickerCards(existing) : existing;
-  const incoming = event.display?.cards ?? [];
+  const hidden = new Set(
+    [...(current?.missing ?? []), ...(event.display?.missing ?? [])]
+      .filter((issue) => issue.reason === 'restricted')
+      .map((issue) => issue.ordinal)
+  );
+  const safeCards = (items: MessageCard[]) =>
+    hidden.size
+      ? items.filter((card, i) => !hidden.has(card.ordinal ?? i))
+      : items;
+  const keptBefore = sticker ? stickerCards(existing) : existing;
+  const kept = keptBefore.some((card, i) => hidden.has(card.ordinal ?? i))
+    ? safeCards(keptBefore)
+    : keptBefore;
+  const incoming = safeCards(event.display?.cards ?? []);
   const cards = updatedCards(kept, sticker ? stickerCards(incoming) : incoming);
   if (cards) additions.cards = cards;
   if (event.type === 'sticker' && row.type !== 'sticker')
@@ -113,7 +183,22 @@ export function missingContext(row: DirectMessage, event: MessageContent) {
     patch.type = event.type;
   if (!row.text && event.text) patch.text = event.text;
   if (event.display) {
-    if (event.display.stickerUrl && !current?.stickerUrl)
+    for (const field of [
+      'source',
+      'sourceTitle',
+      'sourceImage',
+      'commands',
+      'teamHint',
+      'selfReply',
+      'qaResponse',
+      'optionKey',
+    ] as const)
+      if (event.display[field] && !current?.[field])
+        Object.assign(additions, { [field]: event.display[field] });
+    if (
+      event.display.stickerUrl &&
+      event.display.stickerUrl !== current?.stickerUrl
+    )
       additions.stickerUrl = event.display.stickerUrl;
     if (event.display.marketing && !current?.marketing)
       additions.marketing = true;
@@ -123,6 +208,27 @@ export function missingContext(row: DirectMessage, event: MessageContent) {
         patch.origin = 'platformAutomation';
     }
   }
+  const missing = current?.missing ?? [];
+  const issues = missing.filter(
+    (issue) =>
+      issue.reason === 'restricted' ||
+      (!event.attachments?.some((file) => file.ordinal === issue.ordinal) &&
+        !incoming.some(
+          (card, index) => (card.ordinal ?? index) === issue.ordinal
+        ))
+  );
+  for (const issue of event.display?.missing ?? []) {
+    const at = issues.findIndex((item) => item.ordinal === issue.ordinal);
+    if (at !== -1) {
+      if (issue.reason === 'restricted') issues[at] = issue;
+    } else if (
+      issue.reason === 'restricted' ||
+      !kept.some((card, index) => (card.ordinal ?? index) === issue.ordinal)
+    )
+      issues.push(issue);
+  }
+  if (JSON.stringify(missing) !== JSON.stringify(issues))
+    additions.missing = issues;
   if (kept !== existing || Object.keys(additions).length) {
     const display = { ...current, ...additions };
     if (!cards && kept !== existing) {
